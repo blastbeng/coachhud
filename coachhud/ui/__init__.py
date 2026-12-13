@@ -4,10 +4,27 @@ The full tabbed window lands with the GUI milestone. The provider picker is the
 first screen: it reads the catalog and lets the user choose a provider without
 editing a file, and it is the one place that states "text-only" when the chosen
 model cannot see images.
+
+``vision_notice`` lives in :mod:`coachhud.ui.provider_info` and needs no Qt, so
+the text-only rule is testable even where the Qt runtime libraries are absent.
 """
 
 from __future__ import annotations
 
-from coachhud.ui.provider_picker import ProviderPicker, vision_notice
+from typing import TYPE_CHECKING
 
-__all__ = ["ProviderPicker", "vision_notice"]
+from coachhud.ui.provider_info import TIER_LABELS, vision_notice
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.ui.provider_picker import ProviderPicker as ProviderPicker
+
+__all__ = ["TIER_LABELS", "ProviderPicker", "vision_notice"]
+
+
+def __getattr__(name: str):
+    """Import the dialog lazily so importing ``vision_notice`` does not need Qt."""
+    if name == "ProviderPicker":
+        from coachhud.ui.provider_picker import ProviderPicker
+
+        return ProviderPicker
+    raise AttributeError(name)

@@ -1,18 +1,24 @@
-"""The provider picker is catalog-driven and states text-only mode honestly."""
+"""The provider picker dialog, exercised offscreen where Qt can load.
+
+The Linux CI runner has no libEGL, so PySide6 cannot import there; the module is
+skipped only in that case. The text-only rule itself is covered by
+``tests/test_ui_info.py``, which needs no Qt.
+"""
 
 from __future__ import annotations
 
 import os
 
-# The picker is a real Qt dialog; run it without a display like the gates do.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
 from PySide6.QtWidgets import QApplication
 
-from coachhud.catalog import get_spec
 from coachhud.config import load
-from coachhud.ui import ProviderPicker, vision_notice
+from coachhud.ui.provider_picker import ProviderPicker
 
 
 @pytest.fixture(scope="module")
@@ -23,16 +29,12 @@ def app():
     return existing
 
 
-def test_vision_notice_only_for_text_only_models() -> None:
-    assert vision_notice(get_spec("deepseek"))
-    assert not vision_notice(get_spec("openai"))
-
-
 def test_picker_lists_the_whole_catalog(app) -> None:
     picker = ProviderPicker()
-    rows = 0
-    for index in range(picker.tree.topLevelItemCount()):
-        rows += picker.tree.topLevelItem(index).childCount()
+    rows = sum(
+        picker.tree.topLevelItem(index).childCount()
+        for index in range(picker.tree.topLevelItemCount())
+    )
     assert rows == len(picker._catalog)
 
 
@@ -41,7 +43,7 @@ def test_picker_selects_a_provider_and_shows_its_details(app) -> None:
     assert picker.select("openai") is True
     spec = picker.selected_spec()
     assert spec is not None and spec.id == "openai"
-    assert "GPT" in picker.title.text() or "OpenAI" in picker.title.text()
+    assert "OpenAI" in picker.title.text()
 
 
 def test_text_only_selection_shows_the_notice(app) -> None:

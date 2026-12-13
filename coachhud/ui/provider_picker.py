@@ -10,6 +10,7 @@ leaves the model on a text-only preset.
 from __future__ import annotations
 
 from coachhud.catalog import ProviderSpec, specs
+from coachhud.ui.provider_info import TIER_LABELS, vision_notice
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -30,23 +31,7 @@ except ImportError as exc:  # pragma: no cover
         "the provider picker needs PySide6; install the runtime dependencies"
     ) from exc
 
-TIER_LABELS = {
-    "A": "A — official APIs",
-    "B": "B — gateways and self-hosted",
-    "C": "C — best-effort, off by default",
-}
-
 PROVIDER_ROLE = Qt.ItemDataRole.UserRole
-
-
-def vision_notice(spec: ProviderSpec) -> str:
-    """Return the text-only warning for a provider, or an empty string."""
-    if spec.vision != "no":
-        return ""
-    return (
-        "Text-only model: images cannot be sent. CoachHUD will drop the captured frame "
-        "and answer from the question, memory and search results only."
-    )
 
 
 class ProviderPicker(QDialog):
