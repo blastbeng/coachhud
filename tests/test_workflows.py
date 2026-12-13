@@ -1,0 +1,173 @@
+"""CI, release and build-script drift guards.
+
+These are text-level checks on purpose: the workflows and scripts are the contract
+between the repository, GitHub Actions and a Windows host, and a silent edit there
+must fail a test instead of a release.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+CI = WORKFLOWS / "ci.yml"
+BUILD = WORKFLOWS / "build.yml"
+VERSION_GUARD = WORKFLOWS / "version-guard.yml"
+DEPENDABOT = ROOT / ".github" / "dependabot.yml"
+BUILD_LOCAL = ROOT / "scripts" / "build-local.sh"
+BUILD_REMOTE = ROOT / "scripts" / "build-remote.sh"
+BUILD_REMOTE_PS1 = ROOT / "scripts" / "build-remote.ps1"
+MKDOCS = ROOT / "mkdocs.yml"
+DOCS = ROOT / "docs"
+
+
+def _text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def test_every_gate_has_a_timeout() -> None:
+    for workflow in (CI, BUILD, VERSION_GUARD):
+        text = _text(workflow)
+        jobs = text.count("\n  ") 
+        assert "timeout-minutes:" in text
+        assert jobs > 0
+
+
+def test_ci_runs_the_app_job_and_gates_merge_on_all_green() -> None:
+    text = _text(CI)
+    assert "name: app (--self-test, --doctor, config round-trip)" in text
+    assert "run_steps.py selftest doctor config" in text
+    assert "needs: [quality, test, app, docs, hygiene, security]" in text
+    assert "cancel-in-progress: true" in text
+
+
+def test_ci_has_a_weekly_security_run() -> None:
+    text = _text(CI)
+    assert "schedule:" in text
+    assert "cron:" in text
+    assert "github/codeql-action/analyze@v3" in text
+
+
+def test_build_workflow_builds_both_platforms_and_publishes_the_assets() -> None:
+    text = _text(BUILD)
+    assert '- "v*"' in text or "- 'v*'" in text
+    assert "ubuntu-latest" in text
+    assert "windows-latest" in text
+    assert "scripts/build-linux.sh" in text
+    assert "scripts/build-exe.ps1" in text
+    assert "softprops/action-gh-release@v2" in text
+    assert "generate_release_notes: true" in text
+    assert "fail_on_unmatched_files: true" in text
+    for asset in ("coachhud-win64.zip", "coachhud-linux-x64.tar.gz", "SHA256SUMS"):
+        assert asset in text
+    assert "--self-test" in text
+    assert "--doctor" in text
+
+
+def test_build_workflow_is_idempotent_on_an_existing_release() -> None:
+    text = _text(BUILD)
+    assert 'gh release view "v$VERSION"' in text
+    assert "needs.preflight.outputs.released != 'true'" in text
+    # The tag build must not cancel itself: cancel-in-progress is off for tags.
+    assert "!startsWith(github.ref, 'refs/tags/')" in text
+
+
+def test_build_workflow_redeploys_the_site_after_a_release() -> None:
+    text = _text(BUILD)
+    assert "uses: ./.github/workflows/pages.yml" in text
+    assert "workflow_call:" in _text(WORKFLOWS / "pages.yml")
+
+
+def test_version_guard_compares_the_three_places() -> None:
+    text = _text(VERSION_GUARD)
+    assert "pyproject.toml" in text
+    assert "__version__" in text
+    assert "CHANGELOG.md" in text
+    assert "released[0]" in text
+
+
+def test_dependabot_groups_both_ecosystems() -> None:
+    text = _text(DEPENDABOT)
+    assert "package-ecosystem: github-actions" in text
+    assert "package-ecosystem: pip" in text
+    assert text.count("groups:") == 2
+    assert "open-pull-requests-limit:" in text
+    assert "interval: weekly" in text
+
+
+def test_build_scripts_stay_inside_the_project_environment() -> None:
+    local = _text(BUILD_LOCAL)
+    assert "build-linux.sh" in local
+    assert "build-exe.ps1" in local
+
+    remote = _text(BUILD_REMOTE)
+    assert os.access(BUILD_REMOTE, os.X_OK)
+    assert "BatchMode=yes" in remote
+    assert "SKIP: host unreachable" in remote
+    assert "exit 3" in remote
+    assert "REMOTE: pending" in remote
+    assert "build-remote.ps1" in remote
+
+    ps1 = _text(BUILD_REMOTE_PS1)
+    assert "require-venv" not in ps1  # check.ps1 is the gate owner
+    assert "scripts\\check.ps1" in ps1
+    assert "scripts\\build-exe.ps1" in ps1
+    assert '"G:\\coachhud-build"' in ps1
+    assert "Join-Path $env:TEMP \"coachhud-build\"" in ps1
+    assert "--self-test" in ps1
+    assert "--doctor" in ps1
+
+
+def test_build_remote_script_has_no_elevation_and_keeps_the_host_out_of_the_repo() -> None:
+    for script in (BUILD_REMOTE, BUILD_REMOTE_PS1, BUILD_LOCAL):
+        text = _text(script).lower()
+        assert "sudo" not in text
+        assert "runas" not in text
+    # The host is configuration, never a literal.
+    assert "<windows-host>" in _text(DOCS / "building.md")
+    assert "<windows-host>" in _text(DOCS / "building.it.md")
+
+
+def test_every_documentation_page_has_an_italian_twin() -> None:
+    generated = {
+        "docs/configuration/reference.md",
+        "docs/providers/index.md",
+    }
+    for page in DOCS.rglob("*.md"):
+        if page.name.endswith(".it.md"):
+            continue
+        relative = page.relative_to(ROOT).as_posix()
+        if relative in generated:
+            continue
+        twin = page.with_name(page.stem + ".it.md")
+        assert twin.exists(), f"{relative} has no Italian twin"
+
+
+def test_nav_contains_only_existing_pages_and_every_page_is_listed() -> None:
+    text = _text(MKDOCS)
+    nav_files = re.findall(r"^\s*-\s+[^:]+:\s+(\S+\.md)\s*$", text, flags=re.MULTILINE)
+    assert nav_files, "mkdocs.yml has no nav entries"
+
+    for entry in nav_files:
+        assert (DOCS / entry).exists(), f"nav entry {entry} has no page"
+
+    listed = set(nav_files)
+    pages = {
+        page.relative_to(DOCS).as_posix()
+        for page in DOCS.rglob("*.md")
+        if not page.name.endswith(".it.md")
+    }
+    missing = pages - listed
+    assert not missing, f"documentation pages missing from nav: {sorted(missing)}"
+
+
+def test_release_history_covers_every_released_version() -> None:
+    changelog = _text(ROOT / "CHANGELOG.md")
+    released = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, flags=re.MULTILINE)
+    assert released
+    history = _text(DOCS / "release-history.md")
+    for version in released:
+        assert f"/releases/tag/v{version}" in history, f"release history misses {version}"

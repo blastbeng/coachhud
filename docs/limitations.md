@@ -1,0 +1,73 @@
+# Limitations
+
+CoachHUD is deliberately narrow. This page lists what it cannot do, so the boundary is clear
+before you install it.
+
+## What the app is
+
+A second monitor with a language model behind it: it reads the pixels of a window you attach,
+optionally searches, recalls its own memory and calls the MCP tools you enabled, then answers on
+the channel you chose. It never moves your character, never presses a key and never reads a game
+process.
+
+## Capture and overlays
+
+- **Exclusive fullscreen** is not supported: capture and overlay need a borderless-window or
+  windowed game. The app says so instead of pretending it worked.
+- **Wayland is not supported.** Linux capture and overlays require an X11 session.
+- **Only the client area** of the attached window is captured. Launchers, title bars and other
+  windows are not part of the screenshot.
+- **One target at a time.** There is no multi-window, multi-monitor mosaic: you attach one window
+  and that is what the model sees.
+- **HDR and unusual colour spaces** are captured as delivered. The preview can look different
+  from the game; the model receives the raw frame.
+- **Protected content** (DRM video surfaces, some anti-cheat protected windows) can return a black
+  frame from the documented capture API. There is no bypass, by design.
+
+## The model
+
+- **Vision is per provider and per model.** A provider without vision runs in text-only mode; the
+  answer then depends on your question and the context files, not on the screen.
+- **No OCR.** Text in the screenshot is read by the model's own vision, if it has any; the app
+  does not run an OCR engine and does not extract game text.
+- **One request in flight.** Asking again while an answer is being generated is queued or
+  refused, depending on the trigger; there is no parallel fan-out.
+- **The model can be wrong.** Advice is an opinion on one screenshot. The shipped prompt tells it
+  to say "not visible" rather than guess, but a model can still guess.
+- **No hidden information.** The model sees what you see on screen at that moment: no fog of war,
+  no off-screen entities, no hidden cooldowns, no game memory.
+
+## Delivery
+
+- **Overlays are read-only and click-through.** They never accept input, and they are not shown
+  when the target is not attached.
+- **Voice output depends on the provider or the system voice.** There is no bundled neural voice;
+  quality and language support vary, and TTS can fail without blocking the text answer.
+- **No hotkey is required** for any feature; the hotkey is an optional accelerator and can be
+  unbound.
+- **Continuous mode only re-asks.** It never plays, never decides an input and is off by default
+  on `online` profiles.
+
+## Search, memory and MCP
+
+- **Search is opt-in** and never sends the screenshot. Results are remote, untrusted text; a
+  broken or unreachable search backend degrades to "no results", never to a fabricated one.
+- **Memory is local-first and text-only.** Screenshots are never stored. The deterministic
+  hashing fallback keeps things working offline but recalls worse than a real embedding model.
+- **MCP servers are third-party code.** The app ships none, cannot vouch for one, and denies tools
+  that look like input synthesis or process control.
+- **No plugin system** for arbitrary in-process code. MCP is the supported extension point.
+
+## Platform and packaging
+
+- **Windows and Linux only**, 64-bit. No macOS build and no macOS support promise.
+- **No installer and no auto-update.** You download an archive, extract it and run the binary.
+- **No telemetry and no crash reporting.** Diagnostics are what `--doctor`, the logs and an issue
+  report contain.
+- **The interface ships in English and Italian.** Answer language can be set independently.
+
+## Fair play
+
+- **No anti-cheat compatibility claim** is made, here or anywhere else. Read
+  [Fair play](fair-play.md); the rules of the game and of any tournament come first, and the
+  residual risk is yours.

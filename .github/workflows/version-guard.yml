@@ -1,0 +1,61 @@
+name: Version guard
+
+# pyproject.toml, coachhud.__version__ and the newest CHANGELOG section must
+# always name the same version: a release tag built from a tree where they
+# disagree would ship the wrong number.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-guard-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version-guard:
+    name: version-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: pyproject, package and CHANGELOG agree
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+          import sys
+          import tomllib
+
+          root = pathlib.Path(".")
+          version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          init = (root / "coachhud" / "__init__.py").read_text(encoding="utf-8")
+          match = re.search(r'^__version__ = "([^"]+)"', init, flags=re.MULTILINE)
+          if match is None:
+              raise SystemExit("coachhud/__init__.py has no __version__")
+          package = match.group(1)
+          changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+          released = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, flags=re.MULTILINE)
+          if not released:
+              raise SystemExit("CHANGELOG.md has no released section")
+
+          problems = []
+          if package != version:
+              problems.append(f"pyproject {version} != __version__ {package}")
+          if released[0] != version:
+              problems.append(f"newest CHANGELOG section {released[0]} != version {version}")
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              problems.append(f"{version} is not X.Y.Z")
+          if problems:
+              print("\n".join(problems), file=sys.stderr)
+              sys.exit(1)
+          print(f"version {version} consistent across pyproject, package and CHANGELOG")
+          PY

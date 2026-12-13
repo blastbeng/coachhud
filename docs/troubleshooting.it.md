@@ -1,0 +1,111 @@
+# Risoluzione dei problemi
+
+Parti dai due comandi che rispondono alla maggior parte delle domande:
+
+```sh
+coachhud --doctor                 # ambiente, configurazione, cattura, provider, senza rete
+coachhud --doctor --live          # provider e, con --search/--memory/--mcp, quei backend
+```
+
+`--doctor` non dichiara mai più di quello che ha controllato. Un controllo che richiede una
+chiave, la rete o un backend non configurato stampa `SKIP` ed esce con 0. Leggi prima la riga che
+fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella riga spiegata.
+
+## L'elenco delle finestre è vuoto o non contiene il gioco
+
+- Aggancia la finestra esplicitamente dal selettore: CoachHUD non indovina mai il bersaglio.
+- Il **fullscreen esclusivo** nasconde la finestra alla cattura e all'overlay. Metti il gioco in
+  modalità finestra senza bordi o finestra; l'app rileva il caso e lo dice, non finge.
+- Su Linux è supportato solo **X11**. Sotto Wayland la cattura non è disponibile: accedi con una
+  sessione X11 (`echo $XDG_SESSION_TYPE` dice quale hai).
+- Windows 10 1903 o successivo è richiesto per Windows Graphics Capture. `--doctor` riporta il
+  backend e il motivo quando la cattura non è disponibile.
+
+## La cattura è nera, stirata o di dimensioni sbagliate
+
+- Viene catturata solo l'**area client**: una barra del titolo o una finestra di avvio non sono il
+  gioco.
+- Una cattura nera di solito significa che il compositor o il gioco bloccano l'API di cattura
+  documentata, tipicamente in fullscreen esclusivo o con una superficie video protetta. Passa il
+  gioco a finestra senza bordi e riaggancia la finestra.
+- L'HDR viene catturato così com'è: i colori nell'anteprima possono sembrare slavati quando il
+  desktop è SDR. È previsto e non influisce sui consigli.
+
+## L'overlay non compare o si comporta male sopra il gioco
+
+- Il pannello è una finestra click-through che non prende attivazione. Controlla ancora, monitor e
+  opacità nella scheda **Overlay**: un'ancora su un monitor che non usi è visibile ma vuota.
+- Sopra il gioco vince il fullscreen esclusivo e l'overlay resta nascosto. La finestra senza bordi
+  tiene visibili entrambi.
+- Se l'overlay intercetta i clic, il flag click-through è stato disattivato: riattivalo; non esiste
+  una modalità supportata in cui il pannello riceva input.
+- Il pannello non viene mostrato di proposito quando nessuna finestra è agganciata.
+
+## Il provider risponde 401, 403 o 429
+
+- 401/403: chiave sbagliata, scaduta o senza il modello. Prova la connessione dalla scheda
+  Provider, e ricorda che la chiave vive nel keyring di sistema: una chiave incollata altrove non
+  viene letta.
+- 429: limite di frequenza o quota. Il client riprova una volta con jitter su 5xx o timeout, mai su
+  un 4xx: un 429 è una risposta reale e richiede una richiesta più piccola o un altro modello.
+- I problemi di base URL si vedono come 404 su `/chat/completions` o `/v1/models`: controlla la
+  voce del provider (gateway e provider self-hosted spesso vogliono il suffisso `/v1`).
+- Una risposta vuota con solo `reasoning_content` è gestita: l'app degrada con grazia invece di
+  mostrare un pannello vuoto. Se non vedi comunque nulla, `--doctor --live` stampa il motivo grezzo.
+
+## Il modello non vede il mio screenshot
+
+- La visione non è mai data per scontata. Il catalogo dichiara `vision = yes/no/unknown` per
+  provider e modello; un provider senza visione funziona in **modalità solo testo**, con un banner
+  nella finestra.
+- Gli screenshot vanno solo al modello selezionato, mai a un provider di ricerca o a un tool MCP.
+
+## La ricerca non restituisce nulla
+
+- `search.enabled` è disattivato per default. Attivalo globalmente o per la prossima domanda.
+- La catena è SearXNG JSON → SearXNG HTML → motori senza chiave. Un SearXNG privato deve
+  consentire il formato di output JSON; altrimenti si usa il fallback HTML.
+- Il budget di query per richiesta (default 2) e il timeout per query (default 8 s) sono limiti,
+  non suggerimenti: un backend lento viene abbandonato, non atteso all'infinito.
+- I risultati in cache vengono restituiti fino alla scadenza del TTL; anche una risposta vuota
+  viene messa in cache.
+
+## La memoria è vuota o il richiamo non trova quello che ho detto
+
+- L'interruttore principale è spento per default e nulla viene scritto senza un esplicito
+  "ricorda questo" (o `memory.autocapture`, se l'hai attivato).
+- Il backend predefinito è `sqlite-vec` nella directory dati. `--doctor --memory` riporta il
+  database e lo stato dell'estensione vettoriale.
+- Gli embedding riusano un provider del catalogo con `embeddings = yes`, oppure il fallback
+  deterministico a hashing quando si è offline. La qualità del richiamo è inferiore con il
+  fallback: è un hash semantico, non un modello di embedding.
+
+## Un server MCP mostra errore o nessun tool
+
+- I nuovi server vengono aggiunti **disattivati** e i tool partono su `ask`. Attiva il server, poi
+  premi "test connessione".
+- I server `stdio` richiedono un comando presente nel `PATH` e una directory di lavoro; i server
+  `http`/`sse` richiedono URL e header. La validazione inline nomina il campo.
+- `--mcp test <server>` esegue lo stesso handshake da terminale; `--mcp tools <server>` stampa i
+  tool scoperti e la loro policy.
+- I tool il cui nome o schema sembra sintesi di input o controllo di processi vengono negati per
+  design e non si possono abilitare.
+
+## Dove sono i log
+
+| Piattaforma | Configurazione | Dati, memoria e log |
+| --- | --- | --- |
+| Windows | `%APPDATA%\coachhud\config.toml` | `%LOCALAPPDATA%\coachhud\` — `memory.db`, `logs\requests.jsonl`, `logs\mcp-calls.jsonl` |
+| Linux | `~/.config/coachhud/config.toml` | `~/.local/share/coachhud/` — `memory.db`, `logs/requests.jsonl`, `logs/mcp-calls.jsonl` |
+
+I log sono JSONL, con dimensione limitata, e passano dalla redazione a runtime: chiavi, indirizzi
+e-mail, IP privati e percorsi utente assoluti vengono rimossi prima che una riga sia scritta.
+`coachhud --dump-config` stampa la configurazione effettiva con i segreti mascherati. Per un debug
+di cattura occasionale, parti con `--debug-capture`: è l'unica modalità che scrive un'immagine su
+disco.
+
+## Ancora bloccato
+
+Esegui `coachhud --doctor` (più `--live` quando hai una chiave) e apri una issue con il suo output,
+il tuo sistema operativo, il gioco, il backend di cattura e i passi esatti. Vedi
+[Supporto](support.md). Non incollare mai una chiave API in una issue.

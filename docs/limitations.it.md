@@ -1,0 +1,78 @@
+# Limiti
+
+CoachHUD è volutamente ristretto. Questa pagina elenca ciò che non può fare, così il confine è
+chiaro prima di installarlo.
+
+## Cos'è l'app
+
+Un secondo monitor con un modello linguistico dietro: legge i pixel di una finestra che agganci,
+eventualmente cerca sul web, richiama la propria memoria e chiama i tool MCP che hai abilitato,
+poi risponde sul canale che hai scelto. Non muove il tuo personaggio, non preme tasti e non legge
+mai il processo di un gioco.
+
+## Cattura e overlay
+
+- Il **fullscreen esclusivo** non è supportato: cattura e overlay richiedono un gioco in finestra
+  senza bordi o in finestra. L'app lo dice invece di fingere che abbia funzionato.
+- **Wayland non è supportato.** Cattura e overlay su Linux richiedono una sessione X11.
+- Viene catturata **solo l'area client** della finestra agganciata. Launcher, barre del titolo e
+  altre finestre non fanno parte dello screenshot.
+- **Un solo bersaglio alla volta.** Non c'è mosaico multi-finestra o multi-monitor: agganci una
+  finestra e quella è ciò che il modello vede.
+- **HDR e spazi colore insoliti** vengono catturati così come arrivano. L'anteprima può sembrare
+  diversa dal gioco; il modello riceve il frame grezzo.
+- I **contenuti protetti** (superfici video DRM, alcune finestre protette dall'anti-cheat) possono
+  restituire un frame nero dall'API di cattura documentata. Non esiste un bypass, per design.
+
+## Il modello
+
+- La **visione dipende da provider e modello.** Un provider senza visione funziona in modalità
+  solo testo; la risposta dipende allora dalla tua domanda e dai file di contesto, non dallo
+  schermo.
+- **Nessun OCR.** Il testo nello screenshot è letto dalla visione del modello, se ne ha una; l'app
+  non esegue un motore OCR e non estrae testo di gioco.
+- **Una richiesta per volta.** Una nuova domanda mentre una risposta è in generazione viene messa
+  in coda o rifiutata, a seconda del trigger; non c'è fan-out parallelo.
+- **Il modello può sbagliare.** Un consiglio è un'opinione su uno screenshot. Il prompt predefinito
+  gli dice di rispondere "non visibile" invece di indovinare, ma un modello può comunque indovinare.
+- **Nessuna informazione nascosta.** Il modello vede ciò che vedi tu sullo schermo in quel momento:
+  niente fog of war, entità fuori schermo, cooldown nascosti o memoria del gioco.
+
+## Consegna
+
+- Gli **overlay sono di sola lettura e click-through.** Non accettano mai input e non sono mostrati
+  quando il bersaglio non è agganciato.
+- L'**uscita vocale dipende dal provider o dalla voce di sistema.** Non c'è una voce neurale
+  inclusa; qualità e supporto linguistico variano, e il TTS può fallire senza bloccare la risposta
+  testuale.
+- **Nessuna funzione richiede una hotkey**: la hotkey è un acceleratore opzionale e può essere
+  scollegata.
+- La **modalità continua si limita a richiedere di nuovo.** Non gioca, non decide un input ed è
+  disattivata per default sui profili `online`.
+
+## Ricerca, memoria e MCP
+
+- La **ricerca è opt-in** e non invia mai lo screenshot. I risultati sono testo remoto non
+  attendibile; un backend rotto o irraggiungibile degrada a "nessun risultato", mai a uno inventato.
+- La **memoria è local-first e solo testo.** Gli screenshot non vengono mai archiviati. Il fallback
+  deterministico a hashing mantiene tutto funzionante offline ma richiama peggio di un vero modello
+  di embedding.
+- I **server MCP sono codice di terze parti.** L'app non ne include nessuno, non può garantirlo e
+  nega i tool che sembrano sintesi di input o controllo di processi.
+- **Nessun sistema di plugin** per codice arbitrario nel processo. MCP è il punto di estensione
+  supportato.
+
+## Piattaforme e pacchetti
+
+- Solo **Windows e Linux**, 64 bit. Nessuna build macOS e nessuna promessa di supporto macOS.
+- **Nessun installer e nessun aggiornamento automatico.** Scarichi un archivio, lo estrai ed esegui
+  il binario.
+- **Nessuna telemetria e nessun crash reporting.** La diagnostica è ciò che contengono `--doctor`,
+  i log e una segnalazione di issue.
+- L'**interfaccia esce in inglese e italiano.** La lingua delle risposte si imposta separatamente.
+
+## Fair play
+
+- Non viene fatta **alcuna dichiarazione di compatibilità con l'anti-cheat**, qui o altrove. Leggi
+  [Fair play](fair-play.md); le regole del gioco e di un eventuale torneo vengono prima, e il
+  rischio residuo è tuo.

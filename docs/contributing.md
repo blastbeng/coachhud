@@ -1,0 +1,79 @@
+# Contributing
+
+Contributions are welcome, provided they respect the two contracts of this project: the
+[fair-play rules](fair-play.md) and the untrusted-content rules. Both are enforced
+mechanically, so a change that breaks them fails a gate instead of starting a debate.
+
+## Set up the environment
+
+Exactly one Python environment exists per checkout: `.venv` at the repository root. Never install
+globally, never use `--user`, never change system packages.
+
+```sh
+scripts/dev-env.sh          # Linux
+pwsh scripts/dev-env.ps1    # Windows
+```
+
+Every command goes through the project interpreter. `make check` exports `PY=./.venv/bin/python`
+and runs the same chain as CI:
+
+```sh
+make check                  # lint → test → self-test → doctor → config round-trip
+                            # → generated docs → hygiene → mkdocs --strict
+```
+
+On Windows use `pwsh scripts/check.ps1`: it calls the same `scripts/run_steps.py`, so local and CI
+cannot drift. A red gate is fixed at the cause; `xfail` and skipped tests to make CI pass are not
+accepted.
+
+## Tests are offline
+
+Unit tests and CI never contact a provider, a search engine, Chroma or an MCP server. The project
+ships an echo provider, fake HTTP servers, saved search fixtures, a deterministic embedding
+fallback and a fake stdio MCP server for exactly this reason. Live checks are manual and
+documented with placeholders; `--doctor --live` is the only command allowed to claim a subsystem
+verified.
+
+When you add a feature, add the test that would catch its regression — and extend an existing
+equivalent test instead of adding a near-duplicate.
+
+## Code conventions
+
+- Python 3.12+, formatted and linted with `ruff` (`make format` applies both).
+- No new runtime dependency without a reason written in the CHANGELOG; everything runtime goes in
+  `[project.dependencies]`, dev tooling in `[dev]` or `[packaging]`.
+- Configuration is data, not code: a provider is a TOML file plus a golden test, and generated
+  docs (`gen-config-docs.py`, `gen-provider-docs.py`) are regenerated, never hand-edited.
+- No hardcoded colours: the interface is token-driven from `coachhud/themes/`.
+- Public content passes `scripts/check-hygiene.py`: no private IPs, hostnames, user paths, keys,
+  input-synthesis or process-tampering symbols, no elevation request.
+
+## Documentation
+
+Every page exists in English and Italian (`page.md` and `page.it.md`), except the two generated
+reference pages. English is the default; Italian is a real translation of the same content, not a
+stub. `mkdocs build --strict` is a blocking gate, so a nav entry without a page fails.
+
+Update the CHANGELOG under `## [Unreleased]` with what changed and why. Version numbers are
+bumped with `scripts/bump.py X.Y.Z`, which keeps pyproject, the package and the CHANGELOG in step.
+
+## Commits and pull requests
+
+- Conventional Commits in English: `feat(mcp): tool policy engine`, `fix(theme): overlay
+  contrast`, `docs(search): …`.
+- One topic per commit, no unrelated refactors, no build artefacts or logs.
+- A pull request states what changed, how it was verified and which gates ran. Screenshots help
+  for interface changes.
+- Never force-push a shared branch and never rewrite history.
+
+## Reporting a bug
+
+Open an issue with the OS, the app version, the capture backend, the game and the output of
+`coachhud --doctor` (and `--doctor --live` when you have a key). Never paste an API key, a
+screenshot containing personal data or a full log without checking the redaction.
+
+## What will be refused
+
+Any change that adds input synthesis, process hooking or injection, network interception, game
+memory or file parsing, hidden-information inference, an anti-cheat bypass or a "stealth" claim.
+Those are not features of this product and are not negotiable. See [Fair play](fair-play.md).
