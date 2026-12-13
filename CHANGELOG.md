@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
 ### Added — release hardening and the complete documentation set
 
 - `.github/workflows/build.yml` builds both onedir trees on `ubuntu-latest` and `windows-latest`
@@ -571,7 +573,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.1.0
 [1.0.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.0.0
 [0.7.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.7.0
 [0.4.1]: https://github.com/blastbeng/coachhud/releases/tag/v0.4.1
