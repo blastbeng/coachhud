@@ -86,8 +86,9 @@ def bump_changelog(text: str, version: str, date: str) -> str:
     if not body:
         body = ["### Changed", "", "- No user-facing changes."]
 
+    # The body moves out of Unreleased: keep the header, drop the old body.
     section = ["", f"## [{version}] - {date}", "", *body]
-    result = "\n".join([*lines[:end], *section, "", *lines[end:]]) + "\n"
+    result = "\n".join([*lines[: unreleased + 1], *section, "", *lines[end:]]) + "\n"
 
     # The Unreleased compare link must start from the new tag, and the new tag
     # needs its own reference.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
 ### Added — ask pipeline
 
 - `coachhud/pipeline/`: one ask, end to end. Capture of the attached window, context assembly,
@@ -170,8 +172,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   import-allowlist test that fails if `capture`/`picker` import anything outside a
   declared set or pull `mss`/`windows_capture`/Qt in at import time.
 - Documentation: `docs/window-targeting.md` in English and Italian, linked in the nav.
-
-
 
 ## [0.4.1] - 2026-12-13
 
@@ -374,7 +374,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.7.0
 [0.4.1]: https://github.com/blastbeng/coachhud/releases/tag/v0.4.1
 [0.4.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.4.0
 [0.1.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.1.0

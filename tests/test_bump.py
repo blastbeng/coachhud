@@ -60,6 +60,9 @@ def test_changelog_moves_the_unreleased_body(bump) -> None:
     updated = bump.bump_changelog(CHANGELOG, "0.2.0", "2026-02-02")
     assert "## [0.2.0] - 2026-02-02" in updated
     assert "- Something new." in updated
+    # The body moved: it appears once, inside the new section, not twice.
+    assert updated.count("- Something new.") == 1
+    assert updated.index("## [Unreleased]") < updated.index("## [0.2.0]")
     assert "compare/v0.2.0...HEAD" in updated
     assert "releases/tag/v0.2.0" in updated
     assert updated.count("## [Unreleased]") == 1
