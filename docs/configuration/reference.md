@@ -30,6 +30,7 @@ Language, theme and the safety switch that disables every optional subsystem.
 | `app.answer_language` | string | `""` | Answer language; empty follows the UI language. |
 | `app.theme` | string | `"visual-studio-dark"` | Theme id from coachhud/themes. |
 | `app.safe_mode` | boolean | `false` | Force search, memory and MCP off for this run. |
+| `app.reduced_motion` | boolean | `false` | Disable fade-ins and animations across the app and the overlay. |
 
 ## `provider` — Provider
 
@@ -74,12 +75,45 @@ How an answer reaches the player, and how loud it is.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `delivery.channels` | list of strings | `["panel"]` | Active channels; no channel ever takes focus from the game. |
-| `delivery.panel_anchor` | enum (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`) | `"top-right"` | Where the overlay panel sits on the monitor. |
+| `delivery.panel_anchor` | enum (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, `bottom-center`) | `"top-right"` | Where the overlay panel sits on the monitor. |
+| `delivery.panel_monitor` | integer — min 0, max 8 | `0` | Zero-based index of the monitor the panel opens on. |
+| `delivery.panel_offset_x` | integer — min -1, max 16000 | `-1` | Custom x in pixels from the monitor's left edge; -1 follows the anchor. |
+| `delivery.panel_offset_y` | integer — min -1, max 16000 | `-1` | Custom y in pixels from the monitor's top edge; -1 follows the anchor. |
+| `delivery.panel_width` | integer — min 240, max 2000 | `440` | Panel width in logical pixels; the height follows the text. |
+| `delivery.panel_safe_margin` | integer — min 0, max 200 | `24` | Distance kept from the monitor edges, below the app bar and taskbar. |
 | `delivery.panel_opacity` | number — min 0.2, max 1 | `0.85` | Overlay opacity, kept readable over gameplay. |
 | `delivery.panel_max_lines` | integer — min 1, max 40 | `6` | Line cap for the panel. |
+| `delivery.panel_font_family` | string | `""` | Panel font family; empty follows the platform UI font. |
+| `delivery.panel_font_size` | integer — min 8, max 48 | `14` | Panel font size in points; Qt scales it with the monitor DPI. |
+| `delivery.panel_border` | boolean | `true` | Draw the panel border and outline. |
+| `delivery.panel_shadow` | boolean | `false` | Draw a soft shadow under the panel. |
+| `delivery.panel_fade_in_ms` | integer — min 0, max 2000 | `180` | Fade-in duration; ignored when reduced motion is on. |
+| `delivery.panel_auto_hide_s` | integer — min 0, max 600 | `0` | Hide the panel after this many seconds; 0 keeps it on screen. |
+| `delivery.panel_click_through` | boolean | `true` | Let every click pass through the panel to the game. |
+| `delivery.panel_always_on_top` | boolean | `true` | Keep the panel above the attached window. |
+| `delivery.panel_no_activate` | boolean | `true` | Never take focus from the game when the panel appears. |
+| `delivery.panel_template` | string | `"{{answer}}"` | Panel text; variables: answer, question, game, profile, provider, channel. |
+| `delivery.toast_corner` | enum (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, `bottom-center`) | `"bottom-right"` | Corner the toast stack grows from. |
 | `delivery.toast_duration_ms` | integer — min 1000, max 60000 | `6000` | How long a toast stays on screen. |
-| `delivery.tts_enabled` | boolean | `false` | Speak answers through the system voice. |
-| `delivery.clipboard_copy` | boolean | `false` | Keep the last answer on the clipboard. |
+| `delivery.toast_max_queue` | integer — min 1, max 10 | `3` | Toasts kept on screen at once; the oldest leaves first. |
+| `delivery.toast_stack` | boolean | `true` | Stack queued toasts instead of replacing them. |
+| `delivery.toast_max_lines` | integer — min 1, max 20 | `4` | Line cap for one toast. |
+| `delivery.toast_margin` | integer — min 0, max 200 | `24` | Distance kept from the monitor edges. |
+| `delivery.toast_width` | integer — min 200, max 1200 | `360` | Toast width in logical pixels. |
+| `delivery.toast_sound` | boolean | `false` | Play a short system sound with each toast. |
+| `delivery.toast_template` | string | `"{{answer}}"` | Toast text; the same variables as the panel template. |
+| `delivery.tts_enabled` | boolean | `false` | Speak answers through the chosen voice. |
+| `delivery.tts_backend` | enum (`system`, `openai`) | `"system"` | Voice backend: the platform voice or an OpenAI-compatible /audio/speech. |
+| `delivery.tts_model` | string | `"tts-1"` | Speech model used by the openai backend. |
+| `delivery.tts_voice` | string | `"alloy"` | Voice name used by the openai backend. |
+| `delivery.tts_rate` | number — min 0.5, max 2 | `1.0` | Speaking rate; 1.0 is the backend default. |
+| `delivery.tts_volume` | number — min 0, max 1 | `1.0` | Speaking volume from 0.0 to 1.0. |
+| `delivery.tts_max_chars` | integer — min 50, max 4000 | `600` | Characters spoken from one answer. |
+| `delivery.tts_template` | string | `"{{answer}}"` | Spoken text; keep it short, the voice reads it aloud. |
+| `delivery.history_max_entries` | integer — min 10, max 10000 | `500` | Answers kept in the local history file. |
+| `delivery.history_template` | string | `"{{answer}}"` | Text stored in the history for each answer. |
+| `delivery.clipboard_copy` | boolean | `false` | Allow the clipboard channel to keep the last answer on the clipboard. |
+| `delivery.clipboard_template` | string | `"{{answer}}"` | Text copied to the clipboard. |
 
 ## `triggers` — Triggers
 
