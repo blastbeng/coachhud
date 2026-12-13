@@ -72,6 +72,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   declared set or pull `mss`/`windows_capture`/Qt in at import time.
 - Documentation: `docs/window-targeting.md` in English and Italian, linked in the nav.
 
+
+## [0.4.0] - 2026-12-13
+
+### Added
+
+- Provider catalog as data: `coachhud/catalog/providers/*.toml` with a strict
+  loader (required keys, family, tier, auth, https docs URL, model presets,
+  capability flags, one default model, tier C off by default) and the bundled
+  entries `openai`, `anthropic`, `gemini`, `bedrock` and the `litellm-hybrid`
+  vision test profile.
+- Four request families behind the existing provider contract:
+  `openai_compatible` (bearer or Azure `api-key` + `api-version`, images as data
+  URLs, reasoning fallback, tool calls), `anthropic` (Messages API, system field,
+  image blocks), `gemini` (`:generateContent`, inline data, function calls) and
+  `bedrock` (`InvokeModel` signed with a stdlib AWS SigV4 implementation,
+  Anthropic-compatible body).
+- One HTTP transport for every adapter: timeouts, one retry with jitter on 5xx
+  and timeouts, never on 4xx, and error messages that say what to check for 401,
+  403, 404, 429 and 400.
+- API keys resolved keyring first, then the provider environment variable, then an
+  opt-in plaintext config value; `--doctor` reports where the key comes from.
+- `--doctor --live`: model list, the configured model and a minimal completion,
+  plus a synthetic frame with `--vision`; `SKIP` with exit 0 when no key or no live
+  provider is configured.
+- Golden request/response tests for all four families against a mock transport,
+  SigV4 derivation checked against the AWS documented value, and key-resolution
+  tests (keyring, environment, plaintext, missing) — all offline.
+
+- Full provider catalog as data: 44 `coachhud/catalog/providers/*.toml` entries across
+  tier A (17 official APIs), tier B (21 gateways and self-hosted servers, keyless
+  local endpoints included) and tier C (6 best-effort subscription bridges, off by
+  default with a warning), each with auth, model presets, capability flags and a
+  public docs link.
+- `coachhud --providers` prints the capability matrix: id, tier, vision,
+  embeddings, state, family and default model.
+- `scripts/gen-provider-docs.py` generates `docs/providers/index.md` from the
+  catalog and takes `--check`; the gate chain and CI fail when the page is stale.
+- Provider picker dialog: catalog-driven, grouped by tier, filterable, with a detail
+  pane; local providers authenticate with nothing and text-only models (vision `no`)
+  drop the captured frame instead of sending a rejected request, with a visible
+  text-only notice.
+
+### Added — capture and window targeting
+
+- Window enumeration through documented user-mode APIs only: `Win32Enumerator`
+  (user32 metadata plus the executable name through a limited-information query),
+  `X11Enumerator` (libX11 through ctypes, `WM_CLASS` and `_NET_WM_PID` included) and
+  `FakeEnumerator` for tests, CI and `--self-test`; minimized and noise windows are
+  filtered, Wayland and headless sessions are refused with an explanation.
+- Window identity stored as data: process name, window class, optional title pattern
+  and the native handle as a cache; a stale handle falls back to the constraints and a
+  missing window is reported instead of substituting another one.
+- Real grabbers: `mss` grabs the attached window's client rectangle (X11 and Windows)
+  and `windows-capture` uses Windows Graphics Capture, with the library imported
+  lazily and a visible fallback to `mss` when it cannot load; frames are downscaled to
+  `capture.max_width`, never upscaled, and never written to disk unless asked.
+- OBS-style window picker: filterable list, live preview of the selected window,
+  click-through highlight border that never takes focus, and an explicit Attach that
+  stores the identity in the configuration.
+- CLI: `--list-windows` prints handle, process, class, size and title; `--capture`
+  grabs and reports one frame; `--capture-save PATH` writes it as PNG on explicit
+  request. `--self-test` gains a window-picker check (11 total) and `--doctor` gains a
+  `windows` line plus honest `SKIP` when no display is reachable.
+- Tests for targets, identity, grabbers, picker model and the offscreen dialog, plus an
+  import-allowlist test that fails if `capture`/`picker` import anything outside a
+  declared set or pull `mss`/`windows_capture`/Qt in at import time.
+- Documentation: `docs/window-targeting.md` in English and Italian, linked in the nav.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
@@ -129,5 +197,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.4.0
 [0.1.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.1.0
