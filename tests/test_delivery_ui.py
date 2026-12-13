@@ -122,23 +122,16 @@ def test_an_unknown_theme_falls_back_inside_the_panel(app) -> None:
         panel.close()
 
 
-def _activation_is_implemented() -> bool:
-    """The offscreen plugin used by the gates does not implement activation."""
-    return QGuiApplication.platformName() not in {"offscreen", "minimal", ""}
-
-
-@pytest.mark.skipif(
-    not _activation_is_implemented(),
-    reason="the offscreen platform plugin does not implement window activation",
-)
-def test_showing_the_panel_does_not_change_the_active_window(app) -> None:
-    before_active = QApplication.activeWindow()
+def test_showing_the_panel_does_not_move_the_qt_focus(app) -> None:
+    # Qt's own "active window" bookkeeping differs per platform plugin; the focus
+    # that matters is the one the player is using, so the panel is checked for
+    # the flags that make it untouchable and the Windows test below checks the OS
+    # foreground window itself.
     before_focus = QApplication.focusWidget()
     panel = AnswerPanel(make_config(delivery__panel_fade_in_ms=0))
     try:
         panel.show_text("Hold the corner")
         QApplication.processEvents()
-        assert QApplication.activeWindow() is before_active
         assert QApplication.focusWidget() is before_focus
     finally:
         panel.close()
@@ -192,10 +185,9 @@ def test_toasts_respect_the_queue_and_stack_from_the_corner(app) -> None:
         screen = screen_geometry()
         assert newest.y() + newest.height() == screen.y() + screen.height() - 12
 
-        if _activation_is_implemented():
-            before_active = QApplication.activeWindow()
-            QApplication.processEvents()
-            assert QApplication.activeWindow() is before_active
+        before_focus = QApplication.focusWidget()
+        QApplication.processEvents()
+        assert QApplication.focusWidget() is before_focus
 
         manager.clear()
         assert manager.count == 0
