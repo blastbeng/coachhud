@@ -461,3 +461,55 @@ def test_gemini_tool_result_messages_are_golden() -> None:
     assert response["name"] == "web_search"
     assert response["response"]["output"] == "1. hit"
     assert "_tool_results" not in contents[2]
+
+
+# ------------------------------------------------------------------ embeddings
+def test_openai_embeddings_request_is_golden() -> None:
+    seen: dict = {}
+    response = {
+        "model": "text-embedding-3-small",
+        "data": [{"index": 1, "embedding": [0.0, 1.0]}, {"index": 0, "embedding": [1.0, 0.0]}],
+    }
+    provider = create(config_for("openai"), transport=recording_transport(response, seen=seen))
+    vectors = provider.embed(["a", "b"], model="text-embedding-3-small")
+    assert seen["url"] == "https://api.openai.com/v1/embeddings"
+    assert seen["headers"]["authorization"] == "Bearer test-key-not-real"
+    assert seen["body"] == {"model": "text-embedding-3-small", "input": ["a", "b"]}
+    assert vectors == [[1.0, 0.0], [0.0, 1.0]], "the input order must survive"
+
+
+def test_openai_embeddings_use_the_provider_model_by_default() -> None:
+    seen: dict = {}
+    response = {"data": [{"index": 0, "embedding": [0.5, 0.5]}]}
+    provider = create(config_for("openai"), transport=recording_transport(response, seen=seen))
+    assert provider.embed(["only"]) == [[0.5, 0.5]]
+    assert seen["body"]["model"] == "gpt-4o-mini"
+
+
+def test_openai_embeddings_can_be_disabled_by_the_catalog() -> None:
+    provider = create(config_for("anthropic"))
+    with pytest.raises(ProviderConfigError, match="no embeddings endpoint"):
+        provider.embed(["a"])
+
+
+def test_embeddings_with_an_empty_input_do_not_call_the_provider() -> None:
+    provider = create(config_for("openai"), transport=recording_transport({"data": []}))
+    assert provider.embed([]) == []
+
+
+def test_embeddings_reject_an_empty_vector() -> None:
+    provider = create(
+        config_for("openai"),
+        transport=recording_transport({"data": [{"index": 0, "embedding": []}]}),
+    )
+    with pytest.raises(ProviderRequestError, match="empty"):
+        provider.embed(["a"])
+
+
+def test_embeddings_require_one_vector_per_text() -> None:
+    provider = create(
+        config_for("openai"),
+        transport=recording_transport({"data": [{"index": 0, "embedding": [1.0]}]}),
+    )
+    with pytest.raises(ProviderRequestError, match="1 embeddings for 2 texts"):
+        provider.embed(["a", "b"])

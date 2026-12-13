@@ -575,6 +575,12 @@ SECTIONS: tuple[Section, ...] = (
                 choices=("sqlite", "chroma"),
             ),
             Field(
+                "db_path",
+                "str",
+                "",
+                "Memory database; empty uses the data folder memory.db.",
+            ),
+            Field(
                 "chroma_url", "str", "", "Chroma HTTP endpoint; empty falls back to the env var."
             ),
             Field("chroma_url_env", "str", "COACH_CHROMA_URL", "Environment variable for Chroma."),
@@ -596,10 +602,43 @@ SECTIONS: tuple[Section, ...] = (
             Field(
                 "collections",
                 "list_str",
-                ["global", "profile:default"],
-                "Collections recalled, in order.",
+                ["global", "profile"],
+                "Collections recalled, in order; 'profile' means the active profile.",
+            ),
+            Field(
+                "weights",
+                "list_str",
+                [],
+                "Per-collection ranking weights as name=weight; unlisted collections use 1.0.",
             ),
             Field("max_entries", "int", 5000, "Per-collection cap with eviction.", minimum=10),
+            Field(
+                "ttl_days",
+                "int",
+                0,
+                "Memories older than this are dropped on write; 0 keeps them forever.",
+                minimum=0,
+                maximum=3650,
+            ),
+            Field(
+                "dedupe",
+                "bool",
+                True,
+                "Drop a repetition of a memory already stored in the same collection.",
+            ),
+            Field(
+                "embeddings",
+                "enum",
+                "local",
+                "Local deterministic hashing, or the selected provider's embeddings endpoint.",
+                choices=("local", "provider"),
+            ),
+            Field(
+                "embeddings_model",
+                "str",
+                "",
+                "Embeddings model when memory.embeddings is provider; empty reuses provider.model.",
+            ),
         ),
     ),
     Section(
