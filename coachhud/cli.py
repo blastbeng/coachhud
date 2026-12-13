@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import sys
 import tomllib
+from pathlib import Path
 
 from coachhud import APP_NAME, __version__, selftest
 from coachhud import doctor as doctor_module
@@ -41,6 +42,9 @@ examples:
   coachhud --providers                 list providers with their capabilities
   coachhud --list-windows              list attachable windows
   coachhud --triggers                  show Ask now, the hotkey and continuous mode
+  coachhud --ask "what now?"           ask the attached window and print the answer
+  coachhud --prompt                    print the system prompt in use
+  coachhud --prompt-diff               diff your prompt against the shipped default
   coachhud --capture                   capture one frame of the attached window
   coachhud --capture --capture-save frame.png
   coachhud --doctor                    check environment, config, provider, capture
@@ -87,6 +91,54 @@ def build_parser() -> argparse.ArgumentParser:
         "--triggers",
         action="store_true",
         help="show Ask now, the configured hotkey and the continuous-mode guards",
+    )
+    parser.add_argument(
+        "--ask",
+        nargs="?",
+        const="",
+        metavar="QUESTION",
+        help="ask the attached window and print the answer (the click-free way to try it)",
+    )
+    parser.add_argument(
+        "--ask-no-frame",
+        action="store_true",
+        help="with --ask: send the question without the screenshot (text-only request)",
+    )
+    parser.add_argument(
+        "--ask-clipboard",
+        action="store_true",
+        help="with --ask: include the clipboard text you copied yourself",
+    )
+    parser.add_argument(
+        "--ask-deliver",
+        action="store_true",
+        help="with --ask: also deliver through the configured channels",
+    )
+    parser.add_argument(
+        "--prompt",
+        action="store_true",
+        help="print the system prompt in use and where it comes from",
+    )
+    parser.add_argument(
+        "--prompt-diff",
+        action="store_true",
+        help="show the diff between your system prompt and the shipped default",
+    )
+    parser.add_argument(
+        "--prompt-set",
+        metavar="PATH",
+        help="validate PATH and save it as a system-prompt override",
+    )
+    parser.add_argument(
+        "--prompt-target",
+        choices=("global", "profile"),
+        default="global",
+        help="with --prompt-set: store the override globally or in the active profile",
+    )
+    parser.add_argument(
+        "--prompt-reset",
+        action="store_true",
+        help="clear the global and profile overrides, back to the shipped default",
     )
     parser.add_argument(
         "--capture",
@@ -240,6 +292,93 @@ def _capture_once(config: Config, save_path: str | None) -> int:
     return EXIT_OK
 
 
+def _ask_once(config: Config, args: argparse.Namespace) -> int:
+    """Run one ask and print the answer, the notes and the facts about the request."""
+    from coachhud.pipeline import Pipeline, PipelineError
+
+    pipeline = Pipeline(config)
+    try:
+        outcome = pipeline.ask(
+            args.ask or "",
+            include_frame=not args.ask_no_frame,
+            include_clipboard=args.ask_clipboard or None,
+            deliver=args.ask_deliver,
+        )
+    except PipelineError as exc:
+        print(f"ask failed: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+
+    print(outcome.text)
+    print()
+    print(f"request: {outcome.describe()}")
+    for note in outcome.notes:
+        print(f"note: {note}")
+    if not args.ask_deliver:
+        print("delivery: skipped (pass --ask-deliver to use the configured channels)")
+    return EXIT_OK
+
+
+def _print_prompt(config: Config) -> int:
+    """Print the system prompt in use, where it comes from and its size."""
+    from coachhud.pipeline import PromptError, effective_prompt
+
+    try:
+        state = effective_prompt(config)
+    except PromptError as exc:
+        print(f"the system prompt is unusable: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    print(f"# source: {state.describe()}")
+    print(state.text)
+    return EXIT_OK
+
+
+def _print_prompt_diff(config: Config) -> int:
+    """Show how the prompt in use differs from the shipped default."""
+    from coachhud.pipeline import PromptError, prompt_diff
+
+    try:
+        diff = prompt_diff(config)
+    except PromptError as exc:
+        print(f"the system prompt is unusable: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    if not diff:
+        print("the shipped default prompt is in use: nothing to diff")
+        return EXIT_OK
+    print(diff)
+    return EXIT_OK
+
+
+def _set_prompt(config: Config, path: str, target: str) -> int:
+    """Validate a file and save it as a global or profile system-prompt override."""
+    from coachhud.pipeline import PromptError, set_prompt
+
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"cannot read {path}: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    try:
+        saved = set_prompt(config, text, target=target)
+    except (PromptError, ConfigError) as exc:
+        print(f"the prompt was not saved: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    print(f"{target} prompt override saved in {saved}")
+    return EXIT_OK
+
+
+def _reset_prompt(config: Config) -> int:
+    """Clear the overrides and go back to the shipped default."""
+    from coachhud.pipeline import reset_prompt
+
+    try:
+        saved = reset_prompt(config)
+    except ConfigError as exc:
+        print(f"the prompt was not reset: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    print(f"prompt overrides cleared in {saved}; the shipped default is in use")
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
     parser = build_parser()
@@ -288,11 +427,33 @@ def main(argv: list[str] | None = None) -> int:
         print("--capture-save only applies with --capture", file=sys.stderr)
         return EXIT_USAGE
 
+    if args.ask is None and (args.ask_no_frame or args.ask_clipboard or args.ask_deliver):
+        print(
+            "--ask-no-frame, --ask-clipboard and --ask-deliver only apply with --ask",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE
+
+    if args.prompt:
+        return _print_prompt(config)
+
+    if args.prompt_diff:
+        return _print_prompt_diff(config)
+
+    if args.prompt_reset:
+        return _reset_prompt(config)
+
+    if args.prompt_set:
+        return _set_prompt(config, args.prompt_set, args.prompt_target)
+
     if args.list_windows:
         return _print_windows(effective)
 
     if args.triggers:
         return _print_triggers(effective)
+
+    if args.ask is not None:
+        return _ask_once(effective, args)
 
     if args.capture:
         return _capture_once(effective, args.capture_save)

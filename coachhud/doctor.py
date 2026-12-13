@@ -94,6 +94,20 @@ def _check_data_dir() -> Result:
     return Result(FAIL if error else PASS, "data dir", error or str(data_dir()))
 
 
+def _check_prompt(config: Config) -> Result:
+    from coachhud.pipeline import PromptError, effective_prompt, untrusted_rules_present
+
+    try:
+        state = effective_prompt(config)
+    except PromptError as exc:
+        return Result(FAIL, "prompt", str(exc))
+    if not untrusted_rules_present(state.text):
+        return Result(
+            WARN, "prompt", f"{state.describe()} — the untrusted-content rules are missing"
+        )
+    return Result(PASS, "prompt", state.describe())
+
+
 def _check_keyring(config: Config) -> Result:
     storage = str(config.get("provider.api_key_storage", "keyring"))
     if storage == "env":
@@ -329,6 +343,7 @@ def run(
         _check_windows(effective),
         _check_triggers(effective),
         _check_delivery(effective),
+        _check_prompt(effective),
         _optional(effective, "search", "search", "the search milestone (M8)"),
         _optional(effective, "memory", "memory", "the memory milestone (M9)"),
         _optional(effective, "mcp", "mcp", "the MCP milestone (M10)"),

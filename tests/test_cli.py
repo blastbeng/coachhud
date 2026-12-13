@@ -126,6 +126,57 @@ def test_live_without_doctor_is_a_usage_error(capsys: pytest.CaptureFixture[str]
     assert "--doctor" in capsys.readouterr().err
 
 
+def test_ask_prints_the_answer_without_a_window(tmp_path, monkeypatch, capsys) -> None:
+    if __import__("sys").platform == "win32":
+        pytest.skip("the identity probe needs a config folder")
+    monkeypatch.setattr(
+        "coachhud.pipeline.log.default_request_log_path",
+        lambda: tmp_path / "data" / "requests.jsonl",
+    )
+    code = main(["--config", str(tmp_path / "config.toml"), "--ask", "where do I stand?"])
+    assert code == EXIT_OK
+    output = capsys.readouterr().out
+    assert "where do I stand?" in output
+    assert "text only" in output
+
+
+def test_ask_options_without_ask_are_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--ask-no-frame"]) == EXIT_USAGE
+    assert "--ask" in capsys.readouterr().err
+
+
+def test_prompt_override_round_trip(tmp_path, capsys) -> None:
+    from coachhud.prompts import default_prompt_text
+
+    path = tmp_path / "config.toml"
+    prompt = tmp_path / "prompt.md"
+    prompt.write_text(default_prompt_text() + "\nExtra: answer in one line.\n", encoding="utf-8")
+
+    assert main(["--config", str(path), "--prompt-set", str(prompt)]) == EXIT_OK
+    assert "override saved" in capsys.readouterr().out
+
+    assert main(["--config", str(path), "--prompt-diff"]) == EXIT_OK
+    assert "Extra: answer in one line." in capsys.readouterr().out
+
+    assert main(["--config", str(path), "--prompt"]) == EXIT_OK
+    assert "global override" in capsys.readouterr().out
+
+    assert main(["--config", str(path), "--prompt-reset"]) == EXIT_OK
+    assert main(["--config", str(path), "--prompt"]) == EXIT_OK
+    assert "shipped default" in capsys.readouterr().out
+
+
+def test_invalid_prompt_file_is_refused(tmp_path, capsys) -> None:
+    from coachhud.cli import EXIT_GATE_FAILED
+
+    path = tmp_path / "config.toml"
+    prompt = tmp_path / "bad.md"
+    prompt.write_text("Answer with {{secret_variable}}", encoding="utf-8")
+    assert main(["--config", str(path), "--prompt-set", str(prompt)]) == EXIT_GATE_FAILED
+    assert "secret_variable" in capsys.readouterr().err
+    assert not path.exists()
+
+
 def test_providers_prints_the_capability_matrix(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--providers"]) == EXIT_OK
     output = capsys.readouterr().out
