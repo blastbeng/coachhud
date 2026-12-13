@@ -116,7 +116,7 @@ disabled.
 
 ## Privacy and fair play
 
-Memory never leaves the machine except as prompt text to the chosen provider, and it is
-documented in [Privacy](../privacy.md). A memory describes what you saw and what you decided; it
+Memory never leaves the machine except as prompt text to the chosen provider, and the dedicated
+privacy page arrives with the GUI milestone. A memory describes what you saw and what you decided; it
 must not become a way to store hidden state the game does not show — the same rule as the rest
 of the app, stated in [Fair play](../fair-play.md).

@@ -161,13 +161,19 @@ Local-first shared memory; text only, never screenshots.
 | --- | --- | --- | --- |
 | `memory.enabled` | boolean | `false` | Recall memories and allow explicit remembering. |
 | `memory.backend` | enum (`sqlite`, `chroma`) | `"sqlite"` | Memory backend: local sqlite-vec or Chroma over HTTP. |
+| `memory.db_path` | string | `""` | Memory database; empty uses the data folder memory.db. |
 | `memory.chroma_url` | string | `""` | Chroma HTTP endpoint; empty falls back to the env var. |
 | `memory.chroma_url_env` | string | `"COACH_CHROMA_URL"` | Environment variable for Chroma. |
 | `memory.top_k` | integer — min 1, max 20 | `5` | Memories injected per request. |
 | `memory.min_similarity` | number — min 0, max 1 | `0.2` | Similarity floor for a memory to be used. |
 | `memory.autocapture` | boolean | `false` | Store a short summary after each answer. |
-| `memory.collections` | list of strings | `["global", "profile:default"]` | Collections recalled, in order. |
+| `memory.collections` | list of strings | `["global", "profile"]` | Collections recalled, in order; 'profile' means the active profile. |
+| `memory.weights` | list of strings | `[]` | Per-collection ranking weights as name=weight; unlisted collections use 1.0. |
 | `memory.max_entries` | integer — min 10 | `5000` | Per-collection cap with eviction. |
+| `memory.ttl_days` | integer — min 0, max 3650 | `0` | Memories older than this are dropped on write; 0 keeps them forever. |
+| `memory.dedupe` | boolean | `true` | Drop a repetition of a memory already stored in the same collection. |
+| `memory.embeddings` | enum (`local`, `provider`) | `"local"` | Local deterministic hashing, or the selected provider's embeddings endpoint. |
+| `memory.embeddings_model` | string | `""` | Embeddings model when memory.embeddings is provider; empty reuses provider.model. |
 
 ## `mcp` — MCP
 

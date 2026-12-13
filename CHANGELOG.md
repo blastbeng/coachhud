@@ -40,6 +40,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   variables, the CSE engine id) and the per-profile switch; regenerated configuration reference.
   No new dependency.
 
+### Added — shared memory
+
+- `coachhud/memory/`: one interface (`remember`, `recall`, `forget`, `export`, `import`) over two
+  backends: a local SQLite file at `<data-dir>/memory.db` ranked with `sqlite-vec` when the
+  extension is available (and with plain cosine otherwise), or Chroma over HTTP
+  (`memory.chroma_url`, env `COACH_CHROMA_URL`) to share the same notes across machines. The
+  local backend is the default and needs no service.
+- Collections: `global` for preferences, `profile:<name>` per game, `session` for the current
+  run. Each one has a toggle and a weight, and retrieval merges the selected ones by
+  `score * weight`. Memory is off by default (`memory.enabled = false`, safe mode forces it off);
+  `profiles.<name>.memory` can turn it on per game and `--ask --ask-memory` /
+  `--ask --ask-no-memory` override it for one question.
+- Write path: text only — never a screenshot, never a frame. The text is redacted at runtime
+  (API-key patterns, private addresses, e-mail, absolute user paths) before the hash, dedupe by
+  content hash refreshes the existing entry instead of adding a twin, `ttl_days` expires old
+  notes and `max_entries` evicts the oldest beyond the cap. Writes happen on an explicit
+  "remember this" or, with `memory.autocapture`, as a short `Q: … / A: …` summary after an
+  answer.
+- Retrieval: top-k above `memory.min_similarity`, injected as an untrusted block labelled with
+  each note's age. Nothing at all is injected when memory is off, and a broken backend is a note
+  in the answer, never a lost answer.
+- Embeddings: a catalog provider that declares `embeddings: yes` (`memory.embeddings =
+  provider`, OpenAI-compatible `/embeddings` endpoint implemented) or a deterministic local
+  hashing embedder that keeps tests and offline use working with no network and no model.
+- UI: `coachhud/ui/memory_settings.py` is the Memory tab — master switch, backend and embeddings
+  choice, the guards above, one weight per collection, and a browser that lists, filters, edits,
+  deletes, deletes-all and exports/imports JSON. The tabs are hidden behind the headless-safe
+  import guard, so nothing changes for `--self-test`.
+- `--doctor` reports the selected backend, its size and the embedder offline and creates no file;
+  `--doctor --live --memory` stores, recalls and deletes a probe note, with the usual clean
+  `SKIP` when memory is off. `--self-test` covers dedupe, redaction, eviction, collections,
+  weights, export/import and the fenced prompt block, offline.
+- New `[memory]` keys (`db_path`, `collections`, `weights`, `ttl_days`, `dedupe`, `embeddings`,
+  `embeddings_model`) plus `embeddings_path` in the provider catalog; regenerated configuration
+  reference.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added — ask pipeline

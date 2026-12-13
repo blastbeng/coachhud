@@ -115,7 +115,8 @@ cancella subito la voce di prova e riporta `SKIP` con uscita 0 quando la memoria
 
 ## Privacy e fair play
 
-La memoria non lascia la macchina se non come testo del prompt verso il provider scelto, ed è
-documentato in [Privacy](../privacy.md). Una memoria descrive cosa hai visto e cosa hai deciso: non
+La memoria non lascia la macchina se non come testo del prompt verso il provider scelto; la pagina
+dedicata alla privacy arriva con la milestone della GUI. Una memoria descrive cosa hai visto e cosa
+hai deciso: non
 deve diventare un modo per conservare stato nascosto che il gioco non mostra — la stessa regola del
 resto dell'app, scritta in [Fair play](../fair-play.md).

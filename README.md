@@ -19,15 +19,17 @@ It is game-agnostic: any window, any provider, your own prompt.
 rendered on a headless display over a synthetic placeholder window — no game was running, and the
 main application window arrives with the GUI milestone.*
 
-> **Status: the ask pipeline and web search.** The command line, the validated configuration
+> **Status: the ask pipeline, web search and shared memory.** The command line, the validated configuration
 > file, `--doctor`, `--self-test`, the offline `echo` provider, the full provider catalog, window
 > enumeration, the `mss` / `windows-capture` backends, the OBS-style window picker, the delivery
 > subsystem (overlay panel, toasts, voice, history, clipboard), the triggers (`Ask now`, the
 > optional hotkey, continuous mode with its guards), the ask pipeline (`coachhud --ask`, the
 > editable system prompt with `--prompt-set` / `--prompt-diff` / `--prompt-reset`, untrusted
-> context blocks, the redacted JSONL request log) and the opt-in web search (a SearXNG-first
-> chain, a local cache, fenced results the model must cite, `--doctor --live --search`) work
-> today; shared memory, the MCP client and the full GUI land in the following milestones. The
+> context blocks, the redacted JSONL request log), the opt-in web search (a SearXNG-first
+> chain, a local cache, fenced results the model must cite, `--doctor --live --search`) and the
+> opt-in shared memory (a local `sqlite-vec` database or Chroma over HTTP, collections with
+> weights, redaction, dedupe and eviction, `--doctor --live --memory`) work today; the MCP
+> client and the full GUI land in the following milestones. The
 > [roadmap](#roadmap) maps them, and nothing here is presented as working before it is.
 
 ## What it is
@@ -124,7 +126,8 @@ game's terms of service.
 | M4–M6 | Capture and window picker, delivery channels, triggers | 0.4 (shipped) |
 | M7 | Pipeline, per-channel templates, editable system prompt | 0.7 (shipped) |
 | M8 | Web search: chain, cache, untrusted fencing, citations | 0.8 (shipped) |
-| M9–M10 | Shared memory, MCP client with tool policies | 1.0 |
+| M9 | Shared memory: `sqlite-vec` / Chroma, collections, redaction, dedupe | 0.9 (shipped) |
+| M10 | MCP client with tool policies | 1.0 |
 | M11–M13 | Full GUI and themes, packaging, CI/release hardening | 1.1 |
 
 ## Support this project
