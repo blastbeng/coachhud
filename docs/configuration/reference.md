@@ -135,14 +135,23 @@ Opt-in search chain; snippets are injected as untrusted data.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `search.enabled` | boolean | `false` | Let the model search when you ask it to. |
+| `search.chain` | list of strings | `["searxng", "searxng-html", "duckduckgo"]` | Providers tried in order until one returns hits. |
 | `search.searxng_url` | string | `""` | SearXNG base URL; empty falls back to the env var. |
 | `search.searxng_url_env` | string | `"COACH_SEARXNG_URL"` | Environment variable holding the SearXNG URL. |
 | `search.max_results` | integer — min 1, max 10 | `5` | Hits per query; capped at 10. |
 | `search.timeout_s` | number — min 1, max 60 | `8.0` | Per-query timeout. |
+| `search.budget_s` | number — min 2, max 120 | `20.0` | Total time one request may spend searching, page fetch included. |
 | `search.max_queries` | integer — min 0, max 5 | `2` | Queries per request. |
 | `search.cache_ttl_s` | integer — min 0 | `900` | How long a cached result stays valid. |
+| `search.cache_max_mb` | integer — min 0, max 512 | `16` | On-disk search cache cap in megabytes; 0 disables trimming. |
 | `search.fetch_top_result` | boolean | `true` | Fetch the top page as text, size-capped. |
 | `search.fetch_char_cap` | integer — min 0, max 40000 | `4000` | Characters kept from a fetched page. |
+| `search.fetch_max_bytes` | integer — min 1000, max 5e+06 | `400000` | Bytes downloaded at most when fetching a page. |
+| `search.tavily_api_key_env` | string | `"COACH_TAVILY_KEY"` | Environment variable holding a Tavily key; empty key skips the provider. |
+| `search.brave_api_key_env` | string | `"COACH_BRAVE_KEY"` | Environment variable holding a Brave Search key. |
+| `search.serper_api_key_env` | string | `"COACH_SERPER_KEY"` | Environment variable holding a Serper key. |
+| `search.google_cse_api_key_env` | string | `"COACH_GOOGLE_CSE_KEY"` | Environment variable holding a Google CSE key. |
+| `search.google_cse_cx` | string | `""` | Google Programmable Search engine id; required for google-cse. |
 
 ## `memory` — Memory
 
@@ -208,6 +217,7 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | `profiles.<name>.context` | enum (`singleplayer`, `online`) | `"singleplayer"` | Play context; online starts with continuous mode disabled and a warning. |
 | `profiles.<name>.prompt_override` | string | `""` | System prompt for this profile; empty inherits the global override or the default. |
 | `profiles.<name>.prompt_override_version` | string | `""` | App version that saved the profile override. |
+| `profiles.<name>.search` | enum (`inherit`, `on`, `off`) | `"inherit"` | Web search for this profile: follow the global switch, force it on, or force it off. |
 
 ## Where the file lives
 

@@ -16,6 +16,7 @@ TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 
 CHANNELS = ("panel", "toast", "tts", "history", "clipboard")
 PROFILE_CONTEXTS = ("singleplayer", "online")
+PROFILE_SEARCH_MODES = ("inherit", "on", "off")
 
 
 @dataclass(frozen=True)
@@ -471,6 +472,12 @@ SECTIONS: tuple[Section, ...] = (
         "Opt-in search chain; snippets are injected as untrusted data.",
         (
             Field("enabled", "bool", False, "Let the model search when you ask it to."),
+            Field(
+                "chain",
+                "list_str",
+                ["searxng", "searxng-html", "duckduckgo"],
+                "Providers tried in order until one returns hits.",
+            ),
             Field("searxng_url", "str", "", "SearXNG base URL; empty falls back to the env var."),
             Field(
                 "searxng_url_env",
@@ -487,8 +494,24 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=10,
             ),
             Field("timeout_s", "float", 8.0, "Per-query timeout.", minimum=1, maximum=60),
+            Field(
+                "budget_s",
+                "float",
+                20.0,
+                "Total time one request may spend searching, page fetch included.",
+                minimum=2,
+                maximum=120,
+            ),
             Field("max_queries", "int", 2, "Queries per request.", minimum=0, maximum=5),
             Field("cache_ttl_s", "int", 900, "How long a cached result stays valid.", minimum=0),
+            Field(
+                "cache_max_mb",
+                "int",
+                16,
+                "On-disk search cache cap in megabytes; 0 disables trimming.",
+                minimum=0,
+                maximum=512,
+            ),
             Field("fetch_top_result", "bool", True, "Fetch the top page as text, size-capped."),
             Field(
                 "fetch_char_cap",
@@ -497,6 +520,44 @@ SECTIONS: tuple[Section, ...] = (
                 "Characters kept from a fetched page.",
                 minimum=0,
                 maximum=40_000,
+            ),
+            Field(
+                "fetch_max_bytes",
+                "int",
+                400_000,
+                "Bytes downloaded at most when fetching a page.",
+                minimum=1_000,
+                maximum=5_000_000,
+            ),
+            Field(
+                "tavily_api_key_env",
+                "str",
+                "COACH_TAVILY_KEY",
+                "Environment variable holding a Tavily key; empty key skips the provider.",
+            ),
+            Field(
+                "brave_api_key_env",
+                "str",
+                "COACH_BRAVE_KEY",
+                "Environment variable holding a Brave Search key.",
+            ),
+            Field(
+                "serper_api_key_env",
+                "str",
+                "COACH_SERPER_KEY",
+                "Environment variable holding a Serper key.",
+            ),
+            Field(
+                "google_cse_api_key_env",
+                "str",
+                "COACH_GOOGLE_CSE_KEY",
+                "Environment variable holding a Google CSE key.",
+            ),
+            Field(
+                "google_cse_cx",
+                "str",
+                "",
+                "Google Programmable Search engine id; required for google-cse.",
             ),
         ),
     ),
@@ -682,6 +743,13 @@ PROFILE_FIELDS: tuple[Field, ...] = (
         "",
         "App version that saved the profile override.",
     ),
+    Field(
+        "search",
+        "enum",
+        "inherit",
+        "Web search for this profile: follow the global switch, force it on, or force it off.",
+        choices=PROFILE_SEARCH_MODES,
+    ),
 )
 
 SECTIONS_BY_NAME = {section.name: section for section in SECTIONS}
@@ -715,6 +783,7 @@ __all__ = [
     "CHANNELS",
     "PROFILE_CONTEXTS",
     "PROFILE_FIELDS",
+    "PROFILE_SEARCH_MODES",
     "SCHEMA_VERSION",
     "SECTIONS",
     "SECTIONS_BY_NAME",
