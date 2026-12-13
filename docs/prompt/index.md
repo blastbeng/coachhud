@@ -21,9 +21,11 @@ coachhud --prompt-diff                # how your prompt differs from the default
 coachhud --prompt-reset               # back to the shipped default
 ```
 
-The graphical editor lands with the GUI milestone: a monospace editor, a variable legend, a
-live preview against a sample context, *reset to default* and a diff view. It edits exactly
-these keys — there is no second source of truth.
+The **Prompt** tab edits the same keys: a monospace editor, the variable legend, a live preview
+against a sample context, *save as global override*, *save for this profile*, *diff against the
+default* and *reset to default*. An unknown variable is refused when you press save, with the name
+of the variable in the message; when a new version changes the shipped default, the editor shows
+that the default moved on and keeps your text. There is no second source of truth.
 
 ## Variables
 

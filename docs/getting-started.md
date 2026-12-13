@@ -1,11 +1,32 @@
 # Getting started
 
-This build ships the **foundations, the configuration core, the provider catalog and
-capture**: a real command line, a validated configuration file, `--doctor`,
-`--self-test`, an offline `echo` provider, the full provider catalog and window
-targeting with a real capture backend plus the synthetic `fake` one. The picker
-window and the overlay arrive in the next milestones, and this page says honestly
-what you can do today.
+CoachHUD is one window: pick the window you want it to read, ask a question, read the answer.
+This page takes you from a fresh checkout to your first answer, and states what works today.
+
+## Open the app
+
+```sh
+coachhud            # the application window, and the walkthrough on the first run
+coachhud --doctor   # the machine report, without a display
+```
+
+The first start goes through six steps and writes nothing until you finish them:
+
+1. **Welcome** — interface and answer language, and the fair-play notice. The walkthrough does
+   not continue until the notice is acknowledged; that acknowledgement is stored once
+   (`app.fair_play_ack`).
+2. **Provider** — one row per catalog entry, with its tier and a warning on tier C.
+3. **Key** — masked input, *Test connection*, and the name of the environment variable that wins
+   when it is set. The key goes to the OS keyring, never into the configuration file.
+4. **Window** — the attachable windows, refreshed on demand.
+5. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard.
+6. **Optional subsystems** — web search, memory and MCP tools, all off by default and skipped in
+   safe mode.
+
+The window opens on the daily surface: the attached window with its live preview and state, one
+question box, one **Ask now** button, the three switches for the next ask (search, memory, tools),
+the last answer, and twelve tabs behind it. **Save** writes the configuration; nothing is written
+behind your back. The optional hotkey is an accelerator, never a requirement.
 
 ## Requirements
 
@@ -34,7 +55,7 @@ make check                    # every gate: lint, tests, self-test, doctor, docs
 
 On Windows the same chain is `pwsh scripts/check.ps1`.
 
-## First run: check the machine
+## Check the machine
 
 ```sh
 coachhud --doctor
@@ -43,7 +64,7 @@ coachhud --doctor
 Typical output on a fresh Linux checkout, before any configuration exists:
 
 ```text
-CoachHUD 0.1.0 doctor
+CoachHUD 1.0.0 doctor
 PASS python: 3.13.5 on Linux x86_64
 PASS runtime: source checkout in .../.venv
 WARN config: no file at ~/.config/coachhud/config.toml: built-in defaults are in use
@@ -125,13 +146,14 @@ stay green while still telling the truth.
 
 | Area | Today | Next |
 | --- | --- | --- |
-| CLI, config, profiles | usable | — |
-| Providers | 4 families, keyring/env/plaintext keys, live doctor | full catalog and picker UI (M3) |
-| `--doctor`, `--self-test` | usable | live probes grow per milestone |
-| Provider | `echo` + 4 families, 5 catalog entries | full catalog of 30+ providers (M3) |
-| Capture | `fake` synthetic frames | real backends and picker (M4) |
-| Overlay, toast, voice | configured, not drawn | delivery milestone (M5) |
-| Search, memory, MCP | config keys only | M8, M9, M10 |
+| Window and tabs | the twelve tabs, Ask now, the toggles, the preview | — |
+| First run | six-step walkthrough with the fair-play notice | — |
+| Themes | `visual-studio-dark` and `high-contrast`, token editor with preview | — |
+| Prompt | editable per profile or globally, preview, diff, reset | — |
+| Providers | 30+ catalog entries, four request families, keyring keys | — |
+| Capture, delivery, triggers | real and synthetic backends, four channels, guards | — |
+| Search, memory, MCP | opt-in, each with its own tab and offline tests | — |
+| Packaging | `python -m coachhud` from the venv | signed installers (M12) |
 
-Nothing here is claimed as working before it works: every page states the same
-truth as `--doctor`.
+Nothing here is claimed as working before it works: every page states the same truth as
+`--doctor`.

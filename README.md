@@ -13,26 +13,29 @@ model is allowed to look at; the app captures only those pixels and shows the an
 overlay panel, a toast, a spoken message or the history — without stealing focus from the game.
 It is game-agnostic: any window, any provider, your own prompt.
 
+![The CoachHUD window: attached window, question box, Ask now and the twelve tabs](docs/assets/screenshots/app-window.png)
+
+*The application window of the current build, rendered on a headless display with a synthetic
+placeholder frame in the preview — no game was running and no model was asked. The attached window
+and its state, one question box, one **Ask now** button, the three per-request switches, the last
+answer, twelve tabs behind it.*
+
 ![The CoachHUD overlay panel and a toast over a sample window](docs/assets/screenshots/overlay-panel.png)
 
-*The delivery subsystem from the current build: answer panel top-right, toast bottom-right,
-rendered on a headless display over a synthetic placeholder window — no game was running, and the
-main application window arrives with the GUI milestone.*
+*The delivery side: answer panel top-right, toast bottom-right, over the same placeholder window.*
 
-> **Status: the ask pipeline, web search, shared memory and MCP tools.** The command line, the
-> validated configuration file, `--doctor`, `--self-test`, the offline `echo` provider, the full
-> provider catalog, window enumeration, the `mss` / `windows-capture` backends, the OBS-style
-> window picker, the delivery subsystem (overlay panel, toasts, voice, history, clipboard), the
-> triggers (`Ask now`, the optional hotkey, continuous mode with its guards), the ask pipeline
-> (`coachhud --ask`, the editable system prompt with `--prompt-set` / `--prompt-diff` /
-> `--prompt-reset`, untrusted context blocks, the redacted JSONL request log), the opt-in web
-> search (a SearXNG-first chain, a local cache, fenced results the model must cite,
-> `--doctor --live --search`), the opt-in shared memory (a local `sqlite-vec` database or Chroma
-> over HTTP, collections with weights, redaction, dedupe and eviction, `--doctor --live
-> --memory`) and the MCP client (stdio and streamable HTTP, a per-tool `auto`/`ask`/`deny`
-> policy, a fair-play denylist, guards, per-call logging, `--mcp list|tools|test`,
-> `--doctor --live --mcp`) work today; the full GUI lands in the following milestone. The
-> [roadmap](#roadmap) maps them, and nothing here is presented as working before it is.
+> **Status: the application window.** A fresh install goes through a six-step walkthrough that
+> states the fair-play position before anything else is chosen, then opens one window: the attached
+> window with a live preview and state, one question box, **Ask now**, the three switches valid for
+> the next ask (search, memory, tools), the last answer, and twelve tabs — Provider, Capture,
+> Overlay, Popup, Voice, Search, Memory, MCP, Prompt, Triggers, Theme, Advanced. Everything is
+> painted from theme tokens (`visual-studio-dark` by default, `high-contrast` alongside, a token
+> editor with live preview and a user-theme folder), in English and Italian. Behind the window:
+> the validated configuration, the full provider catalog, capture with the OBS-style picker, the
+> four delivery channels, the triggers, the ask pipeline with the editable system prompt, opt-in
+> web search, shared memory and MCP tools — all verified offline, and by `--doctor --live` where a
+> key exists. Packaging is the next milestone. The [roadmap](#roadmap) maps it, and nothing here is
+> presented as working before it is.
 
 ## What it is
 
@@ -83,6 +86,10 @@ scripts/dev-env.sh     # Windows: pwsh scripts/dev-env.ps1
 
 ## Quickstart (four steps)
 
+Run `coachhud` with no arguments: the first start is a six-step walkthrough (language and the
+fair-play notice, provider, key, window, delivery, optional subsystems) and every later start is
+the application window.
+
 1. **Provider** — pick one from the catalog, paste your API key (stored in the OS keyring) and
    run the connection test.
 2. **Window** — choose the game window from the OBS-style picker; only its client area is
@@ -92,8 +99,12 @@ scripts/dev-env.sh     # Windows: pwsh scripts/dev-env.ps1
 4. **Ask** — click *Ask now* (or bind the optional hotkey) and read the advice on the channel
    you picked. From a terminal, without any window: `coachhud --ask "what should I do now?"`.
 
-Every answer passes through a system prompt you can rewrite: `coachhud --prompt` prints the one
-in use, `--prompt-set` validates and saves yours, `--prompt-diff` shows what changed.
+Every answer passes through a system prompt you can rewrite in the **Prompt** tab — monospace
+editor, variable legend, live preview, diff and reset — or from a terminal:
+`coachhud --prompt` prints the one in use, `--prompt-set` validates and saves yours,
+`--prompt-diff` shows what changed. The **Theme** tab edits the seventeen colour tokens with a live
+preview (`--dump-theme` prints them) and saves your version as a user theme instead of touching
+the shipped files.
 
 ## Providers
 
@@ -130,7 +141,8 @@ game's terms of service.
 | M8 | Web search: chain, cache, untrusted fencing, citations | 0.8 (shipped) |
 | M9 | Shared memory: `sqlite-vec` / Chroma, collections, redaction, dedupe | 0.9 (shipped) |
 | M10 | MCP client: stdio/HTTP, tool policies, denylist, guards, logging | 1.0 (shipped) |
-| M11–M13 | Full GUI and themes, packaging, CI/release hardening | 1.1 |
+| M11 | Full GUI: twelve tabs, themes and token editor, walkthrough, i18n | 1.0 (shipped) |
+| M12–M13 | Packaging, CI/release hardening | 1.1 |
 
 ## Support this project
 

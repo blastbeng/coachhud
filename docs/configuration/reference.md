@@ -29,6 +29,8 @@ Language, theme and the safety switch that disables every optional subsystem.
 | `app.language` | enum (`en`, `it`) | `"en"` | UI language. |
 | `app.answer_language` | string | `""` | Answer language; empty follows the UI language. |
 | `app.theme` | string | `"visual-studio-dark"` | Theme id from coachhud/themes. |
+| `app.onboarded` | boolean | `false` | The first-run walkthrough was completed; the window opens without it. |
+| `app.fair_play_ack` | boolean | `false` | The fair-play notice was acknowledged; it is shown once until it is. |
 | `app.safe_mode` | boolean | `false` | Force search, memory and MCP off for this run. |
 | `app.reduced_motion` | boolean | `false` | Disable fade-ins and animations across the app and the overlay. |
 

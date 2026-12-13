@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the application window
+
+- `coachhud` with no arguments now opens the window (`coachhud --gui` asks for it explicitly;
+  `COACHHUD_NO_GUI` keeps a headless session on the command line). One window: the attached
+  window with a live preview and its state, one question box, `Ask now`, the three switches valid
+  for the next ask (search, memory, tools), the last answer, and twelve tabs — Provider, Capture,
+  Overlay, Popup, Voice, Search, Memory, MCP, Prompt, Triggers, Theme, Advanced. The ask runs on a
+  worker thread, one request at a time, and the answer is shown as plain text: no link or markup
+  coming back from a model is ever made clickable.
+- Every tab is built from `coachhud/config/schema.py` (`coachhud/ui/form.py`): one editor per key,
+  with the same text as the generated reference as its tooltip, ranges taken from the schema, and
+  a test that walks every section and fails when a key loses its editor. Server lists stay in
+  their own screens.
+- First run: `coachhud/ui/onboarding.py` walks language and the fair-play notice → provider → key
+  → window → delivery → optional subsystems. It will not continue until the notice is
+  acknowledged, the key goes to the keyring through an injected callback (never into the file, and
+  a locked keyring is reported instead of blocking setup), and the result is stored in
+  `app.fair_play_ack` / `app.onboarded` so the notice is shown once.
+- Themes as data: `coachhud/themes/visual-studio-dark.json` (default) and `high-contrast.json`,
+  seventeen colour tokens, the whole UI painted from them (`coachhud/ui/styling.py`), no hex
+  literal in any Python module (a test enforces it). The Theme tab is a picker, a token editor
+  with a swatch and a live preview, *use this theme* and *reset to the shipped tokens*; an edited
+  theme is saved as the user theme `custom` in `<config-dir>/themes/` and shadows a shipped id,
+  while `save_theme` / `delete_user_theme` keep the repository untouched.
+  `coachhud --dump-theme` prints the active theme, its source and every token.
+- Prompt tab: monospace editor, variable legend, preview against the sample context, save as
+  global or per-profile override, diff against the shipped default, reset, and the
+  "default updated" notice when an override was saved by an older version.
+- i18n: `coachhud/i18n/{en,it}.json` with a `Translator` that falls back to English and reports a
+  missing key instead of raising, used for the window, the walkthrough, the theme and the prompt
+  screens; the catalogs are asserted to have the same keys and the same placeholders.
+- `provider.vision` now overrides the catalog capability (the catalog remains the default), the
+  provider picker states the catalog capability when a provider is chosen, and the window opens on
+  the configured provider instead of the first row.
+- Docs: `docs/theming/` (EN + IT), a real screenshot of the window and of the Theme tab in the
+  README and the site, refreshed status sections, and the walkthrough described in
+  *Getting started*.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added — web search

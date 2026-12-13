@@ -83,6 +83,7 @@ nav:
   - Web search: search/index.md
   - Shared memory: memory/index.md
   - MCP tools: mcp/index.md
+  - Interface and themes: theming/index.md
   - Configuration:
       - Overview: configuration/index.md
       - Reference: configuration/reference.md

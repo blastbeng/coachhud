@@ -1,11 +1,35 @@
 # Per iniziare
 
-Questa build contiene le **fondamenta, il nucleo della configurazione, il catalogo
-provider e la cattura**: una vera interfaccia a riga di comando, un file di
-configurazione validato, `--doctor`, `--self-test`, un provider `echo` offline, il
-catalogo provider completo e la scelta della finestra con un backend di cattura
-reale più quello sintetico `fake`. Il selettore grafico e l'overlay arrivano nei
-milestone successivi, e questa pagina dice con onestà cosa puoi fare oggi.
+CoachHUD è una finestra sola: scegli la finestra che vuoi fargli leggere, fai una domanda, leggi
+la risposta. Questa pagina ti porta da un checkout pulito alla prima risposta e dice cosa funziona
+oggi.
+
+## Apri l'app
+
+```sh
+coachhud            # la finestra dell'applicazione, e la procedura guidata al primo avvio
+coachhud --doctor   # il resoconto della macchina, senza display
+```
+
+Il primo avvio passa per sei passi e non scrive nulla finché non li hai conclusi:
+
+1. **Benvenuto** — lingua dell'interfaccia e delle risposte, e l'informativa fair play. La
+   procedura non prosegue finché l'informativa non è accettata; l'accettazione viene registrata una
+   volta sola (`app.fair_play_ack`).
+2. **Provider** — una riga per voce di catalogo, con il tier e un avviso sul tier C.
+3. **Chiave** — campo mascherato, *Prova connessione* e il nome della variabile d'ambiente che ha
+   la precedenza quando è impostata. La chiave va nel keyring di sistema, mai nel file di
+   configurazione.
+4. **Finestra** — le finestre agganciabili, aggiornate su richiesta.
+5. **Consegna** — almeno un canale: pannello overlay, toast, voce, cronologia, appunti.
+6. **Sottosistemi opzionali** — ricerca web, memoria e strumenti MCP, tutti spenti per default e
+   saltati in modalità sicura.
+
+La finestra si apre sulla superficie di tutti i giorni: la finestra agganciata con anteprima dal
+vivo e stato, una casella per la domanda, un pulsante **Ask now**, i tre interruttori validi per la
+prossima domanda (ricerca, memoria, strumenti), l'ultima risposta e dodici schede dietro.
+**Salva** scrive la configurazione; niente viene scritto alle tue spalle. La hotkey opzionale è un
+acceleratore, mai un requisito.
 
 ## Requisiti
 
@@ -34,7 +58,7 @@ make check                    # tutti i gate: lint, test, self-test, doctor, doc
 
 Su Windows la stessa catena è `pwsh scripts/check.ps1`.
 
-## Primo avvio: controlla la macchina
+## Controlla la macchina
 
 ```sh
 coachhud --doctor
@@ -43,7 +67,7 @@ coachhud --doctor
 Output tipico su un checkout Linux pulito, prima che esista una configurazione:
 
 ```text
-CoachHUD 0.1.0 doctor
+CoachHUD 1.0.0 doctor
 PASS python: 3.13.5 on Linux x86_64
 PASS runtime: source checkout in .../.venv
 WARN config: no file at ~/.config/coachhud/config.toml: built-in defaults are in use
@@ -127,13 +151,14 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 
 | Area | Oggi | Poi |
 | --- | --- | --- |
-| CLI, config, profili | utilizzabili | — |
-| Provider | 4 famiglie, chiavi keyring/env/plaintext, doctor live | catalogo completo e interfaccia di scelta (M3) |
-| `--doctor`, `--self-test` | utilizzabili | i controlli live crescono per milestone |
-| Provider | `echo` + 4 famiglie, 5 voci di catalogo | catalogo completo di oltre 30 provider (M3) |
-| Cattura | frame sintetici `fake` | backend reali e selettore (M4) |
-| Overlay, toast, voce | configurabili, non disegnati | milestone della consegna (M5) |
-| Ricerca, memoria, MCP | solo chiavi di configurazione | M8, M9, M10 |
+| Finestra e schede | le dodici schede, Ask now, gli interruttori, l'anteprima | — |
+| Primo avvio | procedura in sei passi con l'informativa fair play | — |
+| Temi | `visual-studio-dark` e `high-contrast`, editor dei token con anteprima | — |
+| Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |
+| Provider | oltre 30 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring | — |
+| Cattura, consegna, trigger | backend reale e sintetico, quattro canali, protezioni | — |
+| Ricerca, memoria, MCP | opt-in, ognuna con la sua scheda e test offline | — |
+| Packaging | `python -m coachhud` dal venv | installer firmati (M12) |
 
-Niente qui è dichiarato funzionante prima di funzionare: ogni pagina dice la
-stessa verità di `--doctor`.
+Niente qui è dichiarato funzionante prima di funzionare: ogni pagina dice la stessa verità di
+`--doctor`.

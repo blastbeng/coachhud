@@ -8,11 +8,17 @@ the client area of the window you attached, sends those pixels to the language m
 configured, and delivers advice through an overlay panel, a toast, speech or the history. It
 never generates input, never inspects game memory and never touches anti-cheat software.
 
+![The CoachHUD window: attached window, question box, Ask now and the twelve tabs](assets/screenshots/app-window.png)
+
+*The application window of the current build, rendered on a headless display with a synthetic
+placeholder frame in the preview: the attached window and its state, one question box, one
+`Ask now` button, the three per-request switches, the last answer, and twelve tabs behind it. No
+game was running and no model was asked.*
+
 ![The overlay panel with a coaching answer, and a toast, over a sample window](assets/screenshots/overlay-panel.png)
 
-*The delivery subsystem from the current build: the answer panel anchored top-right and a toast
-bottom-right, rendered on a headless display over a synthetic placeholder window — no game was
-running. The main application window arrives with the GUI milestone.*
+*The delivery side of the same build: the answer panel anchored top-right and a toast
+bottom-right, over the same synthetic placeholder window.*
 
 !!! warning "Fair play first"
     CoachHUD stays in the category of *a second monitor with a language model behind it*.
@@ -21,13 +27,14 @@ running. The main application window arrives with the GUI milestone.*
 
 ## Status
 
-This documentation site ships with the **capture, delivery and triggers** build: project
-scaffolding, quality gates, the fair-play contract, the configuration core, the full provider
-catalog, window targeting with a real capture backend plus a synthetic one for tests, the
-delivery subsystem — overlay panel, toasts, voice, history and clipboard, each with its own
-template and brevity limit — and the triggers: *Ask now*, the optional hotkey and continuous mode
-with its guards. The ask pipeline, web search, shared memory and MCP support follow in the next
-milestones; every page states what is available today instead of claiming features that do not
+This documentation site ships with the **interface** build: the application window with its
+twelve tabs, the first-run walkthrough with the fair-play notice, the theme system, and behind it
+everything already shipped — the validated configuration, the full provider catalog, window
+targeting with a real capture backend plus a synthetic one for tests, the delivery subsystem
+(overlay panel, toasts, voice, history, clipboard, each with its own template and brevity limit),
+the triggers (*Ask now*, the optional hotkey, continuous mode with its guards), the ask pipeline
+with the editable system prompt, web search, shared memory and MCP tools. Packaging is the last
+milestone; every page states what is available today instead of claiming features that do not
 exist yet.
 
 ## What it is

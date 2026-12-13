@@ -8,11 +8,18 @@ solo l'area client della finestra che hai agganciato, invia quei pixel al modell
 hai configurato e consegna i consigli tramite pannello in overlay, toast, voce o cronologia. Non
 genera mai input, non ispeziona la memoria del gioco e non interagisce con gli anti-cheat.
 
+![La finestra di CoachHUD: finestra agganciata, casella della domanda, Ask now e le dodici schede](assets/screenshots/app-window.png)
+
+*La finestra dell'applicazione della build attuale, renderizzata su un display headless con un
+fotogramma segnaposto sintetico nell'anteprima: la finestra agganciata e il suo stato, una casella
+per la domanda, un pulsante `Ask now`, i tre interruttori per la singola richiesta, l'ultima
+risposta e dodici schede dietro. Nessun gioco era in esecuzione e nessun modello è stato
+interrogato.*
+
 ![Il pannello overlay con un consiglio e un toast sopra una finestra di esempio](assets/screenshots/overlay-panel.png)
 
-*Il sottosistema di consegna della build attuale: il pannello ancorato in alto a destra e un toast
-in basso a destra, renderizzati su un display headless sopra una finestra segnaposto sintetica —
-nessun gioco era in esecuzione. La finestra principale dell'app arriva con il milestone della GUI.*
+*Il lato della consegna della stessa build: il pannello ancorato in alto a destra e un toast in
+basso a destra, sopra la stessa finestra segnaposto sintetica.*
 
 !!! warning "Prima il fair play"
     CoachHUD resta nella categoria di *un secondo monitor con un modello linguistico dietro*.
@@ -21,14 +28,15 @@ nessun gioco era in esecuzione. La finestra principale dell'app arriva con il mi
 
 ## Stato
 
-Questo sito accompagna la build di **cattura, consegna e trigger**: struttura del progetto, gate
-di qualità, contratto di fair play, nucleo della configurazione, catalogo provider completo,
-scelta della finestra con un backend di cattura reale più uno sintetico per i test, il
-sottosistema di consegna — pannello overlay, toast, voce, cronologia e appunti, ognuno con il
-proprio template e limite di brevità — e i trigger: *Chiedi ora*, la hotkey opzionale e la
-modalità continua con le sue guardie. La pipeline della domanda, la ricerca web, la memoria
-condivisa e il supporto MCP arrivano nei milestone successivi; ogni pagina dice cosa è
-disponibile oggi invece di promettere funzioni che non esistono.
+Questo sito accompagna la build **interfaccia**: la finestra dell'applicazione con le sue dodici
+schede, la procedura guidata al primo avvio con l'informativa fair play, il sistema di temi, e
+dietro tutto ciò che era già distribuito — configurazione validata, catalogo completo dei provider,
+aggancio della finestra con un backend di cattura reale più uno sintetico per i test, sottosistema
+di consegna (pannello overlay, toast, voce, cronologia, appunti, ognuno con il proprio template e
+limite di brevità), trigger (*Chiedi ora*, hotkey opzionale, modalità continua con le sue
+protezioni), pipeline della domanda con prompt di sistema modificabile, ricerca web, memoria
+condivisa e strumenti MCP. Il packaging è l'ultima milestone; ogni pagina dice cosa è disponibile
+oggi invece di promettere funzioni che non esistono.
 
 ## Che cos'è
 

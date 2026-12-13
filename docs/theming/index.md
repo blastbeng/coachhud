@@ -1,0 +1,115 @@
+# Theme and appearance
+
+Every surface — the main window, the tabs, the dialogs, the overlay panel and the toasts — is
+painted from one small set of colour tokens. There is no hardcoded colour in the application:
+change a token and every surface changes with it. A test scans the Python sources and fails on a
+hex literal, so this stays true.
+
+![The Theme tab: the picker, the token editor with swatches and the live preview](../assets/screenshots/app-theme-tab.png)
+
+*The Theme tab of the current build, rendered on a headless display: the picker, one editor and one
+swatch per token, the preview painted from the same tokens, and the two actions.*
+
+## The two shipped themes
+
+| Id | Label | When to use it |
+| --- | --- | --- |
+| `visual-studio-dark` | Visual Studio Dark | the default; dark, blue accent, comfortable over gameplay |
+| `high-contrast` | High Contrast | black background, white text, a yellow focus ring |
+
+`visual-studio-dark` is what a fresh configuration uses. The overlay inherits the same tokens but
+can be themed independently, so the in-game panel can stay readable over a bright scene while the
+window keeps the default palette.
+
+## The token set
+
+A theme is a JSON object with `id`, `label` and exactly these seventeen tokens. Each value is
+`#RRGGBB` or `#RRGGBBAA`.
+
+| Token | Default | Paints |
+| --- | --- | --- |
+| `background` | `#1E1E1E` | the window behind everything |
+| `surface` | `#252526` | panels, groups, the tab body |
+| `elevated` | `#2D2D30` | rows lifted above the surface |
+| `activity_bar` | `#333333` | the header strip and the status bar |
+| `border` | `#3C3C3C` | separators and frames |
+| `focus` | `#007FD4` | the keyboard focus ring |
+| `accent` | `#007ACC` | the default button and the selection accent |
+| `accent_hover` | `#1177BB` | that button under the pointer |
+| `selection` | `#094771` | selected rows and selected text |
+| `text` | `#CCCCCC` | body text |
+| `text_strong` | `#FFFFFF` | titles |
+| `text_muted` | `#9D9D9D` | hints, state lines, secondary notes |
+| `link` | `#3794FF` | links printed as text |
+| `error` | `#F48771` | errors |
+| `warning` | `#CCA700` | warnings, the fair-play notice |
+| `success` | `#89D185` | a confirmed action |
+| `shadow` | `#00000033` | the shadow behind the overlay |
+
+Status is never colour alone: every state also has an icon and a word next to it, so the
+interface stays usable for colour-blind users, and the contrast of the status colours against the
+surface is asserted in the test suite.
+
+## Changing the theme
+
+In the application: **Theme** tab → pick a theme → edit a token → the preview repaints
+immediately → **Use this theme**.
+
+- Editing a token and applying saves it as the user theme `custom`, in
+  `<config-dir>/themes/custom.json`. The shipped files in `coachhud/themes/` are never modified.
+- *Reset to the shipped tokens* reads the selected theme from disk again.
+- An invalid token is reported on the spot (`accent: expected #RRGGBB or #RRGGBBAA`) and is never
+  written: the preview keeps the last valid value.
+
+From the command line:
+
+```sh
+coachhud --dump-theme            # the active theme, its source and every token
+coachhud --set app.theme=high-contrast
+```
+
+A user theme with the same id as a shipped one shadows it, which is how you keep the name
+`visual-studio-dark` with your own values. Deleting the file in `<config-dir>/themes/` brings the
+shipped theme back.
+
+## Writing a theme by hand
+
+```json
+{
+  "id": "night-shift",
+  "label": "Night Shift",
+  "tokens": {
+    "background": "#101418",
+    "surface": "#161B21",
+    "elevated": "#1D242C",
+    "activity_bar": "#0C1014",
+    "border": "#2A343E",
+    "focus": "#4FC3F7",
+    "accent": "#0288D1",
+    "accent_hover": "#039BE5",
+    "selection": "#123A52",
+    "text": "#D7DEE5",
+    "text_strong": "#FFFFFF",
+    "text_muted": "#9AA7B2",
+    "link": "#4FC3F7",
+    "error": "#EF9A9A",
+    "warning": "#E6C15A",
+    "success": "#A5D6A7",
+    "shadow": "#00000040"
+  }
+}
+```
+
+Save it as `<config-dir>/themes/night-shift.json` and select it with
+`--set app.theme=night-shift`. A missing token, an unknown token or a malformed colour makes the
+file invalid: the app then falls back to `visual-studio-dark` and says why, rather than starting
+with half a palette.
+
+## Fonts, motion and the overlay
+
+- The font family and size are per surface: `delivery.panel_font_family`,
+  `delivery.panel_font_size`, `delivery.toast_*`, `delivery.tts_*`.
+- `app.reduced_motion` turns off fade-ins everywhere, the overlay and the toasts included.
+- The overlay has its own opacity, border and shadow (`delivery.panel_opacity`,
+  `delivery.panel_border`, `delivery.panel_shadow`) so it stays legible over a moving image; that
+  is a separate control from the theme, and the theme still supplies the colours.

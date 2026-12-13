@@ -1,0 +1,115 @@
+# Tema e aspetto
+
+Ogni superficie — la finestra principale, le schede, i dialoghi, il pannello in gioco e i
+messaggi — è dipinta da un piccolo insieme di token di colore. Non c'è nessun colore scritto nel
+codice: cambi un token e cambiano tutte le superfici. Un test scorre i sorgenti Python e fallisce
+su un letterale esadecimale, così resta vero.
+
+![La scheda Tema: selettore, editor dei token con campioni e anteprima dal vivo](../assets/screenshots/app-theme-tab.png)
+
+*La scheda Tema della build attuale, renderizzata su un display headless: selettore, un editor e un campione per token, l'anteprima dipinta dagli stessi token e le due azioni.*
+
+## I due temi distribuiti
+
+| Id | Etichetta | Quando usarlo |
+| --- | --- | --- |
+| `visual-studio-dark` | Visual Studio Dark | il predefinito; scuro, accento blu, leggibile sopra il gioco |
+| `high-contrast` | High Contrast | sfondo nero, testo bianco, anello di focus giallo |
+
+Una configurazione nuova usa `visual-studio-dark`. L'overlay eredita gli stessi token ma può
+essere tematizzato a parte, così il pannello in gioco resta leggibile sopra una scena chiara
+mentre la finestra mantiene la tavolozza predefinita.
+
+## L'insieme dei token
+
+Un tema è un oggetto JSON con `id`, `label` ed esattamente questi diciassette token. Ogni valore è
+`#RRGGBB` o `#RRGGBBAA`.
+
+| Token | Predefinito | Dipinge |
+| --- | --- | --- |
+| `background` | `#1E1E1E` | la finestra dietro tutto |
+| `surface` | `#252526` | pannelli, gruppi, corpo delle schede |
+| `elevated` | `#2D2D30` | righe sollevate sopra la superficie |
+| `activity_bar` | `#333333` | la fascia dell'intestazione e la barra di stato |
+| `border` | `#3C3C3C` | separatori e cornici |
+| `focus` | `#007FD4` | l'anello di focus da tastiera |
+| `accent` | `#007ACC` | il pulsante predefinito e l'accento della selezione |
+| `accent_hover` | `#1177BB` | quel pulsante sotto il puntatore |
+| `selection` | `#094771` | righe selezionate e testo selezionato |
+| `text` | `#CCCCCC` | testo corrente |
+| `text_strong` | `#FFFFFF` | titoli |
+| `text_muted` | `#9D9D9D` | suggerimenti, riga di stato, note secondarie |
+| `link` | `#3794FF` | link stampati come testo |
+| `error` | `#F48771` | errori |
+| `warning` | `#CCA700` | avvisi, l'informativa fair play |
+| `success` | `#89D185` | un'azione confermata |
+| `shadow` | `#00000033` | l'ombra dietro l'overlay |
+
+Lo stato non è mai solo colore: ogni stato ha anche un'icona e una parola accanto, così
+l'interfaccia resta usabile per chi non distingue i colori, e il contrasto dei colori di stato
+sulla superficie è verificato dalla suite di test.
+
+## Cambiare il tema
+
+Nell'applicazione: scheda **Tema** → scegli un tema → modifica un token → l'anteprima si ridipinge
+subito → **Usa questo tema**.
+
+- Modificare un token e applicare lo salva come tema utente `custom`, in
+  `<cartella-config>/themes/custom.json`. I file distribuiti in `coachhud/themes/` non vengono mai
+  toccati.
+- *Ripristina i token originali* rilegge da disco il tema selezionato.
+- Un token non valido viene segnalato subito (`accent: expected #RRGGBB or #RRGGBBAA`) e non viene
+  mai scritto: l'anteprima mantiene l'ultimo valore valido.
+
+Dalla riga di comando:
+
+```sh
+coachhud --dump-theme            # il tema attivo, la sua origine e ogni token
+coachhud --set app.theme=high-contrast
+```
+
+Un tema utente con lo stesso id di uno distribuito lo sostituisce: è così che tieni il nome
+`visual-studio-dark` con i tuoi valori. Eliminando il file in `<cartella-config>/themes/` torna il
+tema distribuito.
+
+## Scrivere un tema a mano
+
+```json
+{
+  "id": "night-shift",
+  "label": "Night Shift",
+  "tokens": {
+    "background": "#101418",
+    "surface": "#161B21",
+    "elevated": "#1D242C",
+    "activity_bar": "#0C1014",
+    "border": "#2A343E",
+    "focus": "#4FC3F7",
+    "accent": "#0288D1",
+    "accent_hover": "#039BE5",
+    "selection": "#123A52",
+    "text": "#D7DEE5",
+    "text_strong": "#FFFFFF",
+    "text_muted": "#9AA7B2",
+    "link": "#4FC3F7",
+    "error": "#EF9A9A",
+    "warning": "#E6C15A",
+    "success": "#A5D6A7",
+    "shadow": "#00000040"
+  }
+}
+```
+
+Salvalo come `<cartella-config>/themes/night-shift.json` e scegliilo con
+`--set app.theme=night-shift`. Un token mancante, un token sconosciuto o un colore malformato
+rendono il file non valido: l'applicazione ricade su `visual-studio-dark` e dice perché, invece di
+partire con mezza tavolozza.
+
+## Caratteri, movimento e overlay
+
+- Famiglia e dimensione del carattere sono per superficie: `delivery.panel_font_family`,
+  `delivery.panel_font_size`, `delivery.toast_*`, `delivery.tts_*`.
+- `app.reduced_motion` spegne le dissolvenze ovunque, overlay e messaggi compresi.
+- L'overlay ha opacità, cornice e ombra proprie (`delivery.panel_opacity`,
+  `delivery.panel_border`, `delivery.panel_shadow`) per restare leggibile sopra un'immagine in
+  movimento: è un controllo separato dal tema, e il tema continua a fornire i colori.

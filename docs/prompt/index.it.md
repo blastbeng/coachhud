@@ -22,9 +22,12 @@ coachhud --prompt-diff                # come il tuo prompt differisce dal predef
 coachhud --prompt-reset               # torna al predefinito distribuito
 ```
 
-L'editor grafico arriva con la milestone della GUI: editor monospazio, legenda delle variabili,
-anteprima dal vivo su un contesto di esempio, *ripristina il predefinito* e vista del diff.
-Modifica esattamente queste chiavi — non esiste una seconda fonte di verità.
+La scheda **Prompt** modifica le stesse chiavi: editor monospazio, legenda delle variabili,
+anteprima dal vivo su un contesto di esempio, *salva come personalizzazione globale*, *salva per
+questo profilo*, *differenze rispetto al default* e *ripristina il default*. Una variabile
+sconosciuta viene rifiutata al salvataggio, con il nome della variabile nel messaggio; quando una
+nuova versione cambia il predefinito distribuito, l'editor segnala che il default è cambiato e
+conserva il tuo testo. Non esiste una seconda fonte di verità.
 
 ## Le variabili
 
