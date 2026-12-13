@@ -64,8 +64,19 @@ SECTIONS: tuple[Section, ...] = (
         "Which model answers, how it is reached and how much it may spend.",
         (
             Field("id", "str", "echo", "Provider id from the catalog."),
-            Field("model", "str", "echo-1", "Model preset used for requests."),
+            Field(
+                "model",
+                "str",
+                "",
+                "Model preset used for requests; empty uses the provider default.",
+            ),
             Field("base_url", "str", "", "Override the catalog base URL; empty uses the catalog."),
+            Field(
+                "api_key",
+                "str",
+                "",
+                "Plaintext API key, opt-in only; prefer the keyring or the environment.",
+            ),
             Field(
                 "api_key_env",
                 "str",
@@ -78,6 +89,13 @@ SECTIONS: tuple[Section, ...] = (
                 "keyring",
                 "Where the API key lives: OS keyring, environment only, or local plaintext.",
                 choices=("keyring", "env", "plaintext"),
+            ),
+            Field("region", "str", "", "Cloud region; empty uses the provider default."),
+            Field(
+                "api_version",
+                "str",
+                "",
+                "API version for providers that require one (Azure OpenAI).",
             ),
             Field(
                 "vision",

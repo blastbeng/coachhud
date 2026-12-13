@@ -38,10 +38,13 @@ Which model answers, how it is reached and how much it may spend.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `provider.id` | string | `"echo"` | Provider id from the catalog. |
-| `provider.model` | string | `"echo-1"` | Model preset used for requests. |
+| `provider.model` | string | `""` | Model preset used for requests; empty uses the provider default. |
 | `provider.base_url` | string | `""` | Override the catalog base URL; empty uses the catalog. |
+| `provider.api_key` | string | `""` | Plaintext API key, opt-in only; prefer the keyring or the environment. |
 | `provider.api_key_env` | string | `"COACH_API_KEY"` | Environment variable read when the key is not in the keyring. |
 | `provider.api_key_storage` | enum (`keyring`, `env`, `plaintext`) | `"keyring"` | Where the API key lives: OS keyring, environment only, or local plaintext. |
+| `provider.region` | string | `""` | Cloud region; empty uses the provider default. |
+| `provider.api_version` | string | `""` | API version for providers that require one (Azure OpenAI). |
 | `provider.vision` | enum (`yes`, `no`, `unknown`) | `"unknown"` | Whether the selected model accepts images. |
 | `provider.max_tokens` | integer — min 1, max 8000 | `700` | Maximum tokens in one answer. |
 | `provider.temperature` | number — min 0, max 2 | `0.4` | Sampling temperature. |

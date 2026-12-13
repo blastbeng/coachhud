@@ -11,13 +11,18 @@ from __future__ import annotations
 import platform
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from coachhud import APP_NAME, __version__
 from coachhud.capture import CaptureError, CaptureUnavailable, create_grabber
+from coachhud.catalog import CatalogError, get_spec
 from coachhud.config import Config, config_dir, data_dir
+from coachhud.providers import ProviderError
+from coachhud.providers.keys import key_source
+from coachhud.providers.registry import create as create_provider
 
 PASS = "PASS"
 WARN = "WARN"
@@ -106,14 +111,25 @@ def _check_keyring(config: Config) -> Result:
 
 def _check_provider(config: Config) -> Result:
     provider_id = str(config.get("provider.id", "echo"))
-    model = str(config.get("provider.model", ""))
     if provider_id == "echo":
+        model = str(config.get("provider.model", "") or "echo-1")
         return Result(PASS, "provider", f"echo/{model} — offline, no key required")
-    return Result(
-        SKIP,
-        "provider",
-        f"{provider_id}/{model} is not part of this build yet (catalog milestone M3)",
-    )
+
+    try:
+        spec = get_spec(provider_id)
+    except CatalogError as exc:
+        return Result(SKIP, "provider", str(exc))
+
+    model = str(config.get("provider.model", "") or spec.default_model)
+    source = key_source(config, spec)
+    detail = f"{provider_id}/{model} tier {spec.tier}, vision {spec.vision}, key: {source}"
+    if source == "missing":
+        return Result(
+            WARN,
+            "provider",
+            f"{detail} — no API key: store it in the OS keyring or set the environment variable",
+        )
+    return Result(PASS, "provider", detail)
 
 
 def _check_capture(config: Config) -> Result:
@@ -137,17 +153,95 @@ def _optional(config: Config, name: str, section: str, milestone: str) -> Result
     return Result(SKIP, name, f"enabled in the config, implementation lands with {milestone}")
 
 
-def _check_live(config: Config, vision: bool) -> Result:
+def _check_live(config: Config, vision: bool) -> list[Result]:
     provider_id = str(config.get("provider.id", "echo"))
     if provider_id == "echo":
-        return Result(SKIP, "provider live", "the echo provider is offline by design")
-    target = f"{provider_id}/{config.get('provider.model', '')}"
-    suffix = " with a synthetic frame" if vision else ""
-    return Result(
-        SKIP,
-        "provider live",
-        f"{target}{suffix}: live probing lands with the provider milestone (M2)",
-    )
+        return [Result(SKIP, "provider live", "the echo provider is offline by design")]
+
+    try:
+        spec = get_spec(provider_id)
+    except CatalogError as exc:
+        return [Result(SKIP, "provider live", str(exc))]
+
+    source = key_source(config, spec)
+    if source == "missing":
+        return [
+            Result(
+                SKIP,
+                "provider live",
+                f"{provider_id}: no API key in the keyring or in the provider environment "
+                "variable — live checks skipped, exit 0",
+            )
+        ]
+
+    try:
+        provider = create_provider(config)
+    except ProviderError as exc:
+        return [Result(FAIL, "provider live", str(exc))]
+
+    results: list[Result] = []
+    target = provider.model
+    try:
+        models = provider.list_models()
+    except ProviderError as exc:
+        results.append(Result(FAIL, "provider live (models)", str(exc)))
+    else:
+        found = not models or any(
+            model == target or model.endswith(f"/{target}") for model in models
+        )
+        status = PASS if found else WARN
+        detail = f"{len(models)} model(s) listed" if models else "model list not exposed"
+        if models and not found:
+            detail += f"; {target} is not among them"
+        results.append(Result(status, "provider live (models)", detail))
+
+    started = time.monotonic()
+    try:
+        completion = provider.complete(
+            [{"role": "user", "content": "Reply with the single word OK."}],
+            params={"max_tokens": 8, "temperature": 0.0},
+        )
+    except ProviderError as exc:
+        results.append(Result(FAIL, "provider live (completion)", str(exc)))
+    else:
+        elapsed = time.monotonic() - started
+        results.append(
+            Result(
+                PASS,
+                "provider live (completion)",
+                f"{completion.model or target} answered in {elapsed:.2f}s, "
+                f"{completion.usage.total_tokens} tokens",
+            )
+        )
+
+    if vision:
+        started = time.monotonic()
+        try:
+            frame = create_grabber(config, backend="fake").grab()
+            answer = provider.complete(
+                [
+                    {
+                        "role": "user",
+                        "content": "A synthetic test frame is attached. Name its main colour in "
+                        "one short sentence.",
+                    }
+                ],
+                images=[frame.to_jpeg()],
+                params={"max_tokens": 40, "temperature": 0.0},
+            )
+        except (CaptureError, ProviderError) as exc:
+            results.append(Result(FAIL, "provider live (vision)", str(exc)))
+        else:
+            elapsed = time.monotonic() - started
+            results.append(
+                Result(
+                    PASS,
+                    "provider live (vision)",
+                    f"{frame.width}x{frame.height} frame accepted in {elapsed:.2f}s, "
+                    f"answer of {len(answer.text)} characters",
+                )
+            )
+    return results
 
 
 def run(
@@ -178,7 +272,7 @@ def run(
     ]
 
     if live:
-        results.append(_check_live(effective, vision))
+        results.extend(_check_live(effective, vision))
         if search:
             results.append(Result(SKIP, "search live", "lands with the search milestone (M8)"))
         if memory:
