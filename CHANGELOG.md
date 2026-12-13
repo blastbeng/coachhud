@@ -76,6 +76,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `embeddings_model`) plus `embeddings_path` in the provider catalog; regenerated configuration
   reference.
 
+### Added — MCP tools
+
+- `coachhud/mcpclient/`: a client for the official `mcp` SDK over `stdio` and streamable HTTP
+  (plus `sse`), with every server lifecycle explicit — start on demand, health check, restart,
+  stop. Nothing is started at import time and a server the user did not enable is never touched.
+- `[[mcp.servers]]` tables with `id`, `label`, `transport`, `command`/`args`/`env`/`cwd`,
+  `url`/`headers`, `enabled`, `startup` (`on_demand` | `manual`), `timeout_s`, `allowlist_mode`,
+  `exclude`, `max_output_chars`, `note` and a per-tool rule table (`policy`, `description`,
+  `note`, `read_only`, `max_output_chars`). `${VAR}` references are expanded at start time, so
+  no token has to live in the file. Parsing reports every problem at once, and the configuration
+  validation runs it, so a malformed server fails `--dump-config` instead of a request.
+- Policy engine: `auto` / `ask` / `deny` per tool, `ask` by default, a mutating tool needing a
+  confirmation before `auto`, an allowlist mode and an explicit exclude list. A tool set to
+  `ask` without an approver is refused, never silently run, and a failing approver is a refusal.
+- Fair-play denylist in `coachhud/security/policy.py`: tool names — and the property names of
+  their input schema — that look like input synthesis, process or memory access or screen
+  control are refused whatever the configuration says. The MCP settings screen shows such a tool
+  as `denied` with the policy locked, and a config that tries to enable one fails validation.
+- Guards: at most `mcp.max_tool_iterations` rounds per request (cap 8), a sliding
+  `mcp.max_calls_per_hour` budget shared by every server, `mcp.call_timeout_s` per call (a
+  timeout fails the call, not the app) and `mcp.output_char_cap` with a visible truncation
+  notice. SDK-level request timeouts are mapped to our own typed error, and a short configured
+  timeout no longer makes the handshake impossible.
+- Untrusted by construction: a tool output is truncated and fenced as
+  `<<<UNTRUSTED source=mcp-<server>>>` before the model reads it, the declaration warns the model
+  the result is data, and no tool ever receives the screenshot.
+- Per-call JSONL log in `<data-dir>/logs/mcp-calls.jsonl`: server, tool, policy, status, the
+  argument *keys* with a short digest and never the values, duration, result size and whether it
+  was truncated, all through runtime redaction; the server's own stderr goes to a separate file
+  so third-party noise never looks like app output.
+- Pipeline: the enabled tools join `web_search` in the same tool round, the round limit counts
+  both, approval failures and tool errors become notes on the answer, and the JSONL request log
+  records which tools ran.
+- UI: `coachhud/ui/mcp_settings.py` is the MCP tab — status badges, add/duplicate/remove, test
+  connection, transport-specific validation, and the tool matrix with the policy selector.
+- CLI: `coachhud --mcp list | --mcp tools <id> | --mcp test <id>` (with `--mcp-server`), the
+  `--ask-tools` / `--ask-no-tools` override, `--doctor` reporting the servers and guards offline,
+  and `--doctor --live --mcp` completing the handshake with every enabled server.
+- Tests: `tests/fixtures/fake_mcp_server.py` (three tools: `echo`, `add_numbers`, `always_fail`)
+  driven over the real SDK for the handshake, discovery, a call, a failure, a timeout and the
+  full pipeline round; the rest of the suite is offline with a fake session. `--self-test`
+  covers the denylist, the specs, the budget and the log. No new dependency.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added — ask pipeline

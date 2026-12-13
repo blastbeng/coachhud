@@ -65,6 +65,24 @@ game = ""
 context = "singleplayer"  # singleplayer | online
 ```
 
+An MCP server is one table per server, appended to the same file; it starts disabled and the
+dumped configuration never writes `servers = []`, so the block can follow any other section:
+
+```toml
+[mcp]
+enabled = true
+
+[[mcp.servers]]
+id = "local"
+transport = "stdio"
+command = "mcp-server"
+args = ["--stdio"]
+enabled = true
+
+[mcp.servers.tools.echo]
+policy = "auto"
+```
+
 The [reference](reference.md) lists every key, its type, default and range. It is
 generated from the schema, so it cannot drift from the code.
 

@@ -82,6 +82,7 @@ nav:
   - Game profiles: profiles.md
   - Web search: search/index.md
   - Shared memory: memory/index.md
+  - MCP tools: mcp/index.md
   - Configuration:
       - Overview: configuration/index.md
       - Reference: configuration/reference.md

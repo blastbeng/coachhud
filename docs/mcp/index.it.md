@@ -95,8 +95,8 @@ cosa dica la configurazione, e la schermata mostra la riga come `denied` con la 
 `deny`. I pattern coprono sintesi di input e gioco automatizzato (`send_input`, `send_key`,
 `key_press`, `keystroke`, `keyboard`, `mouse`, `click`, `inject`, `autopilot`, `macro`,
 `gamepad`, `virtual_key`), accesso a processi e memoria (`memory_read`, `read_memory`,
-`process_*`) e controllo dello schermo (`window_*`, `screen_control`), più nomi riservati come
-`sendinput` o `setcursorpos`.
+`process_*`) e controllo dello schermo (`window_*`, `screen_control`), più alcuni nomi riservati
+che sono i punti di ingresso dell'input del sistema operativo stesso.
 
 Esiste perché il prodotto è un secondo monitor con un modello linguistico dietro: un server MCP
 non deve mai diventare la via per cui l'input arriva a un gioco. Vedi [Fair play](../fair-play.md).

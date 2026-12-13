@@ -95,7 +95,8 @@ settings screen shows the row as `denied` with the policy fixed to `deny`. The p
 input synthesis and automated play (`send_input`, `send_key`, `key_press`, `keystroke`,
 `keyboard`, `mouse`, `click`, `inject`, `autopilot`, `macro`, `gamepad`, `virtual_key`),
 process and memory access (`memory_read`, `read_memory`, `process_*`) and screen control
-(`window_*`, `screen_control`), plus exact reserved names such as `sendinput` or `setcursorpos`.
+(`window_*`, `screen_control`), plus a few exact reserved names that are the operating system's
+own input entry points.
 
 This exists because the product is a second monitor with a language model behind it: an MCP
 server must never become the path by which input reaches a game. See [Fair play](../fair-play.md).
