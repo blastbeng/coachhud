@@ -13,10 +13,11 @@ model is allowed to look at; the app captures only those pixels and shows the an
 overlay panel, a toast, a spoken message or the history — without stealing focus from the game.
 It is game-agnostic: any window, any provider, your own prompt.
 
-> **Status: capture (0.4).** The command line, the validated configuration file, `--doctor`,
-> `--self-test`, the offline `echo` provider, the full provider catalog, window enumeration,
-> the `mss` / `windows-capture` backends and the OBS-style window picker work today; overlay,
-> triggers, search, memory and MCP support land in the following milestones. The
+> **Status: capture and delivery (0.4).** The command line, the validated configuration file,
+> `--doctor`, `--self-test`, the offline `echo` provider, the full provider catalog, window
+> enumeration, the `mss` / `windows-capture` backends, the OBS-style window picker and the
+> delivery subsystem (overlay panel, toasts, voice, history, clipboard) work today; the ask
+> pipeline, triggers, search, memory and MCP support land in the following milestones. The
 > [roadmap](#roadmap) maps them, and nothing here is presented as working before it is.
 
 ## What it is

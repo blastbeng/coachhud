@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — delivery
+
+- Delivery subsystem behind one contract: `panel`, `toast`, `tts`, `history` and `clipboard`
+  channels, each with its own template and brevity limit, routed by `DeliveryRouter` with one
+  result per channel and a failing channel that never stops the others.
+- Overlay panel: six anchors plus explicit x/y, monitor selection, safe margin, width, opacity,
+  border, shadow, fade-in, auto-hide, click-through, always-on-top and no-activate; clamped
+  inside the monitor, plain text only, hidden when no window is attached.
+- Toast stack: corner, duration, queue cap, stacking or replace, line cap, optional sound;
+  dropped instead of drawn over the screen edge.
+- Voice: the system voice (Windows `SpeechSynthesizer`, `spd-say` on Linux) or an
+  OpenAI-compatible `/audio/speech` endpoint, with rate, volume, an instant mute and a worker
+  that never blocks the caller.
+- History: `history.jsonl` in the per-user data directory, text only, cap with atomic trim,
+  search across question/answer/game/profile, JSON and Markdown export.
+- Clipboard channel: Qt when the app runs, `clip` on Windows, `wl-copy`/`xclip`/`xsel` on Linux;
+  write-only, never a background reader.
+- Channel templates with documented variables, unknown variables rejected, answers flattened to
+  plain text (HTML stripped, markdown links turned into `label (url)`) and every truncation
+  announced with a visible notice.
+- Themes as data: `visual-studio-dark` (default) and `high-contrast` token sets with a strict
+  loader and validator; no module hardcodes a colour, the window picker paints with the same
+  tokens, and tests check contrast and a stray-colour scan.
+- 30+ new configuration keys for delivery (`panel_*`, `toast_*`, `tts_*`, `history_*`,
+  `clipboard_*`, `app.reduced_motion`) and the regenerated configuration reference.
+- `--self-test` covers delivery end to end with fake channels, `--doctor` reports channels,
+  theme and panel position, and the test suite covers templates, anchors, history, both voices,
+  clipboard backends, the router and the no-focus guarantees (Windows foreground window
+  included).
+
 ### Fixed
 
 - `windows-capture` compatibility with the 2.x decorator API (`event` handlers,

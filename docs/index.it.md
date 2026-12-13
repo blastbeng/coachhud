@@ -15,11 +15,13 @@ genera mai input, non ispeziona la memoria del gioco e non interagisce con gli a
 
 ## Stato
 
-Questo sito accompagna la build della **cattura**: struttura del progetto, gate di qualità,
-contratto di fair play, nucleo della configurazione, catalogo provider completo e scelta della
-finestra con un backend di cattura reale più uno sintetico per i test. Selettore grafico,
-overlay, ricerca web, memoria condivisa e supporto MCP arrivano nei milestone successivi; ogni
-pagina dice cosa è disponibile oggi invece di promettere funzioni che non esistono.
+Questo sito accompagna la build di **cattura e consegna**: struttura del progetto, gate di
+qualità, contratto di fair play, nucleo della configurazione, catalogo provider completo, scelta
+della finestra con un backend di cattura reale più uno sintetico per i test, e il sottosistema di
+consegna — pannello overlay, toast, voce, cronologia e appunti, ognuno con il proprio template e
+limite di brevità. La pipeline della domanda, la ricerca web, la memoria condivisa e il supporto
+MCP arrivano nei milestone successivi; ogni pagina dice cosa è disponibile oggi invece di
+promettere funzioni che non esistono.
 
 ## Che cos'è
 

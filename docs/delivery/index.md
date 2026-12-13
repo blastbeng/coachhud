@@ -1,0 +1,146 @@
+# Delivery
+
+Delivery answers one question: *how does the model talk to the player without interfering with
+the game?* Five channels share one contract. Every answer is plain text, every channel shows
+nothing when no window is attached, and no channel ever takes focus from the game or intercepts
+a click meant for it.
+
+## Channels
+
+| Channel | What it does | Key settings |
+| --- | --- | --- |
+| `panel` | A persistent overlay panel that stays until the next answer. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
+| `toast` | Short-lived popup that disappears on its own. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
+| `tts` | Speaks the answer through a voice; never blocks. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_rate`, `tts_volume`, `tts_max_chars` |
+| `history` | Appends every answer to a local, searchable file. | `history_max_entries`, `history_template` |
+| `clipboard` | Keeps the last answer on the clipboard. | `clipboard_copy`, `clipboard_template` |
+
+`delivery.channels` lists the active ones, for example:
+
+```toml
+[delivery]
+channels = ["panel", "toast"]
+```
+
+The clipboard channel is allowed only when `delivery.clipboard_copy = true`, and the voice only
+when `delivery.tts_enabled = true`: turning a channel on in the list never surprises you by
+copying or speaking.
+
+## Templates and brevity
+
+Each channel has its own template and its own limit, so a panel can show six lines while a toast
+shows four and the voice reads a few hundred characters:
+
+```toml
+[delivery]
+panel_template = "{{game}} — {{answer}}"
+toast_template = "{{answer}}"
+panel_max_lines = 6
+toast_max_lines = 4
+tts_max_chars = 600
+```
+
+Available variables in every template:
+
+| Variable | Meaning |
+| --- | --- |
+| `{{answer}}` | The model's answer. |
+| `{{question}}` | What you asked. |
+| `{{game}}` | The game name of the active profile. |
+| `{{profile}}` | The profile name. |
+| `{{provider}}`, `{{model}}` | Who answered. |
+| `{{channel}}` | The channel rendering the text. |
+| `{{max_lines}}` | The line cap applied to this channel. |
+| `{{time}}` | When the answer was produced. |
+
+An unknown variable is an error, not a silent empty string. Everything cut off says so: the
+panel ends with `… (3 more lines not shown)`, a capped text with `… (truncated)`.
+
+The answer is untrusted data. Before it reaches a channel it is flattened to plain text: HTML
+tags are removed, markdown links become `label (url)` and bare URLs stay plain text. Nothing is
+ever rendered clickable, and a link in an answer cannot launch anything.
+
+## The overlay panel
+
+The panel is a frameless, translucent, always-on-top window with four properties that keep it
+out of the game's way:
+
+- **click-through** — every click goes to the game;
+- **no-activate** — appearing never takes the foreground;
+- **plain text only** — no HTML, no clickable link;
+- **nothing without a window** — with no attached window the panel hides instead of showing an
+  orphan answer.
+
+Where it appears:
+
+| Key | Meaning |
+| --- | --- |
+| `panel_anchor` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` |
+| `panel_monitor` | Zero-based monitor index. |
+| `panel_offset_x`, `panel_offset_y` | Explicit position in pixels; `-1` follows the anchor instead. |
+| `panel_safe_margin` | Distance kept from the screen edges (taskbar included). |
+| `panel_width` | Width in logical pixels; the height follows the text. |
+| `panel_opacity` | Readability over gameplay, `0.2`–`1.0`. |
+| `panel_border`, `panel_shadow` | Outline and soft shadow, both off or on by choice. |
+| `panel_fade_in_ms`, `panel_auto_hide_s` | Fade-in and optional self-hide; `0` disables each. |
+
+Positions and margins are logical pixels: Qt multiplies them by the monitor's device pixel
+ratio, so the same 24 px margin looks the same on a 100% and a 150% screen, and the font size is
+expressed in points so it scales with the system setting. The panel is clamped inside the
+monitor, never half off screen.
+
+Colours are never hardcoded: the panel paints with the active theme's tokens
+(`visual-studio-dark` by default, `high-contrast` as an alternative). An unknown theme falls
+back to the default and the doctor reports why.
+
+## Toasts
+
+Toasts grow from `toast_corner`, stack with a small gap (or replace the previous one with
+`toast_stack = false`), keep at most `toast_max_queue` on screen and disappear after
+`toast_duration_ms`. `toast_sound` adds a short system sound. When the monitor has no room left,
+a toast is dropped instead of being drawn over the screen edge.
+
+## Voice
+
+Two backends, both fire-and-forget so the app never stalls:
+
+- `system` — the voice the operating system already has (Windows `SpeechSynthesizer`,
+  `spd-say` on Linux). No network, no key.
+- `openai` — an OpenAI-compatible `POST {base_url}/audio/speech` on the provider you configured,
+  with `tts_model`, `tts_voice` and `tts_rate` in the request. The WAV is written to a temporary
+  file, played asynchronously and deleted.
+
+`tts_rate` and `tts_volume` map onto each backend's scale. Muting is instant: it drops the
+queue and stops the current sentence. If no voice or no audio player is available, the channel
+says exactly what to install instead of failing silently.
+
+## History
+
+Every answer is appended to `history.jsonl` in the per-user data directory as
+`{time, profile, game, provider, model, question, answer}` — text only, never a screenshot,
+never a frame path. The file keeps the newest `history_max_entries` records, is trimmed
+atomically and survives a corrupt line. The store searches across question, answer, game and
+profile and exports the whole history as JSON or Markdown; the viewer screen arrives with the
+full GUI.
+
+## Clipboard
+
+The clipboard channel copies the rendered answer with the platform clipboard: Qt when the app is
+running, `clip` on Windows, `wl-copy`, `xclip` or `xsel` on Linux. It writes and never reads:
+CoachHUD is not a clipboard monitor, and clipboard text is read only when you explicitly ask
+for it in a request.
+
+## Try it offline
+
+The subsystem is deterministic and needs no display in the gates:
+
+```sh
+coachhud --self-test    # includes the delivery check
+coachhud --doctor       # prints channels, theme and the panel position
+```
+
+`--self-test` routes one answer through fake panel, toast, voice, history and clipboard
+channels, asserts that untrusted text was flattened, that the bottom-left anchor landed where
+it should, and that a detached target shows nothing at all. The pipeline that produces real
+answers wires these channels at the next milestone; nothing here is presented as more than it
+is.
