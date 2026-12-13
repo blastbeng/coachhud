@@ -18,8 +18,8 @@ from coachhud.capture.targets import MIN_HEIGHT, MIN_WIDTH, Target
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
 
-def _api() -> tuple[ctypes.WinDLL, ctypes.WinDLL]:
-    """Load and type the Win32 functions once."""
+def _api() -> tuple[ctypes.WinDLL, ctypes.WinDLL, type]:
+    """Load and type the Win32 functions once, with the callback prototype."""
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -55,7 +55,7 @@ def _api() -> tuple[ctypes.WinDLL, ctypes.WinDLL]:
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
 
-    return user32, kernel32
+    return user32, kernel32, enum_proc
 
 
 def _window_text(user32, hwnd) -> str:
@@ -119,7 +119,7 @@ class Win32Enumerator:
         if not self.available():
             raise CaptureUnavailable("Win32 window enumeration needs Windows")
 
-        user32, kernel32 = _api()
+        user32, kernel32, enum_proc = _api()
         results: list[Target] = []
 
         def callback(hwnd, _lparam):
@@ -148,7 +148,7 @@ class Win32Enumerator:
             )
             return True
 
-        user32.EnumWindows(callback, 0)
+        user32.EnumWindows(enum_proc(callback), 0)
         return results
 
 

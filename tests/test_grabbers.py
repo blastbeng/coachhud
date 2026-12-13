@@ -54,20 +54,34 @@ class _FakeScreen:
         )
 
 
+class _FakeControl:
+    """The session control ``windows-capture`` returns from ``start_free_threaded``."""
+
+    def __init__(self, stopped: list[str]) -> None:
+        self.stopped = stopped
+
+    def stop(self) -> None:
+        self.stopped.append("stopped")
+
+
 class _FakeCapture:
-    """A stand-in for a ``windows_capture`` session."""
+    """A stand-in for a ``windows_capture`` 2.x session (decorator-based API)."""
 
     def __init__(self, frame: object | None, stop_called: list[str]) -> None:
         self.frame = frame
         self.stop_called = stop_called
+        self.handlers: dict[str, object] = {}
 
-    def start_free_threaded(self, callback) -> _FakeCapture:
-        if self.frame is not None:
-            callback(self.frame)
-        return self
+    def event(self, handler):
+        self.handlers[handler.__name__] = handler
+        return handler
 
-    def stop(self) -> None:
-        self.stop_called.append("stopped")
+    def start_free_threaded(self) -> _FakeControl:
+        control = _FakeControl(self.stop_called)
+        frame_handler = self.handlers.get("on_frame_arrived")
+        if self.frame is not None and callable(frame_handler):
+            frame_handler(self.frame, control)
+        return control
 
 
 def test_downscale_never_upscales() -> None:

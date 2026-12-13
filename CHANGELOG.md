@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `windows-capture` compatibility with the 2.x decorator API (`event` handlers,
+  `start_free_threaded()` without arguments) and a `window_hwnd` target instead of a
+  title match; the dependency floor is now `windows-capture>=2.0`.
+- Win32 enumeration now passes a real `WINFUNCTYPE` callback to `EnumWindows`, so
+  `--doctor` and `--self-test` work on Windows.
+- The `mss` grabber honours a display check only when it is not given an injected
+  backend, so its region and conversion tests run headless as intended.
+
 ### Added
 
 - Provider catalog as data: `coachhud/catalog/providers/*.toml` with a strict

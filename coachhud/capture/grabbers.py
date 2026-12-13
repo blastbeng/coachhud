@@ -108,6 +108,8 @@ class RegionGrabber:
 
     def available(self) -> bool:
         """Return True when ``mss`` imports and a display is reachable."""
+        if self._sct_factory is not None:
+            return True
         display, _ = display_available()
         if not display:
             return False
@@ -119,12 +121,13 @@ class RegionGrabber:
 
     def describe(self) -> str:
         """Describe the backend, the target and the resolution rule."""
-        display, reason = display_available()
-        if not display:
-            return f"mss unavailable: {reason}"
         where = self.target.describe() if self.target else "no window attached"
         note = f" (fallback from {self.fallback_from})" if self.fallback_from else ""
-        return f"mss region, {where}, downscaled to {self.max_width}px wide at most{note}"
+        detail = f"mss region, {where}, downscaled to {self.max_width}px wide at most{note}"
+        if not self.available():
+            _, reason = display_available()
+            detail += f"; unavailable: {reason}"
+        return detail
 
     def grab(self) -> Frame:
         """Capture one frame of the attached target."""
@@ -132,9 +135,10 @@ class RegionGrabber:
             raise TargetNotAttached(
                 "no window is attached: choose one from the picker or with --list-windows"
             )
-        display, reason = display_available()
-        if not display:
-            raise CaptureUnavailable(reason)
+        if self._sct_factory is None:
+            display, reason = display_available()
+            if not display:
+                raise CaptureUnavailable(reason)
         box = _region_box(self.target)
 
         try:
@@ -220,14 +224,19 @@ class WindowsCaptureGrabber:
         state: dict[str, Any] = {}
         arrived = threading.Event()
 
-        def on_frame(frame: Any) -> None:
+        def on_frame_arrived(frame: Any, _control: Any = None) -> None:
             state.setdefault("frame", frame)
             arrived.set()
 
+        def on_closed() -> None:
+            state.setdefault("closed", True)
+
         capture = self._new_capture()
+        capture.event(on_frame_arrived)
+        capture.event(on_closed)
         control = None
         try:
-            control = capture.start_free_threaded(on_frame)
+            control = capture.start_free_threaded()
             if not arrived.wait(self.timeout_s):
                 raise CaptureError(
                     f"no frame from {self.target.label!r} within {self.timeout_s:.1f}s: "
@@ -245,6 +254,13 @@ class WindowsCaptureGrabber:
             return self._capture_factory(self.target)
         import windows_capture
 
+        handle = self.target.handle
+        if handle.startswith("hwnd:"):
+            return windows_capture.WindowsCapture(
+                window_hwnd=int(handle.split(":", 1)[1]),
+                cursor_capture=False,
+                draw_border=False,
+            )
         return windows_capture.WindowsCapture(
             window_name=self.target.title,
             cursor_capture=False,
@@ -263,7 +279,11 @@ def _stop_capture(capture: Any, control: Any) -> None:
 
 
 def _windows_frame_to_image(frame: Any) -> Image.Image:
-    """Convert a ``windows_capture`` frame into an RGB image."""
+    """Convert a ``windows_capture`` frame into an RGB image.
+
+    ``frame_buffer`` is a numpy array of shape ``(height, width, 4)`` in BGRA in
+    the 2.x series; ``tobytes()`` copies it without touching the native buffer.
+    """
     raw = getattr(frame, "frame_buffer", None)
     width = int(getattr(frame, "width", 0) or 0)
     height = int(getattr(frame, "height", 0) or 0)
@@ -273,7 +293,9 @@ def _windows_frame_to_image(frame: Any) -> Image.Image:
         size = getattr(frame, "size", None)
         if size:
             width, height = int(size[0]), int(size[1])
-    return bgra_to_image(raw, width, height)
+    copy = getattr(raw, "tobytes", None)
+    data = copy() if callable(copy) else bytes(raw)
+    return bgra_to_image(data, width, height)
 
 
 __all__ = [
