@@ -5,6 +5,11 @@ the game?* Five channels share one contract. Every answer is plain text, every c
 nothing when no window is attached, and no channel ever takes focus from the game or intercepts
 a click meant for it.
 
+![Panel top-right and toast bottom-right over a synthetic placeholder window](../assets/screenshots/overlay-panel.png)
+
+*The panel and one toast from the shipped build, captured on a headless display. The window
+behind them is a synthetic placeholder, not a game.*
+
 ## Channels
 
 | Channel | What it does | Key settings |

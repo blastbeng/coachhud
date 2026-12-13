@@ -8,6 +8,12 @@ solo l'area client della finestra che hai agganciato, invia quei pixel al modell
 hai configurato e consegna i consigli tramite pannello in overlay, toast, voce o cronologia. Non
 genera mai input, non ispeziona la memoria del gioco e non interagisce con gli anti-cheat.
 
+![Il pannello overlay con un consiglio e un toast sopra una finestra di esempio](assets/screenshots/overlay-panel.png)
+
+*Il sottosistema di consegna della build attuale: il pannello ancorato in alto a destra e un toast
+in basso a destra, renderizzati su un display headless sopra una finestra segnaposto sintetica —
+nessun gioco era in esecuzione. La finestra principale dell'app arriva con il milestone della GUI.*
+
 !!! warning "Prima il fair play"
     CoachHUD resta nella categoria di *un secondo monitor con un modello linguistico dietro*.
     Leggi [Fair play](fair-play.md) prima di usarlo in un gioco che ti interessa: i rischi

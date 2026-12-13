@@ -13,6 +13,12 @@ model is allowed to look at; the app captures only those pixels and shows the an
 overlay panel, a toast, a spoken message or the history — without stealing focus from the game.
 It is game-agnostic: any window, any provider, your own prompt.
 
+![The CoachHUD overlay panel and a toast over a sample window](docs/assets/screenshots/overlay-panel.png)
+
+*The delivery subsystem from the current build: answer panel top-right, toast bottom-right,
+rendered on a headless display over a synthetic placeholder window — no game was running, and the
+main application window arrives with the GUI milestone.*
+
 > **Status: capture and delivery (0.4).** The command line, the validated configuration file,
 > `--doctor`, `--self-test`, the offline `echo` provider, the full provider catalog, window
 > enumeration, the `mss` / `windows-capture` backends, the OBS-style window picker and the

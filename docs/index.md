@@ -8,6 +8,12 @@ the client area of the window you attached, sends those pixels to the language m
 configured, and delivers advice through an overlay panel, a toast, speech or the history. It
 never generates input, never inspects game memory and never touches anti-cheat software.
 
+![The overlay panel with a coaching answer, and a toast, over a sample window](assets/screenshots/overlay-panel.png)
+
+*The delivery subsystem from the current build: the answer panel anchored top-right and a toast
+bottom-right, rendered on a headless display over a synthetic placeholder window — no game was
+running. The main application window arrives with the GUI milestone.*
+
 !!! warning "Fair play first"
     CoachHUD stays in the category of *a second monitor with a language model behind it*.
     Read [Fair play](fair-play.md) before using it in a game you care about: the residual risks

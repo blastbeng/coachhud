@@ -5,6 +5,11 @@ gioco?* Cinque canali condividono lo stesso contratto. Ogni risposta è testo se
 non mostra nulla quando non c'è una finestra allegata e nessun canale toglie mai il focus al gioco
 né intercetta un click destinato a lui.
 
+![Pannello in alto a destra e toast in basso a destra sopra una finestra segnaposto sintetica](../assets/screenshots/overlay-panel.png)
+
+*Il pannello e un toast della build pubblicata, catturati su un display headless. La finestra
+dietro è un segnaposto sintetico, non un gioco.*
+
 ## Canali
 
 | Canale | Cosa fa | Impostazioni principali |

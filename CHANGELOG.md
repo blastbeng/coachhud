@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   theme and panel position, and the test suite covers templates, anchors, history, both voices,
   clipboard backends, the router and the no-focus guarantees (Windows foreground window
   included).
+- Documentation: the README and the site home now show a real capture of the panel and a toast,
+  rendered from this build on a headless X display over a synthetic placeholder window.
 
 ### Fixed
 
