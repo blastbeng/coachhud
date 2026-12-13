@@ -28,6 +28,7 @@ from coachhud.capture import (
 from coachhud.config import Config
 from coachhud.delivery import Answer, DeliveryReport, DeliveryRouter
 from coachhud.delivery.history import HistoryStore
+from coachhud.memory import MemoryError, MemoryHit, MemoryStore, memory_enabled
 from coachhud.pipeline.context import ClipboardReader, build_context, notes_text
 from coachhud.pipeline.log import RequestLog
 from coachhud.pipeline.prompt import PromptError, language_name, render_prompt
@@ -78,6 +79,7 @@ class AskOutcome:
     frame_size: tuple[int, int] | None = None
     notes: tuple[str, ...] = ()
     searches: tuple[str, ...] = ()
+    memories: tuple[str, ...] = ()
     elapsed_ms: int = 0
     log_line: Mapping[str, object] | None = None
 
@@ -90,9 +92,10 @@ class AskOutcome:
         """Return a one-line summary for the CLI and the status bar."""
         frame = f"{self.frame_size[0]}x{self.frame_size[1]}" if self.frame_size else "text only"
         searches = f", {len(self.searches)} search(es)" if self.searches else ""
+        memories = f", {len(self.memories)} recollection(s)" if self.memories else ""
         return (
             f"{self.answer.provider}/{self.answer.model} in {self.elapsed_ms} ms, "
-            f"{self.completion.usage.total_tokens} tokens, {frame}{searches}, "
+            f"{self.completion.usage.total_tokens} tokens, {frame}{searches}{memories}, "
             f"delivery: {self.report.summary()}"
         )
 
@@ -130,6 +133,7 @@ class Pipeline:
         request_log: RequestLog | None = None,
         clipboard: ClipboardReader | None = None,
         search_service: SearchService | None = None,
+        memory_store: MemoryStore | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.config = config
@@ -140,6 +144,7 @@ class Pipeline:
         self._request_log = request_log
         self._clipboard = clipboard
         self._search_service = search_service
+        self._memory_store = memory_store
         self._clock = clock
         self._lock = threading.Lock()
         self._last: AskOutcome | None = None
@@ -159,6 +164,13 @@ class Pipeline:
         if self._router is None:
             self._router = DeliveryRouter(self.config)
         return self._router
+
+    @property
+    def memory(self) -> MemoryStore:
+        """Return the memory store, built on first use."""
+        if self._memory_store is None:
+            self._memory_store = MemoryStore(self.config)
+        return self._memory_store
 
     @property
     def last(self) -> AskOutcome | None:
@@ -183,6 +195,7 @@ class Pipeline:
         search_text: str = "",
         tools_text: str = "",
         search: bool | None = None,
+        memory: bool | None = None,
     ) -> AskOutcome:
         """Answer one question about the attached window, or raise :class:`PipelineError`."""
         if not self._lock.acquire(blocking=False):
@@ -197,6 +210,7 @@ class Pipeline:
                 search_text=search_text,
                 tools_text=tools_text,
                 search=search,
+                memory=memory,
             )
             self._last = outcome
             return outcome
@@ -214,6 +228,7 @@ class Pipeline:
         search_text: str,
         tools_text: str,
         search: bool | None,
+        memory: bool | None,
     ) -> AskOutcome:
         started = self._clock()
         notes: list[str] = []
@@ -241,6 +256,20 @@ class Pipeline:
                 "tools": self._fenced("tools", tools_text, "pipeline.context_char_cap", 8000),
             }
         )
+
+        memory_on = memory_enabled(self.config) if memory is None else bool(memory)
+        hits: list[MemoryHit] = []
+        if memory_on and not memory_text.strip():
+            try:
+                hits = list(self.memory.recall(question))
+            except MemoryError as exc:
+                notes.append(f"memory: unavailable ({exc}); recalling nothing")
+        if hits:
+            values["memory"] = self._fenced(
+                "memory", self.memory.render(hits), "pipeline.memory_char_cap", 3000
+            )
+            collections = sorted({hit.entry.collection for hit in hits})
+            notes.append(f"memory: {len(hits)} recollection(s) from {', '.join(collections)}")
 
         search_on = search_enabled(self.config) if search is None else bool(search)
         service = self._search_service if self._search_service is not None else None
@@ -291,8 +320,20 @@ class Pipeline:
         report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
         if delivery_note:
             notes.append(delivery_note)
+        stored = self._remember_answer(question, completion.text, game, notes) if memory_on else 0
         elapsed_ms = int((self._clock() - started) * 1000)
-        record = self._log(answer, completion, prompt, frame, report, notes, elapsed_ms, searches)
+        record = self._log(
+            answer,
+            completion,
+            prompt,
+            frame,
+            report,
+            notes,
+            elapsed_ms,
+            searches,
+            memories=hits,
+            stored=stored,
+        )
         return AskOutcome(
             answer=answer,
             completion=completion,
@@ -301,9 +342,27 @@ class Pipeline:
             frame_size=(frame.width, frame.height) if frame is not None else None,
             notes=tuple(notes),
             searches=searches,
+            memories=tuple(hit.entry.text for hit in hits),
             elapsed_ms=elapsed_ms,
             log_line=record,
         )
+
+    def _remember_answer(self, question: str, answer: str, game: str, notes: list[str]) -> int:
+        """Store a short summary of the answer when ``memory.autocapture`` is on."""
+        if not bool(self.config.get("memory.autocapture", False)):
+            return 0
+        summary = f"Q: {question}\nA: {answer}".strip()[:600]
+        try:
+            entry = self.memory.remember(
+                summary,
+                collection=self.memory.profile_collection(),
+                meta={"kind": "autocapture", "game": game},
+            )
+        except MemoryError as exc:
+            notes.append(f"memory: the answer was not stored ({exc})")
+            return 0
+        notes.append(f"memory: stored this answer in {entry.collection}")
+        return 1
 
     # -- the provider, with an optional search tool -----------------------------
 
@@ -489,6 +548,9 @@ class Pipeline:
         notes: list[str],
         elapsed_ms: int,
         searches: tuple[str, ...] = (),
+        *,
+        memories: Sequence[MemoryHit] = (),
+        stored: int = 0,
     ) -> Mapping[str, object] | None:
         if not self.config.get("pipeline.log_requests", True):
             return None
@@ -514,6 +576,11 @@ class Pipeline:
             "elapsed_ms": elapsed_ms,
             "channels": report.summary(),
             "searches": list(searches),
+            "memory": {
+                "hits": len(memories),
+                "collections": sorted({hit.entry.collection for hit in memories}),
+                "stored": stored,
+            },
             "notes": notes_text(notes),
         }
         try:

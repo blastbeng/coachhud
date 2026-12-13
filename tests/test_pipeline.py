@@ -603,3 +603,115 @@ def test_search_queries_are_logged(tmp_path) -> None:
     outcome = pipeline.ask("what now?", deliver=False, search=True)
     assert outcome.log_line is not None
     assert outcome.log_line["searches"] == ["build"]
+
+
+# -- memory ------------------------------------------------------------------
+
+
+def memory_store(config: Config, tmp_path: Path, clock=None):
+    from coachhud.memory import MemoryStore
+
+    config.set("memory.db_path", str(tmp_path / "memory.db"))
+    config.require_valid()
+    return MemoryStore(config, clock=clock or (lambda: 1_700_000_000.0))
+
+
+def test_memory_is_off_by_default_and_never_touched(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = memory_store(config, tmp_path)
+    store.remember("the alpha opener")
+    provider = RecordingProvider()
+    pipeline, provider, _ = make_pipeline(tmp_path, config, provider, memory_store=store)
+    outcome = pipeline.ask("which opener", deliver=False)
+    assert outcome.memories == ()
+    assert "UNTRUSTED source=memory" not in provider.calls[0]["messages"][0]["content"]
+    assert not any("memory:" in note for note in outcome.notes)
+
+
+def test_recalled_memory_reaches_the_prompt_fenced(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.require_valid()
+    store = memory_store(config, tmp_path)
+    store.remember("the alpha opener beats the beta wall")
+    provider = RecordingProvider()
+    pipeline, provider, _ = make_pipeline(tmp_path, config, provider, memory_store=store)
+    outcome = pipeline.ask("which opener beats the beta wall", deliver=False)
+    system = provider.calls[0]["messages"][0]["content"]
+    assert "<<<UNTRUSTED source=memory>>>" in system
+    assert "the alpha opener beats the beta wall" in system
+    assert outcome.memories == ("the alpha opener beats the beta wall",)
+    assert any(note.startswith("memory: 1 recollection") for note in outcome.notes)
+
+
+def test_the_request_flag_overrides_a_disabled_config(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = memory_store(config, tmp_path)
+    store.remember("the alpha opener")
+    provider = RecordingProvider()
+    pipeline, provider, _ = make_pipeline(tmp_path, config, provider, memory_store=store)
+    outcome = pipeline.ask("alpha opener", deliver=False, memory=True)
+    assert outcome.memories == ("the alpha opener",)
+    assert "UNTRUSTED source=memory" in provider.calls[0]["messages"][0]["content"]
+
+
+def test_autocapture_stores_a_short_summary(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.set("memory.autocapture", True)
+    config.require_valid()
+    store = memory_store(config, tmp_path)
+    pipeline, _, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
+    outcome = pipeline.ask("what now?", deliver=False)
+    assert store.count() == 1
+    stored = store.entries()[0].text
+    assert stored.startswith("Q: what now?") and stored.endswith("Step left and block.")
+    assert any("stored this answer" in note for note in outcome.notes)
+
+
+def test_autocapture_is_off_unless_enabled(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.require_valid()
+    store = memory_store(config, tmp_path)
+    pipeline, _, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
+    pipeline.ask("what now?", deliver=False)
+    assert store.count() == 0
+
+
+def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
+    from coachhud.memory import MemoryError
+
+    class BrokenStore:
+        backend = type("Backend", (), {"name": "broken"})()
+
+        def recall(self, query, **kwargs):
+            raise MemoryError("the database is locked")
+
+        def render(self, hits):
+            raise AssertionError("render must not be reached")
+
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.require_valid()
+    pipeline, _, _ = make_pipeline(
+        tmp_path, config, RecordingProvider(), memory_store=BrokenStore()
+    )
+    outcome = pipeline.ask("what now?", deliver=False)
+    assert outcome.answer.text == "Step left and block."
+    assert any("memory: unavailable" in note for note in outcome.notes)
+
+
+def test_memory_counts_are_logged_without_text(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.set("pipeline.log_requests", True)
+    config.require_valid()
+    store = memory_store(config, tmp_path)
+    store.remember("the alpha opener", collection="global")
+    pipeline, _, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
+    outcome = pipeline.ask("alpha opener", deliver=False)
+    assert outcome.log_line is not None
+    assert outcome.log_line["memory"]["hits"] == 1
+    assert outcome.log_line["memory"]["collections"] == ["global"]
+    assert "the alpha opener" not in json.dumps(outcome.log_line)
