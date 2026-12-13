@@ -40,6 +40,7 @@ EPILOG = """\
 examples:
   coachhud --providers                 list providers with their capabilities
   coachhud --list-windows              list attachable windows
+  coachhud --triggers                  show Ask now, the hotkey and continuous mode
   coachhud --capture                   capture one frame of the attached window
   coachhud --capture --capture-save frame.png
   coachhud --doctor                    check environment, config, provider, capture
@@ -81,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--list-windows",
         action="store_true",
         help="list attachable windows: handle, process, class, size, title",
+    )
+    parser.add_argument(
+        "--triggers",
+        action="store_true",
+        help="show Ask now, the configured hotkey and the continuous-mode guards",
     )
     parser.add_argument(
         "--capture",
@@ -189,6 +195,22 @@ def _print_windows(config: Config) -> int:
     return EXIT_OK
 
 
+def _print_triggers(config: Config) -> int:
+    """Print how Ask now, the hotkey and continuous mode are configured right now."""
+    from coachhud.triggers import TriggerController
+
+    # Printing the configuration: no ask runs, so the attachment probe is moot.
+    controller = TriggerController(config, lambda question: None, attached=lambda: True)
+    status = controller.status()
+    width = max(len(key) for key in status)
+    for key, value in status.items():
+        print(f"{key.ljust(width)}  {value}")
+    refusal = controller.continuous.refusal()
+    if refusal:
+        print(f"note: {refusal}")
+    return EXIT_OK
+
+
 def _capture_once(config: Config, save_path: str | None) -> int:
     """Capture one frame of the attached window, or explain why it cannot."""
     backend = resolve_backend(str(config.get("capture.backend", "auto")))
@@ -268,6 +290,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.list_windows:
         return _print_windows(effective)
+
+    if args.triggers:
+        return _print_triggers(effective)
 
     if args.capture:
         return _capture_once(effective, args.capture_save)

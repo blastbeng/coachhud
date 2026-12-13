@@ -423,9 +423,17 @@ SECTIONS: tuple[Section, ...] = (
         (
             Field(
                 "ask_hotkey",
-                "str",
+                "hotkey",
                 "",
-                "Optional accelerator for Ask now; empty means no hotkey.",
+                "Optional accelerator for Ask now, e.g. Ctrl+Alt+H; empty means no hotkey.",
+            ),
+            Field(
+                "ask_min_interval_s",
+                "float",
+                2.0,
+                "Minimum seconds between two asks; extra clicks and key presses are ignored.",
+                minimum=0.0,
+                maximum=120.0,
             ),
             Field(
                 "continuous_enabled",
@@ -440,6 +448,20 @@ SECTIONS: tuple[Section, ...] = (
                 "Seconds between continuous asks.",
                 minimum=5,
                 maximum=600,
+            ),
+            Field(
+                "continuous_max_asks",
+                "int",
+                20,
+                "Continuous mode stops after this many asks in one run.",
+                minimum=1,
+                maximum=1000,
+            ),
+            Field(
+                "continuous_stop_on_error",
+                "bool",
+                True,
+                "Stop continuous mode after the first failed ask.",
             ),
         ),
     ),

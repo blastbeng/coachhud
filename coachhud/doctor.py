@@ -168,6 +168,13 @@ def _check_windows(config: Config) -> Result:
     return Result(PASS, "windows", detail)
 
 
+def _check_triggers(config: Config) -> Result:
+    from coachhud.triggers import describe_triggers
+
+    attached = not Identity.from_config(config).empty
+    return Result(PASS, "triggers", describe_triggers(config, attached=lambda: attached))
+
+
 def _check_delivery(config: Config) -> Result:
     from coachhud.delivery.anchors import Rect, place
     from coachhud.theme import resolve_theme
@@ -320,6 +327,7 @@ def run(
         _check_provider(effective),
         _check_capture(effective),
         _check_windows(effective),
+        _check_triggers(effective),
         _check_delivery(effective),
         _optional(effective, "search", "search", "the search milestone (M8)"),
         _optional(effective, "memory", "memory", "the memory milestone (M9)"),

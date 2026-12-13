@@ -1,0 +1,536 @@
+"""Triggers offline: accelerator parsing, ask guards, continuous mode, binding."""
+
+from __future__ import annotations
+
+import sys
+import threading
+
+import pytest
+
+from coachhud.config import Config, ConfigError
+from coachhud.triggers import (
+    ASK_ACCEPTED,
+    ASK_BUSY,
+    ASK_DEBOUNCED,
+    ASK_NO_TARGET,
+    ASK_REFUSED,
+    OFF,
+    ONLINE_REFUSAL,
+    PAUSED,
+    RUNNING,
+    STOPPED,
+    AskCoordinator,
+    ContinuousMode,
+    Hotkey,
+    HotkeyError,
+    NullHotkeyBackend,
+    TriggerController,
+    create_hotkey_backend,
+    describe_triggers,
+    parse,
+    virtual_key,
+    windows_binding,
+)
+from coachhud.triggers.hotkey import MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT
+
+
+class ManualClock:
+    """A clock advanced by the test, so timers are deterministic."""
+
+    def __init__(self, start: float = 1000.0) -> None:
+        self.now = start
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+class RecordingHotkey:
+    """A backend that records the binding instead of taking the keyboard."""
+
+    name = "recording"
+
+    def __init__(self, available: bool = True, failure: str = "") -> None:
+        self._available = available
+        self._failure = failure
+        self.bound: Hotkey | None = None
+        self.callback = None
+        self.unbound = 0
+
+    def available(self) -> bool:
+        return self._available
+
+    def bind(self, hotkey, callback) -> None:
+        if self._failure:
+            raise HotkeyError(self._failure)
+        self.bound = hotkey
+        self.callback = callback
+
+    def unbind(self) -> None:
+        self.bound = None
+        self.callback = None
+        self.unbound += 1
+
+    def describe(self) -> str:
+        return f"recording: {self.bound.text if self.bound else 'not bound'}"
+
+    def close(self) -> None:
+        self.unbind()
+
+
+def make_config(**overrides: object) -> Config:
+    config = Config.defaults()
+    for path, value in overrides.items():
+        config.set(path.replace("__", "."), value)
+    config.require_valid()
+    return config
+
+
+def coordinator(
+    asked: list[str] | None = None,
+    *,
+    attached: bool = True,
+    clock: ManualClock | None = None,
+    min_interval_s: float = 2.0,
+) -> AskCoordinator:
+    asked = asked if asked is not None else []
+    return AskCoordinator(
+        asked.append,
+        attached=lambda: attached,
+        min_interval_s=min_interval_s,
+        clock=clock or ManualClock(),
+    )
+
+
+# ------------------------------------------------------------------ accelerator
+
+
+@pytest.mark.parametrize(
+    ("text", "canonical"),
+    [
+        ("F9", "F9"),
+        ("ctrl+alt+h", "Ctrl+Alt+H"),
+        ("CTRL + SHIFT + F12", "Ctrl+Shift+F12"),
+        ("Ctrl+Shift+Page Up", "Ctrl+Shift+PageUp"),
+        ("Win+Space", "Win+Space"),
+        ("Meta+1", "Win+1"),
+        ("Alt+Enter", "Alt+Enter"),
+    ],
+)
+def test_parse_accepts_usable_accelerators(text: str, canonical: str) -> None:
+    hotkey = parse(text)
+    assert hotkey is not None
+    assert hotkey.text == canonical
+
+
+def test_empty_accelerator_means_no_hotkey() -> None:
+    assert parse("") is None
+    assert parse("   ") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("H", "plain key"),
+        ("5", "plain key"),
+        ("Ctrl+Hyper+H", "unknown modifier"),
+        ("Ctrl+Hype", "unknown key"),
+        ("Ctrl+Ctrl+H", "twice"),
+        ("Ctrl++H", "empty part"),
+        ("Ctrl+", "empty part"),
+    ],
+)
+def test_parse_rejects_unsafe_or_malformed_accelerators(text: str, message: str) -> None:
+    with pytest.raises(HotkeyError) as error:
+        parse(text)
+    assert message in str(error.value)
+
+
+def test_windows_binding_carries_modifiers_vk_and_no_repeat() -> None:
+    hotkey = parse("Ctrl+Alt+H")
+    assert hotkey is not None
+    modifiers, key = windows_binding(hotkey)
+    assert modifiers & MOD_CONTROL
+    assert modifiers & MOD_ALT
+    assert modifiers & MOD_NOREPEAT
+    assert not modifiers & MOD_SHIFT
+    assert key == ord("H")
+
+
+@pytest.mark.parametrize(("text", "code"), [("F1", 0x70), ("F12", 0x7B), ("F24", 0x87)])
+def test_function_keys_map_to_their_virtual_codes(text: str, code: int) -> None:
+    hotkey = parse(text)
+    assert hotkey is not None
+    assert virtual_key(hotkey) == code
+
+
+def test_named_keys_map_to_their_virtual_codes() -> None:
+    hotkey = parse("Ctrl+PageDown")
+    assert hotkey is not None
+    assert virtual_key(hotkey) == 0x22
+
+
+# ----------------------------------------------------------------- config gate
+
+
+def test_config_accepts_a_valid_hotkey_and_rejects_an_invalid_one() -> None:
+    config = Config.defaults()
+    config.set("triggers.ask_hotkey", "Ctrl+Alt+H")
+    config.require_valid()
+    assert config.get("triggers.ask_hotkey") == "Ctrl+Alt+H"
+
+    bad = Config.defaults()
+    bad.set("triggers.ask_hotkey", "Ctrl+NotAKey")
+    with pytest.raises(ConfigError) as error:
+        bad.require_valid()
+    assert "triggers.ask_hotkey" in str(error.value)
+
+
+def test_config_rejects_a_plain_key_as_a_hotkey() -> None:
+    config = Config.defaults()
+    config.set("triggers.ask_hotkey", "H")
+    with pytest.raises(ConfigError) as error:
+        config.require_valid()
+    assert "plain key" in str(error.value)
+
+
+def test_config_defaults_keep_every_trigger_off() -> None:
+    config = Config.defaults()
+    assert config.get("triggers.ask_hotkey") == ""
+    assert config.get("triggers.continuous_enabled") is False
+    assert config.get("triggers.continuous_max_asks") == 20
+
+
+# ----------------------------------------------------------------- coordinator
+
+
+def test_ask_now_is_accepted_and_runs_off_the_caller_thread() -> None:
+    asked: list[str] = []
+    ask = coordinator(asked)
+    result = ask.request("what now?")
+    assert result.accepted
+    assert result.code == ASK_ACCEPTED
+    assert ask.wait_idle(2.0)
+    assert asked == ["what now?"]
+    assert ask.asks == 1
+
+
+def test_ask_without_an_attached_window_is_refused() -> None:
+    ask = coordinator(attached=False)
+    result = ask.request("what now?")
+    assert not result.accepted
+    assert result.code == ASK_NO_TARGET
+    assert "no window attached" in result.reason
+
+
+def test_a_second_ask_inside_the_debounce_window_is_ignored() -> None:
+    clock = ManualClock()
+    ask = coordinator(clock=clock, min_interval_s=2.0)
+    assert ask.request("one").accepted
+    ask.wait_idle(2.0)
+    second = ask.request("two")
+    assert not second.accepted
+    assert second.code == ASK_DEBOUNCED
+    clock.advance(2.5)
+    assert ask.request("three").accepted
+    ask.wait_idle(2.0)
+
+
+def test_a_second_ask_while_one_is_in_flight_is_refused() -> None:
+    release = threading.Event()
+    started = threading.Event()
+
+    def slow_ask(question: str) -> None:
+        started.set()
+        release.wait(5.0)
+
+    ask = AskCoordinator(
+        slow_ask,
+        attached=lambda: True,
+        min_interval_s=0.0,
+        clock=ManualClock(),
+    )
+    assert ask.request("one").accepted
+    assert started.wait(2.0)
+    busy = ask.request("two")
+    assert not busy.accepted
+    assert busy.code == ASK_BUSY
+    release.set()
+    assert ask.wait_idle(2.0)
+
+
+def test_a_failing_ask_is_recorded_and_does_not_raise() -> None:
+    def broken(question: str) -> None:
+        raise RuntimeError("provider said no")
+
+    ask = AskCoordinator(broken, attached=lambda: True, min_interval_s=0.0)
+    assert ask.request("one").accepted
+    assert ask.wait_idle(2.0)
+    assert ask.last_error == "provider said no"
+
+
+# -------------------------------------------------------------- continuous mode
+
+
+def test_continuous_mode_is_refused_on_an_online_profile() -> None:
+    mode = ContinuousMode(coordinator(), context="online", threaded=False)
+    result = mode.start()
+    assert not result.accepted
+    assert result.code == ASK_REFUSED
+    assert result.reason == ONLINE_REFUSAL
+    assert mode.state == OFF
+    assert "online" in mode.describe()
+
+
+def test_continuous_mode_needs_an_attached_window() -> None:
+    mode = ContinuousMode(coordinator(attached=False), threaded=False)
+    result = mode.start()
+    assert not result.accepted
+    assert "no window attached" in result.reason
+
+
+def test_continuous_mode_asks_on_the_interval_and_stops_at_the_cap() -> None:
+    asked: list[str] = []
+    clock = ManualClock()
+    ask = coordinator(asked, clock=clock, min_interval_s=2.0)
+    mode = ContinuousMode(ask, interval_s=30, max_asks=2, clock=clock, threaded=False)
+
+    assert mode.start("what now?").accepted
+    assert mode.state == RUNNING
+    assert mode.tick().accepted  # the first ask is immediate
+    ask.wait_idle(2.0)
+    assert len(asked) == 1
+
+    clock.advance(10)
+    early = mode.tick()
+    assert not early.accepted
+    assert "next ask" in early.reason
+
+    clock.advance(25)
+    assert mode.tick().accepted
+    ask.wait_idle(2.0)
+    assert len(asked) == 2
+
+    clock.advance(31)
+    stopped = mode.tick()
+    assert not stopped.accepted
+    assert mode.state == STOPPED
+    assert "2 asks" in mode.reason
+
+
+def test_continuous_mode_stops_on_the_first_error() -> None:
+    calls = {"count": 0}
+
+    def failing(question: str) -> None:
+        calls["count"] += 1
+        raise RuntimeError("gateway down")
+
+    clock = ManualClock()
+    ask = AskCoordinator(failing, attached=lambda: True, min_interval_s=0.0, clock=clock)
+    mode = ContinuousMode(ask, interval_s=30, clock=clock, stop_on_error=True, threaded=False)
+
+    assert mode.start().accepted
+    assert mode.tick().accepted
+    ask.wait_idle(2.0)
+    clock.advance(31)
+    mode.tick()
+    ask.wait_idle(2.0)
+    assert mode.state == STOPPED
+    assert "gateway down" in mode.reason
+    assert calls["count"] == 1
+
+
+def test_continuous_mode_keeps_running_after_an_error_when_asked_to() -> None:
+    def failing(question: str) -> None:
+        raise RuntimeError("transient")
+
+    clock = ManualClock()
+    ask = AskCoordinator(failing, attached=lambda: True, min_interval_s=0.0, clock=clock)
+    mode = ContinuousMode(ask, interval_s=30, clock=clock, stop_on_error=False, threaded=False)
+
+    mode.start()
+    mode.tick()
+    ask.wait_idle(2.0)
+    clock.advance(31)
+    assert mode.tick().accepted
+    ask.wait_idle(2.0)
+    assert mode.state == RUNNING
+
+
+def test_continuous_mode_pauses_resumes_and_stops() -> None:
+    asked: list[str] = []
+    clock = ManualClock()
+    ask = coordinator(asked, clock=clock, min_interval_s=0.0)
+    mode = ContinuousMode(ask, interval_s=30, clock=clock, threaded=False)
+
+    mode.start("go")
+    mode.tick()
+    ask.wait_idle(2.0)
+    assert mode.pause().state == PAUSED
+    clock.advance(60)
+    paused = mode.tick()
+    assert not paused.accepted
+    assert "paused" in paused.reason
+
+    assert mode.resume().state == RUNNING
+    assert mode.tick().accepted
+    ask.wait_idle(2.0)
+    assert mode.stop().state == STOPPED
+    assert mode.reason == "stopped by the user"
+
+
+def test_continuous_mode_stops_when_the_window_goes_away() -> None:
+    state = {"attached": True}
+    clock = ManualClock()
+    ask = AskCoordinator(
+        lambda question: None,
+        attached=lambda: state["attached"],
+        min_interval_s=0.0,
+        clock=clock,
+    )
+    mode = ContinuousMode(ask, interval_s=30, clock=clock, threaded=False)
+    mode.start()
+    state["attached"] = False
+    clock.advance(1)
+    result = mode.tick()
+    assert result.code == ASK_NO_TARGET
+    assert mode.state == STOPPED
+
+
+def test_the_threaded_timer_asks_once_and_stops_cleanly() -> None:
+    asked: list[str] = []
+    mode = ContinuousMode(coordinator(asked, min_interval_s=0.0), interval_s=600)
+    assert mode.start("what now?").accepted
+    deadline = threading.Event()
+    for _ in range(100):
+        if asked:
+            break
+        deadline.wait(0.02)
+    assert asked == ["what now?"]
+    assert mode.stop().state == STOPPED
+
+
+# ------------------------------------------------------------- trigger wiring
+
+
+def test_controller_binds_and_releases_the_hotkey() -> None:
+    asked: list[str] = []
+    config = make_config(triggers__ask_hotkey="Ctrl+Alt+H", triggers__ask_min_interval_s=0)
+    recorder = RecordingHotkey()
+    controller = TriggerController(
+        config, asked.append, attached=lambda: True, hotkey_backend=recorder
+    )
+
+    message = controller.start()
+    assert "hotkey bound" in message
+    assert recorder.bound is not None
+    assert recorder.bound.text == "Ctrl+Alt+H"
+    recorder.callback()
+    assert controller.coordinator.wait_idle(2.0)
+    assert asked == [""]
+
+    controller.close()
+    assert recorder.bound is None
+    assert recorder.unbound >= 1
+
+
+def test_controller_survives_a_backend_that_refuses_the_hotkey() -> None:
+    asked: list[str] = []
+    config = make_config(triggers__ask_hotkey="F9")
+    controller = TriggerController(
+        config,
+        asked.append,
+        attached=lambda: True,
+        hotkey_backend=RecordingHotkey(failure="already taken"),
+    )
+    assert "refused" in controller.bind_hotkey()
+    assert "already taken" in controller.hotkey_error
+    assert controller.ask_now("still works").accepted
+    assert controller.coordinator.wait_idle(2.0)
+    assert asked == ["still works"]
+
+
+def test_controller_reports_an_invalid_hotkey_without_breaking_ask_now() -> None:
+    asked: list[str] = []
+    config = Config.defaults()  # valid on its own, mutated to exercise the guard
+    config.data["triggers"]["ask_hotkey"] = "Ctrl+Nope"
+    controller = TriggerController(
+        config, asked.append, attached=lambda: True, hotkey_backend=RecordingHotkey()
+    )
+    assert controller.hotkey is None
+    assert "unknown key" in controller.hotkey_error
+    assert "refused" in controller.bind_hotkey()
+    assert controller.ask_now("q").accepted
+    assert controller.coordinator.wait_idle(2.0)
+
+
+def test_controller_starts_continuous_mode_only_when_enabled() -> None:
+    asked: list[str] = []
+    config = make_config(triggers__continuous_enabled=True, triggers__ask_min_interval_s=0)
+    controller = TriggerController(
+        config, asked.append, attached=lambda: True, hotkey_backend=RecordingHotkey()
+    )
+    assert controller.start().startswith("no hotkey configured")
+    assert controller.continuous.state == RUNNING
+    controller.close()
+    assert controller.continuous.state == STOPPED
+
+
+def test_controller_on_an_online_profile_refuses_continuous_mode() -> None:
+    config = make_config(profiles__default__context="online", triggers__continuous_enabled=True)
+    controller = TriggerController(config, lambda question: None, attached=lambda: True)
+    effective = config.effective()
+    assert effective.get("triggers.continuous_enabled") is False
+    assert controller.continuous.refusal() == ONLINE_REFUSAL
+
+
+def test_the_default_attachment_probe_follows_the_stored_identity() -> None:
+    config = make_config(triggers__ask_min_interval_s=0)
+    controller = TriggerController(config, lambda question: None)
+    assert not controller.ask_now("nobody there").accepted
+    config.set("capture.target_process", "fakegame")
+    attached = TriggerController(config, lambda question: None)
+    assert attached.continuous.refusal() == ""
+
+
+def test_controller_status_and_description_are_printable() -> None:
+    config = make_config(triggers__ask_hotkey="F8", triggers__continuous_enabled=True)
+    controller = TriggerController(
+        config,
+        lambda question: None,
+        attached=lambda: True,
+        hotkey_backend=RecordingHotkey(available=True),
+    )
+    status = controller.status()
+    assert status["ask"].startswith("Ask now button")
+    assert "F8" in status["hotkey"]
+    assert "recording" in status["hotkey"]
+    assert "running" in status["continuous"] or "off" in status["continuous"]
+    line = describe_triggers(config)
+    assert "Ask now button" in line
+    assert "F8" in line
+    assert "singleplayer" in line
+
+
+# ------------------------------------------------------------------- backends
+
+
+def test_null_backend_explains_why_it_cannot_bind() -> None:
+    backend = NullHotkeyBackend("no backend here")
+    assert backend.available() is False
+    hotkey = parse("F9")
+    assert hotkey is not None
+    with pytest.raises(HotkeyError) as error:
+        backend.bind(hotkey, lambda: None)
+    assert "no backend here" in str(error.value)
+    backend.unbind()
+    assert backend.describe() == "no backend here"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the null backend is the Linux fallback")
+def test_the_default_backend_on_this_platform_is_honest() -> None:
+    backend = create_hotkey_backend()
+    assert backend.available() is False
+    assert "Ask now button" in backend.describe() or "Windows" in backend.describe()

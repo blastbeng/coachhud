@@ -146,6 +146,145 @@ def _check_window_picker() -> str:
     return f"{len(targets)} windows listed, {target.process} resolved, preview frame captured"
 
 
+class _ManualClock:
+    """A clock the self-test advances by hand, so timer guards stay deterministic."""
+
+    def __init__(self, start: float = 1000.0) -> None:
+        self.now = start
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+class _RecordingHotkey:
+    """A hotkey backend that records the binding instead of taking the keyboard."""
+
+    name = "recording"
+
+    def __init__(self) -> None:
+        self.bound = None
+        self.callback = None
+        self.unbound = 0
+
+    def available(self) -> bool:
+        return True
+
+    def bind(self, hotkey, callback) -> None:
+        self.bound = hotkey
+        self.callback = callback
+
+    def unbind(self) -> None:
+        self.bound = None
+        self.callback = None
+        self.unbound += 1
+
+    def describe(self) -> str:
+        return f"recording: {self.bound.text if self.bound else 'not bound'}"
+
+    def close(self) -> None:
+        self.unbind()
+
+
+def _check_triggers() -> str:
+    from coachhud.triggers import (
+        ASK_NO_TARGET,
+        ONLINE_REFUSAL,
+        STOPPED,
+        AskCoordinator,
+        ContinuousMode,
+        HotkeyError,
+        TriggerController,
+        parse,
+    )
+
+    hotkey = parse("ctrl + alt + h")
+    if hotkey is None or hotkey.text != "Ctrl+Alt+H":
+        raise AssertionError("the accelerator was not parsed into its canonical form")
+    try:
+        parse("H")
+    except HotkeyError:
+        pass
+    else:
+        raise AssertionError("a plain key was accepted as a system-wide hotkey")
+
+    asked: list[str] = []
+    attached = {"value": True}
+    clock = _ManualClock()
+    coordinator = AskCoordinator(
+        asked.append, attached=lambda: attached["value"], min_interval_s=2.0, clock=clock
+    )
+
+    first = coordinator.request("what now?")
+    if not first.accepted or not coordinator.wait_idle(2.0):
+        raise AssertionError(f"the first ask was not accepted: {first.reason}")
+    if asked != ["what now?"]:
+        raise AssertionError(f"the ask callable received {asked!r}")
+    if coordinator.request("again").accepted:
+        raise AssertionError("a second ask inside the debounce window was accepted")
+    clock.advance(2.5)
+    if not coordinator.request("again").accepted:
+        raise AssertionError("the debounce window never expired")
+    coordinator.wait_idle(2.0)
+
+    attached["value"] = False
+    if coordinator.request("nobody there").code != ASK_NO_TARGET:
+        raise AssertionError("an ask without an attached window was accepted")
+    attached["value"] = True
+
+    clock.advance(3.0)
+    continuous = ContinuousMode(
+        coordinator,
+        interval_s=30,
+        max_asks=2,
+        context="singleplayer",
+        clock=clock,
+        threaded=False,
+    )
+    if not continuous.start("what now?").accepted:
+        raise AssertionError("continuous mode refused to start on a single-player profile")
+    if not continuous.tick().accepted:
+        raise AssertionError("continuous mode did not ask when it was due")
+    coordinator.wait_idle(2.0)
+    clock.advance(31)
+    if not continuous.tick().accepted:
+        raise AssertionError("continuous mode skipped its second ask")
+    coordinator.wait_idle(2.0)
+    clock.advance(31)
+    continuous.tick()
+    if continuous.state != STOPPED:
+        raise AssertionError("continuous mode ignored the ask cap")
+
+    online = ContinuousMode(coordinator, context="online", clock=clock, threaded=False)
+    refusal = online.start("what now?")
+    if refusal.accepted or refusal.reason != ONLINE_REFUSAL:
+        raise AssertionError("continuous mode started on an online profile")
+
+    config = Config.defaults()
+    config.set("triggers.ask_hotkey", "Ctrl+Alt+H")
+    config.set("triggers.ask_min_interval_s", 0)
+    config.require_valid()
+    recorder = _RecordingHotkey()
+    controller = TriggerController(
+        config, asked.append, attached=lambda: True, hotkey_backend=recorder, clock=clock
+    )
+    controller.start()
+    if recorder.bound is None or recorder.callback is None:
+        raise AssertionError("the configured hotkey was not bound")
+    recorder.callback()
+    if not controller.coordinator.wait_idle(2.0):
+        raise AssertionError("the hotkey did not trigger an ask")
+    controller.close()
+    if recorder.bound is not None:
+        raise AssertionError("closing the controller left the hotkey bound")
+    return (
+        f"{len(asked)} asks: hotkey bound and released, debounce kept, "
+        f"continuous capped at {continuous.max_asks}, online refused"
+    )
+
+
 class _RecordingChannel:
     """A delivery channel that records what it was asked to show."""
 
@@ -293,6 +432,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("echo provider", _check_echo_provider),
     ("fake grabber", _check_fake_grabber),
     ("window picker", _check_window_picker),
+    ("triggers", _check_triggers),
     ("delivery", _check_delivery),
     ("doctor", _check_doctor),
 )

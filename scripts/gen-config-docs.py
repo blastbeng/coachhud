@@ -45,6 +45,7 @@ TYPE_LABELS = {
     "enum": "enum",
     "list_str": "list of strings",
     "regex": "regular expression",
+    "hotkey": "accelerator",
 }
 
 

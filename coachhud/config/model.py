@@ -129,6 +129,17 @@ def _validate_field(path: str, field: Field, value: Any) -> list[str]:
                 problems.append(f"{path}: invalid regular expression ({exc})")
         return problems
 
+    if kind == "hotkey":
+        if not isinstance(value, str):
+            return [f"{path}: expected a string, got {value!r}"]
+        from coachhud.triggers.hotkey import HotkeyError, parse
+
+        try:
+            parse(value)
+        except HotkeyError as exc:
+            problems.append(f"{path}: {exc}")
+        return problems
+
     if not isinstance(value, str):
         problems.append(f"{path}: expected a string, got {value!r}")
     return problems
