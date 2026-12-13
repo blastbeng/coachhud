@@ -45,6 +45,7 @@ STEPS: dict[str, list[list[str]]] = {
     ],
     "gendocs": [
         [PY, str(ROOT / "scripts" / "gen-config-docs.py"), "--check"],
+        [PY, str(ROOT / "scripts" / "gen-provider-docs.py"), "--check"],
     ],
     "hygiene": [
         [PY, str(ROOT / "scripts" / "check-hygiene.py")],

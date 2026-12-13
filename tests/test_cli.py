@@ -124,3 +124,14 @@ def test_self_test_runs(capsys: pytest.CaptureFixture[str]) -> None:
 def test_live_without_doctor_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--live"]) == EXIT_USAGE
     assert "--doctor" in capsys.readouterr().err
+
+
+def test_providers_prints_the_capability_matrix(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--providers"]) == EXIT_OK
+    output = capsys.readouterr().out
+    header = output.splitlines()[0]
+    for column in ("id", "tier", "vision", "embeddings", "state"):
+        assert column in header
+    assert "openai" in output
+    assert "deepseek" in output
+    assert "github-copilot" in output

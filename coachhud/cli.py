@@ -14,6 +14,7 @@ import tomllib
 
 from coachhud import APP_NAME, __version__, selftest
 from coachhud import doctor as doctor_module
+from coachhud.catalog import ProviderSpec, specs
 from coachhud.config import ConfigError, load
 from coachhud.providers.registry import available_ids
 
@@ -29,6 +30,7 @@ Pick a window, ask a vision model, get advice without leaving the game.
 
 EPILOG = """\
 examples:
+  coachhud --providers                 list providers with their capabilities
   coachhud --doctor                    check environment, config, provider, capture
   coachhud --self-test                 deterministic offline checks
   coachhud --dump-config               print the effective configuration
@@ -58,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--dump-config", action="store_true", help="print the effective configuration as TOML"
+    )
+    parser.add_argument(
+        "--providers",
+        action="store_true",
+        help="list the provider catalog: id, tier, vision, embeddings, state",
     )
     parser.add_argument(
         "--doctor",
@@ -97,6 +104,34 @@ def _typed_value(text: str) -> object:
         return text
 
 
+def _provider_rows(catalog: list[ProviderSpec]) -> list[tuple[str, ...]]:
+    """Return the printable capability matrix, one row per provider."""
+    return [
+        (
+            spec.id,
+            spec.tier,
+            spec.vision,
+            spec.embeddings,
+            "off" if spec.off_by_default else "on",
+            spec.family,
+            spec.default_model,
+        )
+        for spec in catalog
+    ]
+
+
+def _print_providers() -> None:
+    """Print the provider catalog as a plain-text capability matrix."""
+    headers = ("id", "tier", "vision", "embeddings", "state", "family", "default model")
+    rows = _provider_rows(list(specs()))
+    widths = [
+        max(len(header), *(len(row[index]) for row in rows)) for index, header in enumerate(headers)
+    ]
+    print("  ".join(header.ljust(width) for header, width in zip(headers, widths, strict=True)))
+    for row in rows:
+        print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
     parser = build_parser()
@@ -108,6 +143,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.self_test:
         return selftest.run()
+
+    if args.providers:
+        _print_providers()
+        return EXIT_OK
 
     try:
         config = load(args.config, args.profile)

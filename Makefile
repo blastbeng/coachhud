@@ -2,7 +2,7 @@
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
 PY ?= ./.venv/bin/python
 
-.PHONY: help env check lint test selftest doctor docs hygiene format run clean
+.PHONY: help env check lint test selftest doctor gendocs docs hygiene format run clean
 
 help: ## Show the available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -29,8 +29,12 @@ doctor: ## environment, config, provider and capture checks
 hygiene: ## Public-content and fair-play hygiene gate
 	$(PY) scripts/run_steps.py hygiene
 
-docs: ## Build the documentation site with --strict
-	$(PY) scripts/run_steps.py docs
+gendocs: ## Regenerate the config and provider reference pages
+	$(PY) scripts/gen-config-docs.py
+	$(PY) scripts/gen-provider-docs.py
+
+docs: ## Regenerate the reference pages and build the site with --strict
+	$(PY) scripts/run_steps.py gendocs docs
 
 format: ## Apply formatting and import sorting
 	$(PY) -m ruff format .

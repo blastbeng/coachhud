@@ -32,6 +32,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SigV4 derivation checked against the AWS documented value, and key-resolution
   tests (keyring, environment, plaintext, missing) — all offline.
 
+- Full provider catalog as data: 44 `coachhud/catalog/providers/*.toml` entries across
+  tier A (17 official APIs), tier B (21 gateways and self-hosted servers, keyless
+  local endpoints included) and tier C (6 best-effort subscription bridges, off by
+  default with a warning), each with auth, model presets, capability flags and a
+  public docs link.
+- `coachhud --providers` prints the capability matrix: id, tier, vision,
+  embeddings, state, family and default model.
+- `scripts/gen-provider-docs.py` generates `docs/providers/index.md` from the
+  catalog and takes `--check`; the gate chain and CI fail when the page is stale.
+- Provider picker dialog: catalog-driven, grouped by tier, filterable, with a detail
+  pane; local providers authenticate with nothing and text-only models (vision `no`)
+  drop the captured frame instead of sending a rejected request, with a visible
+  text-only notice.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

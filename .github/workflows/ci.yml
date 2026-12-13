@@ -90,8 +90,8 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --upgrade pip
           .venv/bin/python -m pip install --quiet -r requirements-dev.txt
-      - name: mkdocs build --strict
-        run: .venv/bin/python scripts/run_steps.py docs
+      - name: Generated docs are current and mkdocs build --strict
+        run: .venv/bin/python scripts/run_steps.py gendocs docs
 
   hygiene:
     name: hygiene
