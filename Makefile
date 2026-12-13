@@ -1,0 +1,38 @@
+# CoachHUD — everything runs inside the single .venv at the repo root.
+# PY is the only interpreter the targets use; scripts/require-venv.py guards it.
+PY ?= ./.venv/bin/python
+
+.PHONY: help env check lint test docs hygiene format run clean
+
+help: ## Show the available targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
+
+env: ## Create or refresh ./.venv (never global installs)
+	scripts/dev-env.sh
+	@echo "PY=$(PY)"
+
+check: ## Run every gate: lint, test, hygiene, docs
+	$(PY) scripts/run_steps.py all
+
+lint: ## ruff format --check + ruff check
+	$(PY) scripts/run_steps.py lint
+
+test: ## pytest, headless (offscreen Qt)
+	$(PY) scripts/run_steps.py test
+
+hygiene: ## Public-content and fair-play hygiene gate
+	$(PY) scripts/run_steps.py hygiene
+
+docs: ## Build the documentation site with --strict
+	$(PY) scripts/run_steps.py docs
+
+format: ## Apply formatting and import sorting
+	$(PY) -m ruff format .
+	$(PY) -m ruff check --fix .
+
+run: ## Run the app from the environment
+	$(PY) -m coachhud
+
+clean: ## Remove local build and cache artefacts (never .venv)
+	rm -rf build dist site .pytest_cache .ruff_cache .coverage htmlcov
+	find . -name __pycache__ -type d -not -path './.venv/*' -prune -exec rm -rf {} +

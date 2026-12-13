@@ -1,0 +1,38 @@
+# AiderDesk / local assistant state
+.aider*
+.aider.tags.cache.v4/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+site/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Single, gitignored environment at the repo root
+.venv/
+venv/
+
+# Local machine state — never committed
+.env
+.build.env
+config.local.toml
+memory.db
+*.db-wal
+*.db-shm
+logs/
+*.log
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

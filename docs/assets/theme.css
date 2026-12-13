@@ -1,0 +1,33 @@
+/* CoachHUD documentation theme — the same dark "Visual Studio blue" tokens the
+   application ships as coachhud/themes/visual-studio-dark.json. */
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #007acc;
+  --md-primary-fg-color--light: #1177bb;
+  --md-primary-fg-color--dark: #094771;
+  --md-accent-fg-color: #3794ff;
+  --md-typeset-a-color: #3794ff;
+
+  --md-default-bg-color: #1e1e1e;
+  --md-default-bg-color--light: #252526;
+  --md-default-fg-color: #cccccc;
+  --md-default-fg-color--light: #9d9d9d;
+  --md-default-fg-color--lighter: #9d9d9d;
+  --md-code-bg-color: #252526;
+  --md-code-fg-color: #cccccc;
+}
+
+.md-typeset h1,
+.md-typeset h2 {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.md-typeset .admonition.warning {
+  border-color: #cca700;
+}
+
+/* Support link in the footer, kept quiet and advert-free. */
+.md-copyright a {
+  color: #3794ff;
+}

@@ -1,0 +1,125 @@
+# CoachHUD
+
+[![docs](https://img.shields.io/badge/docs-online-007ACC?logo=readthedocs&logoColor=white)](https://blastbeng.github.io/coachhud/)
+[![release](https://img.shields.io/github/v/release/blastbeng/coachhud?logo=github)](https://github.com/blastbeng/coachhud/releases)
+[![license](https://img.shields.io/github/license/blastbeng/coachhud)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+
+**A read-only desktop gaming coach: pick a window, ask a vision model for advice, get it
+back without leaving the game.**
+
+CoachHUD is a desktop app for Windows and Linux. You choose, with the mouse, the window the
+model is allowed to look at; the app captures only those pixels and shows the answer in an
+overlay panel, a toast, a spoken message or the history — without stealing focus from the game.
+It is game-agnostic: any window, any provider, your own prompt.
+
+> **Status: early scaffold.** This repository currently contains the foundations — package,
+> tooling, gates, documentation site and the fair-play rules. Capture, provider catalog, overlay,
+> search, memory and MCP support land in the following milestones; the [roadmap](#roadmap) below
+> maps them. Nothing here is presented as working before it is.
+
+## What it is
+
+- A second monitor with a language model behind it: screenshots of **your** window, a question,
+  an answer — concise, in your language, on the channel you chose.
+- Read-only by construction: it reads pixels of the attached window and, on explicit request,
+  clipboard text you copied yourself. It never generates input.
+- Local-first: keys in the OS keyring, memory in a local SQLite database, no telemetry.
+- Honest: when something is not visible on screen, it says "not visible" instead of inventing.
+
+## What it is not
+
+- Not an aimbot, macro tool, autopilot or any kind of input automation. No input synthesis of
+  any sort, no "continuous play" that replaces your hands.
+- Not an anti-cheat bypass, and it makes no "undetectable" claim of any kind. See
+  [fair play](https://blastbeng.github.io/coachhud/fair-play/).
+- Not a memory reader, packet sniffer, DLL injector or process hook. It does not touch game
+  files, logs or caches.
+- Not a way to see what you cannot see: no fog-of-war, off-screen or hidden-state inference.
+- Not a cloud service: no account, no subscription, no analytics, no ads.
+- Not a plugin platform for arbitrary in-process code.
+
+## Install
+
+### Windows 10/11
+
+1. Download `coachhud-win64.zip` from [releases](https://github.com/blastbeng/coachhud/releases)
+   (available from the packaging milestone).
+2. Extract it anywhere outside `Program Files` and run `CoachHUD.exe`. No installer, no
+   elevation prompt.
+
+### Linux (X11)
+
+```sh
+tar -xf coachhud-linux-x64.tar.gz
+./coachhud/coachhud
+```
+
+Wayland sessions are not supported for capture: the app says so and points to the docs instead
+of pretending. Running from source needs Python 3.12+ and a single local virtual environment:
+
+```sh
+git clone https://github.com/blastbeng/coachhud
+cd coachhud
+scripts/dev-env.sh     # Windows: pwsh scripts/dev-env.ps1
+.venv/bin/coachhud --version
+```
+
+## Quickstart (four steps)
+
+1. **Provider** — pick one from the catalog, paste your API key (stored in the OS keyring) and
+   run the connection test.
+2. **Window** — choose the game window from the OBS-style picker; only its client area is
+   captured, and only after you attach it explicitly.
+3. **Delivery** — overlay panel, toast, voice or history; each with its own position, colours
+   and brevity limit.
+4. **Ask** — click *Ask now* (or bind the optional hotkey) and read the advice on the channel
+   you picked.
+
+## Providers
+
+Every provider is a data file, not code: `base_url`, auth method, model presets, capability
+flags and docs link live in `coachhud/catalog/providers/*.toml`, and `coachhud --providers`
+prints the catalog. The four request families are `openai_compatible`, `anthropic`, `gemini`
+and `bedrock`.
+
+| Tier | Meaning | Examples |
+| --- | --- | --- |
+| A | Official API key, documented | OpenAI, Azure OpenAI, Anthropic, Gemini, Vertex AI, Bedrock, Mistral, DeepSeek, Groq, xAI, Together, Perplexity |
+| B | Gateway or self-hosted | LiteLLM, OpenRouter, Ollama, LM Studio, llama.cpp, vLLM, LocalAI, custom OpenAI-compatible |
+| C | Best-effort subscription bridges, off by default | GitHub Copilot, Claude Agent SDK, Cursor SDK — enabled only with an explicit warning |
+
+Vision and embeddings are never assumed: the catalog states them per provider and the UI shows a
+text-only banner when the selected model cannot see images.
+
+## Documentation
+
+Full documentation, in English and Italian: <https://blastbeng.github.io/coachhud/>.
+Start with [fair play](https://blastbeng.github.io/coachhud/fair-play/) — it defines the
+boundaries of the product and the residual risks, which are your responsibility under each
+game's terms of service.
+
+## Roadmap
+
+| Milestone | Content | Release |
+| --- | --- | --- |
+| M0 | Foundations: package, tooling, gates, docs site, fair-play notice | 0.1 |
+| M1 | Config schema, CLI, `--doctor`, `--self-test`, echo provider, fake capture | 0.1 |
+| M2–M3 | Provider core, four family adapters, full catalog, picker UI | 0.3 |
+| M4–M6 | Capture and window picker, delivery channels, triggers | 0.4 |
+| M7 | Pipeline, per-channel templates, editable system prompt | 0.7 |
+| M8–M10 | Web search, shared memory, MCP client with tool policies | 1.0 |
+| M11–M13 | Full GUI and themes, packaging, CI/release hardening | 1.1 |
+
+## Support this project
+
+[![GitHub Sponsors](https://img.shields.io/github/sponsors/blastbeng?logo=githubsponsors&label=Sponsor&color=EA4AAA)](https://github.com/sponsors/blastbeng)
+[![Support page](https://img.shields.io/badge/support-how%20to%20help-007ACC)](https://blastbeng.github.io/coachhud/support/)
+
+CoachHUD is a spare-time project: no ads, no telemetry, no paid tier. If it saves you a
+ranked game, [sponsoring](https://github.com/sponsors/blastbeng) is the way to say thanks —
+donations never gate a feature.
+
+## License
+
+[MIT](LICENSE) © 2026 blastbeng.
