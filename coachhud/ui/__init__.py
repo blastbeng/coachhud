@@ -16,10 +16,19 @@ from typing import TYPE_CHECKING
 from coachhud.ui.provider_info import TIER_LABELS, vision_notice
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.ui.memory_settings import MemoryBrowser as MemoryBrowser
+    from coachhud.ui.memory_settings import MemorySettings as MemorySettings
     from coachhud.ui.provider_picker import ProviderPicker as ProviderPicker
     from coachhud.ui.search_settings import SearchSettings as SearchSettings
 
-__all__ = ["TIER_LABELS", "ProviderPicker", "SearchSettings", "vision_notice"]
+__all__ = [
+    "TIER_LABELS",
+    "MemoryBrowser",
+    "MemorySettings",
+    "ProviderPicker",
+    "SearchSettings",
+    "vision_notice",
+]
 
 
 def __getattr__(name: str):
@@ -32,4 +41,12 @@ def __getattr__(name: str):
         from coachhud.ui.search_settings import SearchSettings
 
         return SearchSettings
+    if name == "MemorySettings":
+        from coachhud.ui.memory_settings import MemorySettings
+
+        return MemorySettings
+    if name == "MemoryBrowser":
+        from coachhud.ui.memory_settings import MemoryBrowser
+
+        return MemoryBrowser
     raise AttributeError(name)

@@ -192,9 +192,7 @@ class MemorySettings(QWidget):
         for name in ordered:
             item = QListWidgetItem(name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(
-                Qt.CheckState.Checked if name in wanted else Qt.CheckState.Unchecked
-            )
+            item.setCheckState(Qt.CheckState.Checked if name in wanted else Qt.CheckState.Unchecked)
             self.collections.addItem(item)
         self.collections.blockSignals(False)
 
@@ -404,7 +402,9 @@ class MemoryBrowser(QWidget):
 
     def export_dialog(self) -> None:
         """Ask for a path and export; a cancelled dialog changes nothing."""
-        path, _filter = QFileDialog.getSaveFileName(self, "Export memory", "memory.json", "JSON (*.json)")
+        path, _filter = QFileDialog.getSaveFileName(
+            self, "Export memory", "memory.json", "JSON (*.json)"
+        )
         if path:
             self.export_to(path)
 
@@ -421,4 +421,4 @@ class MemoryBrowser(QWidget):
         self.status.setText(f"imported {imported}, skipped {skipped}")
 
 
-__all__ = ["COLLECTION_CHOICES", "MemoryBrowser", "MemorySettings", "NOTICE"]
+__all__ = ["COLLECTION_CHOICES", "NOTICE", "MemoryBrowser", "MemorySettings"]
