@@ -209,8 +209,14 @@ class WindowPicker(QDialog):
         self._timer = QTimer(self)
         self._timer.setInterval(PREVIEW_INTERVAL_MS)
         self._timer.timeout.connect(self._tick_preview)
-        self._grabber_factory = lambda target: create_grabber(self._config, target=target)
         self._enumerator = self._enumerator or create_enumerator(self._config)
+        # The preview must use the backend that produced the list: a synthetic list
+        # is previewed with synthetic frames, never a real screenshot of something
+        # that happens to match by name.
+        self._preview_backend = "fake" if self._enumerator.name == "fake" else None
+        self._grabber_factory = lambda target: create_grabber(
+            self._config, backend=self._preview_backend, target=target
+        )
 
     # -- public API -------------------------------------------------------
 
@@ -313,7 +319,7 @@ class WindowPicker(QDialog):
             return
         try:
             frame = self._grabber_factory(target).grab()
-        except CaptureError as exc:
+        except Exception as exc:  # any backend failure must not crash the dialog
             self.preview.show_message(f"Preview unavailable: {exc}")
             self._timer.stop()
             return

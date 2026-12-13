@@ -82,6 +82,11 @@ def test_highlighter_is_click_through_and_never_takes_focus(app) -> None:
     assert highlighter.isVisible() is False
 
 
+def test_preview_uses_the_backend_that_produced_the_list(picker) -> None:
+    # A synthetic list must never be previewed by capturing a real window.
+    assert picker._preview_backend == "fake"
+
+
 def test_preview_explains_an_unavailable_backend(picker) -> None:
     picker._select_row(0)
     # The headless gate has no display, so the preview must say so and stop.
