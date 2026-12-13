@@ -16,7 +16,7 @@ from coachhud.search import SEARCH_PROVIDERS, SearchService
 from coachhud.search.chain import build_providers, default_cache
 
 try:  # pragma: no cover - import guard for the headless gates
-    from PySide6.QtCore import Signal
+    from PySide6.QtCore import Qt, Signal
     from PySide6.QtWidgets import (
         QCheckBox,
         QDoubleSpinBox,
@@ -33,9 +33,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QWidget,
     )
 except ImportError as exc:  # pragma: no cover
-    raise ImportError(
-        "the search settings need PySide6; install the runtime dependencies"
-    ) from exc
+    raise ImportError("the search settings need PySide6; install the runtime dependencies") from exc
 
 Tester = Callable[[], str]
 TEST_QUERY = "coachhud search settings test"
@@ -71,8 +69,8 @@ class SearchSettings(QWidget):
         self.chain.setToolTip("Checked providers are tried from the top down.")
         for name in SEARCH_PROVIDERS:
             item = QListWidgetItem(name)
-            item.setFlags(item.flags() | item.flags().ItemIsUserCheckable)
-            item.setCheckState(item.checkState().Unchecked)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
             self.chain.addItem(item)
 
         self.up = QPushButton("Move up")
@@ -189,7 +187,7 @@ class SearchSettings(QWidget):
         names: list[str] = []
         for row in range(self.chain.count()):
             item = self.chain.item(row)
-            if item.checkState() == item.checkState().Checked:
+            if item.checkState() == Qt.CheckState.Checked:
                 names.append(item.text())
         return names
 
@@ -200,10 +198,8 @@ class SearchSettings(QWidget):
         self.chain.clear()
         for name in ordered:
             item = QListWidgetItem(name)
-            item.setFlags(item.flags() | item.flags().ItemIsUserCheckable)
-            item.setCheckState(
-                item.checkState().Checked if name in known else item.checkState().Unchecked
-            )
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if name in known else Qt.CheckState.Unchecked)
             self.chain.addItem(item)
 
     # ------------------------------------------------------------------ binding
@@ -266,7 +262,9 @@ class SearchSettings(QWidget):
         service = SearchService(config)
         bundle = service.search(TEST_QUERY, max_results=3, use_cache=False)
         if bundle.empty:
-            return "search: no provider returned a hit — " + ("; ".join(bundle.notes) or "check the chain")
+            return "search: no provider returned a hit — " + (
+                "; ".join(bundle.notes) or "check the chain"
+            )
         return f"search: {bundle.describe()}"
 
     def clear_cache(self) -> None:

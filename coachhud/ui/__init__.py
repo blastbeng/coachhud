@@ -17,8 +17,9 @@ from coachhud.ui.provider_info import TIER_LABELS, vision_notice
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.ui.provider_picker import ProviderPicker as ProviderPicker
+    from coachhud.ui.search_settings import SearchSettings as SearchSettings
 
-__all__ = ["TIER_LABELS", "ProviderPicker", "vision_notice"]
+__all__ = ["TIER_LABELS", "ProviderPicker", "SearchSettings", "vision_notice"]
 
 
 def __getattr__(name: str):
@@ -27,4 +28,8 @@ def __getattr__(name: str):
         from coachhud.ui.provider_picker import ProviderPicker
 
         return ProviderPicker
+    if name == "SearchSettings":
+        from coachhud.ui.search_settings import SearchSettings
+
+        return SearchSettings
     raise AttributeError(name)
