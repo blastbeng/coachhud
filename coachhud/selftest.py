@@ -759,6 +759,142 @@ def _check_memory() -> str:
     return "sqlite store, dedupe, recall, redaction, export, prompt block and autocapture"
 
 
+class _FakeMCPSession:
+    """A session replacement: two tools and a long answer, no process, no network."""
+
+    def __init__(self) -> None:
+        self.running = False
+        self.calls: list[str] = []
+
+    def start(self) -> None:
+        self.running = True
+
+    def stop(self) -> None:
+        self.running = False
+
+    def restart(self) -> None:
+        self.running = True
+
+    def list_tools(self) -> list:
+        from coachhud.mcpclient import DiscoveredTool
+
+        return [
+            DiscoveredTool("echo", "Echo the text", read_only=True),
+            DiscoveredTool("mouse_click", "Click the mouse", read_only=False),
+        ]
+
+    def call(self, name: str, arguments=None, *, timeout_s=None):
+        from coachhud.mcpclient import ToolOutput
+
+        self.calls.append(name)
+        return ToolOutput(text="word " * 200, chars=1000)
+
+
+class _MCPProvider(_CountingProvider):
+    """Calls one MCP tool on the first round, then answers."""
+
+    def __init__(self, key: str) -> None:
+        super().__init__()
+        self.key = key
+        self.rounds = 0
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        from coachhud.providers import Completion, ToolCall, Usage
+
+        self.messages = [dict(message) for message in messages]
+        self.rounds += 1
+        if tools and self.rounds == 1:
+            return Completion(
+                text="",
+                tool_calls=(ToolCall(id="call-1", name=self.key, arguments={"text": "pressed"}),),
+                usage=Usage(10, 2),
+                model="counting-1",
+            )
+        return Completion(text="Hold the choke.", usage=Usage(30, 8), model="counting-1")
+
+
+def _check_mcp() -> str:
+    from coachhud.mcpclient import (
+        MCPApprovalRequired,
+        MCPCallLog,
+        MCPManager,
+        validate_servers,
+    )
+    from coachhud.pipeline import Pipeline, RequestLog
+    from coachhud.security import policy
+
+    if policy.denied_reason("send_input") is None:
+        raise AssertionError("the fair-play denylist let input synthesis through")
+    if not validate_servers([{"id": "x", "command": "srv", "tools": {"click_at": "auto"}}]):
+        raise AssertionError("a denied tool passed configuration validation")
+
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        config = Config.defaults()
+        config.data["mcp"]["enabled"] = True
+        config.data["mcp"]["servers"] = [
+            {
+                "id": "fake",
+                "command": "fake-server",
+                "enabled": True,
+                "tools": {"echo": "auto"},
+            }
+        ]
+        config.set("mcp.output_char_cap", 200)
+        config.set("pipeline.history_turns", 0)
+        config.require_valid()
+
+        session = _FakeMCPSession()
+        log = MCPCallLog(Path(tmp) / "mcp-calls.jsonl")
+        manager = MCPManager(config, session_factory=lambda spec: session, call_log=log)
+        bindings = manager.bindings()
+        if [binding.tool for binding, _ in bindings] != ["echo"]:
+            raise AssertionError(f"the offered tools are wrong: {bindings}")
+
+        outcome = manager.call(bindings[0][0].key, {"text": "pressed"})
+        if not outcome.truncated or "truncated" not in outcome.text:
+            raise AssertionError("a long tool output was not truncated with a notice")
+        record = log.entries(1)[0]
+        if record["status"] != "ok" or set(record["args"]) != {"keys", "chars", "sha256"}:
+            raise AssertionError(f"the call log record is wrong: {record}")
+
+        ask_config = Config.defaults()
+        ask_config.data["mcp"]["enabled"] = True
+        ask_config.data["mcp"]["servers"] = [
+            {"id": "fake", "command": "fake-server", "enabled": True}
+        ]
+        ask_config.require_valid()
+        ask_manager = MCPManager(
+            ask_config,
+            session_factory=lambda spec: session,
+            call_log=MCPCallLog(Path(tmp) / "ask.jsonl"),
+        )
+        try:
+            ask_manager.call(ask_manager.bindings()[0][0].key, {"text": "x"})
+        except MCPApprovalRequired:
+            pass
+        else:
+            raise AssertionError("an unanswered `ask` policy still ran the tool")
+
+        provider = _MCPProvider("mcp__fake__echo")
+        pipeline = Pipeline(
+            config,
+            provider=provider,
+            grabber=create_grabber(config, backend="fake"),
+            request_log=RequestLog(Path(tmp) / "requests.jsonl", max_entries=5),
+            mcp_manager=manager,
+        )
+        answer = pipeline.ask("what now?", deliver=False, tools=True)
+        if answer.tool_calls != ("fake/echo",):
+            raise AssertionError(f"the tool call was not recorded: {answer.tool_calls}")
+        tool_messages = [m for m in provider.messages if m.get("role") == "tool"]
+        if not tool_messages or "<<<UNTRUSTED source=mcp-fake>>>" not in str(
+            tool_messages[0]["content"]
+        ):
+            raise AssertionError("the tool result did not reach the model fenced")
+        manager.close()
+    return "denylist, specs, policy, truncation, log and a fenced pipeline round"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -786,6 +922,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("pipeline", _check_pipeline),
     ("search", _check_search),
     ("memory", _check_memory),
+    ("mcp", _check_mcp),
     ("doctor", _check_doctor),
 )
 

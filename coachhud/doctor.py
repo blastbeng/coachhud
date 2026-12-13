@@ -345,10 +345,66 @@ def _check_memory_live(config: Config) -> Result:
     )
 
 
-def _optional(config: Config, name: str, section: str, milestone: str) -> Result:
-    if not config.get(f"{section}.enabled"):
-        return Result(SKIP, name, "disabled")
-    return Result(SKIP, name, f"enabled in the config, implementation lands with {milestone}")
+def _check_mcp(config: Config) -> Result:
+    from coachhud.mcpclient import MCPConfigError, MCPManager, mcp_enabled
+
+    if not mcp_enabled(config):
+        return Result(SKIP, "mcp", "disabled (opt-in, and safe mode forces it off)")
+
+    try:
+        manager = MCPManager(config)
+        specs = manager.specs
+    except MCPConfigError as exc:
+        return Result(FAIL, "mcp", str(exc))
+
+    enabled = [spec for spec in specs if spec.enabled]
+    if not specs:
+        return Result(WARN, "mcp", "enabled but no [[mcp.servers]] table is configured")
+    if not enabled:
+        return Result(
+            WARN,
+            "mcp",
+            f"{len(specs)} server(s) configured, none enabled: nothing is offered",
+        )
+
+    from coachhud.security.policy import denied_reason
+
+    denied = [name for spec in enabled for name in spec.tools if denied_reason(name)]
+    detail = manager.describe() + "; nothing is started until a question needs it"
+    if denied:
+        detail += f"; {len(denied)} configured tool(s) denied by fair play"
+    return Result(PASS, "mcp", detail)
+
+
+def _check_mcp_live(config: Config) -> Result:
+    from coachhud.mcpclient import MCPConfigError, MCPError, MCPManager, mcp_enabled
+
+    if not mcp_enabled(config):
+        return Result(SKIP, "mcp live", "disabled in the config")
+    try:
+        manager = MCPManager(config)
+        enabled = manager.enabled_specs()
+    except MCPConfigError as exc:
+        return Result(FAIL, "mcp live", str(exc))
+    if not enabled:
+        return Result(SKIP, "mcp live", "no enabled server; exit 0")
+
+    started = time.monotonic()
+    results: list[str] = []
+    failures: list[str] = []
+    for spec in enabled:
+        try:
+            results.append(manager.test(spec.id))
+        except MCPError as exc:
+            failures.append(str(exc))
+    elapsed = time.monotonic() - started
+    if failures:
+        return Result(FAIL, "mcp live", "; ".join(failures))
+    return Result(
+        PASS,
+        "mcp live",
+        f"{len(results)} server(s) handshook in {elapsed:.2f}s: " + "; ".join(results),
+    )
 
 
 def _check_live(config: Config, vision: bool) -> list[Result]:
@@ -469,7 +525,7 @@ def run(
         _check_prompt(effective),
         _check_search(effective),
         _check_memory(effective),
-        _optional(effective, "mcp", "mcp", "the MCP milestone (M10)"),
+        _check_mcp(effective),
     ]
 
     if live:
@@ -479,7 +535,7 @@ def run(
         if memory:
             results.append(_check_memory_live(effective))
         if mcp:
-            results.append(Result(SKIP, "mcp live", "lands with the MCP milestone (M10)"))
+            results.append(_check_mcp_live(effective))
 
     stream(f"{APP_NAME} {__version__} doctor")
     for result in results:

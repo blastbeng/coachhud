@@ -32,6 +32,9 @@ ALLOWED_SYMBOL_PATHS = {
     # Holds the AWS documentation example credentials, which are public and must be
     # named to test the SigV4 derivation against the published value.
     "tests/test_awsv4.py",
+    # The fair-play denylist: it has to name the symbols it refuses, exactly as this
+    # script does, and it contains no call to any of them.
+    "coachhud/security/policy.py",
 }
 
 FORBIDDEN_FILES = {

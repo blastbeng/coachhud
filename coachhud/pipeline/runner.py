@@ -28,6 +28,14 @@ from coachhud.capture import (
 from coachhud.config import Config
 from coachhud.delivery import Answer, DeliveryReport, DeliveryRouter
 from coachhud.delivery.history import HistoryStore
+from coachhud.mcpclient import (
+    MCPApprovalRequired,
+    MCPConfigError,
+    MCPError,
+    MCPManager,
+    ToolBinding,
+    mcp_enabled,
+)
 from coachhud.memory import MemoryError, MemoryHit, MemoryStore, memory_enabled
 from coachhud.pipeline.context import ClipboardReader, build_context, notes_text
 from coachhud.pipeline.log import RequestLog
@@ -80,6 +88,7 @@ class AskOutcome:
     notes: tuple[str, ...] = ()
     searches: tuple[str, ...] = ()
     memories: tuple[str, ...] = ()
+    tool_calls: tuple[str, ...] = ()
     elapsed_ms: int = 0
     log_line: Mapping[str, object] | None = None
 
@@ -93,9 +102,10 @@ class AskOutcome:
         frame = f"{self.frame_size[0]}x{self.frame_size[1]}" if self.frame_size else "text only"
         searches = f", {len(self.searches)} search(es)" if self.searches else ""
         memories = f", {len(self.memories)} recollection(s)" if self.memories else ""
+        calls = f", {len(self.tool_calls)} tool call(s)" if self.tool_calls else ""
         return (
             f"{self.answer.provider}/{self.answer.model} in {self.elapsed_ms} ms, "
-            f"{self.completion.usage.total_tokens} tokens, {frame}{searches}{memories}, "
+            f"{self.completion.usage.total_tokens} tokens, {frame}{searches}{memories}{calls}, "
             f"delivery: {self.report.summary()}"
         )
 
@@ -134,6 +144,7 @@ class Pipeline:
         clipboard: ClipboardReader | None = None,
         search_service: SearchService | None = None,
         memory_store: MemoryStore | None = None,
+        mcp_manager: MCPManager | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.config = config
@@ -145,6 +156,7 @@ class Pipeline:
         self._clipboard = clipboard
         self._search_service = search_service
         self._memory_store = memory_store
+        self._mcp_manager = mcp_manager
         self._clock = clock
         self._lock = threading.Lock()
         self._last: AskOutcome | None = None
@@ -173,6 +185,13 @@ class Pipeline:
         return self._memory_store
 
     @property
+    def mcp(self) -> MCPManager:
+        """Return the MCP manager, built on first use."""
+        if self._mcp_manager is None:
+            self._mcp_manager = MCPManager(self.config)
+        return self._mcp_manager
+
+    @property
     def last(self) -> AskOutcome | None:
         """Return the most recent outcome, for the status bar and the log viewer."""
         return self._last
@@ -196,6 +215,7 @@ class Pipeline:
         tools_text: str = "",
         search: bool | None = None,
         memory: bool | None = None,
+        tools: bool | None = None,
     ) -> AskOutcome:
         """Answer one question about the attached window, or raise :class:`PipelineError`."""
         if not self._lock.acquire(blocking=False):
@@ -211,6 +231,7 @@ class Pipeline:
                 tools_text=tools_text,
                 search=search,
                 memory=memory,
+                tools=tools,
             )
             self._last = outcome
             return outcome
@@ -229,6 +250,7 @@ class Pipeline:
         tools_text: str,
         search: bool | None,
         memory: bool | None,
+        tools: bool | None,
     ) -> AskOutcome:
         started = self._clock()
         notes: list[str] = []
@@ -281,6 +303,28 @@ class Pipeline:
             notes.append("search: no provider is usable; the model is not offered the tool")
             service = None
 
+        manager: MCPManager | None = None
+        bindings: list[tuple[ToolBinding, ToolSpec]] = []
+        mcp_on = mcp_enabled(self.config) if tools is None else bool(tools)
+        if mcp_on:
+            try:
+                manager = self._mcp_manager or MCPManager(self.config)
+                bindings = manager.bindings()
+            except MCPConfigError as exc:
+                notes.append(f"mcp: unusable configuration ({exc})")
+                manager = None
+            if manager is not None:
+                notes.extend(manager.notes)
+                manager.notes.clear()
+                if bindings:
+                    servers = sorted({binding.server for binding, _ in bindings})
+                    notes.append(
+                        f"mcp: {len(bindings)} tool(s) offered from {', '.join(servers)}; "
+                        "every call needs its policy"
+                    )
+                elif not any("mcp" in note for note in notes):
+                    notes.append("mcp: no enabled server offers a tool; nothing is offered")
+
         try:
             prompt = render_prompt(effective_prompt(self.config).text, values)
         except PromptError as exc:
@@ -300,10 +344,12 @@ class Pipeline:
             [frame.to_jpeg(int(self.config.get("capture.jpeg_quality", 80)))] if frame else None
         )
         offers_search = service is not None and int(self.config.get("search.max_queries", 2)) > 0
-        completion, searches = self._ask_provider(
+        completion, searches, tool_calls = self._ask_provider(
             conversation,
             images=images,
             service=service if offers_search else None,
+            bindings=bindings,
+            manager=manager,
             values=values,
             notes=notes,
         )
@@ -333,6 +379,7 @@ class Pipeline:
             searches,
             memories=hits,
             stored=stored,
+            tool_calls=tool_calls,
         )
         return AskOutcome(
             answer=answer,
@@ -343,6 +390,7 @@ class Pipeline:
             notes=tuple(notes),
             searches=searches,
             memories=tuple(hit.entry.text for hit in hits),
+            tool_calls=tool_calls,
             elapsed_ms=elapsed_ms,
             log_line=record,
         )
@@ -372,29 +420,38 @@ class Pipeline:
         *,
         images: Sequence[bytes] | None,
         service: SearchService | None,
+        bindings: Sequence[tuple[ToolBinding, ToolSpec]] = (),
+        manager: MCPManager | None = None,
         values: dict[str, object],
         notes: list[str],
-    ) -> tuple[Completion, tuple[str, ...]]:
-        """Ask the model, running the web-search tool while it is offered.
+    ) -> tuple[Completion, tuple[str, ...], tuple[str, ...]]:
+        """Ask the model, running the web-search and MCP tools while they are offered.
 
         The model decides; the app only executes the calls it asked for, counts
-        them against ``search.max_queries`` and fences every result before the
-        model reads it. A tool result never triggers another tool on its own.
+        them against ``search.max_queries`` and ``mcp.max_calls_per_hour``, applies
+        the per-tool policy and fences every result before the model reads it. A
+        tool result never triggers another tool on its own.
         """
-        tools = [SEARCH_TOOL] if service is not None else None
+        tools: list[ToolSpec] = []
+        if service is not None:
+            tools.append(SEARCH_TOOL)
+        tools.extend(spec for _, spec in bindings)
+        offered = tools or None
         try:
-            completion = self.provider.complete(conversation, images=images, tools=tools)
+            completion = self.provider.complete(conversation, images=images, tools=offered)
         except ProviderError as exc:
             raise PipelineError(str(exc)) from exc
-        if service is None:
-            return completion, ()
+        if offered is None:
+            return completion, (), ()
 
         queries: list[str] = []
         texts: list[str] = []
+        calls_made: list[str] = []
         rounds = 0
+        limit = self._tool_round_limit(service is not None, bool(bindings))
         while completion.tool_calls:
-            if rounds >= MAX_TOOL_ROUNDS:
-                notes.append("search: tool round limit reached; answering with what is known")
+            if rounds >= limit:
+                notes.append("tools: round limit reached; answering with what is known")
                 completion = self._forced_answer(conversation, completion, notes)
                 break
             rounds += 1
@@ -414,7 +471,9 @@ class Pipeline:
                         "role": "tool",
                         "tool_call_id": call.id,
                         "name": call.name,
-                        "content": self._tool_result(call, service, queries, texts, notes),
+                        "content": self._tool_result(
+                            call, service, bindings, manager, queries, texts, calls_made, notes
+                        ),
                     }
                 )
             if texts:
@@ -431,10 +490,16 @@ class Pipeline:
                 except PromptError as exc:
                     raise PipelineError(f"the system prompt is unusable: {exc}") from exc
             try:
-                completion = self.provider.complete(conversation, tools=tools)
+                completion = self.provider.complete(conversation, tools=offered)
             except ProviderError as exc:
                 raise PipelineError(str(exc)) from exc
-        return completion, tuple(queries)
+        return completion, tuple(queries), tuple(calls_made)
+
+    def _tool_round_limit(self, has_search: bool, has_mcp: bool) -> int:
+        """Return how many tool rounds one request may run, capped at 8."""
+        if has_mcp:
+            return min(8, max(0, int(self.config.get("mcp.max_tool_iterations", 3))))
+        return MAX_TOOL_ROUNDS if has_search else 0
 
     def _forced_answer(
         self,
@@ -470,15 +535,22 @@ class Pipeline:
     def _tool_result(
         self,
         call: object,
-        service: SearchService,
+        service: SearchService | None,
+        bindings: Sequence[tuple[ToolBinding, ToolSpec]],
+        manager: MCPManager | None,
         queries: list[str],
         texts: list[str],
+        calls_made: list[str],
         notes: list[str],
     ) -> str:
         """Run one requested tool call and return the text the model will read."""
         name = str(getattr(call, "name", "") or "")
-        if name != SEARCH_TOOL.name:
-            return f"unknown tool {name!r}; only {SEARCH_TOOL.name} is available"
+        binding = next((item for item, _ in bindings if item.key == name), None)
+        if binding is not None:
+            return self._mcp_result(call, binding, manager, calls_made, notes)
+        if name != SEARCH_TOOL.name or service is None:
+            offered = [SEARCH_TOOL.name, *(item.key for item, _ in bindings)]
+            return f"unknown tool {name!r}; available: {', '.join(offered)}"
         arguments = getattr(call, "arguments", {}) or {}
         query = " ".join(str(arguments.get("query") or "").split()) if arguments else ""
         if not query:
@@ -500,6 +572,37 @@ class Pipeline:
         notes.append(f"search: {bundle.describe()}")
         return fence(
             "web", bundle.text(), cap=int(self.config.get("pipeline.search_char_cap", 4000))
+        )
+
+    def _mcp_result(
+        self,
+        call: object,
+        binding: ToolBinding,
+        manager: MCPManager | None,
+        calls_made: list[str],
+        notes: list[str],
+    ) -> str:
+        """Run one MCP tool through the manager and fence whatever it returns."""
+        if manager is None:
+            return f"{binding.server} is not available; answer with what you know"
+        arguments = dict(getattr(call, "arguments", {}) or {})
+        try:
+            outcome = manager.call(binding.key, arguments)
+        except MCPApprovalRequired as exc:
+            notes.append(f"mcp: {exc}")
+            return (
+                f"the tool {binding.server}/{binding.tool} was not run: the user has not "
+                "approved it. Answer without it or ask the user to approve the call."
+            )
+        except MCPError as exc:
+            notes.append(f"mcp failed: {exc}")
+            return f"the tool failed: {exc}"
+        calls_made.append(outcome.binding)
+        notes.append(f"mcp: {outcome.describe()}")
+        return fence(
+            f"mcp-{binding.server}",
+            outcome.text,
+            cap=int(self.config.get("mcp.output_char_cap", 4000)),
         )
 
     # -- helpers --------------------------------------------------------------
@@ -551,6 +654,7 @@ class Pipeline:
         *,
         memories: Sequence[MemoryHit] = (),
         stored: int = 0,
+        tool_calls: tuple[str, ...] = (),
     ) -> Mapping[str, object] | None:
         if not self.config.get("pipeline.log_requests", True):
             return None
@@ -576,6 +680,7 @@ class Pipeline:
             "elapsed_ms": elapsed_ms,
             "channels": report.summary(),
             "searches": list(searches),
+            "mcp": {"calls": list(tool_calls), "count": len(tool_calls)},
             "memory": {
                 "hits": len(memories),
                 "collections": sorted({hit.entry.collection for hit in memories}),

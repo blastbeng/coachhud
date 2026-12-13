@@ -45,6 +45,10 @@ examples:
   coachhud --ask "what now?"           ask the attached window and print the answer
   coachhud --ask --ask-search "meta?"   let the model search the web for this ask
   coachhud --ask --ask-memory "meta?"   recall and store memory for this ask
+  coachhud --ask --ask-tools "why?"    offer the enabled MCP tools for this ask
+  coachhud --mcp list                  show the configured MCP servers and their state
+  coachhud --mcp tools local           list one server's tools with their policy
+  coachhud --mcp test local            start it, handshake, list tools, stop
   coachhud --prompt                    print the system prompt in use
   coachhud --prompt-diff               diff your prompt against the shipped default
   coachhud --capture                   capture one frame of the attached window
@@ -137,6 +141,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="with --ask: answer without recalling or writing memory",
     )
     parser.add_argument(
+        "--ask-tools",
+        action="store_true",
+        help="with --ask: offer the enabled MCP tools, whatever the config says",
+    )
+    parser.add_argument(
+        "--ask-no-tools",
+        action="store_true",
+        help="with --ask: offer no MCP tool for this request",
+    )
+    parser.add_argument(
         "--prompt",
         action="store_true",
         help="print the system prompt in use and where it comes from",
@@ -185,7 +199,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--search", action="store_true", help="with --doctor --live: probe search")
     parser.add_argument("--memory", action="store_true", help="with --doctor --live: probe memory")
-    parser.add_argument("--mcp", action="store_true", help="with --doctor --live: probe MCP")
+    parser.add_argument(
+        "--mcp",
+        nargs="?",
+        const="list",
+        choices=("list", "tools", "test"),
+        metavar="ACTION",
+        help=(
+            "MCP client: list the configured servers, show one server's tools or test one "
+            "(with --doctor and --live, probe every enabled server)"
+        ),
+    )
+    parser.add_argument(
+        "--mcp-server",
+        metavar="ID",
+        help="with --mcp tools|test: the server id from [[mcp.servers]]",
+    )
     parser.add_argument(
         "--self-test", action="store_true", help="run deterministic, headless checks"
     )
@@ -322,6 +351,7 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
     try:
         search = True if args.ask_search else (False if args.ask_no_search else None)
         memory = True if args.ask_memory else (False if args.ask_no_memory else None)
+        tools = True if args.ask_tools else (False if args.ask_no_tools else None)
         outcome = pipeline.ask(
             args.ask or "",
             include_frame=not args.ask_no_frame,
@@ -329,6 +359,7 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
             deliver=args.ask_deliver,
             search=search,
             memory=memory,
+            tools=tools,
         )
     except PipelineError as exc:
         print(f"ask failed: {exc}", file=sys.stderr)
@@ -341,6 +372,78 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
         print(f"note: {note}")
     if not args.ask_deliver:
         print("delivery: skipped (pass --ask-deliver to use the configured channels)")
+    return EXIT_OK
+
+
+def _mcp_action(config: Config, action: str, server: str | None) -> int:
+    """Run ``--mcp list|tools|test`` and print the real state of the servers."""
+    from coachhud.mcpclient import MCPConfigError, MCPError, MCPManager
+
+    try:
+        manager = MCPManager(config)
+        specs = manager.specs
+    except MCPConfigError as exc:
+        print(str(exc), file=sys.stderr)
+        return EXIT_GATE_FAILED
+
+    if action == "list":
+        if not specs:
+            print(
+                "no MCP server is configured: add a [[mcp.servers]] table "
+                "(see docs/mcp) and set mcp.enabled=true"
+            )
+            return EXIT_OK
+        states = manager.status()
+        headers = ("id", "transport", "enabled", "startup", "state", "label")
+        rows = [
+            (
+                spec.id,
+                spec.transport,
+                "yes" if spec.enabled else "no",
+                spec.startup,
+                states.get(spec.id, "stopped"),
+                spec.label or "-",
+            )
+            for spec in specs
+        ]
+        widths = [
+            max(len(header), *(len(row[index]) for row in rows))
+            for index, header in enumerate(headers)
+        ]
+        print("  ".join(header.ljust(width) for header, width in zip(headers, widths, strict=True)))
+        for row in rows:
+            print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
+        print(
+            f"mcp.enabled={str(bool(config.get('mcp.enabled', False))).lower()}; "
+            f"nothing is started until a question needs a tool"
+        )
+        return EXIT_OK
+
+    if not server:
+        print(f"--mcp {action} needs --mcp-server ID", file=sys.stderr)
+        return EXIT_USAGE
+
+    try:
+        if action == "test":
+            print(manager.test(server))
+            return EXIT_OK
+        spec = manager.spec(server)
+        tools = manager.discover(server, refresh=True)
+    except MCPError as exc:
+        print(f"mcp: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+
+    states = manager.status()
+    print(f"{server}: {spec.transport}, {states.get(server, 'stopped')}, {len(tools)} tool(s)")
+    if not tools:
+        print("the server advertises no tool")
+    for tool in tools:
+        rule = spec.rule(tool.name)
+        offered = spec.listed(tool.name) and rule.policy != "deny" and not tool.denied
+        state = "denied " + (tool.denied or "by policy") if not offered else f"policy {rule.policy}"
+        print(f"{tool.name:<28} {state:<24} {tool.describe()}")
+    if spec.startup != "manual":
+        manager.stop(server)
     return EXIT_OK
 
 
@@ -461,10 +564,13 @@ def main(argv: list[str] | None = None) -> int:
         or args.ask_no_search
         or args.ask_memory
         or args.ask_no_memory
+        or args.ask_tools
+        or args.ask_no_tools
     ):
         print(
             "--ask-no-frame, --ask-clipboard, --ask-deliver, --ask-search, "
-            "--ask-no-search, --ask-memory and --ask-no-memory only apply with --ask",
+            "--ask-no-search, --ask-memory, --ask-no-memory, --ask-tools and "
+            "--ask-no-tools only apply with --ask",
             file=sys.stderr,
         )
         return EXIT_USAGE
@@ -476,6 +582,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.ask_memory and args.ask_no_memory:
         print("--ask-memory and --ask-no-memory cannot be used together", file=sys.stderr)
         return EXIT_USAGE
+
+    if args.ask_tools and args.ask_no_tools:
+        print("--ask-tools and --ask-no-tools cannot be used together", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.mcp_server and not args.mcp:
+        print("--mcp-server only applies with --mcp tools or --mcp test", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.mcp_server and args.mcp == "list":
+        print("--mcp list does not take --mcp-server", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.mcp and not args.doctor:
+        return _mcp_action(config, args.mcp, args.mcp_server)
 
     if args.prompt:
         return _print_prompt(config)
@@ -508,7 +629,7 @@ def main(argv: list[str] | None = None) -> int:
             vision=args.vision,
             search=args.search,
             memory=args.memory,
-            mcp=args.mcp,
+            mcp=bool(args.mcp),
         )
 
     if args.live or args.vision:

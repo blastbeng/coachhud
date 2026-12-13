@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from coachhud.ui.provider_info import TIER_LABELS, vision_notice
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.ui.mcp_settings import MCPSettings as MCPSettings
     from coachhud.ui.memory_settings import MemoryBrowser as MemoryBrowser
     from coachhud.ui.memory_settings import MemorySettings as MemorySettings
     from coachhud.ui.provider_picker import ProviderPicker as ProviderPicker
@@ -23,6 +24,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 __all__ = [
     "TIER_LABELS",
+    "MCPSettings",
     "MemoryBrowser",
     "MemorySettings",
     "ProviderPicker",
@@ -49,4 +51,8 @@ def __getattr__(name: str):
         from coachhud.ui.memory_settings import MemoryBrowser
 
         return MemoryBrowser
+    if name == "MCPSettings":
+        from coachhud.ui.mcp_settings import MCPSettings
+
+        return MCPSettings
     raise AttributeError(name)

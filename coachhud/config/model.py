@@ -119,6 +119,13 @@ def _validate_field(path: str, field: Field, value: Any) -> list[str]:
             problems.append(f"{path}: expected a list of strings, got {value!r}")
         return problems
 
+    if kind == "table_list":
+        if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+            return [f"{path}: expected a list of tables, got {value!r}"]
+        from coachhud.mcpclient.spec import validate_servers
+
+        return validate_servers(value)
+
     if kind == "regex":
         if not isinstance(value, str):
             return [f"{path}: expected a string, got {value!r}"]
@@ -251,6 +258,10 @@ class Config:
         field = next((item for item in section.fields if item.name == field_name), None)
         if field is None:
             raise ConfigError(f"{path}: unknown setting {field_name}")
+        if field.kind == "table_list":
+            raise ConfigError(
+                f"{path}: a list of tables is edited in the file or in the MCP settings screen"
+            )
         self.section(section_name)[field_name] = _coerce(field, value)
 
     # ------------------------------------------------------------------ validation
@@ -359,9 +370,22 @@ class Config:
         return _clone(self.data)
 
     def to_toml(self) -> str:
-        """Serialise the tree as TOML."""
+        """Serialise the tree as TOML.
+
+        An empty array of tables is dropped rather than written as ``servers = []``:
+        the flattened form would make a later ``[[mcp.servers]]`` block in the same
+        file unparsable, and the default (empty) is restored on load anyway.
+        """
         self.require_valid()
-        return dumps(self.data)
+        data = _clone(self.data)
+        for section in SECTIONS:
+            table = data.get(section.name)
+            if not isinstance(table, dict):
+                continue
+            for field in section.fields:
+                if field.kind == "table_list" and not table.get(field.name):
+                    table.pop(field.name, None)
+        return dumps(data)
 
     def save(self, path: str | Path | None = None) -> Path:
         """Write the configuration atomically and remember the file as the source."""

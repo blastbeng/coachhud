@@ -44,6 +44,7 @@ TYPE_LABELS = {
     "bool": "boolean",
     "enum": "enum",
     "list_str": "list of strings",
+    "table_list": "list of tables",
     "regex": "regular expression",
     "hotkey": "accelerator",
 }

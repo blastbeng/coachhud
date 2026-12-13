@@ -672,6 +672,13 @@ SECTIONS: tuple[Section, ...] = (
                 minimum=200,
                 maximum=40_000,
             ),
+            Field(
+                "servers",
+                "table_list",
+                [],
+                "MCP servers, one [[mcp.servers]] table each; see docs/mcp. They start "
+                "disabled and every tool starts at 'ask'.",
+            ),
         ),
     ),
     Section(

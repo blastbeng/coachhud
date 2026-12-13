@@ -186,6 +186,7 @@ Client-side MCP support; every server is third-party code and starts disabled.
 | `mcp.max_calls_per_hour` | integer — min 0, max 10000 | `60` | Tool calls allowed in one hour. |
 | `mcp.call_timeout_s` | number — min 1, max 300 | `30.0` | Per-call timeout. |
 | `mcp.output_char_cap` | integer — min 200, max 40000 | `4000` | Characters kept from one tool output. |
+| `mcp.servers` | list of tables | `[]` | MCP servers, one [[mcp.servers]] table each; see docs/mcp. They start disabled and every tool starts at 'ask'. |
 
 ## `pipeline` — Ask pipeline
 
