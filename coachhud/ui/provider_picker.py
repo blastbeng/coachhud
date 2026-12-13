@@ -19,6 +19,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QDialog,
         QDialogButtonBox,
         QHBoxLayout,
+        QHeaderView,
         QLabel,
         QLineEdit,
         QTreeWidget,
@@ -39,9 +40,19 @@ class ProviderPicker(QDialog):
 
     provider_selected = Signal(str)
 
-    def __init__(self, parent: QWidget | None = None, *, catalog: list[ProviderSpec] | None = None):
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        *,
+        catalog: list[ProviderSpec] | None = None,
+        buttons: bool = True,
+    ):
         super().__init__(parent)
-        self.setWindowTitle("Choose a provider")
+        if not buttons:
+            # Embedded in a tab: behave as a plain child widget, not as a dialog.
+            self.setWindowFlags(Qt.WindowType.Widget)
+        else:
+            self.setWindowTitle("Choose a provider")
         self.resize(760, 520)
         self._catalog = catalog if catalog is not None else list(specs())
         self._specs = {spec.id: spec for spec in self._catalog}
@@ -56,6 +67,11 @@ class ProviderPicker(QDialog):
         self.tree.setHeaderLabels(["Provider", "id", "vision", "embeddings"])
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tree.setUniformRowHeights(True)
+        header = self.tree.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in (1, 2, 3):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
 
         self.title = QLabel(self)
         self.title.setWordWrap(True)
@@ -66,11 +82,12 @@ class ProviderPicker(QDialog):
         self.notice.setWordWrap(True)
         self.notice.hide()
 
-        buttons = QDialogButtonBox(self)
-        buttons.addButton(QDialogButtonBox.StandardButton.Ok)
-        buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
+        self.buttons = QDialogButtonBox(self)
+        self.buttons.addButton(QDialogButtonBox.StandardButton.Ok)
+        self.buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        self.buttons.setVisible(buttons)
 
         right = QVBoxLayout()
         right.addWidget(self.title)
@@ -85,7 +102,7 @@ class ProviderPicker(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(self.search)
         layout.addLayout(body, 1)
-        layout.addWidget(buttons)
+        layout.addWidget(self.buttons)
 
         self.tree.currentItemChanged.connect(self._on_current_changed)
         self._populate()
@@ -189,6 +206,8 @@ class ProviderPicker(QDialog):
             config.set("provider.model", "")
         if spec.api_key_env:
             config.set("provider.api_key_env", spec.api_key_env)
+        # The catalog states the capability, so the form never shows a stale guess.
+        config.set("provider.vision", spec.vision)
 
 
 __all__ = ["ProviderPicker", "vision_notice"]

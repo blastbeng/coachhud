@@ -54,8 +54,13 @@ class BaseProvider:
                 f"{spec.label} ({spec.id}): no model configured; set provider.model"
             )
         self.model = model
+        # The catalog is the default; ``provider.vision`` is the manual override for a
+        # model the catalog cannot know, and stays "unknown" unless the user sets it.
+        requested = str(config.get("provider.vision", "unknown") or "unknown")
         self.capabilities = Capabilities(
-            vision=spec.vision, streaming=spec.streaming, embeddings=spec.embeddings
+            vision=spec.vision if requested == "unknown" else requested,
+            streaming=spec.streaming,
+            embeddings=spec.embeddings,
         )
 
     @property

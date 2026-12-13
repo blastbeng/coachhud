@@ -8,11 +8,10 @@ configuration; nothing is captured until the user asks for an answer.
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, Any
 
 from coachhud.capture.base import CaptureError, Frame
-from coachhud.capture.identity import Identity
+from coachhud.capture.identity import Identity, store_target
 from coachhud.capture.targets import Target
 from coachhud.picker.model import PickerModel
 from coachhud.theme import Theme, load_theme, resolve_theme
@@ -41,7 +40,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 TARGET_ROLE = Qt.ItemDataRole.UserRole
 PREVIEW_INTERVAL_MS = 600
-_HANDLE_PREFIX = "hwnd:"
 
 
 class PreviewView(QLabel):
@@ -250,17 +248,7 @@ class WindowPicker(QDialog):
         target = self._model.selected()
         if target is None:
             raise CaptureError("no window selected")
-        identity = Identity.from_target(target)
-        config.set("capture.target_process", identity.process)
-        config.set("capture.target_class", identity.window_class)
-        config.set(
-            "capture.target_title_regex",
-            "" if identity.process or identity.window_class else re.escape(target.title),
-        )
-        handle = target.handle
-        native = int(handle.split(":", 1)[1]) if handle.startswith(_HANDLE_PREFIX) else 0
-        config.set("capture.target_hwnd", native)
-        return identity
+        return store_target(config, target)
 
     # -- internals --------------------------------------------------------
 

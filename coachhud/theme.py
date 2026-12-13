@@ -5,9 +5,10 @@ default is the dark "Visual Studio blue" set, with a high-contrast alternative,
 and the in-game overlay inherits the same tokens so a panel stays readable over
 gameplay.
 
-This module is the loader and the validator. The theme picker, the token editor,
-``--dump-theme`` and the theming docs land with the GUI milestone; the data files
-and their schema are already the single source of truth.
+This module is the loader, the validator and the writer. The shipped files live in
+``coachhud/themes``; an edited theme is saved in the user configuration directory
+and shadows a shipped one with the same id, so a user theme never changes the
+repository. ``--dump-theme`` prints exactly what the surfaces are painted with.
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from coachhud.config.paths import config_dir
 
 DEFAULT_THEME_ID = "visual-studio-dark"
 
@@ -68,17 +71,34 @@ class Theme:
             ) from exc
 
 
-def theme_path(theme_id: str) -> Path:
-    """Return the file a theme id is loaded from."""
+def user_themes_dir() -> Path:
+    """Return the folder holding the themes the user edited."""
+    return config_dir() / "themes"
+
+
+def _directories(directory: Path | None) -> tuple[Path, ...]:
+    """Return the folders searched for a theme, user themes first."""
+    return (directory,) if directory is not None else (user_themes_dir(), THEMES_DIR)
+
+
+def theme_path(theme_id: str, directory: Path | None = None) -> Path:
+    """Return the file a theme id is loaded from; a user theme shadows a shipped one."""
+    for base in _directories(directory):
+        candidate = base / f"{theme_id}.json"
+        if candidate.is_file():
+            return candidate
+    if directory is not None:
+        return directory / f"{theme_id}.json"
     return THEMES_DIR / f"{theme_id}.json"
 
 
 def available_theme_ids(directory: Path | None = None) -> tuple[str, ...]:
-    """Return every shipped theme id, sorted, whether or not it is valid."""
-    base = directory or THEMES_DIR
-    if not base.is_dir():
-        return ()
-    return tuple(sorted(path.stem for path in base.glob("*.json")))
+    """Return every theme id on disk, sorted, whether or not each one is valid."""
+    found: set[str] = set()
+    for base in _directories(directory):
+        if base.is_dir():
+            found.update(path.stem for path in base.glob("*.json"))
+    return tuple(sorted(found))
 
 
 def validate_theme(payload: Any) -> list[str]:
@@ -116,7 +136,7 @@ def validate_theme(payload: Any) -> list[str]:
 def load_theme(theme_id: str | None = None, directory: Path | None = None) -> Theme:
     """Load and validate one theme, raising :class:`ThemeError` when it is unusable."""
     identifier = (theme_id or "").strip() or DEFAULT_THEME_ID
-    path = theme_path(identifier) if directory is None else directory / f"{identifier}.json"
+    path = theme_path(identifier, directory)
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
@@ -147,6 +167,43 @@ def resolve_theme(theme_id: str | None = None, directory: Path | None = None) ->
         return fallback, str(exc)
 
 
+def save_theme(theme: Theme | dict[str, Any], directory: Path | None = None) -> Path:
+    """Validate a theme and write it atomically, by default into the user folder."""
+    payload: dict[str, Any]
+    if isinstance(theme, Theme):
+        payload = {"id": theme.id, "label": theme.label, "tokens": dict(theme.tokens)}
+    else:
+        payload = dict(theme)
+
+    problems = validate_theme(payload)
+    if problems:
+        raise ThemeError(f"cannot save this theme: {'; '.join(problems)}")
+
+    base = directory or user_themes_dir()
+    base.mkdir(parents=True, exist_ok=True)
+    path = base / f"{payload['id']}.json"
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+    return path
+
+
+def delete_user_theme(theme_id: str) -> bool:
+    """Delete an edited theme from the user folder; return whether a file was removed."""
+    path = user_themes_dir() / f"{theme_id}.json"
+    if not path.is_file():
+        return False
+    path.unlink()
+    return True
+
+
+def report(theme: Theme) -> str:
+    """Render a theme as the plain-text report ``--dump-theme`` prints."""
+    lines = [f"id: {theme.id}", f"label: {theme.label}", f"source: {theme.source or 'built in'}"]
+    lines.extend(f"{name}: {theme.color(name)}" for name in TOKEN_NAMES)
+    return "\n".join(lines) + "\n"
+
+
 __all__ = [
     "DEFAULT_THEME_ID",
     "THEMES_DIR",
@@ -154,8 +211,12 @@ __all__ = [
     "Theme",
     "ThemeError",
     "available_theme_ids",
+    "delete_user_theme",
     "load_theme",
+    "report",
     "resolve_theme",
+    "save_theme",
     "theme_path",
+    "user_themes_dir",
     "validate_theme",
 ]

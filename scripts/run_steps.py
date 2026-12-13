@@ -62,6 +62,8 @@ def _environment() -> dict[str, str]:
     """Return the child environment: headless Qt, no bytecode noise."""
     env = dict(os.environ)
     env["QT_QPA_PLATFORM"] = "offscreen"
+    # No gate may open a window: a bare ``coachhud`` invocation stays headless here.
+    env["COACHHUD_NO_GUI"] = "1"
     env.setdefault("PYTHONIOENCODING", "utf-8")
     env.setdefault("COACHHUD_GATE", "1")
     return env

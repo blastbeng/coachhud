@@ -30,7 +30,13 @@ from coachhud.capture.factory import (
     resolve_backend,
 )
 from coachhud.capture.fake import FakeGrabber
-from coachhud.capture.identity import Identity, IdentityError, attach, resolve_target
+from coachhud.capture.identity import (
+    Identity,
+    IdentityError,
+    attach,
+    resolve_target,
+    store_target,
+)
 from coachhud.capture.targets import (
     EnumerationError,
     FakeEnumerator,
@@ -64,4 +70,5 @@ __all__ = [
     "platform_backend",
     "resolve_backend",
     "resolve_target",
+    "store_target",
 ]

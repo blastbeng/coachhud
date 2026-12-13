@@ -9,6 +9,7 @@ headless, in CI and by the gates: ``--dump-config``, ``--set``, ``--doctor``,
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import tomllib
 from pathlib import Path
@@ -39,6 +40,9 @@ Pick a window, ask a vision model, get advice without leaving the game.
 
 EPILOG = """\
 examples:
+  coachhud                             open the window: window state, Ask now, settings
+  coachhud --gui                       open the window explicitly
+  coachhud --dump-theme                print the tokens every surface is painted with
   coachhud --providers                 list providers with their capabilities
   coachhud --list-windows              list attachable windows
   coachhud --triggers                  show Ask now, the hotkey and continuous mode
@@ -87,6 +91,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--providers",
         action="store_true",
         help="list the provider catalog: id, tier, vision, embeddings, state",
+    )
+    parser.add_argument(
+        "--gui",
+        action="store_true",
+        help="open the window; a bare 'coachhud' does the same when a display exists",
+    )
+    parser.add_argument(
+        "--dump-theme",
+        action="store_true",
+        help="print the active theme tokens and where the theme is loaded from",
     )
     parser.add_argument(
         "--list-windows",
@@ -508,6 +522,29 @@ def _reset_prompt(config: Config) -> int:
     return EXIT_OK
 
 
+def _print_theme(config: Config) -> int:
+    """Print the theme in use, token by token."""
+    from coachhud.theme import report, resolve_theme
+
+    theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
+    print(report(theme), end="")
+    if warning:
+        print(f"theme fallback: {warning}", file=sys.stderr)
+    return EXIT_OK
+
+
+def _launch_gui(config: Config, *, execute: bool = True) -> tuple[bool, str]:
+    """Start the graphical shell as ``(started, detail)``; Qt is imported only here."""
+    if os.environ.get("COACHHUD_NO_GUI"):
+        return False, "the GUI is disabled by COACHHUD_NO_GUI"
+    try:
+        from coachhud.ui.app import launch
+    except ImportError as exc:  # a build without the Qt runtime libraries
+        return False, f"the GUI is unavailable: {exc}"
+    result = launch(config, execute=execute)
+    return result.started, result.detail
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
     parser = build_parser()
@@ -551,6 +588,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.dump_config:
         print(effective.to_toml(), end="")
         return EXIT_OK
+
+    if args.dump_theme:
+        return _print_theme(effective)
 
     if args.capture_save and not args.capture:
         print("--capture-save only applies with --capture", file=sys.stderr)
@@ -634,6 +674,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.live or args.vision:
         print("--live and --vision only apply to --doctor", file=sys.stderr)
+        return EXIT_USAGE
+
+    started, detail = _launch_gui(effective)
+    if started:
+        return EXIT_OK
+    print(detail, file=sys.stderr)
+    if args.gui:
         return EXIT_USAGE
 
     parser.print_help()

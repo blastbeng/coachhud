@@ -52,6 +52,18 @@ SECTIONS: tuple[Section, ...] = (
             Field("answer_language", "str", "", "Answer language; empty follows the UI language."),
             Field("theme", "str", "visual-studio-dark", "Theme id from coachhud/themes."),
             Field(
+                "onboarded",
+                "bool",
+                False,
+                "The first-run walkthrough was completed; the window opens without it.",
+            ),
+            Field(
+                "fair_play_ack",
+                "bool",
+                False,
+                "The fair-play notice was acknowledged; it is shown once until it is.",
+            ),
+            Field(
                 "safe_mode",
                 "bool",
                 False,

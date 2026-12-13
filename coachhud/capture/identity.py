@@ -20,6 +20,10 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.config import Config
 
 
+#: Prefix of a native Win32 handle, so a cached handle never claims to be portable.
+_HANDLE_PREFIX = "hwnd:"
+
+
 class IdentityError(CaptureError):
     """The stored identity is not usable (for example an invalid title pattern)."""
 
@@ -99,6 +103,27 @@ class Identity:
             window_class=target.window_class,
             handle=target.handle,
         )
+
+
+def store_target(config: Config, target: Target) -> Identity:
+    """Store a window the user picked explicitly, and return its identity.
+
+    The picker and the first-run walkthrough both go through here, so "what is
+    attached" is written in exactly one way: the process and the window class when
+    they exist, a title pattern only for windows that have neither, and the native
+    handle as a cache. Nothing is guessed and nothing falls back to the screen.
+    """
+    identity = Identity.from_target(target)
+    config.set("capture.target_process", identity.process)
+    config.set("capture.target_class", identity.window_class)
+    config.set(
+        "capture.target_title_regex",
+        "" if identity.process or identity.window_class else re.escape(target.title),
+    )
+    handle = target.handle
+    native = int(handle.split(":", 1)[1]) if handle.startswith(_HANDLE_PREFIX) else 0
+    config.set("capture.target_hwnd", native)
+    return identity
 
 
 def resolve_target(candidates: Iterable[Target], identity: Identity) -> Target | None:

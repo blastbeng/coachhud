@@ -1,0 +1,266 @@
+"""Schema-driven settings forms: every configuration key, its type, its own range.
+
+The GUI is not a second configuration surface. Each tab builds its widgets from
+``coachhud.config.schema``, so a key exists in one place, the tooltip is the same
+text the generated reference page shows, and a test can assert that every key of a
+section is reachable from the window. Server lists (``table_list`` keys) are the one
+exception: they have their own editors and are never rendered as a text box.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from coachhud.config import Config
+from coachhud.config.schema import CHANNELS, SECTIONS_BY_NAME, Field
+from coachhud.i18n import Translator
+from coachhud.i18n import translator as make_translator
+
+try:  # pragma: no cover - import guard for the headless gates
+    from PySide6.QtCore import Signal
+    from PySide6.QtWidgets import (
+        QCheckBox,
+        QComboBox,
+        QDoubleSpinBox,
+        QFormLayout,
+        QLabel,
+        QLineEdit,
+        QSpinBox,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:  # pragma: no cover
+    raise ImportError("the settings forms need PySide6; install the runtime dependencies") from exc
+
+INT_LIMIT = 1_000_000
+FLOAT_LIMIT = 1_000_000.0
+TEXT_KINDS = ("str", "regex", "hotkey")
+
+
+def label_for(field: Field, prefix: str = "") -> str:
+    """Return the row label: the field name, without a surface prefix, capitalised."""
+    name = field.name[len(prefix) :] if prefix and field.name.startswith(prefix) else field.name
+    text = name.replace("_", " ").strip()
+    return text[:1].upper() + text[1:]
+
+
+def fields_for(
+    section: str,
+    *,
+    prefix: str = "",
+    only: Iterable[str] | None = None,
+    skip: Iterable[str] = (),
+) -> tuple[Field, ...]:
+    """Return the fields of one section, minus the server lists, in schema order."""
+    known = SECTIONS_BY_NAME.get(section)
+    if known is None:
+        raise KeyError(f"unknown configuration section {section!r}")
+    wanted = set(only) if only is not None else None
+    avoided = set(skip)
+    return tuple(
+        field
+        for field in known.fields
+        if field.kind != "table_list"
+        and (not prefix or field.name.startswith(prefix))
+        and (wanted is None or field.name in wanted)
+        and field.name not in avoided
+    )
+
+
+class SettingsForm(QWidget):
+    """One section of the configuration, rendered from the schema."""
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        section: str = "app",
+        prefix: str = "",
+        only: Iterable[str] | None = None,
+        skip: Iterable[str] = (),
+        translator: Translator | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self.section = section
+        self.prefix = prefix
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self.fields = fields_for(section, prefix=prefix, only=only, skip=skip)
+        self.widgets: dict[str, QWidget] = {}
+
+        layout = QFormLayout(self)
+        for field in self.fields:
+            widget = self._build(field)
+            self.widgets[field.name] = widget
+            layout.addRow(label_for(field, prefix), widget)
+        self.load_from_config(self.config)
+
+    # --------------------------------------------------------------------- build
+    def _build(self, field: Field) -> QWidget:
+        widget: QWidget
+        if field.kind == "bool":
+            box = QCheckBox()
+            box.toggled.connect(self.changed)
+            widget = box
+        elif field.kind == "enum":
+            combo = QComboBox()
+            combo.addItems(list(field.choices))
+            combo.currentTextChanged.connect(self.changed)
+            widget = combo
+        elif field.kind == "int":
+            spin = QSpinBox()
+            spin.setRange(int(field.minimum or 0), int(field.maximum or INT_LIMIT))
+            spin.valueChanged.connect(self.changed)
+            widget = spin
+        elif field.kind == "float":
+            number = QDoubleSpinBox()
+            number.setRange(
+                float(field.minimum if field.minimum is not None else -FLOAT_LIMIT),
+                float(field.maximum if field.maximum is not None else FLOAT_LIMIT),
+            )
+            number.setDecimals(3)
+            number.setSingleStep(0.1)
+            number.valueChanged.connect(self.changed)
+            widget = number
+        else:
+            line = QLineEdit()
+            line.setClearButtonEnabled(True)
+            if field.kind == "list_str":
+                line.setPlaceholderText("comma separated")
+            line.textChanged.connect(self.changed)
+            widget = line
+        widget.setToolTip(self._tooltip(field))
+        widget.setAccessibleName(label_for(field, self.prefix))
+        return widget
+
+    @staticmethod
+    def _tooltip(field: Field) -> str:
+        limits = ""
+        if field.minimum is not None or field.maximum is not None:
+            low = "" if field.minimum is None else f"{field.minimum:g}"
+            high = "" if field.maximum is None else f"{field.maximum:g}"
+            limits = f" ({low}…{high})"
+        choices = f" · one of {', '.join(field.choices)}" if field.choices else ""
+        return f"{field.doc}{limits}{choices}"
+
+    # ------------------------------------------------------------------- binding
+    def value_for(self, field: Field) -> object:
+        """Return the value currently shown by the widget of ``field``."""
+        widget = self.widgets[field.name]
+        if isinstance(widget, QCheckBox):
+            return widget.isChecked()
+        if isinstance(widget, QComboBox):
+            return widget.currentText()
+        if isinstance(widget, QSpinBox):
+            return int(widget.value())
+        if isinstance(widget, QDoubleSpinBox):
+            return float(widget.value())
+        if isinstance(widget, QLineEdit):
+            text = widget.text().strip()
+            if field.kind == "list_str":
+                return [item.strip() for item in text.split(",") if item.strip()]
+            return text
+        raise TypeError(f"{field.name}: no editor for kind {field.kind!r}")
+
+    def load_from_config(self, config: Config) -> None:
+        """Show the values of ``config`` without writing anything back."""
+        self.config = config
+        for field in self.fields:
+            widget = self.widgets[field.name]
+            value = config.get(f"{self.section}.{field.name}", field.default)
+            widget.blockSignals(True)
+            try:
+                if isinstance(widget, QCheckBox):
+                    widget.setChecked(bool(value))
+                elif isinstance(widget, QComboBox):
+                    index = widget.findText(str(value))
+                    widget.setCurrentIndex(max(0, index))
+                elif isinstance(widget, QSpinBox | QDoubleSpinBox):
+                    widget.setValue(
+                        float(value) if isinstance(widget, QDoubleSpinBox) else int(value)
+                    )
+                elif isinstance(widget, QLineEdit):
+                    text = (
+                        ", ".join(str(item) for item in value)
+                        if isinstance(value, list)
+                        else str(value)
+                    )
+                    widget.setText(text)
+            finally:
+                widget.blockSignals(False)
+
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write every visible field into ``config`` and return it."""
+        target = config if config is not None else self.config
+        for field in self.fields:
+            target.set(f"{self.section}.{field.name}", self.value_for(field))
+        self.config = target
+        return target
+
+    def describe(self) -> str:
+        """Return a one-line summary for the status bar and the tests."""
+        return f"{self.section}: {len(self.fields)} setting(s)"
+
+
+class ChannelList(QWidget):
+    """The enabled delivery channels, as a checklist instead of a text field."""
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        translator: Translator | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self.boxes: dict[str, QCheckBox] = {}
+
+        self.title = QLabel(self.translator.text("channels.title"))
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.title)
+        for name in CHANNELS:
+            box = QCheckBox(name)
+            box.toggled.connect(self.changed)
+            self.boxes[name] = box
+            layout.addWidget(box)
+        self.load_from_config(self.config)
+
+    def checked(self) -> list[str]:
+        """Return the checked channels in the canonical order."""
+        return [name for name in CHANNELS if self.boxes[name].isChecked()]
+
+    def set_checked(self, names: Iterable[str]) -> None:
+        """Check exactly ``names`` and nothing else."""
+        wanted = set(names)
+        for name, box in self.boxes.items():
+            box.blockSignals(True)
+            box.setChecked(name in wanted)
+            box.blockSignals(False)
+
+    def load_from_config(self, config: Config) -> None:
+        """Show the channels of ``config``."""
+        self.config = config
+        self.set_checked([str(name) for name in (config.get("delivery.channels") or [])])
+
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write the checked channels into ``config`` and return it."""
+        target = config if config is not None else self.config
+        target.set("delivery.channels", self.checked())
+        self.config = target
+        return target
+
+
+__all__ = [
+    "INT_LIMIT",
+    "ChannelList",
+    "SettingsForm",
+    "fields_for",
+    "label_for",
+]
