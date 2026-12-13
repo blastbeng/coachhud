@@ -1,0 +1,79 @@
+# Compilare i binari
+
+CoachHUD viene distribuito come albero **onedir** costruito con PyInstaller: `CoachHUD.exe` su
+Windows e `coachhud` su Linux, ognuno con il proprio interprete e la propria copia dei dati del
+pacchetto. Nessun installer e nessuna richiesta di elevazione: si scompatta, si avvia, fine. Gli
+script di build usano l'unico `.venv` nella radice del repository; niente viene installato
+globalmente.
+
+## Cosa finisce dentro
+
+- il pacchetto: cataloghi dei provider in TOML, temi, prompt predefinito e cataloghi i18n;
+- `sqlite-vec` con la sua estensione `vec0.so`, così la memoria locale funziona subito;
+- i trasporti del client MCP (`stdio`, `sse`, `streamable_http`);
+- Qt: solo i moduli che l'interfaccia importa.
+
+La console resta sull'eseguibile di proposito: `--doctor`, `--providers`, `--mcp` e `--self-test`
+sono i modi documentati per ispezionare una build, e un processo windowed non stamperebbe nulla.
+La GUI non ha bisogno di un terminale.
+
+## Linux
+
+```sh
+scripts/dev-env.sh          # una volta: il .venv, extra dev e packaging
+scripts/build-linux.sh
+```
+
+Lo script esegue PyInstaller su `packaging/coachhud.spec`, poi lancia
+`dist/coachhud/coachhud --self-test` e si rifiuta di impacchettare se un controllo fallisce. In
+caso di successo scrive `dist/coachhud-linux-x64.tar.gz` e un `SHA256SUMS` accanto:
+
+```sh
+tar -xf dist/coachhud-linux-x64.tar.gz
+./coachhud/coachhud
+```
+
+Un albero onedir occupa circa 230 MB, il tarball circa 90 MB; Qt è la maggior parte. È il prezzo
+di una build autosufficiente, senza dipendenze di sistema.
+
+## Windows
+
+```powershell
+pwsh scripts/dev-env.ps1     # una volta
+pwsh scripts/build-exe.ps1
+```
+
+Lo stesso spec, lo stesso controllo: lo script costruisce `dist\CoachHUD\CoachHUD.exe`, lo esegue
+con `--self-test` e, con codice di uscita zero, impacchetta `dist\coachhud-win64.zip` con il suo
+`SHA256SUMS`. Si scompatta ovunque fuori da `Program Files` e si avvia `CoachHUD.exe`.
+
+## Lo smoke test
+
+`--self-test` è deterministico, headless e offline: default e round-trip dello schema, migrazioni,
+safe mode, la regola dei profili online, il provider echo, il grabber finto, il modello del
+picker, i trigger, i canali di consegna, la redazione, il gate del prompt, la pipeline, ricerca,
+memoria e MCP con i fake, e il doctor offline. È lo stesso controllo che gira dai sorgenti: una
+build che parte è una build che funziona.
+
+```sh
+dist/coachhud/coachhud --self-test   # 19/19 checks passed
+dist/coachhud/coachhud --doctor
+```
+
+## Icone
+
+L'icona è dipinta con i token del tema spedito, quindi segue `visual-studio-dark` invece di avere
+una palette propria. Rigenera i file committati dopo una modifica ai token:
+
+```sh
+.venv/bin/python scripts/make-icons.py
+```
+
+Scrive `packaging/icons/coachhud.png` (256 × 256) e `packaging/icons/coachhud.ico` (16 → 256). Un
+test fallisce quando il PNG committato non corrisponde più a quello che il generatore produce.
+
+## Gli artefatti non si committano
+
+`dist/` e `build/` sono in `.gitignore`, e il workflow di release li costruisce da un tag invece
+di conservare binari nel repository. La build gira solo nell'ambiente del progetto: se
+`scripts/require-venv.py` fallisce, lo script si ferma prima di avviare PyInstaller.

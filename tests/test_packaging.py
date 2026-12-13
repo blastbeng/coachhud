@@ -1,0 +1,138 @@
+"""The PyInstaller build: the spec, the icons and the two build scripts.
+
+These are drift guards, not a build: the tree itself is built by
+``scripts/build-linux.sh`` / ``scripts/build-exe.ps1`` and smoke-tested there.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+from PIL import Image
+
+from coachhud.theme import DEFAULT_THEME_ID, THEMES_DIR, load_theme
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = ROOT / "packaging" / "coachhud.spec"
+ICONS = ROOT / "packaging" / "icons"
+BUILD_LINUX = ROOT / "scripts" / "build-linux.sh"
+BUILD_WINDOWS = ROOT / "scripts" / "build-exe.ps1"
+MAKE_ICONS = ROOT / "scripts" / "make-icons.py"
+
+
+def _load_make_icons() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("coachhud_make_icons", MAKE_ICONS)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def spec_text() -> str:
+    return SPEC.read_text(encoding="utf-8")
+
+
+def test_spec_collects_the_package_data_and_sqlite_vec(spec_text: str) -> None:
+    assert 'collect_data_files("coachhud")' in spec_text
+    # sqlite-vec loads vec0.so from its own folder; without it memory degrades silently.
+    assert 'collect_data_files("sqlite_vec")' in spec_text
+    assert 'collect_submodules("sqlite_vec")' in spec_text
+
+
+def test_spec_builds_the_documented_entry_point(spec_text: str) -> None:
+    assert '"__main__.py"' in spec_text
+    assert 'NAME = "CoachHUD" if sys.platform == "win32" else "coachhud"' in spec_text
+    # --doctor, --providers and --mcp must keep printing from a packaged build.
+    assert "console=True" in spec_text
+
+
+def test_spec_carries_the_mcp_transports(spec_text: str) -> None:
+    for transport in ("mcp.client.stdio", "mcp.client.sse", "mcp.client.streamable_http"):
+        assert transport in spec_text
+
+
+def test_spec_uses_the_committed_icons(spec_text: str) -> None:
+    assert "coachhud.ico" in spec_text
+    assert "coachhud.png" in spec_text
+
+
+def test_png_icon_is_a_256_square() -> None:
+    with Image.open(ICONS / "coachhud.png") as image:
+        assert image.size == (256, 256)
+        assert image.mode == "RGBA"
+
+
+def test_ico_icon_has_every_windows_size() -> None:
+    with Image.open(ICONS / "coachhud.ico") as image:
+        assert image.info["sizes"] == {
+            (16, 16),
+            (24, 24),
+            (32, 32),
+            (48, 48),
+            (64, 64),
+            (128, 128),
+            (256, 256),
+        }
+
+
+def test_icon_is_painted_with_the_default_theme_tokens() -> None:
+    theme = load_theme(DEFAULT_THEME_ID, directory=THEMES_DIR)
+    with Image.open(ICONS / "coachhud.png") as image:
+        pixels = image.convert("RGBA").getdata()
+
+    def rgb(token: str) -> tuple[int, int, int, int]:
+        value = theme.color(token).lstrip("#")
+        return tuple(int(value[index : index + 2], 16) for index in (0, 2, 4)) + (255,)
+
+    counts: dict[tuple[int, int, int, int], int] = {}
+    for pixel in pixels:
+        counts[pixel] = counts.get(pixel, 0) + 1
+
+    assert counts.get(rgb("accent"), 0) > 1000
+    assert counts.get(rgb("elevated"), 0) > 1000
+    assert counts.get(rgb("text_muted"), 0) > 50
+    # The rounded corners stay transparent instead of a white square.
+    assert pixels[0][3] == 0
+
+
+def test_icon_generator_reads_the_shipped_theme() -> None:
+    module = _load_make_icons()
+    theme = load_theme(DEFAULT_THEME_ID, directory=THEMES_DIR)
+    rendered = module.render(theme)
+    assert rendered.size == (module.SIZE, module.SIZE)
+    # The committed PNG is what the generator produces: a stale icon means a stale theme.
+    with Image.open(ICONS / "coachhud.png") as image:
+        assert image.convert("RGBA").tobytes() == rendered.convert("RGBA").tobytes()
+
+
+def test_linux_build_script_is_executable_and_guarded() -> None:
+    text = BUILD_LINUX.read_text(encoding="utf-8")
+    assert os.access(BUILD_LINUX, os.X_OK)
+    assert "require-venv.py" in text
+    assert "packaging/coachhud.spec" in text
+    assert "--self-test" in text
+    assert "coachhud-linux-x64.tar.gz" in text
+    assert "pip install" not in text
+
+
+def test_windows_build_script_is_guarded() -> None:
+    text = BUILD_WINDOWS.read_text(encoding="utf-8")
+    assert "require-venv.py" in text
+    assert r"packaging\coachhud.spec" in text
+    assert "--self-test" in text
+    assert "coachhud-win64.zip" in text
+    assert "pip install" not in text
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the script name is POSIX")
+def test_build_scripts_do_not_touch_the_system_python() -> None:
+    for script in (BUILD_LINUX, MAKE_ICONS):
+        text = script.read_text(encoding="utf-8")
+        assert ".venv" in text or "coachhud" in text
+        assert "sudo" not in text
