@@ -1,0 +1,431 @@
+"""The delivery router: one answer, the active channels, one report.
+
+The router enforces the cross-cutting rules in one place: an answer is rendered
+per channel (its own template and brevity cap), nothing is shown when no window is
+attached, and a failing channel never stops the others. Qt channels are created
+on demand, so a headless run reports why a panel is unavailable instead of opening
+a window.
+"""
+
+from __future__ import annotations
+
+import queue
+import threading
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING, Protocol
+
+from coachhud.capture.identity import Identity
+from coachhud.delivery.base import (
+    ERROR,
+    SENT,
+    SKIPPED,
+    Answer,
+    ChannelResult,
+    DeliveryError,
+    DeliveryReport,
+)
+from coachhud.delivery.clipboard import ClipboardBackend, create_clipboard
+from coachhud.delivery.history import HistoryStore
+from coachhud.delivery.templates import TemplateError, prepare
+from coachhud.delivery.tts import Speaker, create_speaker
+from coachhud.theme import Theme
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.config import Config
+
+CHANNEL_ORDER: tuple[str, ...] = ("panel", "toast", "tts", "history", "clipboard")
+
+_TEMPLATE_KEYS: dict[str, str] = {
+    "panel": "delivery.panel_template",
+    "toast": "delivery.toast_template",
+    "tts": "delivery.tts_template",
+    "history": "delivery.history_template",
+    "clipboard": "delivery.clipboard_template",
+}
+
+
+class Channel(Protocol):
+    """How one delivery channel renders and shows an answer."""
+
+    name: str
+
+    def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult: ...
+
+
+def identity_attached(config: Config) -> bool:
+    """Return True when a window was chosen with the picker."""
+    try:
+        return not Identity.from_config(config).empty
+    except Exception:
+        return False
+
+
+class PanelChannel:
+    """The overlay panel, created on first use."""
+
+    name = "panel"
+
+    def __init__(
+        self, config: Config, *, theme: Theme | None = None, widget: object = None
+    ) -> None:
+        self.config = config
+        self.theme = theme
+        self._widget = widget
+        self._reason = ""
+
+    def widget(self) -> object | None:
+        """Return the panel widget, or None with the reason it cannot exist."""
+        if self._widget is not None:
+            return self._widget
+        from coachhud.delivery.qtapp import ensure_app
+
+        application, reason = ensure_app()
+        if application is None:
+            self._reason = reason
+            return None
+        from coachhud.delivery.panel import AnswerPanel
+
+        try:
+            self._widget = AnswerPanel(self.config, theme=self.theme)
+        except Exception as exc:
+            self._reason = f"cannot create the overlay panel: {exc}"
+            return None
+        return self._widget
+
+    def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
+        """Show the answer in the overlay panel."""
+        widget = self.widget()
+        if widget is None:
+            return ChannelResult(self.name, SKIPPED, self._reason or "the panel is unavailable")
+        widget.show_text(text)  # type: ignore[attr-defined]
+        anchor = config.get("delivery.panel_anchor", "top-right")
+        monitor = config.get("delivery.panel_monitor", 0)
+        return ChannelResult(self.name, SENT, f"{anchor} on monitor {monitor}")
+
+    def hide(self) -> None:
+        """Hide the panel when the target window goes away."""
+        if self._widget is not None:
+            self._widget.hide_answer()  # type: ignore[attr-defined]
+
+    def close(self) -> None:
+        """Destroy the panel."""
+        if self._widget is not None:
+            self._widget.close()  # type: ignore[attr-defined]
+            self._widget = None
+
+
+class ToastChannel:
+    """Transient popups, created on first use."""
+
+    name = "toast"
+
+    def __init__(
+        self, config: Config, *, theme: Theme | None = None, manager: object = None
+    ) -> None:
+        self.config = config
+        self.theme = theme
+        self._manager = manager
+        self._reason = ""
+
+    def manager(self) -> object | None:
+        """Return the toast manager, or None with the reason it cannot exist."""
+        if self._manager is not None:
+            return self._manager
+        from coachhud.delivery.qtapp import ensure_app
+
+        application, reason = ensure_app()
+        if application is None:
+            self._reason = reason
+            return None
+        from coachhud.delivery.toast import ToastManager
+
+        try:
+            self._manager = ToastManager(self.config, theme=self.theme)
+        except Exception as exc:
+            self._reason = f"cannot create toast popups: {exc}"
+            return None
+        return self._manager
+
+    def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
+        """Queue the answer as a toast."""
+        manager = self.manager()
+        if manager is None:
+            return ChannelResult(self.name, SKIPPED, self._reason or "toasts are unavailable")
+        manager.show_text(text)  # type: ignore[attr-defined]
+        corner = config.get("delivery.toast_corner", "bottom-right")
+        return ChannelResult(
+            self.name, SENT, f"{corner}, {config.get('delivery.toast_duration_ms')} ms"
+        )
+
+    def hide(self) -> None:
+        """Close every toast."""
+        if self._manager is not None:
+            self._manager.clear()  # type: ignore[attr-defined]
+
+    def close(self) -> None:
+        """Close and forget the toast manager."""
+        self.hide()
+        self._manager = None
+
+
+class TtsChannel:
+    """Spoken answers, queued on one worker so the caller is never blocked."""
+
+    name = "tts"
+
+    def __init__(self, config: Config, *, speaker: Speaker | None = None) -> None:
+        self.config = config
+        self.speaker = speaker or create_speaker(config)
+        self.last_error = ""
+        self._queue: queue.Queue[str | None] = queue.Queue()
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._idle = threading.Event()
+        self._idle.set()
+        self._muted = False
+
+    @property
+    def muted(self) -> bool:
+        """Return True when the channel is muted."""
+        return self._muted
+
+    def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
+        """Queue the answer for the voice and return immediately."""
+        if not config.get("delivery.tts_enabled"):
+            return ChannelResult(self.name, SKIPPED, "delivery.tts_enabled is off")
+        if self._muted:
+            return ChannelResult(self.name, SKIPPED, "muted")
+        if not text.strip():
+            return ChannelResult(self.name, SKIPPED, "there is nothing to speak")
+        with self._lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(target=self._run, name="coachhud-tts", daemon=True)
+                self._thread.start()
+            self._idle.clear()
+            self._queue.put(text)
+        return ChannelResult(self.name, SENT, f"queued on {self.speaker.describe()}")
+
+    def mute(self) -> None:
+        """Instant mute: drop what is queued and stop the voice."""
+        self._muted = True
+        while True:
+            try:
+                self._queue.get_nowait()
+            except queue.Empty:
+                break
+        self.speaker.stop()
+        self._idle.set()
+
+    def unmute(self) -> None:
+        """Allow speech again."""
+        self._muted = False
+
+    def wait_idle(self, timeout: float = 5.0) -> bool:
+        """Wait until the worker has spoken everything queued (used by tests)."""
+        return self._idle.wait(timeout)
+
+    def _run(self) -> None:
+        while True:
+            text = self._queue.get()
+            if text is None:
+                return
+            try:
+                self.speaker.speak(text)
+            except DeliveryError as exc:
+                self.last_error = str(exc)
+            except Exception as exc:
+                self.last_error = f"{type(exc).__name__}: {exc}"
+            finally:
+                if self._queue.empty():
+                    self._idle.set()
+
+    def hide(self) -> None:
+        """Stop speaking at once."""
+        self.speaker.stop()
+
+    def close(self) -> None:
+        """Stop the worker."""
+        self.speaker.stop()
+        self._queue.put(None)
+        thread = self._thread
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=2.0)
+        self._thread = None
+
+
+class ClipboardChannel:
+    """The last answer on the clipboard, never a background reader."""
+
+    name = "clipboard"
+
+    def __init__(self, config: Config, *, backend: ClipboardBackend | None = None) -> None:
+        self.config = config
+        self._backend = backend
+
+    def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
+        """Copy the answer, when the clipboard channel is allowed to."""
+        if not config.get("delivery.clipboard_copy"):
+            return ChannelResult(self.name, SKIPPED, "delivery.clipboard_copy is off")
+        backend = self._backend or create_clipboard()
+        try:
+            backend.copy(text)
+        except DeliveryError as exc:
+            return ChannelResult(self.name, ERROR, str(exc))
+        return ChannelResult(self.name, SENT, f"copied via {backend.name}")
+
+
+class HistoryChannel:
+    """Every answer in the local, searchable history file."""
+
+    name = "history"
+
+    def __init__(self, config: Config, *, store: HistoryStore | None = None) -> None:
+        self.config = config
+        self.store = store or HistoryStore(
+            max_entries=int(config.get("delivery.history_max_entries", 500))
+        )
+
+    def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
+        """Append the answer to the history."""
+        try:
+            self.store.append(answer, text)
+        except OSError as exc:
+            return ChannelResult(self.name, ERROR, f"cannot write the history: {exc}")
+        return ChannelResult(self.name, SENT, f"{len(self.store.entries(limit=1))} record(s)")
+
+
+class DeliveryRouter:
+    """Deliver one answer through every active channel."""
+
+    def __init__(
+        self,
+        config: Config,
+        *,
+        channels: Mapping[str, Channel] | None = None,
+        attached: Callable[[], bool] | None = None,
+        theme: Theme | None = None,
+    ) -> None:
+        self.config = config
+        self.theme = theme
+        self._injected = dict(channels or {})
+        self._channels: dict[str, Channel] = {}
+        self._attached = attached or (lambda: identity_attached(config))
+
+    # -- channel registry -------------------------------------------------
+
+    def active(self) -> list[str]:
+        """Return the configured channels this build knows, de-duplicated."""
+        configured = self.config.get("delivery.channels") or []
+        if not isinstance(configured, list):
+            return []
+        names: list[str] = []
+        for name in configured:
+            if name in CHANNEL_ORDER and name not in names:
+                names.append(name)
+        return names
+
+    def channel(self, name: str) -> Channel:
+        """Return (and lazily create) one channel."""
+        if name in self._injected:
+            return self._injected[name]
+        if name not in self._channels:
+            self._channels[name] = self._create(name)
+        return self._channels[name]
+
+    def _create(self, name: str) -> Channel:
+        if name == "panel":
+            return PanelChannel(self.config, theme=self.theme)
+        if name == "toast":
+            return ToastChannel(self.config, theme=self.theme)
+        if name == "tts":
+            return TtsChannel(self.config)
+        if name == "clipboard":
+            return ClipboardChannel(self.config)
+        if name == "history":
+            return HistoryChannel(self.config)
+        raise DeliveryError(
+            f"unknown delivery channel {name!r} (known: {', '.join(CHANNEL_ORDER)})"
+        )
+
+    # -- delivery ---------------------------------------------------------
+
+    def deliver(self, answer: Answer) -> DeliveryReport:
+        """Render and deliver one answer, returning one result per channel."""
+        names = self.active()
+        if not self._attached():
+            self.hide()
+            return DeliveryReport(
+                tuple(
+                    ChannelResult(
+                        name,
+                        SKIPPED,
+                        "no window attached: pick one in the capture tab, then ask again",
+                    )
+                    for name in names
+                )
+            )
+
+        results: list[ChannelResult] = []
+        for name in names:
+            max_lines = self._max_lines(name)
+            max_chars = self._max_chars(name)
+            try:
+                text = prepare(
+                    str(self.config.get(_TEMPLATE_KEYS[name], "{{answer}}")),
+                    answer,
+                    channel=name,
+                    max_lines=max_lines,
+                    max_chars=max_chars,
+                )
+            except TemplateError as exc:
+                results.append(ChannelResult(name, ERROR, f"template: {exc}"))
+                continue
+            try:
+                results.append(self.channel(name).deliver(text, answer, self.config))
+            except DeliveryError as exc:
+                results.append(ChannelResult(name, ERROR, str(exc)))
+            except Exception as exc:
+                results.append(ChannelResult(name, ERROR, f"{type(exc).__name__}: {exc}"))
+        return DeliveryReport(tuple(results))
+
+    def _max_lines(self, name: str) -> int | None:
+        if name == "panel":
+            return int(self.config.get("delivery.panel_max_lines", 6))
+        if name == "toast":
+            return int(self.config.get("delivery.toast_max_lines", 4))
+        return None
+
+    def _max_chars(self, name: str) -> int | None:
+        if name == "tts":
+            return int(self.config.get("delivery.tts_max_chars", 600))
+        return None
+
+    # -- lifecycle --------------------------------------------------------
+
+    def hide(self) -> None:
+        """Hide every channel that can be hidden, without closing it."""
+        for channel in [*self._channels.values(), *self._injected.values()]:
+            hide = getattr(channel, "hide", None)
+            if callable(hide):
+                hide()
+
+    def close(self) -> None:
+        """Close every channel and release its resources."""
+        for channel in [*self._channels.values(), *self._injected.values()]:
+            close = getattr(channel, "close", None)
+            if callable(close):
+                close()
+        self._channels.clear()
+
+
+__all__ = [
+    "CHANNEL_ORDER",
+    "Channel",
+    "ClipboardChannel",
+    "DeliveryRouter",
+    "HistoryChannel",
+    "PanelChannel",
+    "ToastChannel",
+    "TtsChannel",
+    "identity_attached",
+]

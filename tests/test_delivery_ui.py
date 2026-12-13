@@ -1,0 +1,220 @@
+"""Overlay channels, exercised offscreen: geometry, plain text, no focus stealing.
+
+The Linux CI runner has no libEGL, so PySide6 cannot import there; the module is
+skipped only in that case. Templates, anchors, history and the channel contract are
+covered by ``tests/test_delivery.py``, which needs no Qt.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QApplication
+except ImportError as exc:  # a runner without the Qt shared libraries
+    pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
+
+from coachhud.config import Config
+from coachhud.delivery.panel import AnswerPanel
+from coachhud.delivery.toast import Toast, ToastManager
+
+
+@pytest.fixture(scope="module")
+def app():
+    existing = QApplication.instance()
+    if existing is None:
+        existing = QApplication([])
+    return existing
+
+
+def make_config(**overrides: object) -> Config:
+    config = Config.defaults()
+    for path, value in overrides.items():
+        config.set(path.replace("__", "."), value)
+    return config
+
+
+def screen_geometry():
+    screen = QGuiApplication.primaryScreen()
+    assert screen is not None
+    return screen.availableGeometry()
+
+
+# ------------------------------------------------------------------------ panel
+def test_the_panel_never_takes_focus_or_a_click(app) -> None:
+    panel = AnswerPanel(make_config())
+    try:
+        flags = panel.windowFlags()
+        assert flags & Qt.WindowType.WindowDoesNotAcceptFocus
+        assert flags & Qt.WindowType.WindowTransparentForInput
+        assert flags & Qt.WindowType.WindowStaysOnTopHint
+        assert panel.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        assert panel.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        assert panel.label.textFormat() == Qt.TextFormat.PlainText
+    finally:
+        panel.close()
+
+
+def test_the_panel_follows_the_anchor_and_the_safe_margin(app) -> None:
+    panel = AnswerPanel(
+        make_config(
+            delivery__panel_anchor="bottom-left",
+            delivery__panel_safe_margin=16,
+            delivery__panel_width=300,
+            delivery__panel_auto_hide_s=0,
+        )
+    )
+    try:
+        rect = panel.show_text("Rotate left, then push mid")
+        screen = screen_geometry()
+        assert rect.x == screen.x() + 16
+        assert rect.y + rect.height == screen.y() + screen.height() - 16
+        assert rect.width == min(300, screen.width() - 32)
+        assert panel.isVisible()
+        panel.hide_answer()
+        assert not panel.isVisible()
+    finally:
+        panel.close()
+
+
+def test_a_custom_offset_overrides_the_anchor(app) -> None:
+    panel = AnswerPanel(
+        make_config(
+            delivery__panel_offset_x=40,
+            delivery__panel_offset_y=70,
+            delivery__panel_safe_margin=0,
+            delivery__panel_width=260,
+        )
+    )
+    try:
+        rect = panel.show_text("Advice")
+        screen = screen_geometry()
+        assert (rect.x, rect.y) == (screen.x() + 40, screen.y() + 70)
+    finally:
+        panel.close()
+
+
+def test_the_panel_paints_with_theme_tokens(app) -> None:
+    panel = AnswerPanel(make_config())
+    try:
+        stylesheet = panel.styleSheet()
+        assert panel.theme.color("text_strong").upper() in stylesheet.upper()
+        assert panel.theme.color("border").upper() in stylesheet.upper()
+        assert "rgba(" in stylesheet  # the surface with the configured opacity
+        assert panel.theme_warning == ""
+    finally:
+        panel.close()
+
+
+def test_an_unknown_theme_falls_back_inside_the_panel(app) -> None:
+    panel = AnswerPanel(make_config(app__theme="not-a-theme"))
+    try:
+        assert panel.theme.id == "visual-studio-dark"
+        assert "not-a-theme" in panel.theme_warning
+    finally:
+        panel.close()
+
+
+def _activation_is_implemented() -> bool:
+    """The offscreen plugin used by the gates does not implement activation."""
+    return QGuiApplication.platformName() not in {"offscreen", "minimal", ""}
+
+
+@pytest.mark.skipif(
+    not _activation_is_implemented(),
+    reason="the offscreen platform plugin does not implement window activation",
+)
+def test_showing_the_panel_does_not_change_the_active_window(app) -> None:
+    before_active = QApplication.activeWindow()
+    before_focus = QApplication.focusWidget()
+    panel = AnswerPanel(make_config(delivery__panel_fade_in_ms=0))
+    try:
+        panel.show_text("Hold the corner")
+        QApplication.processEvents()
+        assert QApplication.activeWindow() is before_active
+        assert QApplication.focusWidget() is before_focus
+    finally:
+        panel.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="GetForegroundWindow exists on Windows")
+def test_the_foreground_window_is_unchanged_on_windows(app) -> None:
+    import ctypes
+
+    user32 = ctypes.windll.user32
+    before = user32.GetForegroundWindow()
+    panel = AnswerPanel(make_config(delivery__panel_fade_in_ms=0))
+    try:
+        panel.show_text("Hold the corner")
+        QApplication.processEvents()
+        assert user32.GetForegroundWindow() == before
+    finally:
+        panel.close()
+
+
+# ----------------------------------------------------------------------- toasts
+def test_the_toast_never_takes_focus_or_a_click(app) -> None:
+    toast = Toast(make_config(), AnswerPanel(make_config()).theme)
+    try:
+        flags = toast.windowFlags()
+        assert flags & Qt.WindowType.WindowDoesNotAcceptFocus
+        assert flags & Qt.WindowType.WindowTransparentForInput
+        assert toast.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        assert toast.label.textFormat() == Qt.TextFormat.PlainText
+    finally:
+        toast.close()
+
+
+def test_toasts_respect_the_queue_and_stack_from_the_corner(app) -> None:
+    config = make_config(
+        delivery__toast_corner="bottom-right",
+        delivery__toast_max_queue=2,
+        delivery__toast_duration_ms=60_000,
+        delivery__toast_margin=12,
+        delivery__toast_width=300,
+    )
+    manager = ToastManager(config)
+    try:
+        manager.show_text("first")
+        manager.show_text("second")
+        manager.show_text("third")
+        assert manager.count == 2
+        newest, older = manager.toasts
+        assert newest.y() > older.y()
+        assert newest.x() == older.x()
+        screen = screen_geometry()
+        assert newest.y() + newest.height() == screen.y() + screen.height() - 12
+
+        if _activation_is_implemented():
+            before_active = QApplication.activeWindow()
+            QApplication.processEvents()
+            assert QApplication.activeWindow() is before_active
+
+        manager.clear()
+        assert manager.count == 0
+    finally:
+        manager.clear()
+
+
+def test_the_toast_stack_can_replace_instead_of_stack(app) -> None:
+    manager = ToastManager(
+        make_config(
+            delivery__toast_stack=False,
+            delivery__toast_duration_ms=60_000,
+            delivery__toast_max_queue=3,
+        )
+    )
+    try:
+        manager.show_text("first")
+        manager.show_text("second")
+        assert manager.count == 1
+        assert manager.toasts[0].label.text() == "second"
+    finally:
+        manager.clear()

@@ -169,8 +169,36 @@ def _check_windows(config: Config) -> Result:
 
 
 def _check_delivery(config: Config) -> Result:
+    from coachhud.delivery.anchors import Rect, place
+    from coachhud.theme import resolve_theme
+
     channels = config.get("delivery.channels") or []
-    return Result(PASS, "delivery", f"channels: {', '.join(channels) or 'none'}")
+    if not channels:
+        return Result(FAIL, "delivery", "no channel is active: an answer would go nowhere")
+
+    theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
+    anchor = str(config.get("delivery.panel_anchor", "top-right"))
+    try:
+        rect = place(
+            (int(config.get("delivery.panel_width", 440)), 200),
+            Rect(0, 0, 1920, 1080),
+            anchor,
+            int(config.get("delivery.panel_safe_margin", 24)),
+        )
+    except Exception as exc:
+        return Result(FAIL, "delivery", str(exc))
+
+    detail = (
+        f"channels: {', '.join(str(channel) for channel in channels)}; "
+        f"theme: {theme.id}; panel {anchor} at {rect.x},{rect.y}"
+    )
+    if warning:
+        detail += f"; theme fallback: {warning}"
+    if "tts" in channels and not config.get("delivery.tts_enabled"):
+        detail += "; tts channel needs delivery.tts_enabled=true"
+    if "clipboard" in channels and not config.get("delivery.clipboard_copy"):
+        detail += "; clipboard channel needs delivery.clipboard_copy=true"
+    return Result(PASS, "delivery", detail)
 
 
 def _optional(config: Config, name: str, section: str, milestone: str) -> Result:

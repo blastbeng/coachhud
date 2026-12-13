@@ -146,6 +146,133 @@ def _check_window_picker() -> str:
     return f"{len(targets)} windows listed, {target.process} resolved, preview frame captured"
 
 
+class _RecordingChannel:
+    """A delivery channel that records what it was asked to show."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.texts: list[str] = []
+        self.hidden = False
+
+    def deliver(self, text, answer, config):
+        from coachhud.delivery import SENT, ChannelResult
+
+        self.texts.append(text)
+        return ChannelResult(self.name, SENT, "recorded")
+
+    def hide(self) -> None:
+        self.hidden = True
+
+    def close(self) -> None:
+        self.hidden = True
+
+
+class _RecordingSpeaker:
+    """A voice that keeps the text it was asked to speak."""
+
+    name = "recording"
+
+    def __init__(self) -> None:
+        self.texts: list[str] = []
+
+    def describe(self) -> str:
+        return "recording speaker"
+
+    def speak(self, text: str) -> None:
+        self.texts.append(text)
+
+    def stop(self) -> None:
+        pass
+
+
+class _RecordingClipboard:
+    """A clipboard that keeps what was copied."""
+
+    name = "recording"
+
+    def __init__(self) -> None:
+        self.texts: list[str] = []
+
+    def copy(self, text: str) -> None:
+        self.texts.append(text)
+
+
+def _check_delivery() -> str:
+    from coachhud.delivery import (
+        SKIPPED,
+        Answer,
+        ClipboardChannel,
+        DeliveryRouter,
+        HistoryChannel,
+        HistoryStore,
+        Rect,
+        TtsChannel,
+        place,
+        prepare,
+    )
+
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        config = Config.defaults()
+        config.set("capture.target_process", "fakegame")
+        config.set("delivery.channels", "panel, toast, tts, history, clipboard")
+        config.set("delivery.clipboard_copy", True)
+        config.set("delivery.tts_enabled", True)
+        config.set("delivery.panel_anchor", "bottom-left")
+        config.require_valid()
+
+        answer = Answer(
+            text="Rotate left, then [guide](https://example.com/x) <b>now</b>",
+            question="what now?",
+            game="Fake Game",
+            provider="echo",
+        )
+
+        rendered = prepare(
+            str(config.get("delivery.panel_template")), answer, channel="panel", max_lines=2
+        )
+        if "<b>" in rendered or "](" in rendered or "https://example.com/x" not in rendered:
+            raise AssertionError("delivery templates did not flatten untrusted text")
+
+        rect = place((440, 240), Rect(0, 0, 1920, 1080), "bottom-left", 24)
+        if (rect.x, rect.y) != (24, 1080 - 24 - 240):
+            raise AssertionError(f"the bottom-left anchor landed at {rect.x},{rect.y}")
+
+        history = HistoryStore(Path(tmp) / "history.jsonl", max_entries=10)
+        speaker = _RecordingSpeaker()
+        clipboard = _RecordingClipboard()
+        panel = _RecordingChannel("panel")
+        toast = _RecordingChannel("toast")
+        speech = TtsChannel(config, speaker=speaker)
+        channels = {
+            "panel": panel,
+            "toast": toast,
+            "tts": speech,
+            "history": HistoryChannel(config, store=history),
+            "clipboard": ClipboardChannel(config, backend=clipboard),
+        }
+
+        router = DeliveryRouter(config, channels=channels, attached=lambda: True)
+        report = router.deliver(answer)
+        if not report.ok:
+            raise AssertionError(f"delivery failed: {report.summary()}")
+        speech.wait_idle(5.0)
+        if speech.last_error:
+            raise AssertionError(f"the voice failed: {speech.last_error}")
+        if not (panel.texts and toast.texts and speaker.texts and clipboard.texts):
+            raise AssertionError("a channel did not receive the answer")
+        if len(history.entries()) != 1:
+            raise AssertionError("the history did not record the answer")
+
+        detached = DeliveryRouter(config, channels=channels, attached=lambda: False)
+        skipped = detached.deliver(answer)
+        if any(result.status != SKIPPED for result in skipped):
+            raise AssertionError("a channel fired with no window attached")
+
+        router.close()
+        detached.close()
+    return "panel, toast, tts, history, clipboard delivered; nothing shown without a target"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -166,6 +293,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("echo provider", _check_echo_provider),
     ("fake grabber", _check_fake_grabber),
     ("window picker", _check_window_picker),
+    ("delivery", _check_delivery),
     ("doctor", _check_doctor),
 )
 
