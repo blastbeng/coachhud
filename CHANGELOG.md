@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Provider catalog as data: `coachhud/catalog/providers/*.toml` with a strict
+  loader (required keys, family, tier, auth, https docs URL, model presets,
+  capability flags, one default model, tier C off by default) and the bundled
+  entries `openai`, `anthropic`, `gemini`, `bedrock` and the `litellm-hybrid`
+  vision test profile.
+- Four request families behind the existing provider contract:
+  `openai_compatible` (bearer or Azure `api-key` + `api-version`, images as data
+  URLs, reasoning fallback, tool calls), `anthropic` (Messages API, system field,
+  image blocks), `gemini` (`:generateContent`, inline data, function calls) and
+  `bedrock` (`InvokeModel` signed with a stdlib AWS SigV4 implementation,
+  Anthropic-compatible body).
+- One HTTP transport for every adapter: timeouts, one retry with jitter on 5xx
+  and timeouts, never on 4xx, and error messages that say what to check for 401,
+  403, 404, 429 and 400.
+- API keys resolved keyring first, then the provider environment variable, then an
+  opt-in plaintext config value; `--doctor` reports where the key comes from.
+- `--doctor --live`: model list, the configured model and a minimal completion,
+  plus a synthetic frame with `--vision`; `SKIP` with exit 0 when no key or no live
+  provider is configured.
+- Golden request/response tests for all four families against a mock transport,
+  SigV4 derivation checked against the AWS documented value, and key-resolution
+  tests (keyring, environment, plaintext, missing) — all offline.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

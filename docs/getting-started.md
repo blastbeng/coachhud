@@ -84,30 +84,49 @@ unknown key is an error, not a silent no-op. See
 
 ## Point it at a model
 
-Until the catalog lands, this build can instantiate the offline `echo` provider
-only. The intended live test profile is an OpenAI-compatible gateway:
+Providers are data files in `coachhud/catalog/providers/`, grouped in four request
+families. This build ships:
+
+| Provider id | Family | Vision | Notes |
+| --- | --- | --- | --- |
+| `echo` | echo | no | Offline, deterministic, the factory default |
+| `openai` | openai_compatible | yes | Bearer token, `/chat/completions` |
+| `anthropic` | anthropic | yes | Messages API, system prompt as a field |
+| `gemini` | gemini | yes | `:generateContent`, inline image parts |
+| `bedrock` | bedrock | yes | InvokeModel signed with AWS SigV4 |
+| `litellm-hybrid` | openai_compatible | yes | The gateway used for live checks |
 
 ```toml
 [provider]
 id = "litellm-hybrid"
-base_url = "http://<litellm-host>:4000/v1"
 model = "hybrid-model"
+base_url = "http://<litellm-host>:4000/v1"
 api_key_env = "COACH_API_KEY"
-vision = "yes"
 ```
 
-Keep the real host and key out of the repository: put them in
-`config.local.toml` (gitignored) or in the environment, or in the OS keyring. Live
-probing is `coachhud --doctor --live` and arrives with the provider milestone;
-until then it reports `SKIP` and exits 0.
+Keep the real host and key out of the repository: put them in `config.local.toml`
+(gitignored), in the environment, or in the OS keyring. Keys are resolved in that
+order — keyring first, environment second, a plaintext key in the config only if
+you explicitly choose `provider.api_key_storage = "plaintext"`.
+
+Then ask the machine to prove it:
+
+```sh
+coachhud --doctor --live            # /v1/models, the model, a minimal completion
+coachhud --doctor --live --vision   # plus a synthetic frame, to prove images work
+```
+
+Without a key both commands report `SKIP` and exit 0, so CI and a fresh checkout
+stay green while still telling the truth.
 
 ## What works today, and what does not
 
 | Area | Today | Next |
 | --- | --- | --- |
 | CLI, config, profiles | usable | — |
+| Providers | 4 families, keyring/env/plaintext keys, live doctor | full catalog and picker UI (M3) |
 | `--doctor`, `--self-test` | usable | live probes grow per milestone |
-| Provider | `echo` only | catalog and family adapters (M2–M3) |
+| Provider | `echo` + 4 families, 5 catalog entries | full catalog of 30+ providers (M3) |
 | Capture | `fake` synthetic frames | real backends and picker (M4) |
 | Overlay, toast, voice | configured, not drawn | delivery milestone (M5) |
 | Search, memory, MCP | config keys only | M8, M9, M10 |

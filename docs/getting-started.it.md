@@ -85,31 +85,50 @@ chiave sconosciuta è un errore, non un no-op silenzioso. Vedi
 
 ## Puntalo a un modello
 
-Finché il catalogo non arriva, questa build può istanziare solo il provider
-offline `echo`. Il profilo live previsto per i test è un gateway compatibile
-OpenAI:
+I provider sono file di dati in `coachhud/catalog/providers/`, raggruppati in
+quattro famiglie di richiesta. Questa build include:
+
+| Id provider | Famiglia | Vision | Note |
+| --- | --- | --- | --- |
+| `echo` | echo | no | Offline, deterministico, default di fabbrica |
+| `openai` | openai_compatible | sì | Bearer token, `/chat/completions` |
+| `anthropic` | anthropic | sì | Messages API, system prompt come campo |
+| `gemini` | gemini | sì | `:generateContent`, parti immagine inline |
+| `bedrock` | bedrock | sì | InvokeModel firmato con AWS SigV4 |
+| `litellm-hybrid` | openai_compatible | sì | Il gateway usato per i controlli live |
 
 ```toml
 [provider]
 id = "litellm-hybrid"
-base_url = "http://<litellm-host>:4000/v1"
 model = "hybrid-model"
+base_url = "http://<litellm-host>:4000/v1"
 api_key_env = "COACH_API_KEY"
-vision = "yes"
 ```
 
 Tieni host e chiave reali fuori dal repository: mettili in `config.local.toml`
-(ignorato da git), nell'ambiente o nel keyring di sistema. Il controllo live è
-`coachhud --doctor --live` e arriva con il milestone dei provider; fino ad allora
-riporta `SKIP` ed esce con 0.
+(ignorato da git), nell'ambiente o nel keyring di sistema. Le chiavi vengono
+risolte in quest'ordine: keyring, ambiente, e infine una chiave in chiaro nella
+configurazione solo se scegli esplicitamente
+`provider.api_key_storage = "plaintext"`.
+
+Poi chiedi alla macchina di dimostrarlo:
+
+```sh
+coachhud --doctor --live            # /v1/models, il modello, una completion minima
+coachhud --doctor --live --vision   # più un frame sintetico, per provare le immagini
+```
+
+Senza chiave entrambi i comandi riportano `SKIP` ed escono con 0, così la CI e un
+checkout pulito restano verdi mentre dicono comunque la verità.
 
 ## Cosa funziona oggi e cosa no
 
 | Area | Oggi | Poi |
 | --- | --- | --- |
 | CLI, config, profili | utilizzabili | — |
+| Provider | 4 famiglie, chiavi keyring/env/plaintext, doctor live | catalogo completo e interfaccia di scelta (M3) |
 | `--doctor`, `--self-test` | utilizzabili | i controlli live crescono per milestone |
-| Provider | solo `echo` | catalogo e adattatori di famiglia (M2–M3) |
+| Provider | `echo` + 4 famiglie, 5 voci di catalogo | catalogo completo di oltre 30 provider (M3) |
 | Cattura | frame sintetici `fake` | backend reali e selettore (M4) |
 | Overlay, toast, voce | configurabili, non disegnati | milestone della consegna (M5) |
 | Ricerca, memoria, MCP | solo chiavi di configurazione | M8, M9, M10 |
