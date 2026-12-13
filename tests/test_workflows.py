@@ -28,12 +28,12 @@ def _text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_every_gate_has_a_timeout() -> None:
+def test_every_runner_job_has_a_timeout() -> None:
     for workflow in (CI, BUILD, VERSION_GUARD):
         text = _text(workflow)
-        jobs = text.count("\n  ") 
-        assert "timeout-minutes:" in text
-        assert jobs > 0
+        runners = text.count("runs-on:")
+        assert runners > 0, workflow.name
+        assert text.count("timeout-minutes:") >= runners, workflow.name
 
 
 def test_ci_runs_the_app_job_and_gates_merge_on_all_green() -> None:
@@ -53,7 +53,7 @@ def test_ci_has_a_weekly_security_run() -> None:
 
 def test_build_workflow_builds_both_platforms_and_publishes_the_assets() -> None:
     text = _text(BUILD)
-    assert '- "v*"' in text or "- 'v*'" in text
+    assert 'tags: ["v*"]' in text or '- "v*"' in text
     assert "ubuntu-latest" in text
     assert "windows-latest" in text
     assert "scripts/build-linux.sh" in text
@@ -116,17 +116,13 @@ def test_build_scripts_stay_inside_the_project_environment() -> None:
     assert "scripts\\check.ps1" in ps1
     assert "scripts\\build-exe.ps1" in ps1
     assert '"G:\\coachhud-build"' in ps1
-    assert "Join-Path $env:TEMP \"coachhud-build\"" in ps1
+    assert 'Join-Path $env:TEMP "coachhud-build"' in ps1
     assert "--self-test" in ps1
     assert "--doctor" in ps1
 
 
-def test_build_remote_script_has_no_elevation_and_keeps_the_host_out_of_the_repo() -> None:
-    for script in (BUILD_REMOTE, BUILD_REMOTE_PS1, BUILD_LOCAL):
-        text = _text(script).lower()
-        assert "sudo" not in text
-        assert "runas" not in text
-    # The host is configuration, never a literal.
+def test_build_remote_docs_keep_the_host_out_of_the_repository() -> None:
+    # Elevation is already covered by check-hygiene; here the host must stay a placeholder.
     assert "<windows-host>" in _text(DOCS / "building.md")
     assert "<windows-host>" in _text(DOCS / "building.it.md")
 
