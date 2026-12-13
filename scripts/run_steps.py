@@ -4,10 +4,10 @@
 ``make check``, ``scripts/check.ps1`` and CI all call this script, so local and CI
 cannot drift. Steps run in a fixed order and the first failure stops the chain:
 
-    require-venv -> lint -> test -> hygiene -> docs
+    require-venv -> lint -> test -> self-test -> doctor -> config round-trip
+    -> generated docs -> hygiene -> docs
 
-Functional steps (``--self-test``, ``--doctor``, config round-trip, generated docs)
-join the chain as the milestones that introduce them land.
+Local and CI use this same script, so the two cannot drift.
 """
 
 from __future__ import annotations
@@ -34,6 +34,18 @@ STEPS: dict[str, list[list[str]]] = {
     "test": [
         [PY, "-m", "pytest", "--durations=10", "-q"],
     ],
+    "selftest": [
+        [PY, "-m", "coachhud", "--self-test"],
+    ],
+    "doctor": [
+        [PY, "-m", "coachhud", "--doctor"],
+    ],
+    "config": [
+        [PY, str(ROOT / "scripts" / "check-config-roundtrip.py")],
+    ],
+    "gendocs": [
+        [PY, str(ROOT / "scripts" / "gen-config-docs.py"), "--check"],
+    ],
     "hygiene": [
         [PY, str(ROOT / "scripts" / "check-hygiene.py")],
     ],
@@ -42,7 +54,7 @@ STEPS: dict[str, list[list[str]]] = {
     ],
 }
 
-ORDER = ["lint", "test", "hygiene", "docs"]
+ORDER = ["lint", "test", "selftest", "doctor", "config", "gendocs", "hygiene", "docs"]
 
 
 def _environment() -> dict[str, str]:

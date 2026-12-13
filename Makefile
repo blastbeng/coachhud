@@ -2,7 +2,7 @@
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
 PY ?= ./.venv/bin/python
 
-.PHONY: help env check lint test docs hygiene format run clean
+.PHONY: help env check lint test selftest doctor docs hygiene format run clean
 
 help: ## Show the available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -19,6 +19,12 @@ lint: ## ruff format --check + ruff check
 
 test: ## pytest, headless (offscreen Qt)
 	$(PY) scripts/run_steps.py test
+
+selftest: ## deterministic headless self-test
+	$(PY) scripts/run_steps.py selftest
+
+doctor: ## environment, config, provider and capture checks
+	$(PY) scripts/run_steps.py doctor
 
 hygiene: ## Public-content and fair-play hygiene gate
 	$(PY) scripts/run_steps.py hygiene

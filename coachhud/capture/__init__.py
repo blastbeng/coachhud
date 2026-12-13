@@ -38,9 +38,7 @@ def resolve_backend(name: str) -> str:
     if name == "auto":
         return platform_backend()
     if name not in BACKENDS:
-        raise CaptureError(
-            f"unknown capture backend {name!r} (allowed: {', '.join(BACKENDS)})"
-        )
+        raise CaptureError(f"unknown capture backend {name!r} (allowed: {', '.join(BACKENDS)})")
     return name
 
 
@@ -52,7 +50,9 @@ def create_grabber(config: Config | None = None, backend: str | None = None) -> 
     if chosen == "fake":
         width = int(config.get("capture.max_width", 640))
         quality = int(config.get("capture.jpeg_quality", 80))
-        return FakeGrabber(width=min(width, 640), height=max(2, min(width, 640) * 9 // 16), quality=quality)
+        return FakeGrabber(
+            width=min(width, 640), height=max(2, min(width, 640) * 9 // 16), quality=quality
+        )
 
     pending = PENDING_BACKENDS.get(chosen)
     if pending:

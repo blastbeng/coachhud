@@ -12,9 +12,8 @@ import argparse
 import sys
 import tomllib
 
-from coachhud import APP_NAME, __version__
+from coachhud import APP_NAME, __version__, selftest
 from coachhud import doctor as doctor_module
-from coachhud import selftest
 from coachhud.config import ConfigError, load
 from coachhud.providers.registry import available_ids
 
@@ -79,11 +78,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--safe-mode", action="store_true", help="disable search, memory and MCP for this run"
-    )
-    parser.add_argument(
-        "--providers-unavailable",
-        action="store_true",
-        help=argparse.SUPPRESS,
     )
     return parser
 
@@ -162,4 +156,4 @@ def main(argv: list[str] | None = None) -> int:
     return EXIT_OK
 
 
-__all__ = ["EXIT_OK", "EXIT_GATE_FAILED", "EXIT_USAGE", "build_parser", "main"]
+__all__ = ["EXIT_GATE_FAILED", "EXIT_OK", "EXIT_USAGE", "build_parser", "main"]

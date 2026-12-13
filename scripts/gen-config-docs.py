@@ -15,16 +15,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from coachhud.config.schema import PROFILE_FIELDS, SCHEMA_VERSION, SECTIONS, Field
+
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "docs" / "configuration" / "reference.md"
-
-from coachhud.config.paths import config_dir, data_dir  # noqa: E402
-from coachhud.config.schema import (  # noqa: E402
-    PROFILE_FIELDS,
-    SCHEMA_VERSION,
-    SECTIONS,
-    Field,
-)
 
 HEADER = f"""\
 # Configuration reference
@@ -33,8 +27,9 @@ HEADER = f"""\
 
 This page lists every configuration key, its type, default and meaning for
 `schema_version = {SCHEMA_VERSION}`. The file lives at
-`{config_dir()}/config.toml` (Linux and Windows follow the platform conventions
-below); data, logs and the memory database live in `{data_dir()}`.
+`~/.config/coachhud/config.toml` on Linux and `%APPDATA%\\coachhud\\config.toml`
+on Windows; data, logs and the memory database live in the per-user data
+directory. The table below is generated, never edited by hand.
 
 - Keys missing from your file keep their default, so a short file is valid.
 - Unknown keys are rejected: a typo is an error, not a silent no-op.
@@ -98,7 +93,7 @@ def render() -> str:
         "| --- | --- | --- | --- |",
         f"| `schema_version` | integer | `{SCHEMA_VERSION}` | Schema version of this file; "
         "older files are migrated on load, newer ones are refused. |",
-        "| `active_profile` | string | `\"default\"` | Game profile in use; must exist in "
+        '| `active_profile` | string | `"default"` | Game profile in use; must exist in '
         "`[profiles.*]`. |",
     ]
 
@@ -136,7 +131,7 @@ def render() -> str:
         "3. Built-in defaults",
         "",
         "Secrets never live in this file unless you explicitly choose",
-        "`provider.api_key_storage = \"plaintext\"`: the default reads the key from the OS keyring",
+        '`provider.api_key_storage = "plaintext"`: the default reads the key from the OS keyring',
         "first, then from the environment variable named by `provider.api_key_env`.",
         "",
     ]
@@ -157,8 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         existing = TARGET.read_text(encoding="utf-8")
         if existing != generated:
             print(
-                f"gen-config-docs: {TARGET} is stale — run "
-                "python scripts/gen-config-docs.py",
+                f"gen-config-docs: {TARGET} is stale — run python scripts/gen-config-docs.py",
                 file=sys.stderr,
             )
             return 1

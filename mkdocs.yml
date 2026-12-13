@@ -73,5 +73,9 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Getting started: getting-started.md
+  - Configuration:
+      - Overview: configuration/index.md
+      - Reference: configuration/reference.md
   - Fair play: fair-play.md
   - Support: support.md

@@ -53,7 +53,7 @@ def test_live_with_echo_is_a_clean_skip() -> None:
     code, output = _lines(Config.defaults(), live=True, vision=True)
     assert code == 0
     assert any(line.startswith("SKIP provider live") for line in output)
-    assert any("synthetic frame" in line for line in output)
+    assert any("offline by design" in line for line in output)
 
 
 def test_live_optional_probes_are_skipped_until_their_milestone() -> None:

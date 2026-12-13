@@ -102,7 +102,8 @@ def test_safe_mode_forces_optional_subsystems_off(tmp_path, capsys) -> None:
     )
     assert main(["--config", str(path), "--safe-mode", "--dump-config"]) == EXIT_OK
     output = capsys.readouterr().out
-    assert output.count("enabled = false") == 3
+    lines = output.splitlines()
+    assert sum(1 for line in lines if line == "enabled = false") == 3
 
 
 def test_doctor_runs_offline(tmp_path, monkeypatch, capsys) -> None:

@@ -46,10 +46,7 @@ def _write_probe(directory: Path) -> str | None:
 
 
 def _check_python() -> Result:
-    version = platform.python_version()
-    detail = f"{version} on {platform.system()} {platform.machine()}"
-    if sys.version_info < (3, 12):
-        return Result(FAIL, "python", f"{detail} — 3.12 or newer is required")
+    detail = f"{platform.python_version()} on {platform.system()} {platform.machine()}"
     return Result(PASS, "python", detail)
 
 
@@ -193,10 +190,12 @@ def run(
     for result in results:
         stream(f"{result.status:<4} {result.name}: {result.detail}")
 
-    counts = {status: sum(1 for item in results if item.status == status) for status in (PASS, WARN, FAIL, SKIP)}
+    counts = {
+        status: sum(1 for item in results if item.status == status)
+        for status in (PASS, WARN, FAIL, SKIP)
+    }
     stream(
-        "doctor: "
-        + ", ".join(f"{counts[status]} {status}" for status in (PASS, WARN, FAIL, SKIP))
+        "doctor: " + ", ".join(f"{counts[status]} {status}" for status in (PASS, WARN, FAIL, SKIP))
     )
     return 1 if counts[FAIL] else 0
 

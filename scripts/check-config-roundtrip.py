@@ -10,6 +10,7 @@ drift on the next save.
 from __future__ import annotations
 
 import difflib
+import sys
 import tempfile
 from pathlib import Path
 
@@ -17,12 +18,12 @@ from coachhud.config import Config, load
 
 
 def _fail(label: str, first: str, second: str) -> int:
-    print(f"config round-trip: FAIL ({label})", file=__import__("sys").stderr)
+    print(f"config round-trip: FAIL ({label})", file=sys.stderr)
     diff = difflib.unified_diff(
         first.splitlines(), second.splitlines(), fromfile="dump", tofile="reload", lineterm=""
     )
     for line in list(diff)[:40]:
-        print(line, file=__import__("sys").stderr)
+        print(line, file=sys.stderr)
     return 1
 
 
@@ -50,7 +51,7 @@ def main() -> int:
             return _fail("partial file", merged.to_toml(), again)
 
         if merged.get("search.max_results") != 5:
-            print("config round-trip: FAIL (missing keys are not filled)", file=__import__("sys").stderr)
+            print("config round-trip: FAIL (missing keys are not filled)", file=sys.stderr)
             return 1
 
     print("config round-trip: OK (defaults and partial files are stable)")

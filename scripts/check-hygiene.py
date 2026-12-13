@@ -65,6 +65,7 @@ LINE_RULES: list[tuple[str, re.Pattern[str]]] = [
         "internal hostname",
         re.compile(
             rf"{HOST_TOKEN}\.(?:local|lan|home|internal|corp|intranet)\b"
+            r"(?![(\w-])"  # "Path.home()" is an attribute, not a machine
             r"(?!\.(?:toml|ya?ml|json|ini|cfg|conf|md|py|env))",
             re.I,
         ),

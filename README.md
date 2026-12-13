@@ -13,10 +13,11 @@ model is allowed to look at; the app captures only those pixels and shows the an
 overlay panel, a toast, a spoken message or the history — without stealing focus from the game.
 It is game-agnostic: any window, any provider, your own prompt.
 
-> **Status: early scaffold.** This repository currently contains the foundations — package,
-> tooling, gates, documentation site and the fair-play rules. Capture, provider catalog, overlay,
-> search, memory and MCP support land in the following milestones; the [roadmap](#roadmap) below
-> maps them. Nothing here is presented as working before it is.
+> **Status: foundation + configuration core (0.1).** The command line, the validated
+> configuration file, `--doctor`, `--self-test`, the offline `echo` provider and the synthetic
+> capture backend work today; the window picker, provider catalog, overlay, search, memory and
+> MCP support land in the following milestones. The [roadmap](#roadmap) maps them, and nothing
+> here is presented as working before it is.
 
 ## What it is
 
@@ -62,7 +63,7 @@ of pretending. Running from source needs Python 3.12+ and a single local virtual
 git clone https://github.com/blastbeng/coachhud
 cd coachhud
 scripts/dev-env.sh     # Windows: pwsh scripts/dev-env.ps1
-.venv/bin/coachhud --version
+.venv/bin/coachhud --doctor
 ```
 
 ## Quickstart (four steps)
@@ -104,7 +105,7 @@ game's terms of service.
 | Milestone | Content | Release |
 | --- | --- | --- |
 | M0 | Foundations: package, tooling, gates, docs site, fair-play notice | 0.1 |
-| M1 | Config schema, CLI, `--doctor`, `--self-test`, echo provider, fake capture | 0.1 |
+| M1 | Config schema, CLI, `--doctor`, `--self-test`, echo provider, fake capture | 0.1 (shipped) |
 | M2–M3 | Provider core, four family adapters, full catalog, picker UI | 0.3 |
 | M4–M6 | Capture and window picker, delivery channels, triggers | 0.4 |
 | M7 | Pipeline, per-channel templates, editable system prompt | 0.7 |
