@@ -74,6 +74,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - Window targeting: window-targeting.md
   - Configuration:
       - Overview: configuration/index.md
       - Reference: configuration/reference.md

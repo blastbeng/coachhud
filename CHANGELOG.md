@@ -46,6 +46,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drop the captured frame instead of sending a rejected request, with a visible
   text-only notice.
 
+### Added — capture and window targeting
+
+- Window enumeration through documented user-mode APIs only: `Win32Enumerator`
+  (user32 metadata plus the executable name through a limited-information query),
+  `X11Enumerator` (libX11 through ctypes, `WM_CLASS` and `_NET_WM_PID` included) and
+  `FakeEnumerator` for tests, CI and `--self-test`; minimized and noise windows are
+  filtered, Wayland and headless sessions are refused with an explanation.
+- Window identity stored as data: process name, window class, optional title pattern
+  and the native handle as a cache; a stale handle falls back to the constraints and a
+  missing window is reported instead of substituting another one.
+- Real grabbers: `mss` grabs the attached window's client rectangle (X11 and Windows)
+  and `windows-capture` uses Windows Graphics Capture, with the library imported
+  lazily and a visible fallback to `mss` when it cannot load; frames are downscaled to
+  `capture.max_width`, never upscaled, and never written to disk unless asked.
+- OBS-style window picker: filterable list, live preview of the selected window,
+  click-through highlight border that never takes focus, and an explicit Attach that
+  stores the identity in the configuration.
+- CLI: `--list-windows` prints handle, process, class, size and title; `--capture`
+  grabs and reports one frame; `--capture-save PATH` writes it as PNG on explicit
+  request. `--self-test` gains a window-picker check (11 total) and `--doctor` gains a
+  `windows` line plus honest `SKIP` when no display is reachable.
+- Tests for targets, identity, grabbers, picker model and the offscreen dialog, plus an
+  import-allowlist test that fails if `capture`/`picker` import anything outside a
+  declared set or pull `mss`/`windows_capture`/Qt in at import time.
+- Documentation: `docs/window-targeting.md` in English and Italian, linked in the nav.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

@@ -1,0 +1,341 @@
+"""The OBS-style window picker: list, preview, hover border — drawing only.
+
+The dialog draws. It never sends input to the game, never takes focus from the
+attached window after attachment, and the highlight is a click-through frame that
+cannot be interacted with. Selecting a window only stores its identity in the
+configuration; nothing is captured until the user asks for an answer.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING, Any
+
+from coachhud.capture.base import CaptureError, Frame
+from coachhud.capture.identity import Identity
+from coachhud.capture.targets import Target
+from coachhud.picker.model import PickerModel
+
+try:  # pragma: no cover - import guard for the headless gates
+    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPixmap
+    from PySide6.QtWidgets import (
+        QAbstractItemView,
+        QDialog,
+        QDialogButtonBox,
+        QHBoxLayout,
+        QLabel,
+        QLineEdit,
+        QPushButton,
+        QTreeWidget,
+        QTreeWidgetItem,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:  # pragma: no cover
+    raise ImportError("the window picker needs PySide6; install the runtime dependencies") from exc
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.config import Config
+
+TARGET_ROLE = Qt.ItemDataRole.UserRole
+PREVIEW_INTERVAL_MS = 600
+_HANDLE_PREFIX = "hwnd:"
+
+
+class PreviewView(QLabel):
+    """Preview of the attached window, with a focus-coloured border."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setMinimumSize(320, 180)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setWordWrap(True)
+        self.setText("Select a window to see its live preview.")
+        self._pixmap: QPixmap | None = None
+
+    def set_frame(self, frame: Frame) -> None:
+        """Show a captured frame, scaled to the widget while keeping the ratio."""
+        image = QImage(
+            frame.image.tobytes("raw", "RGB"),
+            frame.width,
+            frame.height,
+            frame.width * 3,
+            QImage.Format.Format_RGB888,
+        )
+        self._pixmap = QPixmap.fromImage(image.copy())
+        self.setText("")
+        self.update()
+
+    def show_message(self, text: str) -> None:
+        """Replace the preview with an honest explanation."""
+        self._pixmap = None
+        self.setText(text)
+        self.update()
+
+    def paintEvent(self, event: Any) -> None:
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        if self._pixmap is not None:
+            scaled = self._pixmap.scaled(
+                self.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            x = (self.width() - scaled.width()) // 2
+            y = (self.height() - scaled.height()) // 2
+            painter.drawPixmap(x, y, scaled)
+        painter.setPen(QPen(QColor("#007ACC"), 2))
+        painter.drawRect(self.rect().adjusted(1, 1, -2, -2))
+
+
+class ScreenHighlighter(QWidget):
+    """A click-through outline drawn over the selected window.
+
+    It is a drawing surface only: transparent for input, never activated, never
+    accepting focus. It disappears as soon as the picker closes.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(
+            None,
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.WindowTransparentForInput
+            | Qt.WindowType.WindowDoesNotAcceptFocus,
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self._label = ""
+
+    def highlight(self, target: Target) -> None:
+        """Draw the outline around a window's client area."""
+        margin = 4
+        self.setGeometry(
+            target.left - margin,
+            target.top - margin,
+            target.width + 2 * margin,
+            target.height + 2 * margin,
+        )
+        self._label = target.label
+        self.show()
+        self.raise_()
+        self.update()
+
+    def clear(self) -> None:
+        """Remove the outline."""
+        self.hide()
+        self._label = ""
+
+    def paintEvent(self, event: Any) -> None:
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor("#007ACC"), 3))
+        painter.drawRect(self.rect().adjusted(1, 1, -2, -2))
+        if self._label:
+            painter.setFont(QFont(self.font().family(), 10))
+            painter.setPen(QColor("#FFFFFF"))
+            painter.drawText(12, 22, self._label)
+
+
+class WindowPicker(QDialog):
+    """Pick the window to attach: list, filter, preview and a hover border."""
+
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        *,
+        model: PickerModel | None = None,
+        enumerator: Any = None,
+        config: Config | None = None,
+    ) -> None:
+        super().__init__(parent)
+        from coachhud.capture.factory import create_enumerator, create_grabber
+        from coachhud.config import Config
+
+        self.setWindowTitle("Choose the window to attach")
+        self.resize(900, 560)
+        self._config = config if config is not None else Config.defaults()
+        self._enumerator = enumerator
+        self._model = model if model is not None else PickerModel()
+        self._highlighter = ScreenHighlighter()
+
+        self.filter = QLineEdit(self)
+        self.filter.setPlaceholderText("Filter by title, process or class…")
+        self.filter.setClearButtonEnabled(True)
+        self.filter.textChanged.connect(self._apply_filter)
+
+        self.tree = QTreeWidget(self)
+        self.tree.setColumnCount(4)
+        self.tree.setHeaderLabels(["Window", "Process", "Class", "Size"])
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.tree.setRootIsDecorated(False)
+        self.tree.setUniformRowHeights(True)
+        self.tree.itemSelectionChanged.connect(self._on_selection_changed)
+
+        self.preview = PreviewView(self)
+        self.status = QLabel(self)
+        self.status.setWordWrap(True)
+
+        refresh = QPushButton("Refresh list", self)
+        refresh.clicked.connect(self.refresh)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, self)
+        self.attach_button = buttons.addButton("Attach", QDialogButtonBox.ButtonRole.AcceptRole)
+        self.attach_button.setEnabled(False)
+        buttons.accepted.connect(self._on_attach)
+        buttons.rejected.connect(self.reject)
+
+        toolbar = QHBoxLayout()
+        toolbar.addWidget(self.filter, 1)
+        toolbar.addWidget(refresh)
+
+        side = QVBoxLayout()
+        side.addWidget(self.preview, 1)
+        side.addWidget(self.status)
+
+        body = QHBoxLayout()
+        body.addWidget(self.tree, 3)
+        body.addLayout(side, 2)
+
+        layout = QVBoxLayout(self)
+        layout.addLayout(toolbar)
+        layout.addLayout(body, 1)
+        layout.addWidget(buttons)
+
+        self._timer = QTimer(self)
+        self._timer.setInterval(PREVIEW_INTERVAL_MS)
+        self._timer.timeout.connect(self._tick_preview)
+        self._grabber_factory = lambda target: create_grabber(self._config, target=target)
+        self._enumerator = self._enumerator or create_enumerator(self._config)
+
+    # -- public API -------------------------------------------------------
+
+    def refresh(self) -> None:
+        """Re-enumerate the windows and repopulate the list."""
+        try:
+            targets = self._enumerator.list()
+        except CaptureError as exc:
+            self.status.setText(f"Cannot list windows: {exc}")
+            self._model.set_targets([])
+            self._populate()
+            return
+        self._model.set_targets(targets)
+        self._populate()
+        if self._model.select_first_visible() is not None:
+            self._select_row(0)
+        self._on_selection_changed()
+
+    def selected_target(self) -> Target | None:
+        """Return the window the user chose."""
+        return self._model.selected()
+
+    def apply_to_config(self, config: Config) -> Identity:
+        """Store the selected window's identity in the configuration."""
+        target = self._model.selected()
+        if target is None:
+            raise CaptureError("no window selected")
+        identity = Identity.from_target(target)
+        config.set("capture.target_process", identity.process)
+        config.set("capture.target_class", identity.window_class)
+        config.set(
+            "capture.target_title_regex",
+            "" if identity.process or identity.window_class else re.escape(target.title),
+        )
+        handle = target.handle
+        native = int(handle.split(":", 1)[1]) if handle.startswith(_HANDLE_PREFIX) else 0
+        config.set("capture.target_hwnd", native)
+        return identity
+
+    # -- internals --------------------------------------------------------
+
+    def _populate(self) -> None:
+        self.tree.clear()
+        for target in self._model.visible():
+            item = QTreeWidgetItem(
+                [
+                    target.label,
+                    target.process or "—",
+                    target.window_class or "—",
+                    f"{target.width}x{target.height}",
+                ]
+            )
+            item.setData(0, TARGET_ROLE, target.handle)
+            item.setToolTip(0, target.describe())
+            self.tree.addTopLevelItem(item)
+        self.status.setText(self._model.summary())
+
+    def _select_row(self, index: int) -> None:
+        if 0 <= index < self.tree.topLevelItemCount():
+            self.tree.setCurrentItem(self.tree.topLevelItem(index))
+
+    def _apply_filter(self, text: str) -> None:
+        self._model.set_filter(text)
+        selected = self._model.selected()
+        self._populate()
+        visible = {target.handle for target in self._model.visible()}
+        if (selected is None or selected.handle not in visible) and (
+            self._model.select_first_visible() is not None
+        ):
+            selected = self._model.selected()
+        if selected is not None:
+            for index in range(self.tree.topLevelItemCount()):
+                if self.tree.topLevelItem(index).data(0, TARGET_ROLE) == selected.handle:
+                    self._select_row(index)
+                    break
+        self._on_selection_changed()
+
+    def _on_selection_changed(self) -> None:
+        items = self.tree.selectedItems()
+        handle = items[0].data(0, TARGET_ROLE) if items else ""
+        if handle:
+            self._model.select(handle)
+        else:
+            self._model.clear_selection()
+        target = self._model.selected()
+        self.attach_button.setEnabled(target is not None)
+        self.status.setText(self._model.summary())
+        if target is None:
+            self._highlighter.clear()
+            self.preview.show_message("Select a window to see its live preview.")
+            self._timer.stop()
+            return
+        self._highlighter.highlight(target)
+        self._tick_preview()
+        self._timer.start()
+
+    def _tick_preview(self) -> None:
+        target = self._model.selected()
+        if target is None:
+            return
+        try:
+            frame = self._grabber_factory(target).grab()
+        except CaptureError as exc:
+            self.preview.show_message(f"Preview unavailable: {exc}")
+            self._timer.stop()
+            return
+        self.preview.set_frame(frame)
+        self.status.setText(f"{self._model.summary()} · {frame.describe()}")
+
+    def _on_attach(self) -> None:
+        if self._model.selected() is None:
+            return
+        self._timer.stop()
+        self._highlighter.clear()
+        self.accept()
+
+    def done(self, result: int) -> None:
+        self._timer.stop()
+        self._highlighter.clear()
+        super().done(result)
+
+    def closeEvent(self, event: Any) -> None:
+        self._timer.stop()
+        self._highlighter.clear()
+        super().closeEvent(event)
+
+
+__all__ = ["PreviewView", "ScreenHighlighter", "WindowPicker"]

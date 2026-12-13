@@ -14,8 +14,16 @@ import tomllib
 
 from coachhud import APP_NAME, __version__, selftest
 from coachhud import doctor as doctor_module
+from coachhud.capture import (
+    CaptureError,
+    Identity,
+    attach,
+    create_grabber,
+    enumerate_windows,
+    resolve_backend,
+)
 from coachhud.catalog import ProviderSpec, specs
-from coachhud.config import ConfigError, load
+from coachhud.config import Config, ConfigError, load
 from coachhud.providers.registry import available_ids
 
 EXIT_OK = 0
@@ -31,6 +39,9 @@ Pick a window, ask a vision model, get advice without leaving the game.
 EPILOG = """\
 examples:
   coachhud --providers                 list providers with their capabilities
+  coachhud --list-windows              list attachable windows
+  coachhud --capture                   capture one frame of the attached window
+  coachhud --capture --capture-save frame.png
   coachhud --doctor                    check environment, config, provider, capture
   coachhud --self-test                 deterministic offline checks
   coachhud --dump-config               print the effective configuration
@@ -65,6 +76,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--providers",
         action="store_true",
         help="list the provider catalog: id, tier, vision, embeddings, state",
+    )
+    parser.add_argument(
+        "--list-windows",
+        action="store_true",
+        help="list attachable windows: handle, process, class, size, title",
+    )
+    parser.add_argument(
+        "--capture",
+        action="store_true",
+        help="capture one frame of the attached window and report it",
+    )
+    parser.add_argument(
+        "--capture-save",
+        metavar="PATH",
+        help="with --capture: also write the frame to PATH as PNG (explicit save)",
     )
     parser.add_argument(
         "--doctor",
@@ -132,6 +158,66 @@ def _print_providers() -> None:
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
 
 
+def _print_windows(config: Config) -> int:
+    """Print the attachable windows as a plain-text table."""
+    try:
+        targets = enumerate_windows(config)
+    except CaptureError as exc:
+        print(f"cannot list windows: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    if not targets:
+        print("no attachable window found (minimized and tiny windows are skipped)")
+        return EXIT_OK
+
+    headers = ("handle", "process", "class", "size", "title")
+    rows = [
+        (
+            target.handle,
+            target.process or "-",
+            target.window_class or "-",
+            f"{target.width}x{target.height}",
+            target.title,
+        )
+        for target in targets
+    ]
+    widths = [
+        max(len(header), *(len(row[index]) for row in rows)) for index, header in enumerate(headers)
+    ]
+    print("  ".join(header.ljust(width) for header, width in zip(headers, widths, strict=True)))
+    for row in rows:
+        print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
+    return EXIT_OK
+
+
+def _capture_once(config: Config, save_path: str | None) -> int:
+    """Capture one frame of the attached window, or explain why it cannot."""
+    backend = resolve_backend(str(config.get("capture.backend", "auto")))
+    identity = Identity.from_config(config)
+    try:
+        candidates = enumerate_windows(config)
+        if backend == "fake" and identity.empty:
+            target = candidates[0] if candidates else None
+        else:
+            target = attach(config, candidates)
+        grabber = create_grabber(config, target=target)
+        frame = grabber.grab()
+    except CaptureError as exc:
+        print(f"capture failed: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+
+    quality = int(config.get("capture.jpeg_quality", 80))
+    print(f"capture: {frame.describe()}")
+    print(f"jpeg: {len(frame.to_jpeg(quality))} bytes at quality {quality}")
+    if save_path:
+        try:
+            frame.image.save(save_path)
+        except OSError as exc:
+            print(f"cannot write {save_path}: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        print(f"saved: {save_path}")
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
     parser = build_parser()
@@ -175,6 +261,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.dump_config:
         print(effective.to_toml(), end="")
         return EXIT_OK
+
+    if args.capture_save and not args.capture:
+        print("--capture-save only applies with --capture", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.list_windows:
+        return _print_windows(effective)
+
+    if args.capture:
+        return _capture_once(effective, args.capture_save)
 
     if args.doctor:
         return doctor_module.run(

@@ -1,4 +1,4 @@
-"""The fake capture backend and backend resolution rules."""
+"""The fake capture backend, backend resolution and the honest refusals."""
 
 from __future__ import annotations
 
@@ -10,10 +10,13 @@ from coachhud.capture import (
     CaptureError,
     CaptureUnavailable,
     FakeGrabber,
+    RegionGrabber,
+    TargetNotAttached,
     create_grabber,
     platform_backend,
     resolve_backend,
 )
+from coachhud.capture.targets import Target
 from coachhud.config import Config
 
 
@@ -57,10 +60,24 @@ def test_explicit_fake_backend_is_built_from_config() -> None:
     assert grabber.width <= int(config.get("capture.max_width"))
 
 
-def test_pending_backends_refuse_to_pretend() -> None:
-    with pytest.raises(CaptureUnavailable) as error:
-        create_grabber(Config.defaults(), backend="mss")
-    assert "not implemented yet" in str(error.value)
+def test_fake_backend_matches_the_attached_target() -> None:
+    target = Target(handle="fake:1", title="Game", process="game.exe", width=1280, height=720)
+    grabber = create_grabber(Config.defaults(), backend="fake", target=target)
+    frame = grabber.grab()
+    assert (frame.width, frame.height) == (1280, 720)
+
+
+def test_real_backends_never_capture_without_a_target() -> None:
+    grabber = RegionGrabber()
+    with pytest.raises(TargetNotAttached):
+        grabber.grab()
+
+
+def test_windows_capture_refuses_outside_windows() -> None:
+    if sys.platform == "win32":
+        pytest.skip("this is the Windows platform check")
+    with pytest.raises(CaptureUnavailable):
+        create_grabber(Config.defaults(), backend="windows_capture")
 
 
 def test_unknown_backend_is_an_error() -> None:

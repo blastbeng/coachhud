@@ -1,10 +1,11 @@
 # Getting started
 
-This build ships the **foundations and the configuration core**: a real command
-line, a validated configuration file, `--doctor`, `--self-test`, an offline `echo`
-provider and a synthetic `fake` capture backend. There is no window yet — the
-picker, the overlay and the real providers arrive in the next milestones, and
-this page says honestly what you can do today.
+This build ships the **foundations, the configuration core, the provider catalog and
+capture**: a real command line, a validated configuration file, `--doctor`,
+`--self-test`, an offline `echo` provider, the full provider catalog and window
+targeting with a real capture backend plus the synthetic `fake` one. The picker
+window and the overlay arrive in the next milestones, and this page says honestly
+what you can do today.
 
 ## Requirements
 
@@ -50,12 +51,13 @@ PASS config dir: ~/.config/coachhud
 PASS data dir: ~/.local/share/coachhud
 WARN keyring: no OS keyring backend available; keys fall back to the environment variable
 PASS provider: echo/echo-1 — offline, no key required
-SKIP capture: capture backend 'mss' is not implemented yet
+SKIP capture: mss unavailable: no X11 display (DISPLAY is unset): headless session
+SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS delivery: channels: panel
 SKIP search: disabled
 SKIP memory: disabled
 SKIP mcp: disabled
-doctor: 6 PASS, 2 WARN, 0 FAIL, 4 SKIP
+doctor: 6 PASS, 2 WARN, 0 FAIL, 5 SKIP
 ```
 
 Read it as a promise: `PASS` is observed, `WARN` is degraded but usable, `SKIP`
@@ -63,8 +65,8 @@ is a subsystem that is not part of this build or is disabled, `FAIL` is the only
 status that makes the command exit non-zero.
 
 `--self-test` is the other half: it runs deterministic, headless checks of the
-configuration, the echo provider and the fake grabber, so a packaged binary can
-prove it is sane without a display or a key.
+configuration, the echo provider, the fake grabber and the picker model, so a
+packaged binary can prove it is sane without a display or a key.
 
 ## Configure the app
 

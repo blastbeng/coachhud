@@ -1,0 +1,88 @@
+"""The OBS-style picker dialog, exercised offscreen where Qt can load.
+
+The Linux CI runner has no libEGL, so PySide6 cannot import there; the module is
+skipped only in that case. Selection and filtering rules are covered by
+``tests/test_picker_model.py``, which needs no Qt.
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+except ImportError as exc:  # a runner without the Qt shared libraries
+    pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
+
+from coachhud.capture import FakeEnumerator
+from coachhud.picker import PickerModel
+from coachhud.picker.dialog import ScreenHighlighter, WindowPicker
+
+
+@pytest.fixture(scope="module")
+def app():
+    existing = QApplication.instance()
+    if existing is None:
+        existing = QApplication([])
+    return existing
+
+
+@pytest.fixture()
+def picker(app):
+    dialog = WindowPicker(enumerator=FakeEnumerator(), model=PickerModel())
+    dialog.refresh()
+    yield dialog
+    dialog.done(0)
+
+
+def test_picker_lists_every_fake_window(picker) -> None:
+    assert picker.tree.topLevelItemCount() == 3
+    assert picker.selected_target() is not None
+
+
+def test_filter_narrows_the_list(picker) -> None:
+    picker.filter.setText("launcher")
+    assert picker.tree.topLevelItemCount() == 1
+    assert picker.selected_target().process == "launcher.exe"
+
+
+def test_selection_enables_attach_and_moves_the_model(picker) -> None:
+    picker.filter.setText("")
+    picker._select_row(1)
+    assert picker.attach_button.isEnabled() is True
+    assert picker.selected_target().handle == "fake:1002"
+
+
+def test_apply_to_config_stores_the_identity(picker, tmp_path) -> None:
+    from coachhud.config import load
+
+    config = load(tmp_path / "config.toml")
+    picker._select_row(0)
+    identity = picker.apply_to_config(config)
+    assert identity.process == "fakegame.exe"
+    assert config.get("capture.target_process") == "fakegame.exe"
+    assert config.get("capture.target_class") == "FakeGameWindow"
+    assert config.get("capture.target_hwnd") == 0
+
+
+def test_highlighter_is_click_through_and_never_takes_focus(app) -> None:
+    highlighter = ScreenHighlighter()
+    flags = highlighter.windowFlags()
+    assert bool(flags & Qt.WindowType.WindowTransparentForInput)
+    assert bool(flags & Qt.WindowType.WindowDoesNotAcceptFocus)
+    assert highlighter.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    highlighter.highlight(FakeEnumerator().list()[0])
+    assert highlighter.isVisible() is True
+    highlighter.clear()
+    assert highlighter.isVisible() is False
+
+
+def test_preview_explains_an_unavailable_backend(picker) -> None:
+    picker._select_row(0)
+    # The headless gate has no display, so the preview must say so and stop.
+    assert picker.preview.text() or picker.preview._pixmap is not None

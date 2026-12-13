@@ -1,0 +1,155 @@
+"""Windows window enumeration through documented user-mode APIs.
+
+Only metadata is read: title, class, owning process name and the client rectangle.
+There is no memory access, no hook and no input of any kind.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import sys
+from ctypes import wintypes
+from pathlib import Path
+
+from coachhud.capture.base import CaptureUnavailable
+from coachhud.capture.targets import MIN_HEIGHT, MIN_WIDTH, Target
+
+#: ``PROCESS_QUERY_LIMITED_INFORMATION``: enough to name the executable, nothing more.
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+
+
+def _api() -> tuple[ctypes.WinDLL, ctypes.WinDLL]:
+    """Load and type the Win32 functions once."""
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [enum_proc, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.IsIconic.restype = wintypes.BOOL
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetClientRect.restype = wintypes.BOOL
+    user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+    user32.ClientToScreen.restype = wintypes.BOOL
+
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.QueryFullProcessImageNameW.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        wintypes.LPWSTR,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    return user32, kernel32
+
+
+def _window_text(user32, hwnd) -> str:
+    length = user32.GetWindowTextLengthW(hwnd)
+    if length <= 0:
+        return ""
+    buffer = ctypes.create_unicode_buffer(length + 1)
+    user32.GetWindowTextW(hwnd, buffer, length + 1)
+    return buffer.value
+
+
+def _class_name(user32, hwnd) -> str:
+    buffer = ctypes.create_unicode_buffer(256)
+    user32.GetClassNameW(hwnd, buffer, 256)
+    return buffer.value
+
+
+def _process_name(kernel32, pid: int) -> str:
+    """Name the executable behind a window, with a limited-information query."""
+    handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return ""
+    try:
+        size = wintypes.DWORD(1024)
+        buffer = ctypes.create_unicode_buffer(size.value)
+        if not kernel32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
+            return ""
+        return Path(buffer.value).name
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _client_area(user32, hwnd) -> tuple[int, int, int, int]:
+    """Return ``left, top, width, height`` of the client area in screen space."""
+    rect = wintypes.RECT()
+    if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
+        return (0, 0, 0, 0)
+    width = rect.right - rect.left
+    height = rect.bottom - rect.top
+    point = wintypes.POINT(0, 0)
+    if user32.ClientToScreen(hwnd, ctypes.byref(point)):
+        return (point.x, point.y, width, height)
+    return (0, 0, width, height)
+
+
+class Win32Enumerator:
+    """Enumerate top-level Windows windows."""
+
+    name = "win32"
+
+    def available(self) -> bool:
+        """Return True only on Windows."""
+        return sys.platform == "win32"
+
+    def describe(self) -> str:
+        """Describe the enumerator for the doctor output."""
+        return "Win32 top-level windows (user32), metadata only"
+
+    def list(self) -> list[Target]:
+        """Return visible top-level windows with a title and a usable client area."""
+        if not self.available():
+            raise CaptureUnavailable("Win32 window enumeration needs Windows")
+
+        user32, kernel32 = _api()
+        results: list[Target] = []
+
+        def callback(hwnd, _lparam):
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            title = _window_text(user32, hwnd)
+            if not title:
+                return True
+            left, top, width, height = _client_area(user32, hwnd)
+            if width < MIN_WIDTH or height < MIN_HEIGHT:
+                return True
+            pid = wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            results.append(
+                Target(
+                    handle=f"hwnd:{int(hwnd)}",
+                    title=title,
+                    process=_process_name(kernel32, int(pid.value)),
+                    window_class=_class_name(user32, hwnd),
+                    left=left,
+                    top=top,
+                    width=width,
+                    height=height,
+                    minimized=bool(user32.IsIconic(hwnd)),
+                )
+            )
+            return True
+
+        user32.EnumWindows(callback, 0)
+        return results
+
+
+__all__ = ["Win32Enumerator"]

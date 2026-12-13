@@ -17,7 +17,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from coachhud import APP_NAME, __version__
-from coachhud.capture import CaptureError, CaptureUnavailable, create_grabber
+from coachhud.capture import (
+    CaptureError,
+    CaptureUnavailable,
+    Identity,
+    create_enumerator,
+    create_grabber,
+    display_available,
+    filter_targets,
+)
 from coachhud.catalog import CatalogError, get_spec
 from coachhud.config import Config, config_dir, data_dir
 from coachhud.providers import ProviderError
@@ -139,7 +147,25 @@ def _check_capture(config: Config) -> Result:
         return Result(SKIP, "capture", str(exc))
     except CaptureError as exc:
         return Result(FAIL, "capture", str(exc))
+    if not grabber.available():
+        return Result(SKIP, "capture", grabber.describe())
     return Result(PASS, "capture", grabber.describe())
+
+
+def _check_windows(config: Config) -> Result:
+    enumerator = create_enumerator(config)
+    if not enumerator.available():
+        _, reason = display_available()
+        return Result(SKIP, "windows", f"{enumerator.name}: {reason}")
+    try:
+        targets = filter_targets(enumerator.list())
+    except CaptureError as exc:
+        return Result(WARN, "windows", str(exc))
+    identity = Identity.from_config(config)
+    detail = f"{len(targets)} attachable window(s) via {enumerator.name}"
+    if not identity.empty:
+        detail += f"; attached: {identity.describe()}"
+    return Result(PASS, "windows", detail)
 
 
 def _check_delivery(config: Config) -> Result:
@@ -265,6 +291,7 @@ def run(
         _check_keyring(effective),
         _check_provider(effective),
         _check_capture(effective),
+        _check_windows(effective),
         _check_delivery(effective),
         _optional(effective, "search", "search", "the search milestone (M8)"),
         _optional(effective, "memory", "memory", "the memory milestone (M9)"),

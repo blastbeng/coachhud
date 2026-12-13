@@ -12,10 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 from coachhud import doctor
-from coachhud.capture import create_grabber
+from coachhud.capture import attach, create_grabber, enumerate_windows
 from coachhud.config import SCHEMA_VERSION, Config, ConfigError, load
 from coachhud.config.migrate import MigrationError, migrate
 from coachhud.config.schema import all_paths
+from coachhud.picker import PickerModel
 from coachhud.providers.registry import create as create_provider
 
 Check = Callable[[], str]
@@ -124,6 +125,27 @@ def _check_fake_grabber() -> str:
     return f"{frame.describe()} encoded as PNG and JPEG"
 
 
+def _check_window_picker() -> str:
+    config = Config.defaults()
+    config.data["capture"]["backend"] = "fake"
+    targets = enumerate_windows(config)
+    if len(targets) != 2:
+        raise AssertionError(f"expected 2 attachable fake windows, got {len(targets)}")
+
+    model = PickerModel(targets)
+    if not model.select(targets[0].handle):
+        raise AssertionError("the picker refused a listed window")
+    if model.highlight_box() != {"left": 0, "top": 0, "width": 1280, "height": 720}:
+        raise AssertionError("the picker highlighted the wrong region")
+
+    config.set("capture.target_process", "fakegame")
+    target = attach(config, enumerate_windows(config))
+    frame = create_grabber(config, target=target).grab()
+    if (frame.width, frame.height) != (1280, 720):
+        raise AssertionError(f"captured {frame.width}x{frame.height}, expected 1280x720")
+    return f"{len(targets)} windows listed, {target.process} resolved, preview frame captured"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -143,6 +165,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("online profile", _check_online_profile),
     ("echo provider", _check_echo_provider),
     ("fake grabber", _check_fake_grabber),
+    ("window picker", _check_window_picker),
     ("doctor", _check_doctor),
 )
 

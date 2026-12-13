@@ -15,8 +15,9 @@ genera mai input, non ispeziona la memoria del gioco e non interagisce con gli a
 
 ## Stato
 
-Questo sito accompagna la build delle **fondamenta** (0.1): struttura del progetto, gate di
-qualità, contratto di fair play e pipeline della documentazione. Cattura, catalogo provider,
+Questo sito accompagna la build della **cattura**: struttura del progetto, gate di qualità,
+contratto di fair play, nucleo della configurazione, catalogo provider completo e scelta della
+finestra con un backend di cattura reale più uno sintetico per i test. Selettore grafico,
 overlay, ricerca web, memoria condivisa e supporto MCP arrivano nei milestone successivi; ogni
 pagina dice cosa è disponibile oggi invece di promettere funzioni che non esistono.
 

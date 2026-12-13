@@ -15,10 +15,11 @@ never generates input, never inspects game memory and never touches anti-cheat s
 
 ## Status
 
-This documentation site ships with the **foundations** build (0.1): project scaffolding, quality
-gates, the fair-play contract and the documentation pipeline. Capture, the provider catalog, the
-overlay, web search, shared memory and MCP support follow in the next milestones; every page
-states what is available today instead of claiming features that do not exist yet.
+This documentation site ships with the **capture** build: project scaffolding, quality gates, the
+fair-play contract, the configuration core, the full provider catalog and window targeting with a
+real capture backend plus a synthetic one for tests. The picker window, the overlay, web search,
+shared memory and MCP support follow in the next milestones; every page states what is available
+today instead of claiming features that do not exist yet.
 
 ## What it is
 

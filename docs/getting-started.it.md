@@ -1,11 +1,11 @@
 # Per iniziare
 
-Questa build contiene le **fondamenta e il nucleo della configurazione**: una
-vera interfaccia a riga di comando, un file di configurazione validato,
-`--doctor`, `--self-test`, un provider `echo` offline e un backend di cattura
-`fake` sintetico. La finestra non c'è ancora: selettore, overlay e provider reali
-arrivano nei milestone successivi, e questa pagina dice con onestà cosa puoi fare
-oggi.
+Questa build contiene le **fondamenta, il nucleo della configurazione, il catalogo
+provider e la cattura**: una vera interfaccia a riga di comando, un file di
+configurazione validato, `--doctor`, `--self-test`, un provider `echo` offline, il
+catalogo provider completo e la scelta della finestra con un backend di cattura
+reale più quello sintetico `fake`. Il selettore grafico e l'overlay arrivano nei
+milestone successivi, e questa pagina dice con onestà cosa puoi fare oggi.
 
 ## Requisiti
 
@@ -51,12 +51,13 @@ PASS config dir: ~/.config/coachhud
 PASS data dir: ~/.local/share/coachhud
 WARN keyring: no OS keyring backend available; keys fall back to the environment variable
 PASS provider: echo/echo-1 — offline, no key required
-SKIP capture: capture backend 'mss' is not implemented yet
+SKIP capture: mss unavailable: no X11 display (DISPLAY is unset): headless session
+SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS delivery: channels: panel
 SKIP search: disabled
 SKIP memory: disabled
 SKIP mcp: disabled
-doctor: 6 PASS, 2 WARN, 0 FAIL, 4 SKIP
+doctor: 6 PASS, 2 WARN, 0 FAIL, 5 SKIP
 ```
 
 Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzabile,
@@ -64,8 +65,9 @@ Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzab
 è l'unico stato che fa uscire il comando con codice diverso da zero.
 
 `--self-test` è l'altra metà: esegue controlli deterministici e headless della
-configurazione, del provider echo e del grabber fake, così una build
-pacchettizzata può dimostrare di essere sana senza display e senza chiavi.
+configurazione, del provider echo, del grabber fake e del modello del selettore,
+così una build pacchettizzata può dimostrare di essere sana senza display e senza
+chiavi.
 
 ## Configurare l'app
 
