@@ -1,0 +1,23 @@
+{
+  "id": "visual-studio-dark",
+  "label": "Visual Studio Dark",
+  "tokens": {
+    "background": "#1E1E1E",
+    "surface": "#252526",
+    "elevated": "#2D2D30",
+    "activity_bar": "#333333",
+    "border": "#3C3C3C",
+    "focus": "#007FD4",
+    "accent": "#007ACC",
+    "accent_hover": "#1177BB",
+    "selection": "#094771",
+    "text": "#CCCCCC",
+    "text_strong": "#FFFFFF",
+    "text_muted": "#9D9D9D",
+    "link": "#3794FF",
+    "error": "#F48771",
+    "warning": "#CCA700",
+    "success": "#89D185",
+    "shadow": "#00000033"
+  }
+}

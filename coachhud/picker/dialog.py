@@ -15,6 +15,7 @@ from coachhud.capture.base import CaptureError, Frame
 from coachhud.capture.identity import Identity
 from coachhud.capture.targets import Target
 from coachhud.picker.model import PickerModel
+from coachhud.theme import Theme, load_theme, resolve_theme
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, QTimer
@@ -46,8 +47,9 @@ _HANDLE_PREFIX = "hwnd:"
 class PreviewView(QLabel):
     """Preview of the attached window, with a focus-coloured border."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, theme: Theme | None = None) -> None:
         super().__init__(parent)
+        self.theme = theme or load_theme()
         self.setMinimumSize(320, 180)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setWordWrap(True)
@@ -86,7 +88,7 @@ class PreviewView(QLabel):
             x = (self.width() - scaled.width()) // 2
             y = (self.height() - scaled.height()) // 2
             painter.drawPixmap(x, y, scaled)
-        painter.setPen(QPen(QColor("#007ACC"), 2))
+        painter.setPen(QPen(QColor(self.theme.color("accent")), 2))
         painter.drawRect(self.rect().adjusted(1, 1, -2, -2))
 
 
@@ -97,7 +99,8 @@ class ScreenHighlighter(QWidget):
     accepting focus. It disappears as soon as the picker closes.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, theme: Theme | None = None) -> None:
+        self.theme = theme or load_theme()
         super().__init__(
             None,
             Qt.WindowType.FramelessWindowHint
@@ -134,11 +137,11 @@ class ScreenHighlighter(QWidget):
         del event
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor("#007ACC"), 3))
+        painter.setPen(QPen(QColor(self.theme.color("accent")), 3))
         painter.drawRect(self.rect().adjusted(1, 1, -2, -2))
         if self._label:
             painter.setFont(QFont(self.font().family(), 10))
-            painter.setPen(QColor("#FFFFFF"))
+            painter.setPen(QColor(self.theme.color("text_strong")))
             painter.drawText(12, 22, self._label)
 
 
@@ -162,7 +165,10 @@ class WindowPicker(QDialog):
         self._config = config if config is not None else Config.defaults()
         self._enumerator = enumerator
         self._model = model if model is not None else PickerModel()
-        self._highlighter = ScreenHighlighter()
+        self._theme, self._theme_warning = resolve_theme(
+            str(self._config.get("app.theme", "") or "")
+        )
+        self._highlighter = ScreenHighlighter(theme=self._theme)
 
         self.filter = QLineEdit(self)
         self.filter.setPlaceholderText("Filter by title, process or class…")
@@ -177,7 +183,7 @@ class WindowPicker(QDialog):
         self.tree.setUniformRowHeights(True)
         self.tree.itemSelectionChanged.connect(self._on_selection_changed)
 
-        self.preview = PreviewView(self)
+        self.preview = PreviewView(self, theme=self._theme)
         self.status = QLabel(self)
         self.status.setWordWrap(True)
 

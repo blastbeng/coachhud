@@ -1,0 +1,161 @@
+"""Themes as data: the token set every surface is painted with.
+
+The whole UI is token-driven — no module paints a hardcoded colour. The shipped
+default is the dark "Visual Studio blue" set, with a high-contrast alternative,
+and the in-game overlay inherits the same tokens so a panel stays readable over
+gameplay.
+
+This module is the loader and the validator. The theme picker, the token editor,
+``--dump-theme`` and the theming docs land with the GUI milestone; the data files
+and their schema are already the single source of truth.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+DEFAULT_THEME_ID = "visual-studio-dark"
+
+THEMES_DIR = Path(__file__).with_name("themes")
+
+TOKEN_NAMES: tuple[str, ...] = (
+    "background",
+    "surface",
+    "elevated",
+    "activity_bar",
+    "border",
+    "focus",
+    "accent",
+    "accent_hover",
+    "selection",
+    "text",
+    "text_strong",
+    "text_muted",
+    "link",
+    "error",
+    "warning",
+    "success",
+    "shadow",
+)
+
+_COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?$")
+
+
+class ThemeError(ValueError):
+    """A theme file is missing, unreadable or invalid."""
+
+
+@dataclass(frozen=True)
+class Theme:
+    """One loaded theme: an id, a label and every colour token."""
+
+    id: str
+    label: str
+    tokens: dict[str, str]
+    source: str = ""
+
+    def color(self, name: str) -> str:
+        """Return the hex colour for one token, or fail with a clear message."""
+        try:
+            return self.tokens[name]
+        except KeyError as exc:
+            raise ThemeError(
+                f"theme {self.id!r} has no token {name!r} (known: {', '.join(TOKEN_NAMES)})"
+            ) from exc
+
+
+def theme_path(theme_id: str) -> Path:
+    """Return the file a theme id is loaded from."""
+    return THEMES_DIR / f"{theme_id}.json"
+
+
+def available_theme_ids(directory: Path | None = None) -> tuple[str, ...]:
+    """Return every shipped theme id, sorted, whether or not it is valid."""
+    base = directory or THEMES_DIR
+    if not base.is_dir():
+        return ()
+    return tuple(sorted(path.stem for path in base.glob("*.json")))
+
+
+def validate_theme(payload: Any) -> list[str]:
+    """Return every problem with a raw theme mapping, in a stable order."""
+    if not isinstance(payload, dict):
+        return ["theme: expected a JSON object"]
+
+    problems: list[str] = []
+    for key in ("id", "label", "tokens"):
+        if key not in payload:
+            problems.append(f"theme: missing {key!r}")
+
+    if "id" in payload and not isinstance(payload["id"], str):
+        problems.append("theme.id: expected a string")
+    if "label" in payload and not isinstance(payload["label"], str):
+        problems.append("theme.label: expected a string")
+
+    tokens = payload.get("tokens")
+    if not isinstance(tokens, dict):
+        problems.append("theme.tokens: expected an object of colour tokens")
+        return problems
+
+    problems.extend(
+        f"theme.tokens.{name}: unknown token" for name in tokens if name not in TOKEN_NAMES
+    )
+    for name in TOKEN_NAMES:
+        value = tokens.get(name)
+        if value is None:
+            problems.append(f"theme.tokens.{name}: missing token")
+        elif not isinstance(value, str) or not _COLOUR.match(value):
+            problems.append(f"theme.tokens.{name}: expected #RRGGBB or #RRGGBBAA, got {value!r}")
+    return problems
+
+
+def load_theme(theme_id: str | None = None, directory: Path | None = None) -> Theme:
+    """Load and validate one theme, raising :class:`ThemeError` when it is unusable."""
+    identifier = (theme_id or "").strip() or DEFAULT_THEME_ID
+    path = theme_path(identifier) if directory is None else directory / f"{identifier}.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        available = ", ".join(available_theme_ids(directory)) or "none"
+        raise ThemeError(f"unknown theme {identifier!r} (available: {available})") from exc
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ThemeError(f"cannot read theme {identifier!r}: {exc}") from exc
+
+    problems = validate_theme(payload)
+    if problems:
+        detail = "; ".join(problems)
+        raise ThemeError(f"theme {identifier!r} is invalid: {detail}")
+
+    return Theme(
+        id=str(payload["id"]),
+        label=str(payload["label"]),
+        tokens={str(name): str(value) for name, value in payload["tokens"].items()},
+        source=str(path),
+    )
+
+
+def resolve_theme(theme_id: str | None = None, directory: Path | None = None) -> tuple[Theme, str]:
+    """Load a theme, falling back to the default and returning why it fell back."""
+    try:
+        return load_theme(theme_id, directory), ""
+    except ThemeError as exc:
+        fallback = load_theme(DEFAULT_THEME_ID, directory)
+        return fallback, str(exc)
+
+
+__all__ = [
+    "DEFAULT_THEME_ID",
+    "THEMES_DIR",
+    "TOKEN_NAMES",
+    "Theme",
+    "ThemeError",
+    "available_theme_ids",
+    "load_theme",
+    "resolve_theme",
+    "theme_path",
+    "validate_theme",
+]

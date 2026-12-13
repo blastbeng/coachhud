@@ -1,0 +1,23 @@
+{
+  "id": "high-contrast",
+  "label": "High Contrast",
+  "tokens": {
+    "background": "#000000",
+    "surface": "#0A0A0A",
+    "elevated": "#1C1C1C",
+    "activity_bar": "#000000",
+    "border": "#8FD6FF",
+    "focus": "#FFFF00",
+    "accent": "#0A84FF",
+    "accent_hover": "#3D9BFF",
+    "selection": "#144E8C",
+    "text": "#FFFFFF",
+    "text_strong": "#FFFFFF",
+    "text_muted": "#E6E6E6",
+    "link": "#8FD6FF",
+    "error": "#FF9B8A",
+    "warning": "#FFD700",
+    "success": "#7CFC7C",
+    "shadow": "#000000AA"
+  }
+}
