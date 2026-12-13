@@ -1,0 +1,189 @@
+"""Configuration: defaults, merge, validation, migration, atomic save, hot reload."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from coachhud.config import Config, ConfigError, load
+from coachhud.config.migrate import MigrationError, migrate
+from coachhud.config.paths import config_dir, data_dir, default_config_path
+from coachhud.config.schema import SCHEMA_VERSION, SECTIONS, all_paths
+
+
+def test_defaults_are_complete_and_valid() -> None:
+    config = Config.defaults()
+    config.require_valid()
+    assert config.get("schema_version") == SCHEMA_VERSION
+    assert config.get("provider.id") == "echo"
+    assert config.get("app.language") == "en"
+
+
+def test_every_schema_section_is_in_the_defaults() -> None:
+    config = Config.defaults()
+    for section in SECTIONS:
+        assert section.name in config.data
+        for field in section.fields:
+            assert field.name in config.data[section.name], f"{section.name}.{field.name}"
+
+
+def test_dump_load_dump_is_stable(tmp_path) -> None:
+    config = Config.defaults()
+    path = config.save(tmp_path / "config.toml")
+    assert config.to_toml() == load(path).to_toml()
+
+
+def test_partial_file_is_merged_with_defaults(tmp_path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text('schema_version = 1\n[app]\nlanguage = "it"\n', encoding="utf-8")
+    config = load(path)
+    assert config.get("app.language") == "it"
+    assert config.get("search.max_results") == 5
+
+
+def test_unknown_keys_are_rejected(tmp_path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("schema_version = 1\n[provider]\nmagic = true\n", encoding="utf-8")
+    with pytest.raises(ConfigError) as error:
+        load(path)
+    assert "provider.magic" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        ("app.language", "de"),
+        ("provider.max_tokens", 0),
+        ("provider.temperature", 3.0),
+        ("delivery.channels", []),
+        ("delivery.channels", ["bogus"]),
+        ("capture.target_title_regex", "(["),
+        ("memory.top_k", 0),
+        ("capture.backend", "magic"),
+    ],
+)
+def test_invalid_values_are_reported(path: str, value: object) -> None:
+    config = Config.defaults()
+    config.data[path.split(".")[0]][path.split(".")[1]] = value
+    assert config.validate(), f"{path}={value!r} was accepted"
+
+
+def test_set_coerces_types_and_creates_profiles() -> None:
+    config = Config.defaults()
+    config.set("provider.max_tokens", "900")
+    config.set("app.safe_mode", "true")
+    config.set("delivery.channels", "panel, toast")
+    config.set("profiles.ranked.context", "online")
+    config.require_valid()
+    assert config.get("provider.max_tokens") == 900
+    assert config.get("app.safe_mode") is True
+    assert config.get("delivery.channels") == ["panel", "toast"]
+    assert config.get("profiles.ranked.context") == "online"
+
+
+@pytest.mark.parametrize(
+    "path", ["nope.value", "provider.nope", "profiles.work.nope", "profiles.work", "schema_version"]
+)
+def test_set_rejects_unknown_paths(path: str) -> None:
+    with pytest.raises(ConfigError):
+        Config.defaults().set(path, "x")
+
+
+def test_activate_profile_requires_an_existing_profile() -> None:
+    config = Config.defaults()
+    config.activate_profile("default")
+    with pytest.raises(ConfigError):
+        config.activate_profile("nope")
+
+
+def test_active_profile_must_exist() -> None:
+    config = Config.defaults()
+    config.data["active_profile"] = "ghost"
+    assert any("active_profile" in problem for problem in config.validate())
+
+
+def test_migration_of_versionless_file() -> None:
+    assert migrate({}).get("schema_version") == SCHEMA_VERSION
+
+
+def test_newer_schema_is_refused() -> None:
+    with pytest.raises(MigrationError):
+        migrate({"schema_version": SCHEMA_VERSION + 1})
+
+
+def test_non_integer_schema_version_is_refused() -> None:
+    with pytest.raises(MigrationError):
+        migrate({"schema_version": "one"})
+
+
+def test_save_is_atomic_and_leaves_no_temp_files(tmp_path) -> None:
+    path = Config.defaults().save(tmp_path / "config.toml")
+    assert path.exists()
+    assert sorted(item.name for item in tmp_path.iterdir()) == ["config.toml"]
+    assert path.read_text(encoding="utf-8").startswith("schema_version = 1")
+
+
+def test_reload_if_changed_picks_up_edits(tmp_path) -> None:
+    path = Config.defaults().save(tmp_path / "config.toml")
+    config = load(path)
+    assert config.reload_if_changed() is False
+
+    path.write_text(path.read_text(encoding="utf-8").replace('language = "en"', 'language = "it"'))
+    os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 1_000_000_000))
+    assert config.reload_if_changed() is True
+    assert config.get("app.language") == "it"
+
+
+def test_defaults_are_used_when_the_file_is_missing(tmp_path) -> None:
+    config = load(tmp_path / "missing.toml")
+    config.require_valid()
+    assert config.source_path == tmp_path / "missing.toml"
+
+
+def test_require_exists_rejects_a_missing_file(tmp_path) -> None:
+    with pytest.raises(ConfigError):
+        load(tmp_path / "missing.toml", require_exists=True)
+
+
+def test_safe_mode_disables_optional_subsystems() -> None:
+    config = Config.defaults()
+    config.data["app"]["safe_mode"] = True
+    for section in ("search", "memory", "mcp"):
+        config.data[section]["enabled"] = True
+    effective = config.effective()
+    assert not any(effective.get(f"{section}.enabled") for section in ("search", "memory", "mcp"))
+    # The original object is untouched: effective() returns a copy.
+    assert config.get("search.enabled") is True
+
+
+def test_online_profile_never_starts_in_continuous_mode() -> None:
+    config = Config.defaults()
+    config.data["profiles"]["default"]["context"] = "online"
+    config.data["triggers"]["continuous_enabled"] = True
+    assert config.effective().get("triggers.continuous_enabled") is False
+
+
+def test_config_error_lists_every_problem() -> None:
+    config = Config.defaults()
+    config.data["app"]["language"] = "de"
+    config.data["provider"]["max_tokens"] = -1
+    with pytest.raises(ConfigError) as error:
+        config.require_valid()
+    assert len(error.value.problems) >= 2
+    assert "app.language" in str(error.value)
+
+
+def test_paths_honour_the_environment(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("COACHHUD_CONFIG", str(tmp_path / "explicit.toml"))
+    assert config_dir() == tmp_path / "cfg" / "coachhud"
+    assert data_dir() == tmp_path / "data" / "coachhud"
+    assert default_config_path() == tmp_path / "explicit.toml"
+
+
+def test_all_paths_covers_every_section() -> None:
+    paths = all_paths()
+    assert "provider.max_tokens" in paths
+    assert "profiles.<name>" in paths

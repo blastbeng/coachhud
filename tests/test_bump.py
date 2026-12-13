@@ -1,0 +1,76 @@
+"""bump.py updates the three version places and is idempotent."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "bump.py"
+
+CHANGELOG = """\
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- Something new.
+
+## [0.1.0] - 2026-01-01
+
+### Added
+
+- First.
+
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/blastbeng/coachhud/releases/tag/v0.1.0
+"""
+
+
+@pytest.fixture(scope="module")
+def bump():
+    spec = importlib.util.spec_from_file_location("bump", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_parse_version(bump) -> None:
+    assert bump.parse_version("1.2.3") == (1, 2, 3)
+    with pytest.raises(ValueError):
+        bump.parse_version("1.2")
+    with pytest.raises(ValueError):
+        bump.parse_version("v1.2.3")
+
+
+def test_bump_pyproject(bump) -> None:
+    text = '[project]\nname = "coachhud"\nversion = "0.1.0"\n'
+    assert 'version = "0.2.0"' in bump.bump_pyproject(text, "0.2.0")
+
+
+def test_bump_package(bump) -> None:
+    text = '__version__ = "0.1.0"\nAPP_NAME = "CoachHUD"\n'
+    assert '__version__ = "0.2.0"' in bump.bump_package(text, "0.2.0")
+
+
+def test_changelog_moves_the_unreleased_body(bump) -> None:
+    updated = bump.bump_changelog(CHANGELOG, "0.2.0", "2026-02-02")
+    assert "## [0.2.0] - 2026-02-02" in updated
+    assert "- Something new." in updated
+    assert "compare/v0.2.0...HEAD" in updated
+    assert "releases/tag/v0.2.0" in updated
+    assert updated.count("## [Unreleased]") == 1
+
+
+def test_changelog_bump_is_idempotent(bump) -> None:
+    once = bump.bump_changelog(CHANGELOG, "0.2.0", "2026-02-02")
+    twice = bump.bump_changelog(once, "0.2.0", "2026-02-02")
+    assert once == twice
+
+
+def test_changelog_without_unreleased_is_an_error(bump) -> None:
+    with pytest.raises(ValueError):
+        bump.bump_changelog("# Changelog\n", "0.2.0", "2026-02-02")

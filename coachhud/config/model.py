@@ -1,0 +1,435 @@
+"""The configuration object: defaults, merge, validation, atomic save, reload."""
+
+from __future__ import annotations
+
+import os
+import re
+import tempfile
+import tomllib
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+from coachhud.config.migrate import MigrationError, migrate
+from coachhud.config.paths import default_config_path
+from coachhud.config.schema import (
+    CHANNELS,
+    PROFILE_FIELDS,
+    SCHEMA_VERSION,
+    SECTIONS,
+    SECTIONS_BY_NAME,
+    TOP_LEVEL_KEYS,
+    Field,
+    defaults,
+)
+from coachhud.config.toml_dump import dumps
+
+PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
+
+PROFILE_FIELDS_BY_NAME = {field.name: field for field in PROFILE_FIELDS}
+
+
+class ConfigError(ValueError):
+    """One or more configuration problems, reported together."""
+
+    def __init__(self, problems: str | Iterable[str]) -> None:
+        self.problems = [problems] if isinstance(problems, str) else list(problems)
+        detail = "\n".join(f"  - {problem}" for problem in self.problems)
+        super().__init__(f"invalid configuration:\n{detail}")
+
+
+def _clone(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _clone(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_clone(item) for item in value]
+    return value
+
+
+def _deep_merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict[str, Any]:
+    merged = {key: _clone(value) for key, value in base.items()}
+    for key, value in override.items():
+        current = merged.get(key)
+        if isinstance(current, dict) and isinstance(value, dict):
+            merged[key] = _deep_merge(current, value)
+        else:
+            merged[key] = _clone(value)
+    return merged
+
+
+def _coerce(field: Field, value: Any) -> Any:
+    """Convert a string from the command line into the field's own type."""
+    if field.kind == "list_str" and isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    if field.kind == "bool" and isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in {"1", "true", "yes", "on"}:
+            return True
+        if lowered in {"0", "false", "no", "off"}:
+            return False
+        raise ConfigError(f"{field.name}: expected a boolean, got {value!r}")
+    if field.kind == "int" and isinstance(value, str):
+        try:
+            return int(value.strip(), 10)
+        except ValueError as exc:
+            raise ConfigError(f"{field.name}: expected an integer, got {value!r}") from exc
+    if field.kind == "float" and isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError as exc:
+            raise ConfigError(f"{field.name}: expected a number, got {value!r}") from exc
+    return value
+
+
+def _validate_field(path: str, field: Field, value: Any) -> list[str]:
+    problems: list[str] = []
+    kind = field.kind
+
+    if kind == "bool":
+        if not isinstance(value, bool):
+            return [f"{path}: expected true or false, got {value!r}"]
+        return problems
+
+    if kind == "int":
+        if isinstance(value, bool) or not isinstance(value, int):
+            return [f"{path}: expected an integer, got {value!r}"]
+        if field.minimum is not None and value < field.minimum:
+            problems.append(f"{path}: {value} is below the minimum {field.minimum}")
+        if field.maximum is not None and value > field.maximum:
+            problems.append(f"{path}: {value} is above the maximum {field.maximum}")
+        return problems
+
+    if kind == "float":
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            return [f"{path}: expected a number, got {value!r}"]
+        if field.minimum is not None and value < field.minimum:
+            problems.append(f"{path}: {value} is below the minimum {field.minimum}")
+        if field.maximum is not None and value > field.maximum:
+            problems.append(f"{path}: {value} is above the maximum {field.maximum}")
+        return problems
+
+    if kind == "enum":
+        if not isinstance(value, str) or value not in field.choices:
+            allowed = ", ".join(field.choices)
+            problems.append(f"{path}: expected one of {allowed}, got {value!r}")
+        return problems
+
+    if kind == "list_str":
+        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+            problems.append(f"{path}: expected a list of strings, got {value!r}")
+        return problems
+
+    if kind == "regex":
+        if not isinstance(value, str):
+            return [f"{path}: expected a string, got {value!r}"]
+        if value:
+            try:
+                re.compile(value)
+            except re.error as exc:
+                problems.append(f"{path}: invalid regular expression ({exc})")
+        return problems
+
+    if not isinstance(value, str):
+        problems.append(f"{path}: expected a string, got {value!r}")
+    return problems
+
+
+class Config:
+    """A loaded and validated configuration tree."""
+
+    def __init__(
+        self,
+        data: dict[str, Any],
+        source_path: Path | None = None,
+        mtime_ns: int | None = None,
+    ) -> None:
+        self.data = data
+        self.source_path = source_path
+        self._mtime_ns = mtime_ns
+
+    # ---------------------------------------------------------------- constructors
+    @classmethod
+    def defaults(cls) -> Config:
+        """Return the complete default configuration."""
+        return cls(defaults())
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Config:
+        """Merge a partial mapping onto the defaults without touching the disk."""
+        return cls(_deep_merge(defaults(), data))
+
+    # ------------------------------------------------------------------- accessors
+    def get(self, path: str, default: Any = None) -> Any:
+        """Read a dotted key path, e.g. ``provider.max_tokens``."""
+        node: Any = self.data
+        for part in path.split("."):
+            if not isinstance(node, dict) or part not in node:
+                return default
+            node = node[part]
+        return node
+
+    def section(self, name: str) -> dict[str, Any]:
+        """Return one section mapping (mutable, used by the UI bindings)."""
+        table = self.data.get(name)
+        if not isinstance(table, dict):
+            raise ConfigError(f"{name}: missing section")
+        return table
+
+    def profiles(self) -> dict[str, dict[str, Any]]:
+        """Return the profile table."""
+        table = self.data.get("profiles")
+        return table if isinstance(table, dict) else {}
+
+    @property
+    def active_profile(self) -> str:
+        """Name of the profile in use."""
+        return str(self.data.get("active_profile", "default"))
+
+    def profile(self, name: str | None = None) -> dict[str, Any]:
+        """Return the fields of a profile, defaulting to the active one."""
+        table = self.profiles().get(name or self.active_profile)
+        if not isinstance(table, dict):
+            raise ConfigError(f"profiles.{name or self.active_profile}: not defined")
+        return table
+
+    def activate_profile(self, name: str) -> None:
+        """Switch the active profile after checking that it exists."""
+        if name not in self.profiles():
+            available = ", ".join(sorted(self.profiles())) or "none"
+            raise ConfigError(f"profile {name!r} does not exist (available: {available})")
+        self.data["active_profile"] = name
+
+    # ----------------------------------------------------------------------- edits
+    def set(self, path: str, value: Any) -> None:
+        """Set one dotted key path, coercing command-line strings to the right type."""
+        parts = path.split(".")
+        if not all(parts):
+            raise ConfigError(f"{path}: empty key")
+
+        if parts[0] == "profiles":
+            if len(parts) != 3:
+                raise ConfigError(f"{path}: expected profiles.<name>.<field>")
+            _, name, field_name = parts
+            field = PROFILE_FIELDS_BY_NAME.get(field_name)
+            if field is None:
+                raise ConfigError(f"{path}: unknown profile setting {field_name}")
+            if not PROFILE_NAME.fullmatch(name):
+                raise ConfigError(
+                    f"{path}: profile names use lowercase letters, digits, '-' and '_'"
+                )
+            profile = self.data.setdefault("profiles", {}).setdefault(
+                name, {item.name: _clone(item.default) for item in PROFILE_FIELDS}
+            )
+            profile[field_name] = _coerce(field, value)
+            return
+
+        if len(parts) == 1:
+            if path not in TOP_LEVEL_KEYS:
+                raise ConfigError(f"{path}: unknown setting")
+            if path == "schema_version":
+                raise ConfigError("schema_version is managed by migrations, not --set")
+            self.data[path] = str(value)
+            return
+
+        if len(parts) != 2:
+            raise ConfigError(f"{path}: unknown setting")
+        section_name, field_name = parts
+        section = SECTIONS_BY_NAME.get(section_name)
+        if section is None:
+            raise ConfigError(f"{path}: unknown section {section_name}")
+        field = next((item for item in section.fields if item.name == field_name), None)
+        if field is None:
+            raise ConfigError(f"{path}: unknown setting {field_name}")
+        self.section(section_name)[field_name] = _coerce(field, value)
+
+    # ------------------------------------------------------------------ validation
+    def validate(self) -> list[str]:
+        """Return every problem with this configuration, in schema order."""
+        problems: list[str] = []
+        data = self.data
+
+        allowed = {*TOP_LEVEL_KEYS, *SECTIONS_BY_NAME, "profiles"}
+        problems.extend(f"{key}: unknown top-level setting" for key in data if key not in allowed)
+
+        version = data.get("schema_version")
+        if version != SCHEMA_VERSION:
+            problems.append(
+                f"schema_version: expected {SCHEMA_VERSION}, got {version!r} "
+                "(run the loader so migrations can apply)"
+            )
+
+        for section in SECTIONS:
+            table = data.get(section.name)
+            if not isinstance(table, dict):
+                problems.append(f"{section.name}: missing section")
+                continue
+            known = {field.name for field in section.fields}
+            problems.extend(
+                f"{section.name}.{key}: unknown setting" for key in table if key not in known
+            )
+            for field in section.fields:
+                if field.name not in table:
+                    problems.append(f"{section.name}.{field.name}: missing setting")
+                    continue
+                problems.extend(
+                    _validate_field(f"{section.name}.{field.name}", field, table[field.name])
+                )
+
+        channels = self.get("delivery.channels")
+        if isinstance(channels, list):
+            if not channels:
+                problems.append("delivery.channels: at least one channel is required")
+            problems.extend(
+                f"delivery.channels: unknown channel {channel!r} (allowed: {', '.join(CHANNELS)})"
+                for channel in channels
+                if channel not in CHANNELS
+            )
+
+        problems.extend(self._validate_profiles())
+        return problems
+
+    def _validate_profiles(self) -> list[str]:
+        problems: list[str] = []
+        profiles = self.data.get("profiles")
+        if not isinstance(profiles, dict) or not profiles:
+            return ["profiles: at least one profile is required"]
+
+        known = set(PROFILE_FIELDS_BY_NAME)
+        for name, table in profiles.items():
+            if not PROFILE_NAME.fullmatch(name):
+                problems.append(
+                    f"profiles.{name}: profile names use lowercase letters, digits, '-' and '_'"
+                )
+            if not isinstance(table, dict):
+                problems.append(f"profiles.{name}: expected a table")
+                continue
+            problems.extend(
+                f"profiles.{name}.{key}: unknown setting" for key in table if key not in known
+            )
+            for field in PROFILE_FIELDS:
+                if field.name not in table:
+                    problems.append(f"profiles.{name}.{field.name}: missing setting")
+                    continue
+                problems.extend(
+                    _validate_field(f"profiles.{name}.{field.name}", field, table[field.name])
+                )
+
+        if self.active_profile not in profiles:
+            problems.append(f"active_profile: {self.active_profile!r} is not defined in profiles")
+        return problems
+
+    def require_valid(self) -> None:
+        """Raise :class:`ConfigError` unless the configuration is valid."""
+        problems = self.validate()
+        if problems:
+            raise ConfigError(problems)
+
+    # -------------------------------------------------------------------- effective
+    def effective(self) -> Config:
+        """Return the configuration after safe mode and profile rules are applied.
+
+        Safe mode is a promise, not a hint: it disables every optional subsystem
+        before anything else reads the config. An online profile never starts with
+        continuous mode on, regardless of what the file says.
+        """
+        data = _clone(self.data)
+        if data.get("app", {}).get("safe_mode"):
+            for section in ("search", "memory", "mcp"):
+                if isinstance(data.get(section), dict):
+                    data[section]["enabled"] = False
+        profile = self.profile()
+        if profile.get("context") == "online":
+            data["triggers"]["continuous_enabled"] = False
+        return Config(data, self.source_path, self._mtime_ns)
+
+    # ---------------------------------------------------------------------- persist
+    def to_dict(self) -> dict[str, Any]:
+        """Return a deep copy of the tree for dumping."""
+        return _clone(self.data)
+
+    def to_toml(self) -> str:
+        """Serialise the tree as TOML."""
+        self.require_valid()
+        return dumps(self.data)
+
+    def save(self, path: str | Path | None = None) -> Path:
+        """Write the configuration atomically and remember the file as the source."""
+        target = Path(path).expanduser() if path else (self.source_path or default_config_path())
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = self.to_toml()
+        handle_fd, temp_name = tempfile.mkstemp(
+            prefix=".config-", suffix=".toml", dir=target.parent
+        )
+        try:
+            with os.fdopen(handle_fd, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_name, target)
+        except BaseException:
+            Path(temp_name).unlink(missing_ok=True)
+            raise
+        self.source_path = target
+        self._mtime_ns = target.stat().st_mtime_ns
+        return target
+
+    def reload_if_changed(self) -> bool:
+        """Hot-reload from the source file when it changed on disk."""
+        if self.source_path is None or not self.source_path.exists():
+            return False
+        mtime = self.source_path.stat().st_mtime_ns
+        if self._mtime_ns is not None and mtime == self._mtime_ns:
+            return False
+        fresh = load(self.source_path, profile=self.active_profile)
+        self.data = fresh.data
+        self._mtime_ns = fresh._mtime_ns
+        return True
+
+
+def load(
+    path: str | Path | None = None,
+    profile: str | None = None,
+    *,
+    require_exists: bool = False,
+) -> Config:
+    """Load, migrate, merge with defaults and validate a configuration file."""
+    target = Path(path).expanduser() if path else default_config_path()
+
+    if not target.exists():
+        if require_exists:
+            raise ConfigError(f"configuration file {target} does not exist")
+        config = Config(defaults(), target, None)
+        if profile:
+            config.activate_profile(profile)
+        config.require_valid()
+        return config
+
+    try:
+        raw = tomllib.loads(target.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{target}: invalid TOML: {exc}") from exc
+
+    try:
+        migrated = migrate(raw)
+    except MigrationError as exc:
+        raise ConfigError(f"{target}: {exc}") from exc
+
+    config = Config(_deep_merge(defaults(), migrated), target, target.stat().st_mtime_ns)
+    if profile:
+        config.activate_profile(profile)
+    config.require_valid()
+    return config
+
+
+def load_effective(path: str | Path | None = None, profile: str | None = None) -> Config:
+    """Load a configuration and return it with safe-mode/profile rules applied."""
+    return load(path, profile).effective()
+
+
+__all__ = [
+    "SCHEMA_VERSION",
+    "Config",
+    "ConfigError",
+    "load",
+    "load_effective",
+]

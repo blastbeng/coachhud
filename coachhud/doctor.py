@@ -1,0 +1,204 @@
+"""``coachhud --doctor``: what works, what does not, and why — without guessing.
+
+Every line is a fact observed right now: version, config file, writable folders,
+keyring backend, provider, capture backend, optional subsystems. Offline by
+default; ``--live`` is the only mode that may touch the network, and it reports
+SKIP (exit 0) when the intended live provider is not configured.
+"""
+
+from __future__ import annotations
+
+import platform
+import sys
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from coachhud import APP_NAME, __version__
+from coachhud.capture import CaptureError, CaptureUnavailable, create_grabber
+from coachhud.config import Config, config_dir, data_dir
+
+PASS = "PASS"
+WARN = "WARN"
+FAIL = "FAIL"
+SKIP = "SKIP"
+
+
+@dataclass(frozen=True)
+class Result:
+    """One doctor line."""
+
+    status: str
+    name: str
+    detail: str
+
+
+def _write_probe(directory: Path) -> str | None:
+    """Return an error string when ``directory`` cannot be written to."""
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=directory, prefix=".doctor-", delete=True):
+            pass
+    except OSError as exc:
+        return f"{directory}: {exc}"
+    return None
+
+
+def _check_python() -> Result:
+    version = platform.python_version()
+    detail = f"{version} on {platform.system()} {platform.machine()}"
+    if sys.version_info < (3, 12):
+        return Result(FAIL, "python", f"{detail} — 3.12 or newer is required")
+    return Result(PASS, "python", detail)
+
+
+def _check_runtime() -> Result:
+    if getattr(sys, "frozen", False):
+        return Result(PASS, "runtime", f"packaged build {__version__}")
+    if sys.prefix == sys.base_prefix:
+        return Result(WARN, "runtime", "running outside a virtual environment; use .venv")
+    return Result(PASS, "runtime", f"source checkout in {sys.prefix}")
+
+
+def _check_config(config: Config) -> Result:
+    path = config.source_path
+    if path is None or not path.exists():
+        return Result(WARN, "config", f"no file at {path}: built-in defaults are in use")
+    profile = config.active_profile
+    context = str(config.profile().get("context", "singleplayer"))
+    return Result(
+        PASS,
+        "config",
+        f"{path} (schema_version {config.get('schema_version')}, profile {profile}, {context})",
+    )
+
+
+def _check_config_dir() -> Result:
+    error = _write_probe(config_dir())
+    return Result(FAIL if error else PASS, "config dir", error or str(config_dir()))
+
+
+def _check_data_dir() -> Result:
+    error = _write_probe(data_dir())
+    return Result(FAIL if error else PASS, "data dir", error or str(data_dir()))
+
+
+def _check_keyring(config: Config) -> Result:
+    storage = str(config.get("provider.api_key_storage", "keyring"))
+    if storage == "env":
+        return Result(PASS, "keyring", "api_key_storage=env: keys are read from the environment")
+
+    try:
+        import keyring
+
+        backend = keyring.get_keyring()
+    except Exception as exc:  # pragma: no cover - backend specific
+        return Result(WARN, "keyring", f"unavailable ({exc}); keys fall back to the environment")
+
+    module = type(backend).__module__
+    name = type(backend).__name__
+    if "fail" in module.lower():
+        return Result(
+            WARN,
+            "keyring",
+            "no OS keyring backend available; keys fall back to the environment variable",
+        )
+    return Result(PASS, "keyring", f"{module}.{name}")
+
+
+def _check_provider(config: Config) -> Result:
+    provider_id = str(config.get("provider.id", "echo"))
+    model = str(config.get("provider.model", ""))
+    if provider_id == "echo":
+        return Result(PASS, "provider", f"echo/{model} — offline, no key required")
+    return Result(
+        SKIP,
+        "provider",
+        f"{provider_id}/{model} is not part of this build yet (catalog milestone M3)",
+    )
+
+
+def _check_capture(config: Config) -> Result:
+    try:
+        grabber = create_grabber(config)
+    except CaptureUnavailable as exc:
+        return Result(SKIP, "capture", str(exc))
+    except CaptureError as exc:
+        return Result(FAIL, "capture", str(exc))
+    return Result(PASS, "capture", grabber.describe())
+
+
+def _check_delivery(config: Config) -> Result:
+    channels = config.get("delivery.channels") or []
+    return Result(PASS, "delivery", f"channels: {', '.join(channels) or 'none'}")
+
+
+def _optional(config: Config, name: str, section: str, milestone: str) -> Result:
+    if not config.get(f"{section}.enabled"):
+        return Result(SKIP, name, "disabled")
+    return Result(SKIP, name, f"enabled in the config, implementation lands with {milestone}")
+
+
+def _check_live(config: Config, vision: bool) -> Result:
+    provider_id = str(config.get("provider.id", "echo"))
+    if provider_id == "echo":
+        return Result(SKIP, "provider live", "the echo provider is offline by design")
+    target = f"{provider_id}/{config.get('provider.model', '')}"
+    suffix = " with a synthetic frame" if vision else ""
+    return Result(
+        SKIP,
+        "provider live",
+        f"{target}{suffix}: live probing lands with the provider milestone (M2)",
+    )
+
+
+def run(
+    config: Config,
+    *,
+    live: bool = False,
+    vision: bool = False,
+    search: bool = False,
+    memory: bool = False,
+    mcp: bool = False,
+    stream: Callable[[str], None] = print,
+) -> int:
+    """Run the checks, print one line each, and return 1 when something failed."""
+    effective = config.effective()
+    results: list[Result] = [
+        _check_python(),
+        _check_runtime(),
+        _check_config(config),
+        _check_config_dir(),
+        _check_data_dir(),
+        _check_keyring(effective),
+        _check_provider(effective),
+        _check_capture(effective),
+        _check_delivery(effective),
+        _optional(effective, "search", "search", "the search milestone (M8)"),
+        _optional(effective, "memory", "memory", "the memory milestone (M9)"),
+        _optional(effective, "mcp", "mcp", "the MCP milestone (M10)"),
+    ]
+
+    if live:
+        results.append(_check_live(effective, vision))
+        if search:
+            results.append(Result(SKIP, "search live", "lands with the search milestone (M8)"))
+        if memory:
+            results.append(Result(SKIP, "memory live", "lands with the memory milestone (M9)"))
+        if mcp:
+            results.append(Result(SKIP, "mcp live", "lands with the MCP milestone (M10)"))
+
+    stream(f"{APP_NAME} {__version__} doctor")
+    for result in results:
+        stream(f"{result.status:<4} {result.name}: {result.detail}")
+
+    counts = {status: sum(1 for item in results if item.status == status) for status in (PASS, WARN, FAIL, SKIP)}
+    stream(
+        "doctor: "
+        + ", ".join(f"{counts[status]} {status}" for status in (PASS, WARN, FAIL, SKIP))
+    )
+    return 1 if counts[FAIL] else 0
+
+
+__all__ = ["FAIL", "PASS", "SKIP", "WARN", "Result", "run"]

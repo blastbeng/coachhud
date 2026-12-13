@@ -1,0 +1,117 @@
+# Configurazione
+
+CoachHUD si configura con un solo file TOML. Ogni chiave ha un default, quindi il
+file contiene solo ciò che decidi di cambiare, e le chiavi sconosciute vengono
+rifiutate: un refuso fallisce in modo esplicito invece di essere ignorato.
+
+## Dove vive il file
+
+| Piattaforma | Configurazione | Dati, log, memoria |
+| --- | --- | --- |
+| Linux | `$XDG_CONFIG_HOME/coachhud/config.toml` (default `~/.config/coachhud/`) | `$XDG_DATA_HOME/coachhud` (default `~/.local/share/coachhud`) |
+| Windows | `%APPDATA%\coachhud\config.toml` | `%LOCALAPPDATA%\coachhud` |
+
+Precedenza, dalla più alta: `--config PATH`, poi `COACHHUD_CONFIG`, poi la
+cartella della piattaforma. Un file assente non è un errore — stai semplicemente
+usando i default, e `--doctor` lo dice con un `WARN`.
+
+## Ispezionare e modificare senza editor
+
+```sh
+coachhud --dump-config                  # configurazione effettiva completa in TOML
+coachhud --set provider.max_tokens=900  # valida, poi scrive in modo atomico
+coachhud --set delivery.channels='["panel", "toast"]'
+coachhud --dump-config > my-config.toml
+```
+
+`--set` interpreta il valore come TOML quando possibile (`900` è un intero, `true`
+un booleano, `["a", "b"]` una lista) e altrimenti come stringa semplice, così
+`app.language=it` funziona senza virgolette. Il file viene scritto su un file
+temporaneo e spostato in posizione: una scrittura interrotta non lascia mai una
+configurazione a metà.
+
+## Struttura
+
+```toml
+schema_version = 1
+active_profile = "default"
+
+[app]
+language = "en"          # en | it
+safe_mode = false        # forza ricerca, memoria e MCP su off
+
+[provider]
+id = "echo"              # id del catalogo provider
+model = "echo-1"
+max_tokens = 700
+
+[capture]
+backend = "auto"         # auto | windows_capture | mss | fake
+max_width = 1280
+
+[delivery]
+channels = ["panel"]
+
+[search]
+enabled = false
+
+[memory]
+enabled = false
+
+[mcp]
+enabled = false
+
+[profiles.default]
+game = ""
+context = "singleplayer"  # singleplayer | online
+```
+
+Il [riferimento](reference.md) elenca ogni chiave, tipo, default e intervallo: è
+generato dallo schema, quindi non può divergere dal codice.
+
+## Profili
+
+Un profilo è un gioco. `active_profile` ne seleziona uno, `--profile NOME` lo
+sovrascrive per una singola esecuzione, e un profilo si crea con un comando:
+
+```sh
+coachhud --set profiles.ranked.context=online
+```
+
+`context` è un interruttore di fair play:
+
+- `singleplayer` (predefinito) — tutto l'opzionale è disponibile, la modalità
+  continua resta spenta finché non la attivi.
+- `online` — la modalità continua non parte mai attiva; l'interfaccia mostra un
+  avviso se provi ad accenderla. L'app non diventa più sicura da sola: legge
+  comunque solo pixel, e i termini di servizio del gioco vengono comunque prima.
+
+## Versione dello schema e migrazioni
+
+`schema_version` registra la forma del file. Un file scritto da una release
+precedente viene migrato al caricamento, un passo alla volta; un file scritto da
+una release *successiva* viene rifiutato con un messaggio chiaro invece di essere
+interpretato a metà. Tornare indietro con l'app non degrada mai la configurazione
+in silenzio.
+
+## Segreti
+
+Le chiavi API non appartengono a questo file per impostazione predefinita.
+L'ordine di ricerca è:
+
+1. il keyring di sistema (`provider.api_key_storage = "keyring"`, il default),
+2. la variabile d'ambiente indicata da `provider.api_key_env` (default
+   `COACH_API_KEY`),
+3. un valore in chiaro nella configurazione locale, solo se scegli esplicitamente
+   `api_key_storage = "plaintext"` — l'app avverte del rischio.
+
+Credenziali ed endpoint di test vanno in `config.local.toml` (ignorato da git) o
+nell'ambiente, mai nel repository.
+
+## Ricarica a caldo e validazione
+
+Il loader valida l'intero albero a ogni caricamento e riporta tutti i problemi
+insieme, ognuno con il proprio percorso puntato. La GUI ricarica il file quando
+cambia su disco; niente viene applicato a metà. `coachhud --doctor` stampa il file
+in uso, la sua versione di schema, il profilo attivo e il suo contesto di gioco:
+uno screenshot del doctor racconta tutta la storia.
