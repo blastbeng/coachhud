@@ -172,6 +172,22 @@ Client-side MCP support; every server is third-party code and starts disabled.
 | `mcp.call_timeout_s` | number — min 1, max 300 | `30.0` | Per-call timeout. |
 | `mcp.output_char_cap` | integer — min 200, max 40000 | `4000` | Characters kept from one tool output. |
 
+## `pipeline` — Ask pipeline
+
+What one ask reads, how much is kept and whether it is logged.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pipeline.context_files` | list of strings | `[]` | Text files injected as untrusted context; relative paths resolve from the config folder. |
+| `pipeline.context_char_cap` | integer — min 0, max 200000 | `8000` | Characters kept from the context files, in total. |
+| `pipeline.history_turns` | integer — min 0, max 20 | `4` | Previous question/answer pairs injected as untrusted history. |
+| `pipeline.include_clipboard` | boolean | `false` | Ask includes the clipboard text you copied yourself; there is no background clipboard monitor. |
+| `pipeline.clipboard_char_cap` | integer — min 0, max 40000 | `4000` | Characters kept from the clipboard text. |
+| `pipeline.memory_char_cap` | integer — min 0, max 40000 | `3000` | Characters kept from the recalled memory block. |
+| `pipeline.search_char_cap` | integer — min 0, max 40000 | `4000` | Characters kept from the search block. |
+| `pipeline.log_requests` | boolean | `true` | Append one redacted JSONL line per ask. |
+| `pipeline.log_max_entries` | integer — min 10, max 100000 | `1000` | Request-log lines kept; the oldest lines are dropped first. |
+
 ## `prompt` — Prompt
 
 System prompt override; empty means the shipped default.
@@ -179,6 +195,7 @@ System prompt override; empty means the shipped default.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `prompt.override` | string | `""` | Full system prompt replaced by this text when set. |
+| `prompt.override_version` | string | `""` | App version that saved the override; a different version reports 'default updated' with a diff and never overwrites it. |
 
 ## `profiles` — Game profiles
 
@@ -189,6 +206,8 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | --- | --- | --- | --- |
 | `profiles.<name>.game` | string | `""` | Human name of the game this profile is for. |
 | `profiles.<name>.context` | enum (`singleplayer`, `online`) | `"singleplayer"` | Play context; online starts with continuous mode disabled and a warning. |
+| `profiles.<name>.prompt_override` | string | `""` | System prompt for this profile; empty inherits the global override or the default. |
+| `profiles.<name>.prompt_override_version` | string | `""` | App version that saved the profile override. |
 
 ## Where the file lives
 

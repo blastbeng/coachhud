@@ -575,10 +575,89 @@ SECTIONS: tuple[Section, ...] = (
         ),
     ),
     Section(
+        "pipeline",
+        "Ask pipeline",
+        "What one ask reads, how much is kept and whether it is logged.",
+        (
+            Field(
+                "context_files",
+                "list_str",
+                [],
+                "Text files injected as untrusted context; relative paths resolve "
+                "from the config folder.",
+            ),
+            Field(
+                "context_char_cap",
+                "int",
+                8000,
+                "Characters kept from the context files, in total.",
+                minimum=0,
+                maximum=200_000,
+            ),
+            Field(
+                "history_turns",
+                "int",
+                4,
+                "Previous question/answer pairs injected as untrusted history.",
+                minimum=0,
+                maximum=20,
+            ),
+            Field(
+                "include_clipboard",
+                "bool",
+                False,
+                "Ask includes the clipboard text you copied yourself; there is no "
+                "background clipboard monitor.",
+            ),
+            Field(
+                "clipboard_char_cap",
+                "int",
+                4000,
+                "Characters kept from the clipboard text.",
+                minimum=0,
+                maximum=40_000,
+            ),
+            Field(
+                "memory_char_cap",
+                "int",
+                3000,
+                "Characters kept from the recalled memory block.",
+                minimum=0,
+                maximum=40_000,
+            ),
+            Field(
+                "search_char_cap",
+                "int",
+                4000,
+                "Characters kept from the search block.",
+                minimum=0,
+                maximum=40_000,
+            ),
+            Field("log_requests", "bool", True, "Append one redacted JSONL line per ask."),
+            Field(
+                "log_max_entries",
+                "int",
+                1000,
+                "Request-log lines kept; the oldest lines are dropped first.",
+                minimum=10,
+                maximum=100_000,
+            ),
+        ),
+    ),
+    Section(
         "prompt",
         "Prompt",
         "System prompt override; empty means the shipped default.",
-        (Field("override", "str", "", "Full system prompt replaced by this text when set."),),
+        (
+            Field("override", "str", "", "Full system prompt replaced by this text when set."),
+            Field(
+                "override_version",
+                "str",
+                "",
+                "App version that saved the override; a different version reports "
+                "'default updated' with a diff and never overwrites it.",
+            ),
+        ),
     ),
 )
 
@@ -590,6 +669,18 @@ PROFILE_FIELDS: tuple[Field, ...] = (
         "singleplayer",
         "Play context; online starts with continuous mode disabled and a warning.",
         choices=PROFILE_CONTEXTS,
+    ),
+    Field(
+        "prompt_override",
+        "str",
+        "",
+        "System prompt for this profile; empty inherits the global override or the default.",
+    ),
+    Field(
+        "prompt_override_version",
+        "str",
+        "",
+        "App version that saved the profile override.",
     ),
 )
 

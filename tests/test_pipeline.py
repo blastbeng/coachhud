@@ -1,0 +1,417 @@
+"""The ask pipeline: prompt layers, untrusted context, delivery and the log."""
+
+from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+
+import pytest
+
+from coachhud.capture import FakeGrabber
+from coachhud.config import Config, ConfigError
+from coachhud.delivery import SENT, ChannelResult, DeliveryRouter
+from coachhud.delivery.history import HistoryStore
+from coachhud.pipeline import (
+    PROMPT_VARIABLES,
+    Pipeline,
+    PipelineBusy,
+    PipelineError,
+    PromptError,
+    RequestLog,
+    effective_prompt,
+    preview_prompt,
+    prompt_diff,
+    render_prompt,
+    reset_prompt,
+    set_prompt,
+    untrusted_rules_present,
+    validate_prompt,
+)
+from coachhud.pipeline.context import (
+    ClipboardReadError,
+    NullClipboardReader,
+    build_context,
+    clipboard_block,
+    context_blocks,
+    history_block,
+)
+from coachhud.prompts import default_prompt_text
+from coachhud.providers import Completion, ProviderRequestError, Usage
+
+SECRET = "sk-" + "z" * 24
+
+
+class RecordingProvider:
+    """A provider that keeps the exact request and answers deterministically."""
+
+    id = "recording"
+    model = "recording-1"
+    text_only = False
+
+    def __init__(self, text: str = "Step left and block.", delay: threading.Event | None = None):
+        self.text = text
+        self.delay = delay
+        self.started = threading.Event()
+        self.calls: list[dict] = []
+
+    def describe(self) -> dict:
+        return {"id": self.id, "model": self.model}
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        self.calls.append(
+            {"messages": [dict(message) for message in messages], "images": list(images or [])}
+        )
+        self.started.set()
+        if self.delay is not None:
+            self.delay.wait(5)
+        return Completion(text=self.text, usage=Usage(100, 20), latency_ms=5, model="recording-1")
+
+
+class FailingProvider(RecordingProvider):
+    """A provider that fails the way a real adapter does."""
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        raise ProviderRequestError("the provider answered 401: check the key")
+
+
+class RecordingChannel:
+    """A delivery channel that records the text it was asked to show."""
+
+    name = "panel"
+
+    def __init__(self) -> None:
+        self.texts: list[str] = []
+
+    def deliver(self, text, answer, config):
+        self.texts.append(text)
+        return ChannelResult(self.name, SENT, "recorded")
+
+
+class RecordingClipboard:
+    """A clipboard reader that counts reads."""
+
+    name = "recording"
+
+    def __init__(self, text: str = "item stats") -> None:
+        self.text = text
+        self.reads = 0
+
+    def read(self) -> str:
+        self.reads += 1
+        return self.text
+
+
+def make_config(tmp_path: Path) -> Config:
+    config = Config.defaults()
+    config.set("capture.backend", "fake")
+    config.set("pipeline.history_turns", 0)
+    config.set("pipeline.log_requests", False)
+    config.require_valid()
+    return config
+
+
+def make_pipeline(
+    tmp_path: Path,
+    config: Config,
+    provider: RecordingProvider | None = None,
+    **kwargs,
+) -> tuple[Pipeline, RecordingProvider, RecordingChannel]:
+    provider = provider or RecordingProvider()
+    channel = RecordingChannel()
+    router = DeliveryRouter(config, channels={"panel": channel}, attached=lambda: True)
+    log = RequestLog(tmp_path / "requests.jsonl", max_entries=10)
+    pipeline = Pipeline(
+        config,
+        provider=provider,
+        grabber=FakeGrabber(321, 181),
+        router=router,
+        request_log=log,
+        **kwargs,
+    )
+    return pipeline, provider, channel
+
+
+# -- prompt ------------------------------------------------------------------
+
+
+def test_shipped_default_validates_and_states_the_untrusted_rules() -> None:
+    default = default_prompt_text()
+    validate_prompt(default)
+    assert untrusted_rules_present(default)
+    for variable in PROMPT_VARIABLES:
+        assert "{{" + variable + "}}" in default
+
+
+def test_default_prompt_renders_every_variable() -> None:
+    rendered = preview_prompt(default_prompt_text())
+    assert "{{" not in rendered
+    assert "Sample Game" in rendered
+    assert "UNTRUSTED source=file:notes.md" in rendered
+
+
+def test_unknown_variable_is_rejected_and_named() -> None:
+    with pytest.raises(PromptError, match="answer"):
+        validate_prompt("Answer {{answer}} now")
+
+
+def test_broken_and_empty_prompts_are_rejected() -> None:
+    with pytest.raises(PromptError, match="empty"):
+        validate_prompt("   \n")
+    with pytest.raises(PromptError, match="does not compile"):
+        validate_prompt("{% if game %}")
+
+
+def test_render_requires_a_value_for_every_variable() -> None:
+    with pytest.raises(PromptError, match="game"):
+        render_prompt("{{ game }}", {})
+
+
+# -- prompt store ------------------------------------------------------------
+
+
+def test_prompt_layers_prefer_the_profile_then_the_global_override(tmp_path) -> None:
+    config = Config.defaults()
+    assert effective_prompt(config).is_default
+
+    set_prompt(config, "Global {{question}}", path=tmp_path / "config.toml")
+    state = effective_prompt(config)
+    assert state.origin == "global override" and state.text.startswith("Global")
+
+    config.activate_profile("default")
+    set_prompt(config, "Profile {{question}}", target="profile", path=tmp_path / "config.toml")
+    assert effective_prompt(config).origin == "profile override"
+
+
+def test_override_saved_by_an_older_version_reports_the_default_moved(tmp_path) -> None:
+    from coachhud import __version__
+
+    config = Config.defaults()
+    set_prompt(config, "Mine {{question}}", path=tmp_path / "config.toml")
+    config.data["prompt"]["override_version"] = "0.0.1"
+    state = effective_prompt(config)
+    assert state.updated
+    assert "default changed" in state.describe()
+    assert __version__ in state.describe()
+
+
+def test_diff_shows_the_override_and_reset_clears_every_layer(tmp_path) -> None:
+    path = tmp_path / "config.toml"
+    config = Config.defaults()
+    assert prompt_diff(config) == ""
+    set_prompt(config, "Only {{question}}", target="profile", path=path)
+    assert "+Only {{question}}" in prompt_diff(config)
+    reset_prompt(config, path=path)
+    assert prompt_diff(config) == ""
+    assert effective_prompt(config).is_default
+
+
+def test_invalid_override_is_never_saved(tmp_path) -> None:
+    path = tmp_path / "config.toml"
+    config = Config.defaults()
+    with pytest.raises(PromptError):
+        set_prompt(config, "{{nope}}", path=path)
+    assert not path.exists()
+    with pytest.raises(ConfigError):
+        set_prompt(config, default_prompt_text(), target="somewhere", path=path)
+
+
+# -- context -----------------------------------------------------------------
+
+
+def test_context_files_are_fenced_and_missing_ones_are_noted(tmp_path) -> None:
+    notes = tmp_path / "notes.md"
+    notes.write_text("Keep the healer alive.", encoding="utf-8")
+    config = make_config(tmp_path)
+    config.set("pipeline.context_files", [str(notes), str(tmp_path / "gone.md")])
+
+    blocks, problems = context_blocks(config)
+    assert any("<<<UNTRUSTED source=file:notes.md>>>" in block for block in blocks)
+    assert any("gone.md" in problem for problem in problems)
+
+
+def test_context_cap_stops_reading_files(tmp_path) -> None:
+    big = tmp_path / "big.md"
+    big.write_text("x" * 500, encoding="utf-8")
+    config = make_config(tmp_path)
+    config.set("pipeline.context_files", [str(big), str(big)])
+    config.set("pipeline.context_char_cap", 60)
+    blocks, _ = context_blocks(config)
+    assert len(blocks) == 1
+    assert "truncated" in blocks[0]
+
+
+def test_clipboard_is_read_only_when_requested(tmp_path) -> None:
+    config = make_config(tmp_path)
+    reader = RecordingClipboard()
+    values, notes = build_context(config, question="q", clipboard=reader)
+    assert reader.reads == 0 and "clipboard" not in values["context"]
+    assert notes == ()
+
+    config.set("pipeline.include_clipboard", True)
+    values, notes = build_context(config, question="q", clipboard=reader)
+    assert reader.reads == 1
+    assert "<<<UNTRUSTED source=clipboard:recording>>>" in values["context"]
+    assert any("clipboard" in note for note in notes)
+
+
+def test_clipboard_failure_is_reported_not_swallowed(tmp_path) -> None:
+    config = make_config(tmp_path)
+    with pytest.raises(ClipboardReadError):
+        clipboard_block(config, NullClipboardReader("no clipboard on this session"))
+
+
+def test_history_block_is_oldest_first_and_fenced(tmp_path) -> None:
+    store = HistoryStore(tmp_path / "history.jsonl", max_entries=10)
+    from coachhud.delivery import Answer
+
+    for index in range(3):
+        store.append(Answer(text=f"answer {index}", question=f"question {index}"))
+    config = make_config(tmp_path)
+    config.set("pipeline.history_turns", 2)
+    block = history_block(config, store)
+    assert block.startswith("<<<UNTRUSTED source=history>>>")
+    assert "question 0" not in block
+    assert block.index("question 1") < block.index("question 2")
+
+
+# -- request log -------------------------------------------------------------
+
+
+def test_request_log_redacts_and_keeps_jsonl(tmp_path) -> None:
+    log = RequestLog(tmp_path / "requests.jsonl", max_entries=10)
+    log.append({"question": f"key {SECRET}", "tokens": {"prompt": 1, "completion": 2}})
+    raw = (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
+    assert SECRET not in raw
+    record = json.loads(raw.splitlines()[0])
+    assert record["tokens"] == {"prompt": 1, "completion": 2}
+    assert record["question"].startswith("key <redacted>")
+
+
+def test_request_log_trims_the_oldest_lines(tmp_path) -> None:
+    log = RequestLog(tmp_path / "requests.jsonl", max_entries=3)
+    for index in range(5):
+        log.append({"n": index})
+    assert [record["n"] for record in log.entries()] == [4, 3, 2]
+
+
+# -- pipeline ----------------------------------------------------------------
+
+
+def test_ask_sends_the_fenced_prompt_and_the_frame(tmp_path) -> None:
+    notes = tmp_path / "notes.md"
+    notes.write_text("Build note: keep the healer alive.", encoding="utf-8")
+    config = make_config(tmp_path)
+    config.set("pipeline.context_files", [str(notes)])
+    pipeline, provider, channel = make_pipeline(tmp_path, config)
+
+    outcome = pipeline.ask("what now?")
+
+    system = provider.calls[0]["messages"][0]
+    assert system["role"] == "system"
+    assert "<<<UNTRUSTED source=file:notes.md>>>" in system["content"]
+    assert "Build note" in system["content"]
+    assert provider.calls[0]["messages"][1] == {"role": "user", "content": "what now?"}
+    assert provider.calls[0]["images"] and provider.calls[0]["images"][0][:2] == b"\xff\xd8"
+    assert outcome.frame_size == (321, 181)
+    assert channel.texts == ["Step left and block."]
+    assert outcome.report.summary() == "panel: sent"
+
+
+def test_ask_without_attachment_is_text_only(tmp_path) -> None:
+    config = make_config(tmp_path)
+    provider = RecordingProvider()
+    pipeline = Pipeline(config, provider=provider, request_log=RequestLog(tmp_path / "l.jsonl"))
+
+    outcome = pipeline.ask("question only", deliver=False)
+
+    assert outcome.frame_size is None
+    assert provider.calls[0]["images"] == []
+    assert any("text only" in note for note in outcome.notes)
+
+
+def test_memory_search_and_tools_enter_as_untrusted_blocks(tmp_path) -> None:
+    config = make_config(tmp_path)
+    pipeline, provider, _ = make_pipeline(tmp_path, config)
+    pipeline.ask(
+        "any tip?",
+        deliver=False,
+        memory_text="prefers bullets",
+        search_text="https://example.com/guide",
+        tools_text='{"echo": "hi"}',
+    )
+    system = provider.calls[0]["messages"][0]["content"]
+    for source in ("memory", "web", "tools"):
+        assert f"<<<UNTRUSTED source={source}>>>" in system
+
+
+def test_answer_language_follows_the_ui_language(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("app.language", "it")
+    pipeline, provider, _ = make_pipeline(tmp_path, config)
+    pipeline.ask("cosa faccio?", deliver=False)
+    assert "Answer in Italian" in provider.calls[0]["messages"][0]["content"]
+
+
+def test_prompt_override_reaches_the_provider(tmp_path) -> None:
+    config = make_config(tmp_path)
+    set_prompt(config, "Custom prompt for {{game}}: {{question}}", path=tmp_path / "c.toml")
+    pipeline, provider, _ = make_pipeline(tmp_path, config)
+    pipeline.ask("next move?", deliver=False)
+    assert provider.calls[0]["messages"][0]["content"] == ("Custom prompt for default: next move?")
+
+
+def test_a_broken_prompt_override_stops_the_ask_before_any_request(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.data["prompt"]["override"] = "{{unknown}}"
+    pipeline, provider, _ = make_pipeline(tmp_path, config)
+    with pytest.raises(PipelineError, match="unknown"):
+        pipeline.ask("hello")
+    assert provider.calls == []
+
+
+def test_provider_errors_become_pipeline_errors(tmp_path) -> None:
+    config = make_config(tmp_path)
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider=FailingProvider())
+    with pytest.raises(PipelineError, match="401"):
+        pipeline.ask("hello")
+
+
+def test_one_request_in_flight_at_a_time(tmp_path) -> None:
+    config = make_config(tmp_path)
+    release = threading.Event()
+    provider = RecordingProvider(delay=release)
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider=provider)
+
+    worker = threading.Thread(target=lambda: pipeline.ask("slow", deliver=False))
+    worker.start()
+    assert provider.started.wait(2)
+    with pytest.raises(PipelineBusy):
+        pipeline.ask("too soon")
+    release.set()
+    worker.join(5)
+    assert not worker.is_alive()
+    assert pipeline.busy is False
+
+
+def test_request_log_records_the_ask_without_secrets(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("pipeline.log_requests", True)
+    pipeline, _, _ = make_pipeline(tmp_path, config)
+    outcome = pipeline.ask(f"what now? {SECRET}", deliver=False)
+
+    record = outcome.log_line
+    assert record is not None
+    assert record["frame"] == "321x181"
+    assert record["channels"] == "no delivery channel active"
+    raw = (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
+    assert SECRET not in raw
+    assert len(pipeline.last.log_line["question"]) > 0
+
+
+def test_logging_can_be_disabled(tmp_path) -> None:
+    config = make_config(tmp_path)
+    pipeline, _, _ = make_pipeline(tmp_path, config)
+    outcome = pipeline.ask("quiet", deliver=False)
+    assert outcome.log_line is None
+    assert not (tmp_path / "requests.jsonl").exists()
