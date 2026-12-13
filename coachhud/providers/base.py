@@ -116,6 +116,13 @@ class BaseProvider:
         """Return model ids; adapters with a models endpoint override this."""
         return self.spec.model_ids()
 
+    def embed(self, texts: Sequence[str], model: str | None = None) -> list[list[float]]:
+        """Return one embedding per text (implemented by families that have one)."""
+        raise ProviderConfigError(
+            f"{self.label} ({self.id}): this family has no embeddings endpoint; "
+            "use a provider that declares embeddings, or memory.embeddings = local"
+        )
+
     # ------------------------------------------------------------------ helpers
     def _require_key(self) -> str:
         if not self.api_key:

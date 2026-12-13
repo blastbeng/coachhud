@@ -57,6 +57,7 @@ class ProviderSpec:
     auth: str = "api_key"
     chat_path: str = ""
     models_path: str = ""
+    embeddings_path: str = "/embeddings"
     api_key_env: str = ""
     api_version: str = ""
     region: str = ""

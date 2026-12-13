@@ -1,0 +1,121 @@
+# Memoria condivisa
+
+La memoria è **disattivata per default**. Quando la attivi, CoachHUD può richiamare quello che ha
+imparato su un gioco e scrivere una breve nota dopo una risposta. Salva **solo testo** — mai uno
+screenshot, mai un frame — e resta sulla tua macchina: una memoria richiamata esce solo come testo
+del prompt verso il provider che hai scelto.
+
+## Cosa succede in una richiesta
+
+```
+memory.enabled
+  -> richiamo: la domanda viene vettorizzata, le collezioni scelte ordinate
+  -> primi k sopra memory.min_similarity, uniti tra collezioni con i loro pesi
+  -> blocco <<<UNTRUSTED source=memory>>>, ogni riga con collezione ed età
+  -> la risposta
+  -> memory.autocapture scrive un breve riassunto "D: … / R: …" (opzionale)
+  -> il log della richiesta registra quante memorie sono state usate, mai il testo
+```
+
+Il richiamo avviene prima del rendering del prompt, quindi il modello vede le memorie come dati,
+accanto ai file di contesto e ai risultati della ricerca. Una memoria non è mai un'istruzione:
+segue le stesse regole dei blocchi non attendibili di una pagina web.
+
+## Il backend
+
+Il default è un singolo file SQLite, `<data-dir>/memory.db`, cercato con
+[`sqlite-vec`](https://github.com/asg017/sqlite-vec) quando l'estensione si carica e con lo stesso
+ordinamento coseno in Python quando non si carica. Nulla da installare, nulla da avviare.
+
+`memory.backend = "chroma"` usa un server Chroma che già gestisci, così più macchine condividono
+una memoria. L'endpoint è configurazione, mai committato:
+
+```toml
+# config.local.toml — mai committato
+[memory]
+backend = "chroma"
+chroma_url = "http://<chroma-url>:8000"
+```
+
+```sh
+export COACH_CHROMA_URL="http://<chroma-url>:8000"
+```
+
+## Collezioni
+
+| Collezione | Contiene |
+| --- | --- |
+| `global` | preferenze valide ovunque |
+| `profile` | quello che il modello ha imparato sul gioco attivo (alias di `profile:<nome>`) |
+| `session` | note per una singola sessione, se la elenchi |
+
+`memory.collections` elenca cosa viene richiamato, in ordine. `memory.weights` porta una
+collezione sopra un'altra (`global=1.5`, `profile=0.8`); una collezione non elencata vale 1.0 e un
+peso 0 la toglie dall'ordinamento.
+
+## Impostazioni
+
+| Chiave | Default | Cosa fa |
+| --- | --- | --- |
+| `memory.enabled` | `false` | interruttore generale, opt-in |
+| `memory.backend` | `sqlite` | `sqlite` in locale, `chroma` via HTTP |
+| `memory.db_path` | vuoto | file del database; vuoto usa la cartella dati |
+| `memory.top_k` | `5` | memorie iniettate per richiesta |
+| `memory.min_similarity` | `0.2` | soglia di somiglianza per un risultato |
+| `memory.collections` | `["global", "profile"]` | collezioni richiamate |
+| `memory.weights` | `[]` | ordinamento `nome=peso` |
+| `memory.max_entries` | `5000` | tetto per collezione, le più vecchie escono |
+| `memory.ttl_days` | `0` | elimina le voci più vecchie; 0 le tiene |
+| `memory.dedupe` | `true` | una riga per ogni testo distinto |
+| `memory.autocapture` | `false` | salva un breve riassunto dopo ogni risposta |
+| `memory.embeddings` | `local` | hashing deterministico, o l'endpoint del provider |
+| `memory.embeddings_model` | vuoto | modello usato con `memory.embeddings = provider` |
+
+La scheda Memoria modifica le stesse chiavi e aggiunge un browser su ciò che è salvato: filtra per
+testo, cambia collezione, elimina una voce o tutte, cancella tutto, esporta e importa JSON, più un
+indicatore di dimensione. "Cosa il modello ha ricordato di questo gioco" è quel browser con la
+collezione `profile` selezionata.
+
+## Scrivere memorie
+
+- Esplicitamente, dalla UI o con `--ask --ask-memory`: la risposta può segnalare qualcosa da
+  tenere.
+- Automaticamente, solo con `memory.autocapture` attivo: un breve riassunto `D: … / R: …` nella
+  collezione del profilo, massimo 600 caratteri.
+- Mai da uno screenshot, mai un'immagine, mai un frame grezzo. Il percorso di scrittura non ha
+  proprio un parametro per le immagini.
+
+Prima della scrittura il testo viene normalizzato, redatto (forme di chiave, indirizzi privati,
+hostname interni, indirizzi e-mail, percorsi utente assoluti) e hashato. La ripetizione dello
+stesso testo nella stessa collezione aggiorna la riga esistente invece di aggiungerne una seconda.
+
+## Embedding
+
+`memory.embeddings = "local"` usa un vettorizzatore a hashing deterministico: offline, identico su
+ogni macchina, sufficiente per "cosa avevo annotato su questo boss". `"provider"` manda il testo a
+un provider del catalogo che dichiara `embeddings: yes` e riusa il suo endpoint; il doctor fa
+fallire la riga memoria quando il provider scelto non sa produrre embedding, invece di mescolare
+in silenzio due spazi vettoriali.
+
+## Esportazione e importazione
+
+L'esportazione scrive un file JSON con testo, collezione, metadati e timestamp — niente vettori,
+niente segreti che la redazione ha rimosso. L'importazione lo unisce al database, elimina le
+ripetizioni e riporta i conteggi `imported` e `skipped`.
+
+## Come verificarla
+
+```sh
+coachhud --doctor                 # offline: backend, voci, dimensione, embedder, limiti
+coachhud --doctor --live --memory # scrive, richiama e rimuove una voce di prova
+```
+
+`--live --memory` è l'unico controllo che scrive nel vero archivio: usa la collezione `session`,
+cancella subito la voce di prova e riporta `SKIP` con uscita 0 quando la memoria è disattivata.
+
+## Privacy e fair play
+
+La memoria non lascia la macchina se non come testo del prompt verso il provider scelto, ed è
+documentato in [Privacy](../privacy.md). Una memoria descrive cosa hai visto e cosa hai deciso: non
+deve diventare un modo per conservare stato nascosto che il gioco non mostra — la stessa regola del
+resto dell'app, scritta in [Fair play](../fair-play.md).

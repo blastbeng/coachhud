@@ -12,7 +12,14 @@ import time
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from coachhud.providers import Completion, Message, ProviderRequestError, ToolCall, Usage
+from coachhud.providers import (
+    Completion,
+    Message,
+    ProviderConfigError,
+    ProviderRequestError,
+    ToolCall,
+    Usage,
+)
 from coachhud.providers.base import BaseProvider, encode_images, tool_parameters
 
 DEFAULT_CHAT_PATH = "/chat/completions"
@@ -127,6 +134,46 @@ class OpenAICompatibleProvider(BaseProvider):
             retries=retries,
         )
         return self._parse(data, self._elapsed_ms(started))
+
+    def embed(self, texts: Sequence[str], model: str | None = None) -> list[list[float]]:
+        """Embed texts with the configured embeddings model, keeping the input order."""
+        if not texts:
+            return []
+        if self.capabilities.embeddings == "no":
+            raise ProviderConfigError(
+                f"{self.label} ({self.id}): the catalog says this provider has no "
+                "embeddings; pick another provider or memory.embeddings = local"
+            )
+        target = (model or str(self.config.get("memory.embeddings_model", "") or "")).strip()
+        target = target or self.model
+        data, _status = self.transport.post_json(
+            self.base_url + self.spec.embeddings_path,
+            provider=self.label,
+            headers=self._headers(),
+            payload={"model": target, "input": list(texts)},
+            params=self._query(),
+            timeout=float(self.config.get("provider.timeout_s", 60.0)),
+            retries=int(self.config.get("provider.retries", 1)),
+        )
+        rows = data.get("data")
+        if not isinstance(rows, list) or not rows:
+            detail = str(data.get("error", data))[:200]
+            raise ProviderRequestError(f"{self.label}: no embeddings in the response: {detail}")
+        ordered = sorted(
+            (row for row in rows if isinstance(row, dict)),
+            key=lambda row: int(row.get("index") or 0),
+        )
+        vectors: list[list[float]] = []
+        for row in ordered:
+            vector = row.get("embedding")
+            if not isinstance(vector, list) or not vector:
+                raise ProviderRequestError(f"{self.label}: an embedding came back empty")
+            vectors.append([float(value) for value in vector])
+        if len(vectors) != len(texts):
+            raise ProviderRequestError(
+                f"{self.label}: {len(vectors)} embeddings for {len(texts)} texts"
+            )
+        return vectors
 
     # ----------------------------------------------------------------- response
     def _parse(self, data: dict[str, Any], latency_ms: int) -> Completion:

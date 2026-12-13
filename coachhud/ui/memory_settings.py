@@ -1,0 +1,424 @@
+"""Memory settings and browser: switches, collections, entries, export/import.
+
+Two widgets, one screen. :class:`MemorySettings` edits ``[memory]`` and the
+collection list; :class:`MemoryBrowser` shows what was actually stored, lets the
+user search, edit and delete it and exports or imports a JSON file. Both take the
+store from the caller, so the GUI owns the lifetime and the tests can point them at
+a temporary database. Nothing here can send a memory anywhere: only the ask
+pipeline adds recalled text to a prompt.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+from coachhud.config import Config
+from coachhud.memory import MemoryError, MemoryStore
+
+try:  # pragma: no cover - import guard for the headless gates
+    from PySide6.QtCore import Qt, Signal
+    from PySide6.QtWidgets import (
+        QCheckBox,
+        QComboBox,
+        QDoubleSpinBox,
+        QFileDialog,
+        QFormLayout,
+        QGroupBox,
+        QHBoxLayout,
+        QLabel,
+        QLineEdit,
+        QListWidget,
+        QListWidgetItem,
+        QMessageBox,
+        QPushButton,
+        QSpinBox,
+        QTableWidget,
+        QTableWidgetItem,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:  # pragma: no cover
+    raise ImportError("the memory settings need PySide6; install the runtime dependencies") from exc
+
+NOTICE = (
+    "Memory stores text only: never a screenshot, never a frame. Writes are redacted and "
+    "deduplicated, the database stays on this machine, and a recalled memory leaves it only "
+    "as prompt text to the provider you chose."
+)
+
+COLLECTION_CHOICES = ("global", "profile", "session")
+
+
+class MemorySettings(QWidget):
+    """Edit ``[memory]``: switches, backend, limits, collections and weights."""
+
+    changed = Signal()
+
+    def __init__(self, config: Config | None = None, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self._weights: dict[str, float] = {}
+
+        self.enabled = QCheckBox("Recall memory and allow explicit remembering")
+        self.notice = QLabel(NOTICE)
+        self.notice.setWordWrap(True)
+
+        self.backend = QComboBox()
+        self.backend.addItems(["sqlite", "chroma"])
+        self.chroma_url = QLineEdit()
+        self.chroma_url.setPlaceholderText("http://<chroma-url>:8000")
+        self.chroma_url.setClearButtonEnabled(True)
+        self.env_hint = QLabel()
+        self.env_hint.setWordWrap(True)
+
+        self.embeddings = QComboBox()
+        self.embeddings.addItems(["local", "provider"])
+        self.embeddings_model = QLineEdit()
+        self.embeddings_model.setPlaceholderText("empty reuses provider.model")
+
+        self.top_k = self._spin(1, 20)
+        self.min_similarity = self._double(0.0, 1.0, 2)
+        self.max_entries = self._spin(10, 100_000)
+        self.ttl_days = self._spin(0, 3650)
+        self.dedupe = QCheckBox("Skip a repetition already stored in the same collection")
+        self.autocapture = QCheckBox("Store a short summary after each answer")
+
+        self.collections = QListWidget(self)
+        self.collections.setToolTip("Checked collections are recalled, top to bottom.")
+        self.weight = self._double(0.0, 10.0, 2)
+        self.weight.setToolTip("Ranking weight of the collection selected above.")
+
+        form = QFormLayout()
+        form.addRow("Backend", self.backend)
+        form.addRow("Chroma URL", self.chroma_url)
+        form.addRow(self.env_hint)
+        form.addRow("Embeddings", self.embeddings)
+        form.addRow("Embeddings model", self.embeddings_model)
+        form.addRow("Memories per request", self.top_k)
+        form.addRow("Minimum similarity", self.min_similarity)
+        form.addRow("Entries per collection", self.max_entries)
+        form.addRow("Expire after (days, 0 = never)", self.ttl_days)
+        form.addRow(self.dedupe)
+        form.addRow(self.autocapture)
+
+        collections_box = QGroupBox("Collections (checked, top to bottom)")
+        collections_layout = QHBoxLayout()
+        collections_layout.addWidget(self.collections)
+        collections_layout.addWidget(QLabel("Weight"))
+        collections_layout.addWidget(self.weight)
+        collections_box.setLayout(collections_layout)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.enabled)
+        layout.addWidget(self.notice)
+        layout.addWidget(collections_box)
+        layout.addLayout(form)
+        layout.addStretch(1)
+
+        self.enabled.toggled.connect(self._emit)
+        self.backend.currentTextChanged.connect(self._backend_changed)
+        self.embeddings.currentTextChanged.connect(self._emit)
+        self.chroma_url.textChanged.connect(self._emit)
+        self.embeddings_model.textChanged.connect(self._emit)
+        self.dedupe.toggled.connect(self._emit)
+        self.autocapture.toggled.connect(self._emit)
+        for widget in (self.top_k, self.max_entries, self.ttl_days):
+            widget.valueChanged.connect(self._emit)
+        for widget in (self.min_similarity, self.weight):
+            widget.valueChanged.connect(self._emit)
+        self.collections.itemChanged.connect(self._emit)
+        self.collections.currentItemChanged.connect(self._show_weight)
+        self.weight.valueChanged.connect(self._store_weight)
+
+        self.load_from_config(self.config)
+
+    # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def _spin(minimum: int, maximum: int) -> QSpinBox:
+        spin = QSpinBox()
+        spin.setRange(minimum, maximum)
+        return spin
+
+    @staticmethod
+    def _double(minimum: float, maximum: float, decimals: int) -> QDoubleSpinBox:
+        spin = QDoubleSpinBox()
+        spin.setRange(minimum, maximum)
+        spin.setDecimals(decimals)
+        spin.setSingleStep(0.1)
+        return spin
+
+    def _emit(self) -> None:
+        self.changed.emit()
+
+    def _backend_changed(self, name: str) -> None:
+        remote = name == "chroma"
+        self.chroma_url.setEnabled(remote)
+        self.env_hint.setVisible(remote)
+        self._emit()
+
+    def _show_weight(self) -> None:
+        item = self.collections.currentItem()
+        if item is None:
+            return
+        self.weight.blockSignals(True)
+        self.weight.setValue(self._weights.get(item.text(), 1.0))
+        self.weight.blockSignals(False)
+
+    def _store_weight(self, value: float) -> None:
+        item = self.collections.currentItem()
+        if item is None:
+            return
+        self._weights[item.text()] = float(value)
+
+    def collection_names(self) -> list[str]:
+        """Return the checked collections in list order."""
+        names: list[str] = []
+        for row in range(self.collections.count()):
+            item = self.collections.item(row)
+            if item.checkState() == Qt.CheckState.Checked:
+                names.append(item.text())
+        return names
+
+    def _set_collections(self, names: list[str]) -> None:
+        wanted = [name for name in names if name.strip()]
+        ordered = list(dict.fromkeys(wanted))
+        for name in COLLECTION_CHOICES:
+            if name not in ordered:
+                ordered.append(name)
+        self.collections.blockSignals(True)
+        self.collections.clear()
+        for name in ordered:
+            item = QListWidgetItem(name)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                Qt.CheckState.Checked if name in wanted else Qt.CheckState.Unchecked
+            )
+            self.collections.addItem(item)
+        self.collections.blockSignals(False)
+
+    # ------------------------------------------------------------------ binding
+    def load_from_config(self, config: Config) -> None:
+        """Show the values of ``config`` without changing them."""
+        self.config = config
+        self.enabled.setChecked(bool(config.get("memory.enabled", False)))
+        self.backend.setCurrentText(str(config.get("memory.backend", "sqlite") or "sqlite"))
+        self.chroma_url.setText(str(config.get("memory.chroma_url", "") or ""))
+        env_name = str(config.get("memory.chroma_url_env", "COACH_CHROMA_URL") or "")
+        self.env_hint.setText(f"Empty means the {env_name} environment variable is read instead.")
+        self.embeddings.setCurrentText(str(config.get("memory.embeddings", "local") or "local"))
+        self.embeddings_model.setText(str(config.get("memory.embeddings_model", "") or ""))
+        self.top_k.setValue(int(config.get("memory.top_k", 5)))
+        self.min_similarity.setValue(float(config.get("memory.min_similarity", 0.2)))
+        self.max_entries.setValue(int(config.get("memory.max_entries", 5000)))
+        self.ttl_days.setValue(int(config.get("memory.ttl_days", 0)))
+        self.dedupe.setChecked(bool(config.get("memory.dedupe", True)))
+        self.autocapture.setChecked(bool(config.get("memory.autocapture", False)))
+        self._weights = {}
+        for entry in config.get("memory.weights") or []:
+            name, _, value = str(entry).partition("=")
+            if name.strip():
+                try:
+                    self._weights[name.strip()] = float(value)
+                except ValueError:
+                    continue
+        self._set_collections([str(name) for name in (config.get("memory.collections") or [])])
+        self._backend_changed(self.backend.currentText())
+        self._show_weight()
+
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write the widget values into ``config`` and return it."""
+        target = config if config is not None else self.config
+        target.set("memory.enabled", self.enabled.isChecked())
+        target.set("memory.backend", self.backend.currentText())
+        target.set("memory.chroma_url", self.chroma_url.text().strip())
+        target.set("memory.embeddings", self.embeddings.currentText())
+        target.set("memory.embeddings_model", self.embeddings_model.text().strip())
+        target.set("memory.top_k", self.top_k.value())
+        target.set("memory.min_similarity", round(self.min_similarity.value(), 2))
+        target.set("memory.max_entries", self.max_entries.value())
+        target.set("memory.ttl_days", self.ttl_days.value())
+        target.set("memory.dedupe", self.dedupe.isChecked())
+        target.set("memory.autocapture", self.autocapture.isChecked())
+        target.set("memory.collections", self.collection_names())
+        weights = [
+            f"{name}={self._weights[name]:g}"
+            for name in self.collection_names()
+            if name in self._weights and self._weights[name] != 1.0
+        ]
+        target.set("memory.weights", weights)
+        target.require_valid()
+        self.config = target
+        return target
+
+
+class MemoryBrowser(QWidget):
+    """What the model remembered: list, search, edit, delete, export and import."""
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        store: MemoryStore | None = None,
+        *,
+        store_factory: Callable[[], MemoryStore] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._store = store
+        self._factory = store_factory
+        self._entries: list = []
+
+        self.collection = QComboBox()
+        self.collection.addItem("all")
+        self.collection.addItems(COLLECTION_CHOICES)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Filter the entries shown below")
+        self.search.setClearButtonEnabled(True)
+
+        self.table = QTableWidget(0, 3, self)
+        self.table.setHorizontalHeaderLabels(["When", "Collection", "Text"])
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.horizontalHeader().setStretchLastSection(True)
+
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.refresh_button = QPushButton("Refresh")
+        self.delete_button = QPushButton("Delete selected")
+        self.forget_button = QPushButton("Delete all")
+        self.export_button = QPushButton("Export…")
+        self.import_button = QPushButton("Import…")
+        self.refresh_button.clicked.connect(self.refresh)
+        self.delete_button.clicked.connect(self.delete_selected)
+        self.forget_button.clicked.connect(self.delete_all)
+        self.export_button.clicked.connect(self.export_dialog)
+        self.import_button.clicked.connect(self.import_dialog)
+
+        actions = QHBoxLayout()
+        for button in (
+            self.refresh_button,
+            self.delete_button,
+            self.forget_button,
+            self.export_button,
+            self.import_button,
+        ):
+            actions.addWidget(button)
+        actions.addStretch(1)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("What the model remembered about this game"))
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Collection"))
+        row.addWidget(self.collection)
+        row.addWidget(self.search)
+        layout.addLayout(row)
+        layout.addWidget(self.table)
+        layout.addLayout(actions)
+        layout.addWidget(self.status)
+
+        self.collection.currentTextChanged.connect(lambda _name: self.refresh())
+        self.search.textChanged.connect(lambda _text: self.refresh())
+
+    # ------------------------------------------------------------------ access
+    def store(self) -> MemoryStore:
+        """Return the store, building it from the factory on first use."""
+        if self._store is None:
+            if self._factory is None:
+                raise MemoryError("the memory browser has no store to read")
+            self._store = self._factory()
+        return self._store
+
+    def _selected_collection(self) -> str | None:
+        name = self.collection.currentText()
+        return None if name in ("", "all") else name
+
+    def selected_texts(self) -> list[str]:
+        """Return the text of the selected rows."""
+        rows = {index.row() for index in self.table.selectedIndexes()}
+        return [self._entries[row].text for row in sorted(rows) if row < len(self._entries)]
+
+    # ----------------------------------------------------------------- actions
+    def refresh(self) -> None:
+        """Reload the table from the store, applying the collection and the filter."""
+        try:
+            store = self.store()
+            entries = store.entries(self._selected_collection(), limit=500)
+        except MemoryError as exc:
+            self.status.setText(f"memory unavailable: {exc}")
+            self._entries = []
+            self.table.setRowCount(0)
+            return
+        needle = self.search.text().strip().lower()
+        if needle:
+            entries = [entry for entry in entries if needle in entry.text.lower()]
+        self._entries = entries
+        self.table.setRowCount(len(entries))
+        now = store.now()
+        from coachhud.memory import age_label
+
+        for row, entry in enumerate(entries):
+            self.table.setItem(row, 0, QTableWidgetItem(age_label(now - entry.updated_at)))
+            self.table.setItem(row, 1, QTableWidgetItem(entry.collection))
+            self.table.setItem(row, 2, QTableWidgetItem(entry.text))
+        stats = store.stats()
+        self.status.setText(f"{len(entries)} shown; {stats.describe()}")
+
+    def delete_selected(self) -> int:
+        """Delete the selected rows and refresh; return the count."""
+        rows = {index.row() for index in self.table.selectedIndexes()}
+        removed = 0
+        for row in sorted(rows):
+            if row < len(self._entries):
+                removed += self.store().forget(self._entries[row].id)
+        self.refresh()
+        self.changed.emit()
+        return removed
+
+    def delete_all(self) -> int:
+        """Delete every entry in the selected collection (or all of them)."""
+        removed = self.store().forget(collection=self._selected_collection())
+        self.refresh()
+        self.changed.emit()
+        return removed
+
+    def export_to(self, path: str | Path) -> Path:
+        """Write the export JSON to ``path`` and return it."""
+        target = Path(path).expanduser()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(self.store().export(), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        self.status.setText(f"exported to {target}")
+        return target
+
+    def import_from(self, path: str | Path) -> tuple[int, int]:
+        """Merge an export file back in; return (imported, skipped)."""
+        payload = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+        imported, skipped = self.store().import_(payload)
+        self.refresh()
+        self.changed.emit()
+        return imported, skipped
+
+    def export_dialog(self) -> None:
+        """Ask for a path and export; a cancelled dialog changes nothing."""
+        path, _filter = QFileDialog.getSaveFileName(self, "Export memory", "memory.json", "JSON (*.json)")
+        if path:
+            self.export_to(path)
+
+    def import_dialog(self) -> None:
+        """Ask for a path and import; a cancelled dialog changes nothing."""
+        path, _filter = QFileDialog.getOpenFileName(self, "Import memory", "", "JSON (*.json)")
+        if not path:
+            return
+        try:
+            imported, skipped = self.import_from(path)
+        except (OSError, ValueError, MemoryError) as exc:
+            QMessageBox.warning(self, "Import failed", str(exc))
+            return
+        self.status.setText(f"imported {imported}, skipped {skipped}")
+
+
+__all__ = ["COLLECTION_CHOICES", "MemoryBrowser", "MemorySettings", "NOTICE"]
