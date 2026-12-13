@@ -80,6 +80,7 @@ nav:
   - Ask pipeline: pipeline.md
   - Prompt: prompt/index.md
   - Game profiles: profiles.md
+  - Web search: search/index.md
   - Configuration:
       - Overview: configuration/index.md
       - Reference: configuration/reference.md

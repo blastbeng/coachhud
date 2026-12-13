@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — web search
+
+- `coachhud/search/`: an opt-in chain behind one interface,
+  `search(query, max_results) -> [Hit]`. SearXNG's JSON API first, the same instance's HTML page
+  as fallback, DuckDuckGo's HTML endpoint as the keyless last resort, and four keyed APIs
+  (Tavily, Brave, Serper, Google CSE) that join the chain only when their environment variable is
+  set. The SearXNG URL lives in the config or the environment, never in the repo.
+- The model decides: the pipeline offers one `web_search` tool, runs it only when the model asks,
+  caps the queries at `search.max_queries` (default 2), stops at `search.budget_s` (default 20 s,
+  page fetch included), and re-renders the system prompt with the results before the final answer.
+  A search failure is a note in the answer, never an error that loses it.
+- Every result is untrusted data: hits, snippets and the fetched page enter the prompt and the
+  tool result inside `<<<UNTRUSTED source=web>>>` blocks that the payload cannot close early, and
+  the default prompt requires the URLs used to be cited as plain text. The screenshot is never
+  sent to a search provider.
+- Local cache: one JSON file per query under `<data-dir>/search-cache`, TTL from
+  `search.cache_ttl_s`, trimmed to `search.cache_max_mb` oldest-first. A repeated question costs
+  nothing. The top page is fetched as text only, with a byte cap and a character cap that says so.
+- Settings: `coachhud/ui/search_settings.py` is the Search tab — master switch, reorderable
+  chain, one field per setting, live chain state, "Test search" (injected tester, no search in
+  tests) and "Clear cache". `profiles.<name>.search` is `inherit` / `on` / `off`;
+  `--ask --ask-search` and `--ask --ask-no-search` override it for one question.
+- `--doctor` reports the chain offline (usable providers, skipped ones and why, cache size) and
+  `--doctor --live --search` runs one real query with the usual clean `SKIP` when nothing is
+  configured. `--self-test` exercises the chain, the cache, the HTML parsers, the page text and a
+  full tool round through the pipeline, offline.
+- Adapters: all four families now encode tool results back to the model (OpenAI `role: tool`,
+  Anthropic `tool_result` blocks, Gemini `functionResponse` parts), so the tool round works on any
+  of them; golden tests assert the wire shape of each.
+- New `[search]` keys (`chain`, `budget_s`, `cache_max_mb`, `fetch_max_bytes`, the key environment
+  variables, the CSE engine id) and the per-profile switch; regenerated configuration reference.
+  No new dependency.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added — ask pipeline
