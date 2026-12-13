@@ -23,7 +23,7 @@ class EchoProvider:
     def __init__(self, config: Config | None = None) -> None:
         self.config = config or Config.defaults()
         self.id = str(self.config.get("provider.id", "echo"))
-        self.model = str(self.config.get("provider.model", "echo-1"))
+        self.model = str(self.config.get("provider.model", "") or "echo-1")
         self.capabilities = Capabilities(vision="no", streaming="aggregated", embeddings="no")
 
     def describe(self) -> dict[str, Any]:
@@ -36,6 +36,10 @@ class EchoProvider:
             "embeddings": self.capabilities.embeddings,
             "offline": True,
         }
+
+    def list_models(self) -> list[str]:
+        """Return the single synthetic model."""
+        return [self.model]
 
     def complete(
         self,

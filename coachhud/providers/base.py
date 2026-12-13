@@ -57,7 +57,8 @@ class BaseProvider:
     @property
     def base_url(self) -> str:
         """Return the endpoint, preferring the config override."""
-        base = str(self.config.get("provider.base_url", "") or "") or self.spec.base_url
+        base = str(self.config.get("provider.base_url", "") or "").strip()
+        base = base or self.spec.base_url.strip()
         if not base:
             raise ProviderConfigError(
                 f"{self.label} ({self.id}): provider.base_url is empty; set the endpoint"
@@ -72,7 +73,7 @@ class BaseProvider:
             "family": self.family,
             "tier": self.spec.tier,
             "model": self.model,
-            "base_url": self.spec.base_url,
+            "base_url": str(self.config.get("provider.base_url", "") or "") or self.spec.base_url,
             "vision": self.capabilities.vision,
             "streaming": self.capabilities.streaming,
             "embeddings": self.capabilities.embeddings,
@@ -89,6 +90,10 @@ class BaseProvider:
         """Answer one request (implemented by each family)."""
         raise NotImplementedError
 
+    def list_models(self) -> list[str]:
+        """Return model ids; adapters with a models endpoint override this."""
+        return self.spec.model_ids()
+
     # ------------------------------------------------------------------ helpers
     def _require_key(self) -> str:
         if not self.api_key:
@@ -101,9 +106,7 @@ class BaseProvider:
     def _limits(self, params: Mapping[str, Any] | None) -> tuple[int, float, float, int]:
         merged = params or {}
         max_tokens = int(merged.get("max_tokens") or self.config.get("provider.max_tokens", 700))
-        temperature = float(
-            merged.get("temperature", self.config.get("provider.temperature", 0.4))
-        )
+        temperature = float(merged.get("temperature", self.config.get("provider.temperature", 0.4)))
         timeout = float(self.config.get("provider.timeout_s", 60.0))
         retries = int(self.config.get("provider.retries", 1))
         return max_tokens, temperature, timeout, retries

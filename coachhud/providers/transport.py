@@ -7,6 +7,7 @@ the same way: retry once on 5xx and timeouts with a little jitter, never retry a
 
 from __future__ import annotations
 
+import json
 import random
 from collections.abc import Callable
 from typing import Any
@@ -83,24 +84,36 @@ class HttpTransport:
         before_send: Callable[[str, bytes], dict[str, str]] | None = None,
     ) -> tuple[dict[str, Any], int]:
         """POST JSON and return the decoded body plus the HTTP status."""
-        body = payload
         last_error: Exception | None = None
 
         for attempt in range(retries + 1):
             request_headers = dict(headers or {})
+            send_json = True
+            body_bytes = b""
             if before_send is not None:
-                import json
-
-                request_headers = before_send(url, json.dumps(body).encode("utf-8"))
+                # Signed requests hash the exact bytes, so serialise once and send them.
+                body_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+                send_json = False
+                request_headers = before_send(url, body_bytes)
             try:
                 if self._client is not None:
                     response = self._client.post(
-                        url, headers=request_headers, json=body, params=params, timeout=timeout
+                        url,
+                        headers=request_headers,
+                        json=payload if send_json else None,
+                        content=None if send_json else body_bytes,
+                        params=params,
+                        timeout=timeout,
                     )
                 else:
                     with httpx.Client() as client:
                         response = client.post(
-                            url, headers=request_headers, json=body, params=params, timeout=timeout
+                            url,
+                            headers=request_headers,
+                            json=payload if send_json else None,
+                            content=None if send_json else body_bytes,
+                            params=params,
+                            timeout=timeout,
                         )
             except httpx.TimeoutException as exc:
                 last_error = exc

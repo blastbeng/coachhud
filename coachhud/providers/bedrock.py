@@ -48,11 +48,15 @@ class BedrockProvider(BaseProvider):
             )
         return access, secret, token
 
-    def _url(self) -> str:
+    @property
+    def base_url(self) -> str:
+        """The Bedrock runtime endpoint for the configured region."""
         override = str(self.config.get("provider.base_url", "") or "")
-        base = override or f"https://bedrock-runtime.{self._region()}.amazonaws.com"
+        return (override or f"https://bedrock-runtime.{self._region()}.amazonaws.com").rstrip("/")
+
+    def _url(self) -> str:
         path = self.spec.chat_path or DEFAULT_CHAT_PATH
-        return base.rstrip("/") + path.format(model=quote(self.model, safe=""))
+        return self.base_url + path.format(model=quote(self.model, safe=""))
 
     def complete(
         self,

@@ -8,6 +8,7 @@ chooses it explicitly, and the UI warns.
 
 from __future__ import annotations
 
+import contextlib
 import os
 
 from coachhud.catalog import ProviderSpec
@@ -91,10 +92,8 @@ def forget_api_key(provider_id: str) -> None:
     keyring = _keyring()
     if keyring is None:
         return
-    try:
+    with contextlib.suppress(Exception):  # pragma: no cover - backend specific
         keyring.delete_password(KEYRING_SERVICE, provider_id)
-    except Exception:  # pragma: no cover - backend specific
-        pass
 
 
 __all__ = [

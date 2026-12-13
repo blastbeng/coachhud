@@ -28,7 +28,7 @@ def test_registry_reports_unknown_providers() -> None:
     with pytest.raises(ProviderConfigError) as error:
         create(config)
     assert "does-not-exist" in str(error.value)
-    assert "echo" in str(error.value)
+    assert "openai" in str(error.value)
 
 
 def test_echo_answers_and_reports_usage() -> None:

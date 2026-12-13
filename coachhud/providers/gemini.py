@@ -39,15 +39,32 @@ class GeminiProvider(BaseProvider):
 
         encoded = encode_images(images)
         if encoded:
-            parts = [
-                {"inline_data": {"mime_type": "image/jpeg", "data": data}} for data in encoded
-            ]
+            parts = [{"inline_data": {"mime_type": "image/jpeg", "data": data}} for data in encoded]
             for entry in reversed(contents):
                 if entry["role"] == "user":
                     entry["parts"] = [*parts, *entry["parts"]]
                     return contents
             contents.append({"role": "user", "parts": parts})
         return contents
+
+    def list_models(self) -> list[str]:
+        """List models via the key query parameter, falling back to the presets."""
+        if not self.spec.models_path:
+            return super().list_models()
+        data = self.transport.get_json(
+            self.base_url + self.spec.models_path,
+            provider=self.label,
+            headers={"content-type": "application/json"},
+            params={"key": self._require_key()},
+            timeout=float(self.config.get("provider.timeout_s", 30.0)),
+        )
+        entries = data.get("models") or []
+        ids = [
+            str(entry.get("name", "")).removeprefix("models/")
+            for entry in entries
+            if isinstance(entry, dict) and entry.get("name")
+        ]
+        return ids or super().list_models()
 
     def complete(
         self,

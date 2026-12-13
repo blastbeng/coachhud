@@ -104,7 +104,8 @@ def test_missing_required_key_is_rejected(tmp_path) -> None:
 
 
 def test_unknown_key_is_rejected(tmp_path) -> None:
-    path = _write(tmp_path, "example", GOOD.format(id="example") + "\nmagic = true\n")
+    body = GOOD.format(id="example").replace('label = "Example"', 'label = "Example"\nmagic = true')
+    path = _write(tmp_path, "example", body)
     with pytest.raises(CatalogError) as error:
         load_toml(path)
     assert "unknown key magic" in str(error.value)

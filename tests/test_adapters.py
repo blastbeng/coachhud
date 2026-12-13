@@ -54,7 +54,9 @@ def chat_response(text: str = "hello") -> dict:
 # --------------------------------------------------------------------- openai
 def test_openai_request_is_golden() -> None:
     seen: dict = {}
-    provider = create(config_for("openai"), transport=recording_transport(chat_response(), seen=seen))
+    provider = create(
+        config_for("openai"), transport=recording_transport(chat_response(), seen=seen)
+    )
     completion = provider.complete(
         [{"role": "system", "content": "S"}, {"role": "user", "content": "Q"}],
         images=[IMAGE],
@@ -205,11 +207,7 @@ def test_gemini_request_is_golden() -> None:
 def test_gemini_function_call_becomes_a_tool_call() -> None:
     response = {
         "candidates": [
-            {
-                "content": {
-                    "parts": [{"functionCall": {"name": "echo", "args": {"text": "x"}}}]
-                }
-            }
+            {"content": {"parts": [{"functionCall": {"name": "echo", "args": {"text": "x"}}}]}}
         ]
     }
     provider = create(config_for("gemini"), transport=recording_transport(response))
@@ -265,11 +263,24 @@ def test_missing_key_is_actionable() -> None:
         provider.complete([{"role": "user", "content": "Q"}])
 
 
-def test_empty_base_url_is_actionable() -> None:
-    config = config_for("bedrock", base_url="")
-    provider = create(config, transport=recording_transport({}))
-    # Bedrock builds its endpoint from the region, so this must not raise.
-    assert provider.base_url == ""
+def test_bedrock_endpoint_comes_from_the_region() -> None:
+    provider = create(config_for("bedrock", base_url=""), transport=recording_transport({}))
+    assert provider.base_url == "https://bedrock-runtime.us-east-1.amazonaws.com"
+
+
+def test_base_url_override_wins_over_the_catalog() -> None:
+    seen: dict = {}
+    provider = create(
+        config_for("openai", base_url="https://gateway.example.com/v1"),
+        transport=recording_transport(chat_response(), seen=seen),
+    )
+    provider.complete([{"role": "user", "content": "Q"}])
+    assert seen["url"] == "https://gateway.example.com/v1/chat/completions"
+
+
+def test_blank_override_falls_back_to_the_catalog() -> None:
+    provider = create(config_for("openai", base_url="   "), transport=recording_transport({}))
+    assert provider.base_url == "https://api.openai.com/v1"
 
 
 @pytest.mark.parametrize(

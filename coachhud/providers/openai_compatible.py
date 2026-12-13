@@ -65,6 +65,25 @@ class OpenAICompatibleProvider(BaseProvider):
         wire.append({"role": "user", "content": parts})
         return wire
 
+    def list_models(self) -> list[str]:
+        """Ask the provider for its model list, falling back to the presets."""
+        if not self.spec.models_path:
+            return super().list_models()
+        data = self.transport.get_json(
+            self.base_url + self.spec.models_path,
+            provider=self.label,
+            headers=self._headers(),
+            params=self._query(),
+            timeout=float(self.config.get("provider.timeout_s", 30.0)),
+        )
+        entries = data.get("data") or data.get("models") or []
+        ids = [
+            str(entry.get("id") or entry.get("name"))
+            for entry in entries
+            if isinstance(entry, dict) and (entry.get("id") or entry.get("name"))
+        ]
+        return ids or super().list_models()
+
     def complete(
         self,
         messages: Sequence[Message],

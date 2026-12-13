@@ -64,8 +64,18 @@ def test_live_optional_probes_are_skipped_until_their_milestone() -> None:
     assert any(line.startswith("SKIP mcp live") for line in output)
 
 
-def test_unknown_provider_is_reported_as_skip() -> None:
+def test_catalog_provider_without_a_key_is_a_warning(monkeypatch) -> None:
+    monkeypatch.delenv("COACH_API_KEY", raising=False)
     config = Config.defaults()
     config.data["provider"]["id"] = "litellm-hybrid"
+    code, output = _lines(config)
+    assert code == 0
+    assert any(line.startswith("WARN provider: litellm-hybrid") for line in output)
+    assert any("no API key" in line for line in output)
+
+
+def test_unknown_provider_is_reported_as_skip() -> None:
+    config = Config.defaults()
+    config.data["provider"]["id"] = "does-not-exist"
     _, output = _lines(config)
-    assert any(line.startswith("SKIP provider: litellm-hybrid") for line in output)
+    assert any(line.startswith("SKIP provider:") for line in output)

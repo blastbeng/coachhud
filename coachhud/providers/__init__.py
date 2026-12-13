@@ -29,6 +29,15 @@ class ProviderRequestError(ProviderError):
 
 
 @dataclass(frozen=True)
+class ToolSpec:
+    """A tool offered to the model, in the neutral shape adapters translate."""
+
+    name: str
+    description: str = ""
+    parameters: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class ToolCall:
     """A tool invocation requested by the model."""
 
@@ -106,5 +115,6 @@ __all__ = [
     "ProviderError",
     "ProviderRequestError",
     "ToolCall",
+    "ToolSpec",
     "Usage",
 ]
