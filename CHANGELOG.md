@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — ask pipeline
+
+- `coachhud/pipeline/`: one ask, end to end. Capture of the attached window, context assembly,
+  system-prompt rendering, the provider request, delivery on the configured channels and one
+  JSONL request line. `Pipeline.ask` is the single entry point the GUI, the triggers and the CLI
+  share; one request is in flight at a time and a second caller gets `PipelineBusy` instead of a
+  doubled bill.
+- Editable system prompt: `coachhud/prompts/coach.default.md` ships the role, the output
+  contract, the fair-play limits and the untrusted-content rules. Layers resolve profile
+  override → global override → default; `--prompt`, `--prompt-set`, `--prompt-diff` and
+  `--prompt-reset` work today, the GUI editor lands with M11. An override records the app
+  version that saved it: a newer default reports *default updated* with a diff and never
+  overwrites the user's text.
+- Prompt templates validated like the channel templates: they must compile, only the eleven
+  documented variables are allowed and an unknown one is named in the error before any request
+  is sent. A test asserts the shipped default still states the untrusted-content rules.
+- `coachhud/security/`: the fence builder that every foreign text goes through
+  (`<<<UNTRUSTED source=...>>>`), unable to be closed early by its own payload, and the runtime
+  redaction (provider keys, bearer tokens, private addresses, internal hostnames, e-mail
+  addresses, absolute user paths) that runs before a log line or a memory entry is written.
+- Context for an ask: `pipeline.context_files` (fenced per file, size-capped, missing files
+  reported), the clipboard read only on explicit request through the documented Win32 or
+  desktop helper (`--ask-clipboard`), and the last `pipeline.history_turns` question/answer
+  pairs, all as untrusted blocks.
+- Request log: one redacted JSONL line per ask in the data folder (`time`, build, profile,
+  provider, sizes, frame size, tokens, latency, delivery report, notes), trimmed to
+  `pipeline.log_max_entries`. Screenshots are never logged.
+- CLI: `coachhud --ask [QUESTION]` with `--ask-no-frame`, `--ask-clipboard` and `--ask-deliver`,
+  printing the answer plus the facts about the request. `--doctor` reports the prompt in use,
+  `--self-test` exercises the fence, the redaction, the prompt layers and a full offline ask.
+- New `[pipeline]` configuration section and the prompt version keys; regenerated configuration
+  reference. No new dependency.
+
 ### Added — triggers
 
 - `coachhud/triggers/`: *Ask now* as one callable, the optional hotkey and continuous mode,

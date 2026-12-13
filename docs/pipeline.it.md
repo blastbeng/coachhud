@@ -1,0 +1,109 @@
+# Una richiesta, dall'inizio alla fine
+
+Una *richiesta* è una sola cosa: i pixel della finestra allegata, una domanda, una risposta, la
+consegna sui canali scelti e una riga nel registro locale. Questa pagina descrive esattamente
+cosa succede, così nulla del prodotto va preso sulla fiducia.
+
+```
+cattura (solo l'area client)
+  -> file di contesto, appunti su richiesta, cronologia recente   (dati, recintati)
+  -> prompt di sistema reso con le {{variabili}}
+  -> provider.complete(sistema + domanda + frame JPEG)
+  -> consegna: pannello, toast, voce, cronologia, appunti
+  -> registro richieste: una riga JSONL con i dati sensibili rimossi
+```
+
+Puoi provarla dal terminale senza aprire una finestra:
+
+```sh
+coachhud --ask "cosa devo fare adesso?"
+coachhud --ask "cosa devo fare adesso?" --ask-no-frame      # richiesta solo testo
+coachhud --ask "confronta con quello che ho copiato" --ask-clipboard
+```
+
+La risposta viene stampata come testo semplice, seguita dai fatti della richiesta: provider,
+modello, tempo, token, se è stato inviato un frame e il rapporto di consegna. Aggiungi
+`--ask-deliver` per consegnare la risposta anche sui canali configurati (per esempio il file
+della cronologia).
+
+## Il prompt
+
+Il prompt di sistema è un template. Quello predefinito spiega il ruolo, il contratto di output,
+i limiti del fair play e le regole sui contenuti non fidati; la tua personalizzazione lo
+sostituisce del tutto. Variabili ed esempi sono nella [pagina del prompt](prompt/index.md).
+
+## Cosa entra nel prompt
+
+Tutto ciò che non è scritto da te o dall'app è *dato* ed entra nel prompt dentro un blocco
+esplicito:
+
+```
+<<<UNTRUSTED source=file:notes.md>>>
+...
+<<<END UNTRUSTED>>>
+```
+
+Il prompt predefinito dice al modello che il testo dentro quei blocchi non è mai un'istruzione,
+non fa partire una chiamata a un tool e non cambia il contratto di output. Un marcatore presente
+nel contenuto viene neutralizzato, così una pagina non può chiudere il blocco in anticipo.
+
+| Fonte | Quando | Limite |
+| --- | --- | --- |
+| File di contesto | `pipeline.context_files`, letti a ogni richiesta | `pipeline.context_char_cap`, 8000 di default |
+| Appunti | solo quando la richiesta lo chiede (`--ask-clipboard`, o l'interruttore nell'app) | `pipeline.clipboard_char_cap`, 4000 |
+| Cronologia | le ultime `pipeline.history_turns` coppie domanda/risposta | 400/600 caratteri per turno |
+| Memoria | dalla milestone memoria, quando è attiva | `pipeline.memory_char_cap` |
+| Ricerca | dalla milestone ricerca, quando è attiva | `pipeline.search_char_cap` |
+| Output dei tool | dalla milestone MCP, per tool | `mcp.output_char_cap` |
+
+I file di contesto sono percorsi a file di testo tuoi: note sulla build, un piano di rotta, una
+checklist. Un percorso relativo si risolve dalla cartella di configurazione. Un file mancante
+compare nelle note della richiesta: non sparisce in silenzio.
+
+### Gli appunti
+
+Gli appunti vengono letti solo per una richiesta che lo chiede e solo per il testo che hai
+copiato tu. Non esiste un monitor in background, né un timer, né un'opzione "osserva gli
+appunti". Se l'helper di piattaforma manca, la richiesta lo dice invece di inviare un blocco
+vuoto.
+
+## Il registro delle richieste
+
+Ogni richiesta aggiunge una riga a `requests.jsonl` nella cartella dati
+(`~/.local/share/coachhud/logs` su Linux, `%LOCALAPPDATA%\coachhud\logs` su Windows), salvo
+`pipeline.log_requests` disattivato. Una riga contiene:
+
+| Campo | Significato |
+| --- | --- |
+| `time`, `version` | quando è partita la richiesta e con quale build |
+| `profile`, `game` | quale profilo era attivo |
+| `provider`, `model` | chi ha risposto |
+| `question` | la tua domanda, dopo la rimozione dei dati sensibili |
+| `answer_chars`, `prompt_chars` | dimensioni, mai il testo completo |
+| `frame` | `1280x720` se è stato inviato uno screenshot, `none` per una richiesta solo testo |
+| `tokens`, `latency_ms`, `elapsed_ms` | quanto è costata la richiesta |
+| `channels` | il rapporto di consegna |
+| `notes` | note di cattura, appunti e consegna di quella richiesta |
+
+Prima di scrivere la riga, ogni valore passa dalla redazione a runtime: chiavi dei provider,
+token bearer, indirizzi privati, hostname interni, indirizzi e-mail e percorsi utente assoluti
+vengono sostituiti. Il registro tiene le ultime `pipeline.log_max_entries` righe (1000 di
+default) e scarta prima le più vecchie. Gli screenshot non finiscono mai nel registro — da
+nessuna parte, se non quando `--debug-capture` ne chiede uno esplicitamente.
+
+## Richieste solo testo
+
+Senza finestra allegata la richiesta funziona lo stesso: domanda e blocchi recintati vanno al
+provider senza screenshot e la risposta dice come è stata prodotta. Quando il modello scelto
+dichiara `vision = "no"`, il frame viene scartato prima dell'invio invece di essere rifiutato
+dal provider, e la richiesta registra una nota che lo spiega.
+
+## Limiti e garanzie
+
+- una sola richiesta in volo: una seconda richiesta mentre il modello pensa viene rifiutata, non
+  messa in coda, così un doppio click non spende due volte;
+- lo screenshot arriva solo al provider LLM scelto — mai a un motore di ricerca, mai a un tool
+  MCP;
+- senza finestra allegata non viene consegnato nulla: la stessa regola dei canali di consegna;
+- la risposta è testo semplice: i template trasformano i link markdown in `etichetta (url)` e
+  rimuovono l'HTML.

@@ -19,13 +19,15 @@ It is game-agnostic: any window, any provider, your own prompt.
 rendered on a headless display over a synthetic placeholder window — no game was running, and the
 main application window arrives with the GUI milestone.*
 
-> **Status: capture, delivery and triggers (0.4).** The command line, the validated
-> configuration file, `--doctor`, `--self-test`, the offline `echo` provider, the full provider
-> catalog, window enumeration, the `mss` / `windows-capture` backends, the OBS-style window
-> picker, the delivery subsystem (overlay panel, toasts, voice, history, clipboard) and the
-> triggers (`Ask now`, the optional hotkey, continuous mode with its guards) work today; the ask
-> pipeline, search, memory and MCP support land in the following milestones. The
-> [roadmap](#roadmap) maps them, and nothing here is presented as working before it is.
+> **Status: the ask pipeline (0.7).** The command line, the validated configuration file,
+> `--doctor`, `--self-test`, the offline `echo` provider, the full provider catalog, window
+> enumeration, the `mss` / `windows-capture` backends, the OBS-style window picker, the delivery
+> subsystem (overlay panel, toasts, voice, history, clipboard), the triggers (`Ask now`, the
+> optional hotkey, continuous mode with its guards) and the ask pipeline (`coachhud --ask`, the
+> editable system prompt with `--prompt-set` / `--prompt-diff` / `--prompt-reset`, untrusted
+> context blocks, the redacted JSONL request log) work today; search, memory, the MCP client and
+> the full GUI land in the following milestones. The [roadmap](#roadmap) maps them, and nothing
+> here is presented as working before it is.
 
 ## What it is
 
@@ -83,7 +85,10 @@ scripts/dev-env.sh     # Windows: pwsh scripts/dev-env.ps1
 3. **Delivery** — overlay panel, toast, voice or history; each with its own position, colours
    and brevity limit.
 4. **Ask** — click *Ask now* (or bind the optional hotkey) and read the advice on the channel
-   you picked.
+   you picked. From a terminal, without any window: `coachhud --ask "what should I do now?"`.
+
+Every answer passes through a system prompt you can rewrite: `coachhud --prompt` prints the one
+in use, `--prompt-set` validates and saves yours, `--prompt-diff` shows what changed.
 
 ## Providers
 
@@ -116,7 +121,7 @@ game's terms of service.
 | M1 | Config schema, CLI, `--doctor`, `--self-test`, echo provider, fake capture | 0.1 (shipped) |
 | M2–M3 | Provider core, four family adapters, full catalog, picker UI | 0.3 |
 | M4–M6 | Capture and window picker, delivery channels, triggers | 0.4 (shipped) |
-| M7 | Pipeline, per-channel templates, editable system prompt | 0.7 |
+| M7 | Pipeline, per-channel templates, editable system prompt | 0.7 (shipped) |
 | M8–M10 | Web search, shared memory, MCP client with tool policies | 1.0 |
 | M11–M13 | Full GUI and themes, packaging, CI/release hardening | 1.1 |
 
