@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 
@@ -175,8 +176,12 @@ def test_config_error_lists_every_problem() -> None:
 
 
 def test_paths_honour_the_environment(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    if sys.platform == "win32":
+        monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "data"))
+    else:
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     monkeypatch.setenv("COACHHUD_CONFIG", str(tmp_path / "explicit.toml"))
     assert config_dir() == tmp_path / "cfg" / "coachhud"
     assert data_dir() == tmp_path / "data" / "coachhud"
