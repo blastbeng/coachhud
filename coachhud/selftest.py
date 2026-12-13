@@ -557,6 +557,111 @@ def _check_pipeline() -> str:
     return "prompt fenced, frame sent, delivery reached, log redacted"
 
 
+class _SearchProvider:
+    """A deterministic search provider: two hits, a page, no network."""
+
+    name = "fake"
+
+    def search(self, query, max_results, *, timeout=None):
+        from coachhud.search import Hit
+
+        return [
+            Hit(title=f"Result for {query}", url="https://example.com/a", snippet="alpha"),
+            Hit(title="Second", url="https://example.com/b", snippet="beta"),
+        ][:max_results]
+
+
+class _SearchingProvider(_CountingProvider):
+    """Calls the search tool once, then answers from the result."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.rounds = 0
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        from coachhud.providers import Completion, ToolCall, Usage
+
+        self.messages = [dict(message) for message in messages]
+        self.images = list(images or [])
+        self.rounds += 1
+        if tools and self.rounds == 1:
+            return Completion(
+                text="",
+                tool_calls=(
+                    ToolCall(id="call-1", name="web_search", arguments={"query": "build"}),
+                ),
+                usage=Usage(10, 2),
+                model="counting-1",
+            )
+        return Completion(text="Use the alpha opener.", usage=Usage(30, 8), model="counting-1")
+
+
+def _check_search() -> str:
+    from coachhud.pipeline import Pipeline
+    from coachhud.search import SearchCache, SearchService
+    from coachhud.search.chain import ProviderSlot
+    from coachhud.search.htmlparse import extract_results, html_to_text
+
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        config = Config.defaults()
+        config.set("search.fetch_top_result", False)
+        config.require_valid()
+        cache = SearchCache(Path(tmp) / "cache", ttl_s=900, max_bytes=1024 * 1024)
+        service = SearchService(
+            config, slots=[ProviderSlot("fake", _SearchProvider())], cache=cache
+        )
+        bundle = service.search("build")
+        if len(bundle.hits) != 2 or bundle.provider != "fake":
+            raise AssertionError(f"the chain did not return the hits: {bundle.describe()}")
+        again = service.search("build")
+        if not again.cached:
+            raise AssertionError("the second identical query was not served from the cache")
+
+        from coachhud.security.untrusted import fence
+
+        fenced = fence("web", bundle.text())
+        if not fenced.startswith("<<<UNTRUSTED source=web>>>") or bundle.hits[0].url not in fenced:
+            raise AssertionError("the search text is not fenced as untrusted data")
+        if "https://example.com/a" not in bundle.text():
+            raise AssertionError("the bundle lost the URL, so the answer could not cite it")
+
+        page = html_to_text("<html><body><script>x()</script><p>visible</p></body></html>")
+        if page != "visible":
+            raise AssertionError(f"the page flattening kept markup: {page!r}")
+        hits = extract_results(
+            '<article class="result"><h3><a href="https://example.com/x">T</a></h3>'
+            '<p class="content">S</p></article>',
+            max_results=3,
+        )
+        if len(hits) != 1 or hits[0].url != "https://example.com/x":
+            raise AssertionError(f"the HTML result parser failed: {hits}")
+
+        config.set("search.enabled", True)
+        config.require_valid()
+        provider = _SearchingProvider()
+        pipeline = Pipeline(
+            config,
+            provider=provider,
+            grabber=create_grabber(config, backend="fake"),
+            search_service=service,
+        )
+        outcome = pipeline.ask("what now?", deliver=False)
+        if outcome.searches != ("build",):
+            raise AssertionError(f"the search query was not recorded: {outcome.searches}")
+        if outcome.answer.text != "Use the alpha opener.":
+            raise AssertionError("the answer after the tool round was lost")
+        tool_messages = [m for m in provider.messages if m.get("role") == "tool"]
+        if not tool_messages or "<<<UNTRUSTED source=web>>>" not in str(
+            tool_messages[0]["content"]
+        ):
+            raise AssertionError("the tool result did not reach the model fenced")
+        if "<<<UNTRUSTED source=web>>>" not in outcome.prompt:
+            raise AssertionError("the search block did not enter the final system prompt")
+        if "search" not in str(outcome.notes):
+            raise AssertionError("the notes do not mention the search")
+    return "chain, cache, page text, fenced tool result and prompt block"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -582,6 +687,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("security", _check_security),
     ("prompt", _check_prompt),
     ("pipeline", _check_pipeline),
+    ("search", _check_search),
     ("doctor", _check_doctor),
 )
 

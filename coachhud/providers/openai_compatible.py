@@ -48,7 +48,7 @@ class OpenAICompatibleProvider(BaseProvider):
     def _messages(
         self, messages: Sequence[Message], images: Sequence[bytes] | None
     ) -> list[dict[str, Any]]:
-        wire = [dict(message) for message in messages]
+        wire = [_wire_message(message) for message in messages]
         encoded = encode_images(images)
         if not encoded:
             return wire
@@ -167,6 +167,41 @@ class OpenAICompatibleProvider(BaseProvider):
             model=str(data.get("model") or self.model),
             finish_reason=str(choice.get("finish_reason") or ""),
         )
+
+
+def _wire_message(message: Mapping[str, Any]) -> dict[str, Any]:
+    """Translate a neutral message into the OpenAI chat wire shape.
+
+    Tool calls travel in the neutral form the pipeline builds (``name`` plus
+    ``arguments``); the wire wants ``function.arguments`` as a JSON string. Tool
+    results answer with ``role: tool`` and the id of the call they belong to.
+    """
+    role = message.get("role")
+    if role == "assistant" and message.get("tool_calls"):
+        calls = []
+        for call in message.get("tool_calls") or []:
+            arguments = call.get("arguments")
+            calls.append(
+                {
+                    "id": str(call.get("id") or ""),
+                    "type": "function",
+                    "function": {
+                        "name": str(call.get("name") or ""),
+                        "arguments": json.dumps(
+                            arguments if isinstance(arguments, dict) else {}, ensure_ascii=False
+                        ),
+                    },
+                }
+            )
+        content = message.get("content")
+        return {"role": "assistant", "content": content or None, "tool_calls": calls}
+    if role == "tool":
+        return {
+            "role": "tool",
+            "tool_call_id": str(message.get("tool_call_id") or ""),
+            "content": str(message.get("content") or ""),
+        }
+    return dict(message)
 
 
 def _flatten_content(content: Any) -> str:

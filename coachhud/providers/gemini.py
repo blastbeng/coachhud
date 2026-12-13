@@ -13,6 +13,13 @@ from coachhud.providers.base import BaseProvider, encode_images, tool_parameters
 DEFAULT_CHAT_PATH = "/models/{model}:generateContent"
 
 
+def _strip_markers(contents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remove the internal merge marker before the payload is sent."""
+    for entry in contents:
+        entry.pop("_tool_results", None)
+    return contents
+
+
 class GeminiProvider(BaseProvider):
     """Google Generative Language API."""
 
@@ -27,14 +34,41 @@ class GeminiProvider(BaseProvider):
     ) -> list[dict[str, Any]]:
         contents: list[dict[str, Any]] = []
         for message in messages:
-            if message.get("role") == "system":
+            role = message.get("role")
+            if role == "system":
                 continue
             content = message.get("content", "")
-            contents.append(
-                {
-                    "role": "model" if message.get("role") == "assistant" else "user",
-                    "parts": [{"text": content if isinstance(content, str) else str(content)}],
+            text = content if isinstance(content, str) else str(content)
+            if role == "tool":
+                part = {
+                    "functionResponse": {
+                        "name": str(message.get("name") or ""),
+                        "response": {"output": str(message.get("content") or "")},
+                    }
                 }
+                if contents and contents[-1].get("_tool_results"):
+                    contents[-1]["parts"].append(part)
+                else:
+                    contents.append({"role": "user", "parts": [part], "_tool_results": True})
+                continue
+            if role == "assistant" and message.get("tool_calls"):
+                parts: list[dict[str, Any]] = []
+                if text:
+                    parts.append({"text": text})
+                for call in message.get("tool_calls") or []:
+                    arguments = call.get("arguments")
+                    parts.append(
+                        {
+                            "functionCall": {
+                                "name": str(call.get("name") or ""),
+                                "args": dict(arguments) if isinstance(arguments, dict) else {},
+                            }
+                        }
+                    )
+                contents.append({"role": "model", "parts": parts or [{"text": ""}]})
+                continue
+            contents.append(
+                {"role": "model" if role == "assistant" else "user", "parts": [{"text": text}]}
             )
 
         encoded = encode_images(images)
@@ -43,9 +77,9 @@ class GeminiProvider(BaseProvider):
             for entry in reversed(contents):
                 if entry["role"] == "user":
                     entry["parts"] = [*parts, *entry["parts"]]
-                    return contents
+                    return _strip_markers(contents)
             contents.append({"role": "user", "parts": parts})
-        return contents
+        return _strip_markers(contents)
 
     def list_models(self) -> list[str]:
         """List models via the key query parameter, falling back to the presets."""

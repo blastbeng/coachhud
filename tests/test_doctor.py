@@ -42,11 +42,25 @@ def test_optional_subsystems_report_skip() -> None:
         assert any(line.startswith(f"SKIP {name}: disabled") for line in output)
 
 
-def test_enabled_optional_subsystem_still_reports_skip() -> None:
+def test_enabled_search_reports_its_chain(monkeypatch) -> None:
+    monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
     config = Config.defaults()
     config.data["search"]["enabled"] = True
     _, output = _lines(config)
-    assert any(line.startswith("SKIP search: enabled") for line in output)
+    line = next(line for line in output if line.startswith("PASS search"))
+    assert "chain: duckduckgo" in line
+    assert "no SearXNG URL" in line
+
+
+def test_search_chain_without_any_usable_provider_is_a_failure(monkeypatch) -> None:
+    monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
+    config = Config.defaults()
+    config.data["search"]["enabled"] = True
+    config.data["search"]["chain"] = ["searxng"]
+    config.require_valid()
+    code, output = _lines(config)
+    assert code == 1
+    assert any(line.startswith("FAIL search") for line in output)
 
 
 def test_live_with_echo_is_a_clean_skip() -> None:
@@ -56,10 +70,10 @@ def test_live_with_echo_is_a_clean_skip() -> None:
     assert any("offline by design" in line for line in output)
 
 
-def test_live_optional_probes_are_skipped_until_their_milestone() -> None:
+def test_live_optional_probes_are_skipped_when_disabled() -> None:
     code, output = _lines(Config.defaults(), live=True, search=True, memory=True, mcp=True)
     assert code == 0
-    assert any(line.startswith("SKIP search live") for line in output)
+    assert any(line.startswith("SKIP search live: disabled") for line in output)
     assert any(line.startswith("SKIP memory live") for line in output)
     assert any(line.startswith("SKIP mcp live") for line in output)
 

@@ -37,7 +37,8 @@ from coachhud.pipeline.context import (
     history_block,
 )
 from coachhud.prompts import default_prompt_text
-from coachhud.providers import Completion, ProviderRequestError, Usage
+from coachhud.providers import Completion, ProviderRequestError, ToolCall, Usage
+from coachhud.search import Hit, SearchBundle, SearchError
 
 SECRET = "sk-" + "z" * 24
 
@@ -415,3 +416,190 @@ def test_logging_can_be_disabled(tmp_path) -> None:
     outcome = pipeline.ask("quiet", deliver=False)
     assert outcome.log_line is None
     assert not (tmp_path / "requests.jsonl").exists()
+
+
+# -- web search ---------------------------------------------------------------
+
+
+class SearchScriptProvider(RecordingProvider):
+    """Calls ``web_search`` for the scripted rounds, then answers."""
+
+    def __init__(self, queries: tuple[tuple[str, ...], ...] = (("build",),), text: str = "Answer."):
+        super().__init__(text=text)
+        self.queries = list(queries)
+        self.rounds = 0
+        self.tools_seen: list[bool] = []
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        self.rounds += 1
+        self.tools_seen.append(bool(tools))
+        self.calls.append(
+            {"messages": [dict(message) for message in messages], "images": list(images or [])}
+        )
+        if tools and self.rounds <= len(self.queries):
+            calls = tuple(
+                ToolCall(
+                    id=f"call-{self.rounds}-{index}",
+                    name="web_search",
+                    arguments={"query": query},
+                )
+                for index, query in enumerate(self.queries[self.rounds - 1])
+            )
+            return Completion(text="", tool_calls=calls, usage=Usage(10, 1), model="recording-1")
+        return Completion(text=self.text, usage=Usage(20, 5), model="recording-1")
+
+
+class FakeSearchService:
+    """A search service with a fake slot and a list of the queries it ran."""
+
+    def __init__(self, *, hits: bool = True, error: Exception | None = None, usable: bool = True):
+        from coachhud.search.chain import ProviderSlot
+
+        self.slots = [ProviderSlot("fake", object() if usable else None, "" if usable else "off")]
+        self.calls: list[str] = []
+        self.hits = hits
+        self.error = error
+
+    def search(self, query, **_kwargs):
+        self.calls.append(query)
+        if self.error is not None:
+            raise self.error
+        if not self.hits:
+            return SearchBundle(query=query, notes=("fake: nothing found",))
+        return SearchBundle(
+            query=query, hits=(Hit("A", "https://example.com/a", "alpha"),), provider="fake"
+        )
+
+
+def test_search_is_off_by_default(tmp_path) -> None:
+    config = make_config(tmp_path)
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider)
+    outcome = pipeline.ask("what now?", deliver=False)
+    assert outcome.searches == ()
+    assert provider.tools_seen == [False]
+    assert not any("search" in note for note in outcome.notes)
+
+
+def test_search_tool_result_is_fenced_and_reaches_the_prompt(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("search.enabled", True)
+    config.require_valid()
+    service = FakeSearchService()
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=service)
+
+    outcome = pipeline.ask("what now?", deliver=False)
+
+    assert outcome.searches == ("build",)
+    assert provider.tools_seen[0] is True
+    tool_messages = [m for m in provider.calls[1]["messages"] if m.get("role") == "tool"]
+    assert tool_messages and "<<<UNTRUSTED source=web>>>" in tool_messages[0]["content"]
+    assert "https://example.com/a" in tool_messages[0]["content"]
+    assert "<<<UNTRUSTED source=web>>>" in outcome.prompt
+    assert any("search:" in note for note in outcome.notes)
+    assert outcome.answer.text == "Answer."
+    # the screenshot travels only to the provider, and only on the first call
+    assert provider.calls[0]["images"]
+    assert provider.calls[1]["images"] == []
+
+
+def test_search_can_be_forced_off_for_one_ask(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("search.enabled", True)
+    config.require_valid()
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=FakeSearchService())
+    outcome = pipeline.ask("what now?", deliver=False, search=False)
+    assert outcome.searches == ()
+    assert provider.tools_seen == [False]
+
+
+def test_search_can_be_forced_on_for_one_ask(tmp_path) -> None:
+    config = make_config(tmp_path)
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=FakeSearchService())
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    assert outcome.searches == ("build",)
+
+
+def test_search_budget_limits_the_queries(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("search.max_queries", 1)
+    config.require_valid()
+    provider = SearchScriptProvider(queries=(("one",), ("two",)))
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=FakeSearchService())
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    assert outcome.searches == ("one",)
+    contents = [
+        str(m.get("content")) for m in provider.calls[-1]["messages"] if m.get("role") == "tool"
+    ]
+    assert any("budget" in content for content in contents)
+
+
+def test_search_failure_keeps_the_answer(tmp_path) -> None:
+    config = make_config(tmp_path)
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(
+        tmp_path, config, provider, search_service=FakeSearchService(error=SearchError("boom"))
+    )
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    assert outcome.answer.text == "Answer."
+    assert any("search failed: boom" in note for note in outcome.notes)
+
+
+def test_search_without_hits_is_reported(tmp_path) -> None:
+    config = make_config(tmp_path)
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(
+        tmp_path, config, provider, search_service=FakeSearchService(hits=False)
+    )
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    assert outcome.searches == ("build",)
+    assert any("no result" in note for note in outcome.notes)
+
+
+def test_unknown_tool_is_refused(tmp_path) -> None:
+    class WrongToolProvider(RecordingProvider):
+        def complete(self, messages, images=None, tools=None, params=None):
+            self.calls.append({"messages": [dict(m) for m in messages], "images": []})
+            if tools and len(self.calls) == 1:
+                return Completion(
+                    text="",
+                    tool_calls=(ToolCall(id="c1", name="press_key", arguments={"key": "W"}),),
+                    usage=Usage(),
+                    model="recording-1",
+                )
+            return Completion(text="Answer.", usage=Usage(), model="recording-1")
+
+    config = make_config(tmp_path)
+    provider = WrongToolProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=FakeSearchService())
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    contents = [
+        str(m.get("content")) for m in provider.calls[1]["messages"] if m.get("role") == "tool"
+    ]
+    assert any("unknown tool" in content for content in contents)
+    assert outcome.searches == ()
+
+
+def test_no_usable_search_provider_offers_no_tool(tmp_path) -> None:
+    config = make_config(tmp_path)
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(
+        tmp_path, config, provider, search_service=FakeSearchService(usable=False)
+    )
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    assert provider.tools_seen == [False]
+    assert any("no provider is usable" in note for note in outcome.notes)
+
+
+def test_search_queries_are_logged(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("pipeline.log_requests", True)
+    config.require_valid()
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=FakeSearchService())
+    outcome = pipeline.ask("what now?", deliver=False, search=True)
+    assert outcome.log_line is not None
+    assert outcome.log_line["searches"] == ["build"]

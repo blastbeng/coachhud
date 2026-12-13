@@ -43,6 +43,7 @@ examples:
   coachhud --list-windows              list attachable windows
   coachhud --triggers                  show Ask now, the hotkey and continuous mode
   coachhud --ask "what now?"           ask the attached window and print the answer
+  coachhud --ask --ask-search "meta?"   let the model search the web for this ask
   coachhud --prompt                    print the system prompt in use
   coachhud --prompt-diff               diff your prompt against the shipped default
   coachhud --capture                   capture one frame of the attached window
@@ -113,6 +114,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--ask-deliver",
         action="store_true",
         help="with --ask: also deliver through the configured channels",
+    )
+    parser.add_argument(
+        "--ask-search",
+        action="store_true",
+        help="with --ask: let the model search the web, whatever the config says",
+    )
+    parser.add_argument(
+        "--ask-no-search",
+        action="store_true",
+        help="with --ask: keep the model from searching for this request",
     )
     parser.add_argument(
         "--prompt",
@@ -298,11 +309,13 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
 
     pipeline = Pipeline(config)
     try:
+        search = True if args.ask_search else (False if args.ask_no_search else None)
         outcome = pipeline.ask(
             args.ask or "",
             include_frame=not args.ask_no_frame,
             include_clipboard=args.ask_clipboard or None,
             deliver=args.ask_deliver,
+            search=search,
         )
     except PipelineError as exc:
         print(f"ask failed: {exc}", file=sys.stderr)
@@ -427,11 +440,22 @@ def main(argv: list[str] | None = None) -> int:
         print("--capture-save only applies with --capture", file=sys.stderr)
         return EXIT_USAGE
 
-    if args.ask is None and (args.ask_no_frame or args.ask_clipboard or args.ask_deliver):
+    if args.ask is None and (
+        args.ask_no_frame
+        or args.ask_clipboard
+        or args.ask_deliver
+        or args.ask_search
+        or args.ask_no_search
+    ):
         print(
-            "--ask-no-frame, --ask-clipboard and --ask-deliver only apply with --ask",
+            "--ask-no-frame, --ask-clipboard, --ask-deliver, --ask-search and "
+            "--ask-no-search only apply with --ask",
             file=sys.stderr,
         )
+        return EXIT_USAGE
+
+    if args.ask_search and args.ask_no_search:
+        print("--ask-search and --ask-no-search cannot be used together", file=sys.stderr)
         return EXIT_USAGE
 
     if args.prompt:

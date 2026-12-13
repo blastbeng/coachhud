@@ -370,3 +370,94 @@ def test_text_only_provider_drops_the_image() -> None:
     provider.complete([{"role": "user", "content": "Q"}], images=[IMAGE])
     assert "image_url" not in json.dumps(seen["body"])
     assert provider.text_only is True
+
+
+# ------------------------------------------------------- tool results round trip
+TOOL_MESSAGES = [
+    {"role": "system", "content": "S"},
+    {"role": "user", "content": "Q"},
+    {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+            {"id": "call-1", "name": "web_search", "arguments": {"query": "build"}},
+        ],
+    },
+    {"role": "tool", "tool_call_id": "call-1", "name": "web_search", "content": "1. hit"},
+]
+
+
+def test_openai_tool_result_messages_are_golden() -> None:
+    seen: dict = {}
+    provider = create(
+        config_for("openai"),
+        transport=recording_transport(chat_response("done"), seen=seen),
+    )
+    provider.complete(TOOL_MESSAGES, tools=[TOOL])
+    messages = seen["body"]["messages"]
+    assistant = messages[2]
+    assert assistant["role"] == "assistant"
+    assert assistant["content"] is None
+    assert assistant["tool_calls"][0]["type"] == "function"
+    assert json.loads(assistant["tool_calls"][0]["function"]["arguments"]) == {"query": "build"}
+    assert messages[3] == {"role": "tool", "tool_call_id": "call-1", "content": "1. hit"}
+
+
+def test_anthropic_tool_result_messages_are_golden() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "content": [{"type": "text", "text": "done"}],
+                "usage": {"input_tokens": 3, "output_tokens": 2},
+            },
+        )
+
+    provider = create(
+        config_for("anthropic"),
+        transport=HttpTransport(httpx.Client(transport=httpx.MockTransport(handler))),
+    )
+    provider.complete(TOOL_MESSAGES, tools=[TOOL])
+    messages = seen["body"]["messages"]
+    assert messages[1]["role"] == "assistant"
+    assert messages[1]["content"][0] == {
+        "type": "tool_use",
+        "id": "call-1",
+        "name": "web_search",
+        "input": {"query": "build"},
+    }
+    assert messages[2]["role"] == "user"
+    assert messages[2]["content"][0]["type"] == "tool_result"
+    assert messages[2]["content"][0]["tool_use_id"] == "call-1"
+    assert "_tool_results" not in messages[2]
+
+
+def test_gemini_tool_result_messages_are_golden() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "done"}]}}], "usageMetadata": {}},
+        )
+
+    provider = create(
+        config_for("gemini"),
+        transport=HttpTransport(httpx.Client(transport=httpx.MockTransport(handler))),
+    )
+    provider.complete(TOOL_MESSAGES, tools=[TOOL])
+    contents = seen["body"]["contents"]
+    assert contents[1]["role"] == "model"
+    assert contents[1]["parts"][0]["functionCall"] == {
+        "name": "web_search",
+        "args": {"query": "build"},
+    }
+    assert contents[2]["role"] == "user"
+    response = contents[2]["parts"][0]["functionResponse"]
+    assert response["name"] == "web_search"
+    assert response["response"]["output"] == "1. hit"
+    assert "_tool_results" not in contents[2]

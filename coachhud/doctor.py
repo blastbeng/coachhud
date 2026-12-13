@@ -222,6 +222,58 @@ def _check_delivery(config: Config) -> Result:
     return Result(PASS, "delivery", detail)
 
 
+def _check_search(config: Config) -> Result:
+    from coachhud.search import SearchService, search_enabled
+
+    if not search_enabled(config):
+        return Result(SKIP, "search", "disabled (opt-in)")
+
+    service = SearchService(config)
+    usable = [slot.name for slot in service.slots if slot.usable]
+    blocked = [slot.describe() for slot in service.slots if not slot.usable]
+    if not service.slots:
+        return Result(FAIL, "search", "search.chain is empty: no provider would be tried")
+    if not usable:
+        return Result(FAIL, "search", "; ".join(blocked) or "no provider is usable")
+
+    from coachhud.search.chain import default_cache
+
+    cache = default_cache(config)
+    if not cache.directory.parent.exists() and _write_probe(cache.directory.parent):
+        return Result(WARN, "search", f"the data folder is not writable: {cache.directory.parent}")
+
+    detail = (
+        f"chain: {', '.join(usable)}; cache {int(config.get('search.cache_ttl_s', 900))}s, "
+        f"{int(config.get('search.cache_max_mb', 16))} MB; "
+        f"{service.cache_size() // 1024} KB cached"
+    )
+    if blocked:
+        detail += f"; skipped: {'; '.join(blocked)}"
+    if config.get("search.fetch_top_result"):
+        detail += f"; fetches the top page ({int(config.get('search.fetch_char_cap', 4000))} chars)"
+    return Result(PASS, "search", detail)
+
+
+def _check_search_live(config: Config) -> Result:
+    from coachhud.search import SearchError, SearchService, search_enabled
+
+    if not search_enabled(config):
+        return Result(SKIP, "search live", "disabled in the config")
+    service = SearchService(config)
+    if not any(slot.usable for slot in service.slots):
+        return Result(SKIP, "search live", "no provider is configured; exit 0")
+    started = time.monotonic()
+    try:
+        bundle = service.search("coachhud desktop gaming coach", max_results=3, use_cache=False)
+    except SearchError as exc:
+        return Result(FAIL, "search live", str(exc))
+    elapsed = time.monotonic() - started
+    if bundle.empty:
+        detail = "; ".join(bundle.notes) or "no provider returned a hit"
+        return Result(FAIL, "search live", detail)
+    return Result(PASS, "search live", f"{bundle.describe()} in {elapsed:.2f}s")
+
+
 def _optional(config: Config, name: str, section: str, milestone: str) -> Result:
     if not config.get(f"{section}.enabled"):
         return Result(SKIP, name, "disabled")
@@ -344,7 +396,7 @@ def run(
         _check_triggers(effective),
         _check_delivery(effective),
         _check_prompt(effective),
-        _optional(effective, "search", "search", "the search milestone (M8)"),
+        _check_search(effective),
         _optional(effective, "memory", "memory", "the memory milestone (M9)"),
         _optional(effective, "mcp", "mcp", "the MCP milestone (M10)"),
     ]
@@ -352,7 +404,7 @@ def run(
     if live:
         results.extend(_check_live(effective, vision))
         if search:
-            results.append(Result(SKIP, "search live", "lands with the search milestone (M8)"))
+            results.append(_check_search_live(effective))
         if memory:
             results.append(Result(SKIP, "memory live", "lands with the memory milestone (M9)"))
         if mcp:
