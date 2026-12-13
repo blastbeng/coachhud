@@ -90,5 +90,10 @@ nav:
   - Providers:
       - Overview: providers/index.md
   - Building the binaries: building.md
+  - Troubleshooting: troubleshooting.md
+  - Limitations: limitations.md
+  - Privacy: privacy.md
   - Fair play: fair-play.md
+  - Contributing: contributing.md
+  - Release history: release-history.md
   - Support: support.md

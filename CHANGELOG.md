@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — release hardening and the complete documentation set
+
+- `.github/workflows/build.yml` builds both onedir trees on `ubuntu-latest` and `windows-latest`
+  for every push to `main`, every tag `v*` and a manual dispatch, smoke-tests each with
+  `--self-test` and `--doctor`, and publishes `coachhud-win64.zip`,
+  `coachhud-linux-x64.tar.gz` and a combined `SHA256SUMS` with
+  `softprops/action-gh-release@v2`. A preflight `gh release view "v$VERSION"` makes a tag build
+  idempotent: an existing release skips the whole matrix and the publish, and the Docs workflow is
+  invoked again afterwards so the site reflects the release.
+- `.github/workflows/version-guard.yml` fails a push or pull request when `pyproject.toml`,
+  `coachhud.__version__` and the newest CHANGELOG section disagree, on top of the existing unit
+  test that checks the same three places.
+- `.github/dependabot.yml` adds weekly, grouped updates for `github-actions` and `pip` with an
+  explicit open-PR limit.
+- `ci.yml` gains the `app` job (`--self-test`, `--doctor` and the config round-trip with no
+  network), includes it in the required `all-green` check, and runs the CodeQL job on a weekly
+  schedule as well as on push and pull request.
+- `scripts/build-local.sh` builds for the current platform and stops cleanly on macOS;
+  `scripts/build-remote.sh win` drives a real Windows host over SSH — `BUILD_HOST` from the
+  environment, `.build.env` or `~/.config/coachhud/build.env`, a workspace under
+  `G:\coachhud-build` with a `%TEMP%` fallback when the drive is missing, `check.ps1`,
+  `build-exe.ps1`, the packaged smoke tests and the collected archives. An unreachable host is a
+  reported skip (`exit 3`, `REMOTE: pending`), never a silent success.
+- Documentation is now complete in English and Italian: troubleshooting, limitations, privacy,
+  contributing and release history, plus the local/remote build flow in the building page. Tests
+  assert that every page has an Italian twin, that the nav lists only existing pages and lists
+  every page, and that the release history covers every released version.
+
 ### Added — packaged builds
 
 - `packaging/coachhud.spec` builds one onedir tree with PyInstaller: `CoachHUD` on Windows and

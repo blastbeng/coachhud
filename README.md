@@ -146,7 +146,7 @@ game's terms of service.
 | M10 | MCP client: stdio/HTTP, tool policies, denylist, guards, logging | 1.0 (shipped) |
 | M11 | Full GUI: twelve tabs, themes and token editor, walkthrough, i18n | 1.0 (shipped) |
 | M12 | Packaging: PyInstaller onedir, theme-driven icons, smoke test | 1.1 (shipped) |
-| M13 | CI/release hardening and the complete EN+IT docs | 1.1 |
+| M13 | CI/release hardening and the complete EN+IT docs | 1.1 (shipped) |
 
 ## Support this project
 

@@ -46,6 +46,26 @@ The same spec, the same gate: the script builds `dist\CoachHUD\CoachHUD.exe`, ru
 `--self-test`, and on a zero exit code packs `dist\coachhud-win64.zip` with its `SHA256SUMS`.
 Extract it anywhere outside `Program Files` and run `CoachHUD.exe`.
 
+## Local and remote builds
+
+`scripts/build-local.sh` builds for the machine you are on: Linux runs `build-linux.sh`, Git Bash
+on Windows runs `build-exe.ps1`. On macOS it stops with a clear message, because there is no macOS
+release target.
+
+Building the Windows binary on a real Windows host is a separate script:
+
+```sh
+BUILD_HOST=<windows-host> scripts/build-remote.sh win --ref main
+```
+
+`BUILD_HOST` comes from the environment, `.build.env` or `~/.config/coachhud/build.env` (both
+gitignored), and the host never enters the repository. The remote script keeps the checkout, the
+`.venv`, the artefacts and the logs under `G:\coachhud-build`, falls back to `%TEMP%\coachhud-build`
+when the `G:` drive is missing, runs `scripts/check.ps1`, `build-exe.ps1` and the packaged
+`--self-test`/`--doctor`, then copies `coachhud-win64.zip` and `SHA256SUMS` into
+`dist/remote-win64/`. An unreachable host is a reported skip — `SKIP: host unreachable`, exit 3,
+`REMOTE: pending` — never a silent success.
+
 ## The smoke test
 
 `--self-test` is deterministic, headless and offline: schema defaults and round-trip, migrations,
