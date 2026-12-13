@@ -1,0 +1,22 @@
+id = "litellm-hybrid"
+label = "LiteLLM gateway (vision test profile)"
+family = "openai_compatible"
+tier = "B"
+base_url = "http://127.0.0.1:4000/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "COACH_API_KEY"
+docs_url = "https://docs.litellm.ai/docs/proxy/quick_start"
+notes = "Local gateway used by --doctor --live and the end-to-end vision test. Point provider.base_url at your own instance; the block below is only the default."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "hybrid-model"
+label = "hybrid-model (vision)"
+vision = "yes"
+default = true

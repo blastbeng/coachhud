@@ -1,0 +1,27 @@
+id = "bedrock"
+label = "Amazon Bedrock"
+family = "bedrock"
+tier = "A"
+base_url = ""
+region = "us-east-1"
+chat_path = "/model/{model}/invoke"
+auth = "aws_sigv4"
+api_key_env = "AWS_ACCESS_KEY_ID"
+docs_url = "https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModel.html"
+notes = "Signed with AWS SigV4 using the standard credential environment variables. The endpoint is built from the region."
+
+[capabilities]
+vision = "yes"
+streaming = "aggregated"
+embeddings = "no"
+
+[[models]]
+id = "anthropic.claude-3-5-sonnet-20240620-v1:0"
+label = "Claude 3.5 Sonnet (Bedrock)"
+vision = "yes"
+default = true
+
+[[models]]
+id = "anthropic.claude-3-haiku-20240307-v1:0"
+label = "Claude 3 Haiku (Bedrock)"
+vision = "yes"

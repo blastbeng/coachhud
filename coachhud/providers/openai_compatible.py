@@ -1,0 +1,180 @@
+"""The ``openai_compatible`` family: ``/chat/completions`` with a bearer token.
+
+It covers the official OpenAI API, Azure OpenAI deployments (``api-key`` header and
+``api-version`` query), gateways such as LiteLLM and OpenRouter, and the local
+servers (Ollama, vLLM, llama.cpp) that expose the same shape.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from coachhud.providers import Completion, Message, ProviderRequestError, ToolCall, Usage
+from coachhud.providers.base import BaseProvider, encode_images, tool_parameters
+
+DEFAULT_CHAT_PATH = "/chat/completions"
+
+
+class OpenAICompatibleProvider(BaseProvider):
+    """Chat completions, tolerant of gateways that differ in small ways."""
+
+    family = "openai_compatible"
+
+    # ------------------------------------------------------------------ request
+    def _headers(self) -> dict[str, str]:
+        headers = {"content-type": "application/json"}
+        headers.update(self.spec.headers)
+        if self.spec.auth == "azure_api_key":
+            headers["api-key"] = self._require_key()
+        else:
+            headers["authorization"] = f"Bearer {self._require_key()}"
+        return headers
+
+    def _query(self) -> dict[str, str] | None:
+        if self.spec.auth != "azure_api_key":
+            return None
+        version = str(self.config.get("provider.api_version", "") or "") or self.spec.api_version
+        if not version:
+            raise ProviderRequestError(
+                f"{self.label}: Azure OpenAI needs provider.api_version (for example 2024-10-21)"
+            )
+        return {"api-version": version}
+
+    def _messages(
+        self, messages: Sequence[Message], images: Sequence[bytes] | None
+    ) -> list[dict[str, Any]]:
+        wire = [dict(message) for message in messages]
+        encoded = encode_images(images)
+        if not encoded:
+            return wire
+
+        parts: list[dict[str, Any]] = [
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}
+            for data in encoded
+        ]
+        for index in range(len(wire) - 1, -1, -1):
+            if wire[index].get("role") == "user":
+                content = wire[index].get("content", "")
+                parts.append({"type": "text", "text": str(content)})
+                wire[index] = {**wire[index], "content": parts}
+                return wire
+
+        wire.append({"role": "user", "content": parts})
+        return wire
+
+    def complete(
+        self,
+        messages: Sequence[Message],
+        images: Sequence[bytes] | None = None,
+        tools: Sequence[Any] | None = None,
+        params: Mapping[str, Any] | None = None,
+    ) -> Completion:
+        """Send one chat completion request and normalise the answer."""
+        max_tokens, temperature, timeout, retries = self._limits(params)
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": self._messages(messages, images),
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "stream": False,
+        }
+        if tools:
+            payload["tools"] = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": tool.name,
+                        "description": tool.description,
+                        "parameters": tool_parameters(tool),
+                    },
+                }
+                for tool in tools
+            ]
+
+        url = self.base_url + (self.spec.chat_path or DEFAULT_CHAT_PATH)
+        started = time.monotonic()
+        data, _status = self.transport.post_json(
+            url,
+            provider=self.label,
+            headers=self._headers(),
+            payload=payload,
+            params=self._query(),
+            timeout=timeout,
+            retries=retries,
+        )
+        return self._parse(data, self._elapsed_ms(started))
+
+    # ----------------------------------------------------------------- response
+    def _parse(self, data: dict[str, Any], latency_ms: int) -> Completion:
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices:
+            detail = str(data.get("error", data))[:200]
+            raise ProviderRequestError(f"{self.label}: no choices in the response: {detail}")
+
+        choice = choices[0] if isinstance(choices[0], dict) else {}
+        message = choice.get("message") or {}
+        text = _flatten_content(message.get("content"))
+        if not text:
+            # Reasoning models sometimes answer in reasoning_content with empty content.
+            text = _flatten_content(message.get("reasoning_content"))
+
+        tool_calls: list[ToolCall] = []
+        for index, call in enumerate(message.get("tool_calls") or []):
+            function = call.get("function") or {}
+            arguments = function.get("arguments")
+            tool_calls.append(
+                ToolCall(
+                    id=str(call.get("id") or f"call-{index}"),
+                    name=str(function.get("name") or ""),
+                    arguments=_parse_arguments(arguments),
+                )
+            )
+
+        usage_data = data.get("usage") or {}
+        usage = Usage(
+            prompt_tokens=int(usage_data.get("prompt_tokens") or 0),
+            completion_tokens=int(usage_data.get("completion_tokens") or 0),
+        )
+        return Completion(
+            text=text,
+            tool_calls=tuple(tool_calls),
+            usage=usage,
+            latency_ms=latency_ms,
+            model=str(data.get("model") or self.model),
+            finish_reason=str(choice.get("finish_reason") or ""),
+        )
+
+
+def _flatten_content(content: Any) -> str:
+    """Accept a string or a list of text parts and return plain text."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        chunks = []
+        for part in content:
+            if isinstance(part, str):
+                chunks.append(part)
+            elif isinstance(part, dict) and isinstance(part.get("text"), str):
+                chunks.append(part["text"])
+        return "\n".join(chunk for chunk in chunks if chunk)
+    return str(content)
+
+
+def _parse_arguments(raw: Any) -> dict[str, Any]:
+    if raw is None or raw == "":
+        return {}
+    if isinstance(raw, dict):
+        return raw
+    try:
+        value = json.loads(str(raw))
+    except json.JSONDecodeError:
+        return {"_raw": str(raw)[:500]}
+    return value if isinstance(value, dict) else {"_value": value}
+
+
+__all__ = ["OpenAICompatibleProvider"]

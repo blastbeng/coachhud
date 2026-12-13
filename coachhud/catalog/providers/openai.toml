@@ -1,0 +1,27 @@
+id = "openai"
+label = "OpenAI"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.openai.com/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "OPENAI_API_KEY"
+docs_url = "https://platform.openai.com/docs/api-reference/chat"
+notes = "Official platform API key. Model presets are starting points: any model id the account can use works."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "gpt-4o-mini"
+label = "GPT-4o mini"
+vision = "yes"
+default = true
+
+[[models]]
+id = "gpt-4o"
+label = "GPT-4o"
+vision = "yes"

@@ -1,0 +1,29 @@
+id = "anthropic"
+label = "Anthropic"
+family = "anthropic"
+tier = "A"
+base_url = "https://api.anthropic.com/v1"
+chat_path = "/messages"
+auth = "api_key"
+api_key_env = "ANTHROPIC_API_KEY"
+docs_url = "https://docs.anthropic.com/en/api/messages"
+notes = "Official API key. Images are sent as base64 blocks; the system prompt is a separate field."
+
+[headers]
+anthropic-version = "2023-06-01"
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "claude-3-5-sonnet-latest"
+label = "Claude 3.5 Sonnet"
+vision = "yes"
+default = true
+
+[[models]]
+id = "claude-3-5-haiku-latest"
+label = "Claude 3.5 Haiku"
+vision = "yes"

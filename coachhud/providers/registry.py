@@ -1,40 +1,63 @@
 """Provider registry: configuration id in, adapter instance out.
 
-The full catalog arrives with the provider milestones; adding a family here is
-the only code change a new request format will ever need.
+The family decides the adapter; the catalog file decides the endpoint, the auth
+method and the model presets. Adding a provider is a data file, never code.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
+from coachhud.catalog import CatalogError, get_spec
+from coachhud.catalog.loader import catalog_ids
 from coachhud.config import Config
 from coachhud.providers import Provider, ProviderConfigError
+from coachhud.providers.anthropic import AnthropicProvider
+from coachhud.providers.base import BaseProvider
+from coachhud.providers.bedrock import BedrockProvider
 from coachhud.providers.echo import EchoProvider
+from coachhud.providers.gemini import GeminiProvider
+from coachhud.providers.openai_compatible import OpenAICompatibleProvider
+from coachhud.providers.transport import HttpTransport
 
-ProviderFactory = Callable[[Config], Provider]
+ECHO_ID = "echo"
 
-PROVIDERS: dict[str, ProviderFactory] = {
-    "echo": EchoProvider,
+ADAPTERS: dict[str, type[BaseProvider]] = {
+    "openai_compatible": OpenAICompatibleProvider,
+    "anthropic": AnthropicProvider,
+    "gemini": GeminiProvider,
+    "bedrock": BedrockProvider,
 }
 
 
 def available_ids() -> list[str]:
-    """Return the provider ids this build can instantiate."""
-    return sorted(PROVIDERS)
+    """Return every provider id this build can instantiate, echo included."""
+    return [ECHO_ID, *catalog_ids()]
 
 
-def create(config: Config) -> Provider:
-    """Instantiate the provider configured in ``provider.id``."""
-    provider_id = str(config.get("provider.id", "echo"))
-    factory = PROVIDERS.get(provider_id)
-    if factory is None:
-        known = ", ".join(available_ids())
+def create(
+    config: Config,
+    *,
+    transport: HttpTransport | None = None,
+    api_key: str | None = None,
+) -> Provider:
+    """Instantiate the provider selected by ``provider.id``."""
+    effective = config.effective()
+    provider_id = str(effective.get("provider.id", ECHO_ID) or ECHO_ID)
+
+    if provider_id == ECHO_ID:
+        return EchoProvider(effective)
+
+    try:
+        spec = get_spec(provider_id)
+    except CatalogError as exc:
+        raise ProviderConfigError(str(exc)) from exc
+
+    adapter = ADAPTERS.get(spec.family)
+    if adapter is None:
         raise ProviderConfigError(
-            f"provider {provider_id!r} is not available in this build (known: {known}); "
-            "the full catalog arrives with the provider milestone"
+            f"provider {provider_id!r} uses family {spec.family!r}, which this build "
+            f"does not implement (known: {', '.join(sorted(ADAPTERS))})"
         )
-    return factory(config.effective())
+    return adapter(effective, spec, api_key=api_key, transport=transport)
 
 
-__all__ = ["PROVIDERS", "ProviderFactory", "available_ids", "create"]
+__all__ = ["ADAPTERS", "ECHO_ID", "available_ids", "create"]

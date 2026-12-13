@@ -29,6 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWED_SYMBOL_PATHS = {
     "scripts/check-hygiene.py",
     "tests/test_hygiene.py",
+    # Holds the AWS documentation example credentials, which are public and must be
+    # named to test the SigV4 derivation against the published value.
+    "tests/test_awsv4.py",
 }
 
 FORBIDDEN_FILES = {
