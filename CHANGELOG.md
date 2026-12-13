@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — GitHub Actions on their current majors
+
+- The pinned actions used by `ci.yml`, `build.yml`, `pages.yml` and `version-guard.yml` moved to
+  their current majors: `actions/checkout` v4 → v7, `actions/setup-python` v5 → v7,
+  `actions/cache` v4 → v6, `actions/upload-artifact` v4 → v7, `actions/download-artifact`
+  v4 → v8. Nothing else in the workflows changed: same jobs, same permissions, same gates. The
+  full matrix (ubuntu and windows on 3.12 and 3.13), `app`, `docs`, `hygiene`, `security`,
+  `all-green`, CodeQL and version-guard were green on the pull request before it was merged.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added — release hardening and the complete documentation set
