@@ -13,9 +13,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
-pytest.importorskip("PySide6.QtWidgets")
-
-from PySide6.QtWidgets import QApplication
+try:
+    from PySide6.QtWidgets import QApplication
+except ImportError as exc:  # a runner without the Qt shared libraries
+    pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
 from coachhud.config import load
 from coachhud.ui.provider_picker import ProviderPicker
