@@ -21,11 +21,12 @@ running. The main application window arrives with the GUI milestone.*
 
 ## Status
 
-This documentation site ships with the **capture and delivery** build: project scaffolding,
-quality gates, the fair-play contract, the configuration core, the full provider catalog, window
-targeting with a real capture backend plus a synthetic one for tests, and the delivery
-subsystem — overlay panel, toasts, voice, history and clipboard, each with its own template and
-brevity limit. The ask pipeline, web search, shared memory and MCP support follow in the next
+This documentation site ships with the **capture, delivery and triggers** build: project
+scaffolding, quality gates, the fair-play contract, the configuration core, the full provider
+catalog, window targeting with a real capture backend plus a synthetic one for tests, the
+delivery subsystem — overlay panel, toasts, voice, history and clipboard, each with its own
+template and brevity limit — and the triggers: *Ask now*, the optional hotkey and continuous mode
+with its guards. The ask pipeline, web search, shared memory and MCP support follow in the next
 milestones; every page states what is available today instead of claiming features that do not
 exist yet.
 

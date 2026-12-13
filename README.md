@@ -19,11 +19,12 @@ It is game-agnostic: any window, any provider, your own prompt.
 rendered on a headless display over a synthetic placeholder window — no game was running, and the
 main application window arrives with the GUI milestone.*
 
-> **Status: capture and delivery (0.4).** The command line, the validated configuration file,
-> `--doctor`, `--self-test`, the offline `echo` provider, the full provider catalog, window
-> enumeration, the `mss` / `windows-capture` backends, the OBS-style window picker and the
-> delivery subsystem (overlay panel, toasts, voice, history, clipboard) work today; the ask
-> pipeline, triggers, search, memory and MCP support land in the following milestones. The
+> **Status: capture, delivery and triggers (0.4).** The command line, the validated
+> configuration file, `--doctor`, `--self-test`, the offline `echo` provider, the full provider
+> catalog, window enumeration, the `mss` / `windows-capture` backends, the OBS-style window
+> picker, the delivery subsystem (overlay panel, toasts, voice, history, clipboard) and the
+> triggers (`Ask now`, the optional hotkey, continuous mode with its guards) work today; the ask
+> pipeline, search, memory and MCP support land in the following milestones. The
 > [roadmap](#roadmap) maps them, and nothing here is presented as working before it is.
 
 ## What it is
@@ -114,7 +115,7 @@ game's terms of service.
 | M0 | Foundations: package, tooling, gates, docs site, fair-play notice | 0.1 |
 | M1 | Config schema, CLI, `--doctor`, `--self-test`, echo provider, fake capture | 0.1 (shipped) |
 | M2–M3 | Provider core, four family adapters, full catalog, picker UI | 0.3 |
-| M4–M6 | Capture and window picker, delivery channels, triggers | 0.4 |
+| M4–M6 | Capture and window picker, delivery channels, triggers | 0.4 (shipped) |
 | M7 | Pipeline, per-channel templates, editable system prompt | 0.7 |
 | M8–M10 | Web search, shared memory, MCP client with tool policies | 1.0 |
 | M11–M13 | Full GUI and themes, packaging, CI/release hardening | 1.1 |

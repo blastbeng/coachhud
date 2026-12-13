@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — triggers
+
+- `coachhud/triggers/`: *Ask now* as one callable, the optional hotkey and continuous mode,
+  wired to a single ask function. The package only decides *when* the model is asked.
+- One ask in flight at a time and a configurable minimum spacing
+  (`triggers.ask_min_interval_s`, default 2 s), so a double click or a bouncing key cannot spend
+  the budget twice; an ask with no attached window is refused, not queued.
+- Hotkey as data: an accelerator parser (`Ctrl+Alt+H`, `F9`, `Shift+Page Up`, forgiving
+  spelling) that rejects plain keys, unknown modifiers, unknown keys, duplicates and empty
+  parts with the fix in the message. Binding on Windows through the documented, non-elevated
+  `RegisterHotKey` call and a message-pump thread — no keyboard hook, no input synthesis; the
+  `NullHotkeyBackend` explains why other platforms cannot bind yet, and the button keeps working.
+- Continuous mode behind guards that cannot be configured away: off by default, forced off on
+  `online` profiles with a warning, requires an attached window, interval clamped to 5–600 s, a
+  bounded ask count (`continuous_max_asks`), stops on the first error
+  (`continuous_stop_on_error`), pause/resume and a clean thread shutdown.
+- Four new configuration keys under `[triggers]`, plus `ask_hotkey` validated by a new `hotkey`
+  field type at load time; regenerated configuration reference.
+- `coachhud --triggers` prints Ask now, the resolved hotkey, the continuous state and the profile
+  context; `--doctor` reports the same facts on one line and `--self-test` exercises the parser,
+  the debounce, the ask cap and the online refusal offline.
+- Documentation: `docs/triggers` in English and Italian, with the accelerator rules, the
+  platform binding table, the guard list and the fair-play note.
+
 ### Added — delivery
 
 - Delivery subsystem behind one contract: `panel`, `toast`, `tts`, `history` and `clipboard`
