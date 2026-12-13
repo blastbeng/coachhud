@@ -1,0 +1,209 @@
+"""Provider picker: choose a provider from the catalog and see what it can do.
+
+This is a first-class screen, not a text field. Providers are grouped by tier,
+the search box filters by id, label or family, and the detail pane states the
+auth method, endpoint and capabilities. When the chosen model reports
+``vision = no`` the pane shows a text-only notice and :meth:`apply_to_config`
+leaves the model on a text-only preset.
+"""
+
+from __future__ import annotations
+
+from coachhud.catalog import ProviderSpec, specs
+
+try:  # pragma: no cover - import guard for the headless gates
+    from PySide6.QtCore import Qt, Signal
+    from PySide6.QtWidgets import (
+        QAbstractItemView,
+        QDialog,
+        QDialogButtonBox,
+        QHBoxLayout,
+        QLabel,
+        QLineEdit,
+        QTreeWidget,
+        QTreeWidgetItem,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:  # pragma: no cover
+    raise ImportError(
+        "the provider picker needs PySide6; install the runtime dependencies"
+    ) from exc
+
+TIER_LABELS = {
+    "A": "A — official APIs",
+    "B": "B — gateways and self-hosted",
+    "C": "C — best-effort, off by default",
+}
+
+PROVIDER_ROLE = Qt.ItemDataRole.UserRole
+
+
+def vision_notice(spec: ProviderSpec) -> str:
+    """Return the text-only warning for a provider, or an empty string."""
+    if spec.vision != "no":
+        return ""
+    return (
+        "Text-only model: images cannot be sent. CoachHUD will drop the captured frame "
+        "and answer from the question, memory and search results only."
+    )
+
+
+class ProviderPicker(QDialog):
+    """A catalog-driven provider selection dialog."""
+
+    provider_selected = Signal(str)
+
+    def __init__(self, parent: QWidget | None = None, *, catalog: list[ProviderSpec] | None = None):
+        super().__init__(parent)
+        self.setWindowTitle("Choose a provider")
+        self.resize(760, 520)
+        self._catalog = catalog if catalog is not None else list(specs())
+        self._specs = {spec.id: spec for spec in self._catalog}
+
+        self.search = QLineEdit(self)
+        self.search.setPlaceholderText("Filter by id, label or family…")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self._apply_filter)
+
+        self.tree = QTreeWidget(self)
+        self.tree.setColumnCount(4)
+        self.tree.setHeaderLabels(["Provider", "id", "vision", "embeddings"])
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.tree.setUniformRowHeights(True)
+
+        self.title = QLabel(self)
+        self.title.setWordWrap(True)
+        self.details = QLabel(self)
+        self.details.setWordWrap(True)
+        self.details.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        self.notice = QLabel(self)
+        self.notice.setWordWrap(True)
+        self.notice.hide()
+
+        buttons = QDialogButtonBox(self)
+        buttons.addButton(QDialogButtonBox.StandardButton.Ok)
+        buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+
+        right = QVBoxLayout()
+        right.addWidget(self.title)
+        right.addWidget(self.details)
+        right.addWidget(self.notice)
+        right.addStretch(1)
+
+        body = QHBoxLayout()
+        body.addWidget(self.tree, 3)
+        body.addLayout(right, 2)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.search)
+        layout.addLayout(body, 1)
+        layout.addWidget(buttons)
+
+        self.tree.currentItemChanged.connect(self._on_current_changed)
+        self._populate()
+        self._select_first()
+
+    # ------------------------------------------------------------------ build
+    def _populate(self) -> None:
+        self.tree.clear()
+        roots: dict[str, QTreeWidgetItem] = {}
+        for tier in ("A", "B", "C"):
+            entries = [spec for spec in self._catalog if spec.tier == tier]
+            if not entries:
+                continue
+            root = QTreeWidgetItem(self.tree, [TIER_LABELS[tier], "", "", ""])
+            root.setFirstColumnSpanned(True)
+            root.setFlags(root.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+            roots[tier] = root
+            for spec in entries:
+                child = QTreeWidgetItem(
+                    root,
+                    [spec.label, spec.id, spec.vision, spec.embeddings],
+                )
+                child.setData(0, PROVIDER_ROLE, spec.id)
+        self.tree.expandAll()
+
+    def _select_first(self) -> None:
+        for index in range(self.tree.topLevelItemCount()):
+            root = self.tree.topLevelItem(index)
+            if root is not None and root.childCount():
+                self.tree.setCurrentItem(root.child(0))
+                return
+
+    # --------------------------------------------------------------- behaviour
+    def _apply_filter(self, text: str) -> None:
+        needle = text.strip().lower()
+        for index in range(self.tree.topLevelItemCount()):
+            root = self.tree.topLevelItem(index)
+            if root is None:
+                continue
+            visible_children = 0
+            for child_index in range(root.childCount()):
+                child = root.child(child_index)
+                spec = self._specs.get(str(child.data(0, PROVIDER_ROLE)))
+                haystack = " ".join(
+                    [child.text(0), child.text(1), spec.family if spec else ""]
+                ).lower()
+                matches = not needle or needle in haystack
+                child.setHidden(not matches)
+                visible_children += int(matches)
+            root.setHidden(visible_children == 0)
+
+    def _on_current_changed(self, current: QTreeWidgetItem | None) -> None:
+        spec = self.selected_spec()
+        if current is None or spec is None:
+            return
+        self.title.setText(f"<b>{spec.label}</b>")
+        self.details.setText(
+            f"id: <code>{spec.id}</code><br>"
+            f"family: <code>{spec.family}</code> · tier {spec.tier}<br>"
+            f"auth: <code>{spec.auth}</code><br>"
+            f"base URL: <code>{spec.base_url or '(built from region)'}</code><br>"
+            f"vision: {spec.vision} · streaming: {spec.streaming} · "
+            f"embeddings: {spec.embeddings}<br>"
+            f"default model: <code>{spec.default_model}</code>"
+        )
+        notice = vision_notice(spec)
+        self.notice.setText(notice)
+        self.notice.setVisible(bool(notice))
+        self.provider_selected.emit(spec.id)
+
+    def selected_spec(self) -> ProviderSpec | None:
+        """Return the catalog entry under the cursor, if any."""
+        item = self.tree.currentItem()
+        if item is None:
+            return None
+        provider_id = item.data(0, PROVIDER_ROLE)
+        return self._specs.get(str(provider_id)) if provider_id else None
+
+    def select(self, provider_id: str) -> bool:
+        """Select a provider by id; return False when it is not in the catalog."""
+        for index in range(self.tree.topLevelItemCount()):
+            root = self.tree.topLevelItem(index)
+            if root is None:
+                continue
+            for child_index in range(root.childCount()):
+                child = root.child(child_index)
+                if child.data(0, PROVIDER_ROLE) == provider_id:
+                    self.tree.setCurrentItem(child)
+                    return True
+        return False
+
+    def apply_to_config(self, config) -> None:
+        """Write the selection into a configuration object."""
+        spec = self.selected_spec()
+        if spec is None:
+            return
+        config.set("provider.id", spec.id)
+        # Leave the model empty so the catalog default is used, unless the
+        # current model is still valid for this provider.
+        if str(config.get("provider.model", "") or "") not in spec.model_ids():
+            config.set("provider.model", "")
+        if spec.api_key_env:
+            config.set("provider.api_key_env", spec.api_key_env)
+
+
+__all__ = ["ProviderPicker", "vision_notice"]
