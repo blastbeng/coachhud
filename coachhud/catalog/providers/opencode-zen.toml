@@ -1,0 +1,21 @@
+id = "opencode-zen"
+label = "OpenCode Zen"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://opencode.ai/inference/openai/v1"
+chat_path = "/chat/completions"
+auth = "api_key"
+api_key_env = "OPENCODE_API_KEY"
+docs_url = "https://opencode.ai/docs/console/api/inference/"
+notes = "OpenAI-compatible Console inference with a personal or service-account key."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "kimi-k3"
+label = "Kimi K3"
+vision = "unknown"
+default = true

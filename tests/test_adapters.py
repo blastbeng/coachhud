@@ -347,3 +347,26 @@ def test_retries_never_exceed_the_configured_budget() -> None:
     with pytest.raises(ProviderRequestError, match="server error"):
         provider.complete([{"role": "user", "content": "Q"}])
     assert attempts["count"] == 2
+
+
+# ------------------------------------------------- keyless and text-only models
+def test_keyless_local_provider_sends_no_authorization() -> None:
+    seen: dict = {}
+    provider = create(
+        config_for("ollama"), transport=recording_transport(chat_response(), seen=seen)
+    )
+    provider.complete([{"role": "user", "content": "Q"}])
+    assert seen["url"] == "http://127.0.0.1:11434/v1/chat/completions"
+    assert seen["body"]["model"] == "local-model"
+    assert "authorization" not in seen["headers"]
+
+
+def test_text_only_provider_drops_the_image() -> None:
+    seen: dict = {}
+    provider = create(
+        config_for("deepseek", model="deepseek-chat"),
+        transport=recording_transport(chat_response(), seen=seen),
+    )
+    provider.complete([{"role": "user", "content": "Q"}], images=[IMAGE])
+    assert "image_url" not in json.dumps(seen["body"])
+    assert provider.text_only is True

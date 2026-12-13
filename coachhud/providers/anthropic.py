@@ -43,6 +43,7 @@ class AnthropicProvider(BaseProvider):
     ) -> Completion:
         """Send one Messages request and normalise the answer."""
         max_tokens, temperature, timeout, retries = self._limits(params)
+        images = self.images_for_request(images)
         system, conversation = split_system(messages)
 
         payload: dict[str, Any] = {

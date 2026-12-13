@@ -1,0 +1,22 @@
+id = "litellm"
+label = "LiteLLM gateway"
+family = "openai_compatible"
+tier = "B"
+base_url = "http://127.0.0.1:4000/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "COACH_API_KEY"
+docs_url = "https://docs.litellm.ai/docs/proxy/quick_start"
+notes = "Point provider.base_url at your own LiteLLM proxy. The default is a local instance."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "hybrid-model"
+label = "hybrid-model"
+vision = "unknown"
+default = true

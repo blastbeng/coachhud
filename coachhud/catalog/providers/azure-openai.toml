@@ -1,0 +1,27 @@
+id = "azure-openai"
+label = "Azure OpenAI"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://example.openai.azure.com"
+chat_path = "/chat/completions"
+auth = "azure_api_key"
+api_version = "2024-10-21"
+api_key_env = "AZURE_OPENAI_API_KEY"
+docs_url = "https://learn.microsoft.com/azure/ai-services/openai/reference"
+notes = "Azure sends the key as an api-key header and needs provider.api_version. Set provider.base_url to https://<resource>.openai.azure.com/openai/deployments/<deployment> and provider.model to the deployment name."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "gpt-4o-mini"
+label = "GPT-4o mini"
+vision = "yes"
+default = true
+
+[[models]]
+id = "gpt-4o"
+label = "GPT-4o"
+vision = "yes"

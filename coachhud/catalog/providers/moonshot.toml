@@ -1,0 +1,27 @@
+id = "moonshot"
+label = "Moonshot AI"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.moonshot.cn/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "MOONSHOT_API_KEY"
+docs_url = "https://platform.moonshot.cn/docs"
+notes = "Official API key. kimi-latest accepts images."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "moonshot-v1-8k"
+label = "Moonshot v1 8K"
+vision = "no"
+default = true
+
+[[models]]
+id = "kimi-latest"
+label = "Kimi latest"
+vision = "yes"

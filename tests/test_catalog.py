@@ -144,3 +144,85 @@ def test_duplicate_ids_are_rejected(tmp_path) -> None:
 def test_default_directory_points_at_the_package() -> None:
     assert DEFAULT_DIRECTORY.name == "providers"
     assert DEFAULT_DIRECTORY.is_dir()
+
+
+# The shipped catalog is data; this golden set makes an accidental provider
+# addition or removal a test failure, exactly like the generated docs page.
+EXPECTED_IDS = {
+    "alibaba-dashscope",
+    "anthropic",
+    "anthropic-compatible",
+    "atlas-cloud",
+    "auggie-sdk",
+    "azure-openai",
+    "bedrock",
+    "cerebras",
+    "claude-agent-sdk",
+    "clinepass",
+    "cursor-sdk",
+    "deepseek",
+    "gemini",
+    "github-copilot",
+    "gpustack",
+    "groq",
+    "litellm",
+    "litellm-hybrid",
+    "llamacpp",
+    "llamaswap",
+    "lmstudio",
+    "localai",
+    "minimax",
+    "mistral",
+    "moonshot",
+    "morse",
+    "neuralwatt",
+    "ollama",
+    "openai",
+    "openai-codex-auth",
+    "openai-compatible",
+    "opencode-free",
+    "opencode-go",
+    "opencode-zen",
+    "openllm",
+    "openrouter",
+    "perplexity",
+    "requesty",
+    "synthetic",
+    "together",
+    "vertex-ai",
+    "vllm",
+    "xai",
+    "zai",
+}
+
+
+def test_bundled_catalog_matches_the_golden_set() -> None:
+    assert set(load_catalog()) == EXPECTED_IDS
+    assert len(EXPECTED_IDS) >= 40  # the product promises 30+ providers
+
+
+def test_every_tier_is_populated() -> None:
+    catalog = load_catalog().values()
+    tiers = {tier: 0 for tier in ("A", "B", "C")}
+    for spec in catalog:
+        tiers[spec.tier] += 1
+    assert all(count for count in tiers.values()), tiers
+
+
+def test_tier_c_entries_are_off_by_default() -> None:
+    for spec in load_catalog().values():
+        assert spec.off_by_default is (spec.tier == "C")
+
+
+def test_local_providers_need_no_key() -> None:
+    for provider_id in ("ollama", "lmstudio", "vllm", "localai"):
+        spec = get_spec(provider_id)
+        assert spec.auth == "none"
+        assert spec.api_key_env == ""
+
+
+def test_text_only_providers_are_flagged() -> None:
+    assert get_spec("deepseek").vision == "no"
+    assert get_spec("cerebras").vision == "no"
+    assert get_spec("perplexity").vision == "no"
+    assert get_spec("openai").vision == "yes"

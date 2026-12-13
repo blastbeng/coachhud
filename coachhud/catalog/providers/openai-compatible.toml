@@ -1,0 +1,22 @@
+id = "openai-compatible"
+label = "Custom OpenAI-compatible endpoint"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://example.com/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "COACH_API_KEY"
+docs_url = "https://platform.openai.com/docs/api-reference/chat"
+notes = "Any server that speaks the OpenAI chat API. Set provider.base_url and provider.model."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "unknown"
+
+[[models]]
+id = "custom-model"
+label = "Custom model"
+vision = "unknown"
+default = true

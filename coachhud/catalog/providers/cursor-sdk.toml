@@ -1,0 +1,21 @@
+id = "cursor-sdk"
+label = "Cursor SDK"
+family = "openai_compatible"
+tier = "C"
+base_url = "https://api.cursor.com"
+chat_path = "/chat/completions"
+auth = "oauth_documented"
+api_key_env = "CURSOR_API_KEY"
+docs_url = "https://docs.cursor.com"
+notes = "Experimental. Cursor is an IDE/SDK without a public chat endpoint; this entry is a placeholder, off by default."
+
+[capabilities]
+vision = "unknown"
+streaming = "aggregated"
+embeddings = "no"
+
+[[models]]
+id = "cursor-default"
+label = "Cursor default"
+vision = "unknown"
+default = true

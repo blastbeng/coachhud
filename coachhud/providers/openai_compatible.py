@@ -27,7 +27,9 @@ class OpenAICompatibleProvider(BaseProvider):
     def _headers(self) -> dict[str, str]:
         headers = {"content-type": "application/json"}
         headers.update(self.spec.headers)
-        if self.spec.auth == "azure_api_key":
+        if self.spec.auth == "none":
+            pass  # a local server with no authentication
+        elif self.spec.auth == "azure_api_key":
             headers["api-key"] = self._require_key()
         else:
             headers["authorization"] = f"Bearer {self._require_key()}"
@@ -95,7 +97,7 @@ class OpenAICompatibleProvider(BaseProvider):
         max_tokens, temperature, timeout, retries = self._limits(params)
         payload: dict[str, Any] = {
             "model": self.model,
-            "messages": self._messages(messages, images),
+            "messages": self._messages(messages, self.images_for_request(images)),
             "max_tokens": max_tokens,
             "temperature": temperature,
             "stream": False,

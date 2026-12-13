@@ -1,0 +1,27 @@
+id = "openrouter"
+label = "OpenRouter"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://openrouter.ai/api/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "OPENROUTER_API_KEY"
+docs_url = "https://openrouter.ai/docs"
+notes = "Gateway with many upstream providers. Model ids use the provider/model form."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "openai/gpt-4o"
+label = "GPT-4o via OpenRouter"
+vision = "yes"
+default = true
+
+[[models]]
+id = "anthropic/claude-3.5-sonnet"
+label = "Claude 3.5 Sonnet via OpenRouter"
+vision = "yes"

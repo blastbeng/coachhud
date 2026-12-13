@@ -1,0 +1,26 @@
+id = "perplexity"
+label = "Perplexity"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.perplexity.ai"
+chat_path = "/chat/completions"
+auth = "api_key"
+api_key_env = "PERPLEXITY_API_KEY"
+docs_url = "https://docs.perplexity.ai/api-reference"
+notes = "Official API key. Text-only, web-grounded models."
+
+[capabilities]
+vision = "no"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "sonar"
+label = "Sonar"
+vision = "no"
+default = true
+
+[[models]]
+id = "sonar-pro"
+label = "Sonar Pro"
+vision = "no"

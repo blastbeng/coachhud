@@ -1,0 +1,27 @@
+id = "cerebras"
+label = "Cerebras"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.cerebras.ai/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "CEREBRAS_API_KEY"
+docs_url = "https://inference-docs.cerebras.ai"
+notes = "Official API key. Text-only models."
+
+[capabilities]
+vision = "no"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "llama3.3-70b"
+label = "Llama 3.3 70B"
+vision = "no"
+default = true
+
+[[models]]
+id = "llama3.1-8b"
+label = "Llama 3.1 8B"
+vision = "no"

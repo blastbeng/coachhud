@@ -1,0 +1,26 @@
+id = "vertex-ai"
+label = "Google Vertex AI"
+family = "gemini"
+tier = "A"
+base_url = "https://us-central1-aiplatform.googleapis.com"
+chat_path = "/v1/projects/{project}/locations/{region}/publishers/google/models/{model}:generateContent"
+auth = "gcp_service_account"
+api_key_env = "GOOGLE_APPLICATION_CREDENTIALS"
+docs_url = "https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/inference"
+notes = "Service-account credentials via GOOGLE_APPLICATION_CREDENTIALS. The token must already be available to the adapter; the project and region come from the environment."
+
+[capabilities]
+vision = "yes"
+streaming = "aggregated"
+embeddings = "yes"
+
+[[models]]
+id = "gemini-2.0-flash"
+label = "Gemini 2.0 Flash"
+vision = "yes"
+default = true
+
+[[models]]
+id = "gemini-1.5-pro"
+label = "Gemini 1.5 Pro"
+vision = "yes"

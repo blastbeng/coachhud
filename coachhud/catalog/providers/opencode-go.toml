@@ -1,0 +1,21 @@
+id = "opencode-go"
+label = "OpenCode Go (subscription)"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://opencode.ai/inference/openai/v1"
+chat_path = "/chat/completions"
+auth = "api_key"
+api_key_env = "OPENCODE_API_KEY"
+docs_url = "https://opencode.ai/docs/providers/"
+notes = "Go subscription plan. Best-effort: the subscription may change how model ids and keys work."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "kimi-k3"
+label = "Kimi K3 (Go)"
+vision = "unknown"
+default = true

@@ -1,0 +1,27 @@
+id = "together"
+label = "Together AI"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.together.xyz/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "TOGETHER_API_KEY"
+docs_url = "https://docs.together.ai"
+notes = "Official API key. Model ids are the host's full names."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+label = "Llama 3.3 70B Turbo"
+vision = "unknown"
+default = true
+
+[[models]]
+id = "meta-llama/Llama-3.2-11B-Vision-Instruct-Turbo"
+label = "Llama 3.2 11B Vision"
+vision = "yes"

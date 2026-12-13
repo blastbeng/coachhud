@@ -67,6 +67,7 @@ class BedrockProvider(BaseProvider):
     ) -> Completion:
         """Send one signed InvokeModel request and normalise the answer."""
         max_tokens, temperature, timeout, retries = self._limits(params)
+        images = self.images_for_request(images)
         access_key, secret_key, session_token = self._credentials()
         region = self._region()
 

@@ -1,0 +1,27 @@
+id = "groq"
+label = "Groq"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.groq.com/openai/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "GROQ_API_KEY"
+docs_url = "https://console.groq.com/docs"
+notes = "Official API key. Vision depends on the model you pick."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "llama-3.3-70b-versatile"
+label = "Llama 3.3 70B"
+vision = "no"
+default = true
+
+[[models]]
+id = "llama-3.2-11b-vision-preview"
+label = "Llama 3.2 11B Vision"
+vision = "yes"

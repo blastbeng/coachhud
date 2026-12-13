@@ -43,7 +43,11 @@ class BaseProvider:
         self.id = spec.id
         self.label = spec.label
         self.transport = transport or HttpTransport()
-        self.api_key = api_key if api_key is not None else resolve_api_key(config, spec)
+        if spec.auth == "none":
+            # Local servers (Ollama, vLLM, ...) authenticate with nothing.
+            self.api_key = api_key or ""
+        else:
+            self.api_key = api_key if api_key is not None else resolve_api_key(config, spec)
         model = str(config.get("provider.model", "") or spec.default_model)
         if not model:
             raise ProviderConfigError(
@@ -77,8 +81,26 @@ class BaseProvider:
             "vision": self.capabilities.vision,
             "streaming": self.capabilities.streaming,
             "embeddings": self.capabilities.embeddings,
+            "needs_key": self.needs_key,
+            "text_only": self.text_only,
             "key": key_source(self.config, self.spec),
         }
+
+    @property
+    def needs_key(self) -> bool:
+        """Return True when the provider cannot answer without a credential."""
+        return self.spec.auth not in ("none",)
+
+    @property
+    def text_only(self) -> bool:
+        """Return True when the catalog says this model cannot see images."""
+        return self.capabilities.vision == "no"
+
+    def images_for_request(self, images: Sequence[bytes] | None) -> Sequence[bytes] | None:
+        """Drop images for a text-only model instead of sending a rejected request."""
+        if images and self.text_only:
+            return None
+        return images
 
     def complete(
         self,

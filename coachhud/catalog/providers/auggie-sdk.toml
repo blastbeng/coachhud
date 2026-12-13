@@ -1,0 +1,21 @@
+id = "auggie-sdk"
+label = "Augment Code (Auggie)"
+family = "openai_compatible"
+tier = "C"
+base_url = "https://api.augmentcode.com"
+chat_path = "/chat/completions"
+auth = "oauth_documented"
+api_key_env = "AUGMENT_API_KEY"
+docs_url = "https://docs.augmentcode.com"
+notes = "Experimental. Auggie SDK has no public chat endpoint; placeholder entry, off by default."
+
+[capabilities]
+vision = "unknown"
+streaming = "aggregated"
+embeddings = "no"
+
+[[models]]
+id = "auggie-default"
+label = "Auggie default"
+vision = "unknown"
+default = true

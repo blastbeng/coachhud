@@ -1,0 +1,21 @@
+id = "github-copilot"
+label = "GitHub Copilot / GitHub Models"
+family = "openai_compatible"
+tier = "C"
+base_url = "https://models.github.ai/inference"
+chat_path = "/chat/completions"
+auth = "oauth_documented"
+api_key_env = "GITHUB_TOKEN"
+docs_url = "https://docs.github.com/en/github-models"
+notes = "Experimental. Uses a GitHub token against GitHub Models, not a Copilot subscription; off by default."
+
+[capabilities]
+vision = "yes"
+streaming = "aggregated"
+embeddings = "no"
+
+[[models]]
+id = "openai/gpt-4o"
+label = "GPT-4o via GitHub Models"
+vision = "yes"
+default = true

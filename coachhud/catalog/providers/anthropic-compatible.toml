@@ -1,0 +1,21 @@
+id = "anthropic-compatible"
+label = "Custom Anthropic-compatible endpoint"
+family = "anthropic"
+tier = "B"
+base_url = "https://example.com/v1"
+chat_path = "/messages"
+auth = "api_key"
+api_key_env = "COACH_API_KEY"
+docs_url = "https://docs.anthropic.com/en/api/messages"
+notes = "Any server that speaks the Anthropic Messages API. Set provider.base_url and provider.model."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "custom-model"
+label = "Custom model"
+vision = "unknown"
+default = true

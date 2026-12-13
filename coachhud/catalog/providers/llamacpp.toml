@@ -1,0 +1,21 @@
+id = "llamacpp"
+label = "llama.cpp server"
+family = "openai_compatible"
+tier = "B"
+base_url = "http://127.0.0.1:8080/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "none"
+docs_url = "https://github.com/ggml-org/llama.cpp/blob/master/examples/server/README.md"
+notes = "Local server on the default port; no API key required."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "unknown"
+
+[[models]]
+id = "local-model"
+label = "Local model"
+vision = "unknown"
+default = true

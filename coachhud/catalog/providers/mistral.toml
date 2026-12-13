@@ -1,0 +1,27 @@
+id = "mistral"
+label = "Mistral AI"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.mistral.ai/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "MISTRAL_API_KEY"
+docs_url = "https://docs.mistral.ai/api"
+notes = "Official API key. Pixtral models accept images."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "pixtral-large-latest"
+label = "Pixtral Large"
+vision = "yes"
+default = true
+
+[[models]]
+id = "mistral-large-latest"
+label = "Mistral Large"
+vision = "unknown"

@@ -1,0 +1,22 @@
+id = "neuralwatt"
+label = "Neuralwatt"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://api.neuralwatt.com/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "NEURALWATT_API_KEY"
+docs_url = "https://docs.neuralwatt.com/api/overview"
+notes = "OpenAI-compatible endpoint with per-request energy metrics."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "llama-3.3-70b"
+label = "Llama 3.3 70B"
+vision = "unknown"
+default = true

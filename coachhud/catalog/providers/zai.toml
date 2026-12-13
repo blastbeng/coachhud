@@ -1,0 +1,26 @@
+id = "zai"
+label = "Z.ai (Zhipu GLM)"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://open.bigmodel.cn/api/paas/v4"
+chat_path = "/chat/completions"
+auth = "api_key"
+api_key_env = "ZAI_API_KEY"
+docs_url = "https://docs.z.ai"
+notes = "Official API key from the Z.ai platform."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "glm-4-plus"
+label = "GLM-4 Plus"
+vision = "no"
+default = true
+
+[[models]]
+id = "glm-4v-plus"
+label = "GLM-4V Plus"
+vision = "yes"

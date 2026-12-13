@@ -1,0 +1,27 @@
+id = "xai"
+label = "xAI"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://api.x.ai/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "XAI_API_KEY"
+docs_url = "https://docs.x.ai"
+notes = "Official API key. Grok vision models accept images."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "grok-2-vision-1212"
+label = "Grok 2 Vision"
+vision = "yes"
+default = true
+
+[[models]]
+id = "grok-beta"
+label = "Grok Beta"
+vision = "unknown"

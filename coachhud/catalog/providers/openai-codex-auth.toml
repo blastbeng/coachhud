@@ -1,0 +1,21 @@
+id = "openai-codex-auth"
+label = "OpenAI Codex (subscription OAuth)"
+family = "openai_compatible"
+tier = "C"
+base_url = "https://api.openai.com/v1"
+chat_path = "/chat/completions"
+auth = "oauth_documented"
+api_key_env = "OPENAI_API_KEY"
+docs_url = "https://platform.openai.com/docs"
+notes = "Experimental. The subscription OAuth flow is not documented for third parties; off by default."
+
+[capabilities]
+vision = "unknown"
+streaming = "aggregated"
+embeddings = "no"
+
+[[models]]
+id = "gpt-4o-mini"
+label = "GPT-4o mini"
+vision = "unknown"
+default = true

@@ -1,0 +1,22 @@
+id = "requesty"
+label = "Requesty"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://router.requesty.ai/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "REQUESTY_API_KEY"
+docs_url = "https://docs.requesty.ai"
+notes = "Routing gateway. Model ids use the provider/model form."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "openai/gpt-4o"
+label = "GPT-4o via Requesty"
+vision = "yes"
+default = true

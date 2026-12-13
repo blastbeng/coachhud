@@ -1,0 +1,27 @@
+id = "alibaba-dashscope"
+label = "Alibaba DashScope"
+family = "openai_compatible"
+tier = "A"
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "DASHSCOPE_API_KEY"
+docs_url = "https://www.alibabacloud.com/help/en/model-studio"
+notes = "Official DashScope OpenAI-compatible endpoint. Qwen-VL models accept images."
+
+[capabilities]
+vision = "yes"
+streaming = "native"
+embeddings = "yes"
+
+[[models]]
+id = "qwen-plus"
+label = "Qwen Plus"
+vision = "no"
+default = true
+
+[[models]]
+id = "qwen-vl-max"
+label = "Qwen VL Max"
+vision = "yes"

@@ -1,0 +1,21 @@
+id = "clinepass"
+label = "Cline"
+family = "openai_compatible"
+tier = "C"
+base_url = "https://api.cline.bot"
+chat_path = "/chat/completions"
+auth = "oauth_documented"
+api_key_env = "CLINE_API_KEY"
+docs_url = "https://docs.cline.bot"
+notes = "Experimental. Cline is an agent, not a public chat endpoint; placeholder entry, off by default."
+
+[capabilities]
+vision = "unknown"
+streaming = "aggregated"
+embeddings = "no"
+
+[[models]]
+id = "cline-default"
+label = "Cline default"
+vision = "unknown"
+default = true

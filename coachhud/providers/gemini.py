@@ -75,6 +75,7 @@ class GeminiProvider(BaseProvider):
     ) -> Completion:
         """Send one generateContent request and normalise the answer."""
         max_tokens, temperature, timeout, retries = self._limits(params)
+        images = self.images_for_request(images)
 
         system_parts = [
             str(message.get("content", ""))

@@ -1,0 +1,21 @@
+id = "opencode-free"
+label = "OpenCode Free (in-client only)"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://opencode.ai/inference/openai/v1"
+chat_path = "/chat/completions"
+auth = "api_key"
+api_key_env = "OPENCODE_API_KEY"
+docs_url = "https://opencode.ai/docs/console/api/inference/"
+notes = "Free models are only served inside OpenCode; other clients receive HTTP 403. Off by default."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "kimi-k3"
+label = "Kimi K3 (free)"
+vision = "unknown"
+default = true

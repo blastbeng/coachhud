@@ -1,0 +1,22 @@
+id = "atlas-cloud"
+label = "Atlas Cloud"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://api.atlascloud.ai/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "ATLAS_CLOUD_API_KEY"
+docs_url = "https://www.atlascloud.ai/docs/models/llm"
+notes = "OpenAI-compatible gateway; pick any model id from its /models list."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "meta-llama/Llama-3.3-70B-Instruct"
+label = "Llama 3.3 70B"
+vision = "unknown"
+default = true

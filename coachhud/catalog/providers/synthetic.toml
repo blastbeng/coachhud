@@ -1,0 +1,22 @@
+id = "synthetic"
+label = "Synthetic"
+family = "openai_compatible"
+tier = "B"
+base_url = "https://api.synthetic.new/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "api_key"
+api_key_env = "SYNTHETIC_API_KEY"
+docs_url = "https://dev.synthetic.new/docs/api/getting-started"
+notes = "OpenAI-compatible gateway. Model ids carry a syn: or hf: prefix."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "no"
+
+[[models]]
+id = "syn:large:text"
+label = "Synthetic Large (text)"
+vision = "unknown"
+default = true
