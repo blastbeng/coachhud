@@ -28,7 +28,7 @@ jobs:
     outputs:
       released: ${{ steps.check.outputs.released }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Skip the build when the tag already has a release
         id: check
         env:
@@ -67,14 +67,14 @@ jobs:
             asset: coachhud-win64.zip
             smoke: dist/CoachHUD/CoachHUD.exe
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Cache the PyInstaller work directory
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/pyinstaller
@@ -96,14 +96,14 @@ jobs:
           ./${{ matrix.smoke }} --self-test
           ./${{ matrix.smoke }} --doctor
       - name: Upload the archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: archive-${{ matrix.os }}
           path: dist/${{ matrix.asset }}
           retention-days: 7
       - name: Upload build logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-logs-${{ matrix.os }}
           path: |
@@ -122,9 +122,9 @@ jobs:
       contents: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Collect the two archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: archive-*
           merge-multiple: true
