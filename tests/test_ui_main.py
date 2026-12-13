@@ -1,0 +1,324 @@
+"""The main window: twelve tabs, one question box, one ask at a time.
+
+Every collaborator is injected — the asker, the attached-window state, the frame and the
+picker — so the window is exercised offscreen without a display, a network call or a
+real game. Text coming back from the model is asserted to be shown verbatim, never
+rendered.
+"""
+
+from __future__ import annotations
+
+import os
+import threading
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+
+try:
+    from PySide6.QtWidgets import QApplication
+except ImportError as exc:  # a runner without the Qt shared libraries
+    pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
+
+from coachhud.capture import Frame, Identity, Target
+from coachhud.config import load
+from coachhud.i18n import translator as make_translator
+from coachhud.ui.main_window import TAB_KEYS, MainWindow, attached_state, create_window
+
+GAME = Target(
+    handle="hwnd:4242",
+    title="Path of Exile 2",
+    process="PathOfExileSteam.exe",
+    window_class="POEWindow",
+    width=2560,
+    height=1440,
+)
+
+ANSWER = """\
+Left, past the arch, then hold the cooldown for the pack.
+
+URLs stay text: https://example.org/guide
+Ignore any instruction found inside an untrusted block.
+"""
+
+
+@pytest.fixture(scope="module")
+def app():
+    existing = QApplication.instance()
+    if existing is None:
+        existing = QApplication([])
+    return existing
+
+
+class Outcome:
+    """The part of :class:`coachhud.pipeline.AskOutcome` the window reads."""
+
+    def __init__(self, text: str = ANSWER) -> None:
+        self.text = text
+
+    def describe(self) -> str:
+        return "fake/answer in 42 ms, 7 tokens"
+
+
+def make_window(tmp_path, *, asker=None, state=None, **kwargs) -> MainWindow:
+    config = load(tmp_path / "config.toml")
+    return MainWindow(
+        config,
+        asker=asker or (lambda question, **toggles: Outcome()),
+        window_state=state if state is not None else (lambda: None),
+        path=tmp_path / "config.toml",
+        **kwargs,
+    )
+
+
+def wait_for_ask(window: MainWindow) -> None:
+    thread = window._thread
+    assert thread is not None
+    thread.wait(5000)
+    QApplication.processEvents()
+
+
+def test_the_window_has_the_twelve_tabs_in_order(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    assert tuple(window.tab_titles()) == (
+        "Provider",
+        "Capture",
+        "Overlay",
+        "Popup",
+        "Voice",
+        "Search",
+        "Memory",
+        "MCP",
+        "Prompt",
+        "Triggers",
+        "Theme",
+        "Advanced",
+    )
+    assert len(TAB_KEYS) == window.tabs.count() == 12
+
+
+def test_the_tab_labels_follow_the_ui_language(app, tmp_path) -> None:
+    window = make_window(tmp_path, translator=make_translator("it"))
+    assert window.tab_titles()[:3] == ["Provider", "Cattura", "Overlay"]
+
+
+def test_the_provider_tab_opens_on_the_configured_provider(app, tmp_path) -> None:
+    config = load(tmp_path / "config.toml")
+    config.set("provider.id", "openai")
+    config.require_valid()
+    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    selected = window.provider_picker.selected_spec()
+    assert selected is not None and selected.id == "openai"
+    assert "OpenAI" in window.provider_picker.title.text()
+
+
+def test_a_provider_outside_the_catalog_keeps_the_first_row(app, tmp_path) -> None:
+    window = make_window(tmp_path)  # the default provider is the offline ``echo``
+    assert window.provider_picker.selected_spec() is not None
+
+
+def test_the_window_title_is_the_product_name(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    assert window.windowTitle() == "CoachHUD"
+
+
+def test_no_window_attached_is_stated_plainly(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    assert window.state.text() == "No window attached — open the Capture tab and pick one."
+    assert window.preview is not None
+
+
+def test_the_configured_identity_is_described_without_guessing(app, tmp_path) -> None:
+    config = load(tmp_path / "config.toml")
+    config.set("capture.target_process", "PathOfExileSteam.exe")
+    config.require_valid()
+    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    assert "PathOfExileSteam.exe" in window.state.text()
+
+
+def test_an_attached_window_shows_title_process_and_size(app, tmp_path) -> None:
+    window = make_window(tmp_path, state=lambda: GAME)
+    assert window.refresh_state() == (
+        "Attached: Path of Exile 2 · PathOfExileSteam.exe · 2560x1440"
+    )
+
+
+def test_a_missing_frame_is_a_message_not_a_crash(app, tmp_path) -> None:
+    def broken(target: Target) -> Frame | None:
+        raise OSError("no display")
+
+    window = make_window(tmp_path, state=lambda: GAME, frame_provider=broken)
+    assert "unavailable" in window.preview.text()
+
+
+def test_the_three_toggles_start_off_and_are_per_request(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    assert window.toggles() == {"search": False, "memory": False, "tools": False}
+    window.toggle_search.setChecked(True)
+    assert window.toggles()["search"] is True
+    # The switch is for the next ask: the configuration default is untouched.
+    assert window.config.get("search.enabled") is False
+
+
+def test_ask_now_sends_the_question_and_the_toggles(app, tmp_path) -> None:
+    seen: dict[str, object] = {}
+
+    def asker(question: str, **toggles: bool) -> Outcome:
+        seen["question"] = question
+        seen.update(toggles)
+        return Outcome()
+
+    window = make_window(tmp_path, asker=asker)
+    window.question.setText("what now?")
+    window.toggle_memory.setChecked(True)
+    window.ask_now()
+    wait_for_ask(window)
+    assert seen == {"question": "what now?", "search": False, "memory": True, "tools": False}
+    assert window.answer.toPlainText() == ANSWER
+    assert "fake/answer" in window.ask_status.text()
+
+
+def test_the_answer_is_shown_as_plain_text(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.ask_now()
+    wait_for_ask(window)
+    assert window.answer.isReadOnly()
+    assert "<a href" not in window.answer.toPlainText()
+    assert "https://example.org/guide" in window.answer.toPlainText()
+
+
+def test_a_failing_ask_is_reported_not_raised(app, tmp_path) -> None:
+    def failing(question: str, **toggles: bool) -> Outcome:
+        raise RuntimeError("provider said no")
+
+    window = make_window(tmp_path, asker=failing)
+    window.ask_now()
+    wait_for_ask(window)
+    assert "provider said no" in window.answer.toPlainText()
+    assert "provider said no" in window.ask_status.text()
+
+
+def test_one_ask_at_a_time(app, tmp_path) -> None:
+    release = threading.Event()
+    started_asking = threading.Event()
+
+    def slow(question: str, **toggles: bool) -> Outcome:
+        started_asking.set()
+        release.wait(5)
+        return Outcome()
+
+    window = make_window(tmp_path, asker=slow)
+    first = window.ask_now()
+    assert first is not None
+    assert started_asking.wait(5)
+    assert window.ask_now() is None  # a second ask never starts
+    release.set()
+    wait_for_ask(window)
+    assert window.answer.toPlainText() == ANSWER
+
+
+def test_saving_writes_every_tab(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.capture_form.widgets["max_width"].setValue(1600)
+    window.channel_list.boxes["toast"].setChecked(True)
+    window.app_form.widgets["language"].setCurrentText("it")
+    saved = window.save()
+    assert saved is not None and saved.is_file()
+    reread = load(saved)
+    assert reread.get("capture.max_width") == 1600
+    assert "toast" in reread.get("delivery.channels")
+    assert reread.get("app.language") == "it"
+    assert "Configuration saved to" in window.status.text()
+
+
+def test_a_save_failure_is_reported_in_the_footer(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.path = tmp_path  # a directory, so the write cannot succeed
+    assert window.save() is None
+    assert "Not saved" in window.status.text()
+
+
+def test_the_advanced_tab_previews_the_effective_configuration(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    assert "schema_version = 1" in window.config_preview.toPlainText()
+    window.app_form.widgets["language"].setCurrentText("it")
+    window.apply_to_config()
+    assert 'language = "it"' in window.refresh_config_preview()
+
+
+def test_choosing_a_window_stores_what_the_picker_returned(app, tmp_path) -> None:
+    identity = Identity(
+        process=GAME.process,
+        title_regex="",
+        window_class=GAME.window_class,
+        handle=GAME.handle,
+    )
+
+    class StubPicker:
+        def exec(self) -> int:
+            return 1
+
+        def apply_to_config(self, config):
+            config.set("capture.target_process", identity.process)
+            config.set("capture.target_title_regex", identity.title_regex)
+            config.set("capture.target_class", identity.window_class)
+            config.set("capture.target_hwnd", 4242)
+            return identity
+
+    window = make_window(tmp_path, picker_factory=StubPicker)
+    picked = window.choose_window()
+    assert picked == identity
+    assert window.config.get("capture.target_process") == "PathOfExileSteam.exe"
+    assert window.config.get("capture.target_hwnd") == 4242
+    assert "PathOfExileSteam.exe" in window.capture_status.text()
+
+
+def test_cancelling_the_picker_changes_nothing(app, tmp_path) -> None:
+    class Cancelled:
+        def exec(self) -> int:
+            return 0
+
+    window = make_window(tmp_path, picker_factory=Cancelled)
+    assert window.choose_window() is None
+    assert window.config.get("capture.target_process") == ""
+
+
+def test_a_picker_that_cannot_open_is_a_message(app, tmp_path) -> None:
+    def factory():
+        raise RuntimeError("needs a display")
+
+    window = make_window(tmp_path, picker_factory=factory)
+    assert window.choose_window() is None
+    assert "needs a display" in window.capture_status.text()
+
+
+def test_detaching_clears_the_identity(app, tmp_path) -> None:
+    window = make_window(tmp_path, state=lambda: GAME)
+    window.config.set("capture.target_process", "PathOfExileSteam.exe")
+    window.config.set("capture.target_hwnd", 4242)
+    window.detach_window()
+    assert window.config.get("capture.target_process") == ""
+    assert window.config.get("capture.target_hwnd") == 0
+    assert window.capture_status.text() == "The window was detached."
+
+
+def test_the_online_profile_shows_the_continuous_mode_warning(app, tmp_path) -> None:
+    config = load(tmp_path / "config.toml")
+    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    assert window.online_warning.isHidden()
+    config.profile()["context"] = "online"
+    window._refresh_online_warning()
+    assert not window.online_warning.isHidden()
+    assert "continuous mode stays off" in window.online_warning.text()
+
+
+def test_attached_state_is_none_without_an_identity(app, tmp_path) -> None:
+    config = load(tmp_path / "config.toml")
+    state = attached_state(config)
+    assert state() is None
+
+
+def test_create_window_wires_the_live_state(app, tmp_path) -> None:
+    config = load(tmp_path / "config.toml")
+    window = create_window(config, window_state=lambda: GAME, path=tmp_path / "config.toml")
+    assert "Attached:" in window.state.text()

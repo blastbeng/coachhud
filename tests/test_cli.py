@@ -23,11 +23,33 @@ def test_help_prints_usage_and_exits_zero(flag: str, capsys: pytest.CaptureFixtu
     assert "--doctor" in output
 
 
-def test_no_arguments_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
+def test_no_arguments_prints_help_without_a_display(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("COACHHUD_NO_GUI", "1")
     assert main([]) == EXIT_OK
+    captured = capsys.readouterr()
+    assert "usage: coachhud" in captured.out
+    assert "providers in this build: echo" in captured.out
+    assert "disabled by COACHHUD_NO_GUI" in captured.err
+
+
+def test_an_explicit_gui_request_without_a_display_is_a_usage_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("COACHHUD_NO_GUI", "1")
+    assert main(["--gui"]) == EXIT_USAGE
+    assert "disabled by COACHHUD_NO_GUI" in capsys.readouterr().err
+
+
+def test_dump_theme_prints_every_token(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    from coachhud.theme import TOKEN_NAMES
+
+    assert main(["--config", str(tmp_path / "config.toml"), "--dump-theme"]) == EXIT_OK
     output = capsys.readouterr().out
-    assert "usage: coachhud" in output
-    assert "providers in this build: echo" in output
+    assert output.startswith("id: visual-studio-dark")
+    for name in TOKEN_NAMES:
+        assert f"{name}: #" in output
 
 
 def test_dump_config_prints_the_effective_tree(

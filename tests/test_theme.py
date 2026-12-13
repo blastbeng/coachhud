@@ -9,11 +9,18 @@ import pytest
 
 from coachhud.theme import (
     DEFAULT_THEME_ID,
+    THEMES_DIR,
     TOKEN_NAMES,
+    Theme,
     ThemeError,
     available_theme_ids,
+    delete_user_theme,
     load_theme,
+    report,
     resolve_theme,
+    save_theme,
+    theme_path,
+    user_themes_dir,
     validate_theme,
 )
 
@@ -99,6 +106,65 @@ def test_loading_a_missing_file_explains_the_alternatives() -> None:
     with pytest.raises(ThemeError) as error:
         load_theme("nope")
     assert "available" in str(error.value)
+
+
+@pytest.fixture
+def user_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Point both the Linux and the Windows config directory at a temporary folder."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    return user_themes_dir()
+
+
+def test_the_user_theme_folder_lives_in_the_configuration_folder(user_config: Path) -> None:
+    assert user_config.name == "themes"
+    assert user_config.parent.name == "coachhud"
+    assert not user_config.exists()
+
+
+def test_an_edited_theme_is_saved_beside_the_configuration(user_config: Path) -> None:
+    tokens = dict(load_theme().tokens)
+    tokens["accent"] = "#123456"
+    path = save_theme(Theme(id="custom", label="Custom", tokens=tokens))
+    assert path == user_config / "custom.json"
+    assert load_theme("custom").color("accent") == "#123456"
+    assert "custom" in available_theme_ids()
+
+
+def test_a_user_theme_shadows_a_shipped_one(user_config: Path) -> None:
+    shipped = load_theme("high-contrast")
+    tokens = dict(shipped.tokens)
+    tokens["surface"] = "#101010"
+    save_theme(Theme(id="high-contrast", label="Tweaked", tokens=tokens))
+    assert theme_path("high-contrast").parent == user_config
+    assert load_theme("high-contrast").label == "Tweaked"
+    assert theme_path(DEFAULT_THEME_ID).parent == THEMES_DIR
+
+
+def test_a_user_theme_can_be_deleted(user_config: Path) -> None:
+    save_theme(Theme(id="custom", label="Custom", tokens=dict(load_theme().tokens)))
+    assert delete_user_theme("custom") is True
+    assert delete_user_theme("custom") is False
+    assert "custom" not in available_theme_ids()
+    # A shipped theme is never removed by that call.
+    assert delete_user_theme(DEFAULT_THEME_ID) is False
+    assert load_theme(DEFAULT_THEME_ID).label
+
+
+def test_an_invalid_theme_is_never_written(user_config: Path) -> None:
+    broken = dict(load_theme().tokens) | {"accent": "blue"}
+    with pytest.raises(ThemeError) as error:
+        save_theme(Theme(id="custom", label="Custom", tokens=broken))
+    assert "accent" in str(error.value)
+    assert not (user_config / "custom.json").exists()
+
+
+def test_the_report_lists_the_source_and_every_token() -> None:
+    text = report(load_theme())
+    assert text.startswith(f"id: {DEFAULT_THEME_ID}\n")
+    assert f"source: {THEMES_DIR / f'{DEFAULT_THEME_ID}.json'}" in text
+    for name in TOKEN_NAMES:
+        assert f"{name}: #" in text
 
 
 def test_no_module_hardcodes_a_colour() -> None:

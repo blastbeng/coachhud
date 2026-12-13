@@ -61,6 +61,23 @@ def test_echo_without_a_user_message_still_answers() -> None:
     assert "(no question)" in completion.text
 
 
+def test_the_catalog_states_the_capability_by_default() -> None:
+    config = Config.defaults()
+    config.data["provider"]["id"] = "openai"
+    config.set("provider.model", "gpt-4o")
+    provider = create(config)
+    assert provider.capabilities.vision == "yes"
+
+
+def test_the_configured_vision_overrides_the_catalog() -> None:
+    config = Config.defaults()
+    config.data["provider"]["id"] = "openai"
+    config.set("provider.model", "gpt-4o")
+    config.set("provider.vision", "no")
+    assert create(config).capabilities.vision == "no"
+    assert create(config).text_only is True
+
+
 def test_describe_declares_no_vision() -> None:
     description = create(Config.defaults()).describe()
     assert description["offline"] is True
