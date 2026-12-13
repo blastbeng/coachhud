@@ -48,7 +48,9 @@ def test_ci_has_a_weekly_security_run() -> None:
     text = _text(CI)
     assert "schedule:" in text
     assert "cron:" in text
-    assert "github/codeql-action/analyze@v3" in text
+    # The tag may be bumped by Dependabot: the action, not its version, is the contract.
+    assert "github/codeql-action/init@" in text
+    assert "github/codeql-action/analyze@" in text
 
 
 def test_build_workflow_builds_both_platforms_and_publishes_the_assets() -> None:
@@ -58,7 +60,7 @@ def test_build_workflow_builds_both_platforms_and_publishes_the_assets() -> None
     assert "windows-latest" in text
     assert "scripts/build-linux.sh" in text
     assert "scripts/build-exe.ps1" in text
-    assert "softprops/action-gh-release@v2" in text
+    assert "softprops/action-gh-release@" in text
     assert "generate_release_notes: true" in text
     assert "fail_on_unmatched_files: true" in text
     for asset in ("coachhud-win64.zip", "coachhud-linux-x64.tar.gz", "SHA256SUMS"):
