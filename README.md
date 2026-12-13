@@ -62,20 +62,23 @@ answer, twelve tabs behind it.*
 
 ### Windows 10/11
 
-1. Download `coachhud-win64.zip` from [releases](https://github.com/blastbeng/coachhud/releases)
-   (available from the packaging milestone).
+1. Build or download `coachhud-win64.zip` (`pwsh scripts/build-exe.ps1` produces the same file
+   locally; release assets are attached to the tags).
 2. Extract it anywhere outside `Program Files` and run `CoachHUD.exe`. No installer, no
    elevation prompt.
 
 ### Linux (X11)
 
 ```sh
-tar -xf coachhud-linux-x64.tar.gz
+scripts/build-linux.sh        # produces dist/coachhud-linux-x64.tar.gz
+tar -xf dist/coachhud-linux-x64.tar.gz
 ./coachhud/coachhud
 ```
 
-Wayland sessions are not supported for capture: the app says so and points to the docs instead
-of pretending. Running from source needs Python 3.12+ and a single local virtual environment:
+Both builds are onedir trees with their own interpreter and a `--self-test` gate; see
+[building the binaries](https://blastbeng.github.io/coachhud/building/). Wayland sessions are not
+supported for capture: the app says so and points to the docs instead of pretending. Running from
+source needs Python 3.12+ and a single local virtual environment:
 
 ```sh
 git clone https://github.com/blastbeng/coachhud
@@ -142,7 +145,8 @@ game's terms of service.
 | M9 | Shared memory: `sqlite-vec` / Chroma, collections, redaction, dedupe | 0.9 (shipped) |
 | M10 | MCP client: stdio/HTTP, tool policies, denylist, guards, logging | 1.0 (shipped) |
 | M11 | Full GUI: twelve tabs, themes and token editor, walkthrough, i18n | 1.0 (shipped) |
-| M12–M13 | Packaging, CI/release hardening | 1.1 |
+| M12 | Packaging: PyInstaller onedir, theme-driven icons, smoke test | 1.1 (shipped) |
+| M13 | CI/release hardening and the complete EN+IT docs | 1.1 |
 
 ## Support this project
 

@@ -58,6 +58,10 @@ make check                    # tutti i gate: lint, test, self-test, doctor, doc
 
 Su Windows la stessa catena è `pwsh scripts/check.ps1`.
 
+Per produrre l'albero autosufficiente invece di eseguire dai sorgenti, vedi
+[compilare i binari](building.md): `scripts/build-linux.sh` e `scripts/build-exe.ps1` lo
+costruiscono nello stesso `.venv` e verificano il risultato con `--self-test`.
+
 ## Controlla la macchina
 
 ```sh

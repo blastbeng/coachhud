@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — packaged builds
+
+- `packaging/coachhud.spec` builds one onedir tree with PyInstaller: `CoachHUD` on Windows and
+  `coachhud` on Linux. It collects the whole package (catalog TOMLs, themes, default prompt, i18n
+  catalogs) and `sqlite-vec` with its `vec0.so`, adds the three MCP transports that the session
+  imports inside functions, and keeps a console so `--doctor`, `--providers` and `--mcp` still
+  print from a packaged build.
+- `scripts/build-linux.sh` builds `dist/coachhud/`, runs `--self-test` on the result and packs
+  `dist/coachhud-linux-x64.tar.gz` with a `SHA256SUMS`; `scripts/build-exe.ps1` does the same on
+  Windows and packs `coachhud-win64.zip`. Both refuse to run outside `.venv` and never install
+  anything globally.
+- Icons are generated from the default theme tokens: `scripts/make-icons.py` writes
+  `packaging/icons/coachhud.png` and a multi-size `coachhud.ico`, so the icon cannot drift from
+  the palette. A test fails when the committed PNG is stale.
+- `docs/building` (EN+IT) documents the two scripts, what is bundled, the smoke test and the
+  icon regeneration.
+
 ### Added — the application window
 
 - `coachhud` with no arguments now opens the window (`coachhud --gui` asks for it explicitly;

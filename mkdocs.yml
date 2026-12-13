@@ -89,5 +89,6 @@ nav:
       - Reference: configuration/reference.md
   - Providers:
       - Overview: providers/index.md
+  - Building the binaries: building.md
   - Fair play: fair-play.md
   - Support: support.md

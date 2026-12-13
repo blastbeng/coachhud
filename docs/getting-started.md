@@ -55,6 +55,10 @@ make check                    # every gate: lint, tests, self-test, doctor, docs
 
 On Windows the same chain is `pwsh scripts/check.ps1`.
 
+To produce the self-contained tree instead of running from source, see
+[building the binaries](building.md): `scripts/build-linux.sh` and `scripts/build-exe.ps1` build
+it inside the same `.venv` and smoke-test the result with `--self-test`.
+
 ## Check the machine
 
 ```sh
