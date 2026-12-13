@@ -120,6 +120,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - name: Collect the two archives
@@ -142,13 +143,10 @@ jobs:
             dist/coachhud-win64.zip
             dist/coachhud-linux-x64.tar.gz
             dist/SHA256SUMS
-
-  republish-docs:
-    name: republish the docs site
-    needs: publish
-    if: startsWith(github.ref, 'refs/tags/')
-    uses: ./.github/workflows/pages.yml
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+      - name: Republish the docs site
+        # Dispatched on main, not called on the tag: the github-pages environment
+        # accepts deployments from the default branch only, and a tag ref would be
+        # rejected by that protection rule.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

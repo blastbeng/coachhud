@@ -77,7 +77,9 @@ def test_build_workflow_is_idempotent_on_an_existing_release() -> None:
 
 def test_build_workflow_redeploys_the_site_after_a_release() -> None:
     text = _text(BUILD)
-    assert "uses: ./.github/workflows/pages.yml" in text
+    # Dispatched on main: the github-pages environment only accepts the default branch.
+    assert "gh workflow run pages.yml --ref main" in text
+    assert "actions: write" in text
     assert "workflow_call:" in _text(WORKFLOWS / "pages.yml")
 
 
