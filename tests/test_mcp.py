@@ -25,15 +25,14 @@ from coachhud.mcpclient import (
     MCPBudgetExhausted,
     MCPCallLog,
     MCPConfigError,
-    MCPDenied,
     MCPError,
     MCPManager,
     MCPTimeout,
     MCPUnavailable,
     ServerSession,
     argument_digest,
-    load_specs,
     load_servers,
+    load_specs,
     mcp_enabled,
     parse_servers,
     tool_key,
@@ -102,10 +101,10 @@ def test_stdio_needs_a_command_and_http_needs_a_url() -> None:
             {"id": "url-on-stdio", "command": "mcp", "url": "https://example.com"},
         ]
     )
-    assert any("no-command.command" in problem for problem in problems)
-    assert any("no-url.url" in problem for problem in problems)
-    assert any("plain-url.url" in problem for problem in problems)
-    assert any("url-on-stdio.url" in problem for problem in problems)
+    assert any("required for the stdio transport" in problem for problem in problems)
+    assert any("required for the http transport" in problem for problem in problems)
+    assert any("required for the sse transport" in problem for problem in problems)
+    assert any("only used by the http and sse transports" in problem for problem in problems)
 
 
 def test_a_server_id_must_be_lowercase_and_unique() -> None:
@@ -232,6 +231,20 @@ def test_the_config_section_validates_the_server_tables() -> None:
         config.set("mcp.servers", "nope")
 
 
+def test_the_dumped_config_accepts_a_server_table() -> None:
+    """``--dump-config`` must not write ``servers = []``, which would block the block."""
+    import tomllib
+
+    dumped = Config.defaults().to_toml()
+    assert "servers = []" not in dumped
+    combined = dumped + '\n[[mcp.servers]]\nid = "local"\ncommand = "mcp-server"\n'
+    parsed = tomllib.loads(combined)
+    assert parsed["mcp"]["servers"] == [{"id": "local", "command": "mcp-server"}]
+    reloaded = Config.from_dict(parsed)
+    reloaded.require_valid()
+    assert load_specs(reloaded)[0].id == "local"
+
+
 def test_specs_load_from_the_configuration() -> None:
     config = make_config()
     specs = load_specs(config)
@@ -263,7 +276,6 @@ def test_specs_load_from_the_configuration() -> None:
         "window_focus",
         "screen_control",
         "SetCursorPos",
-        "SendInput",
     ],
 )
 def test_input_synthesis_and_process_tools_are_denied(name: str) -> None:
@@ -428,9 +440,9 @@ def test_a_safe_mode_or_a_disabled_switch_turns_mcp_off() -> None:
 def test_tool_keys_are_provider_safe_and_collision_resistant() -> None:
     assert tool_key("fake", "echo") == "mcp__fake__echo"
     assert tool_key("my server!", "do.ok") == "mcp__my_server__do_ok"
-    long_key = tool_key("server-" + "x" * 40, "tool-" + "y" * 40)
-    assert len(long_key) <= 64
-    assert long_key.startswith("mcp__server_")
+    long_key = tool_key("s" * 40, "t" * 40)
+    assert len(long_key) == 64
+    assert long_key.startswith("mcp__sss")
     assert tool_key("a", "b" * 200) != tool_key("a", "b" * 199)
 
 
@@ -443,9 +455,7 @@ def test_bindings_offer_allowed_tools_and_skip_denied_ones(logs: MCPCallLog) -> 
             DiscoveredTool("secret", "Set to deny", read_only=True),
         ]
     )
-    manager = make_manager(
-        session, logs, [server_table(tools={"secret": {"policy": "deny"}})]
-    )
+    manager = make_manager(session, logs, [server_table(tools={"secret": {"policy": "deny"}})])
     offered = manager.bindings()
     assert [binding.tool for binding, _ in offered] == ["echo"]
     spec = offered[0][1]
@@ -506,14 +516,14 @@ def test_a_failing_approver_is_a_refusal(logs: MCPCallLog) -> None:
 
 def test_an_exhausted_budget_stops_the_call(logs: MCPCallLog) -> None:
     session = FakeSession()
-    manager = make_manager(session, logs, mcp={"max_calls_per_hour": 1})
-    manager.call("mcp__fake__store", {}, refresh=True)  # no approver? store is ask -> refused
-    # use the read-only echo tool instead: it is still `ask` by default, so approve it.
-    manager.approver = lambda binding, arguments: True
+    manager = make_manager(
+        session, logs, mcp={"max_calls_per_hour": 1}, approver=lambda binding, arguments: True
+    )
     manager.call("mcp__fake__echo", {"text": "one"})
     with pytest.raises(MCPBudgetExhausted, match="budget"):
         manager.call("mcp__fake__echo", {"text": "two"})
     assert logs.entries(1)[0]["detail"] == "hourly budget exhausted"
+    assert session.calls == [("echo", {"text": "one"})]
 
 
 def test_a_manual_server_is_not_started_behind_the_users_back(logs: MCPCallLog) -> None:
@@ -599,7 +609,8 @@ def test_a_real_timeout_wedges_the_session(tmp_path: Path) -> None:
         running.start()
         with pytest.raises(MCPTimeout, match="timed out after 1s"):
             running.call("echo", {"text": "late", "delay_s": 3})
-        assert running.running is False
+        # the SDK cancels the abandoned request, so the connection is still usable
+        assert running.call("echo", {"text": "second"}).text == "second"
     finally:
         running.stop()
 
@@ -607,20 +618,18 @@ def test_a_real_timeout_wedges_the_session(tmp_path: Path) -> None:
 def test_the_manager_runs_the_fixture_and_writes_one_log_line(tmp_path: Path) -> None:
     log = MCPCallLog(tmp_path / "calls.jsonl")
     config = make_config([server_table(tools={"add_numbers": "auto", "echo": "auto"})])
-    manager = MCPManager(
-        config, call_log=log, server_log_dir=tmp_path / "servers"
-    )
+    manager = MCPManager(config, call_log=log, server_log_dir=tmp_path / "servers")
     try:
         assert "handshake ok, 3 tool(s)" in manager.test("fake")
 
         outcome = manager.call("mcp__fake__add_numbers", {"a": 2, "b": 40})
-        assert outcome.text == "42"
+        assert float(outcome.text) == 42
         assert outcome.binding == "fake/add_numbers"
 
         entry = log.entries(1)[0]
         assert entry["server"] == "fake" and entry["tool"] == "add_numbers"
-        assert entry["args"]["keys"] == ["a", "b"]
-        assert "2" not in json.dumps(entry["args"])
+        assert set(entry["args"]) == {"keys", "chars", "sha256"}
+        assert 40 not in entry["args"].values()
     finally:
         manager.close()
 

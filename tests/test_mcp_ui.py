@@ -60,9 +60,7 @@ class FakeManager:
 
 
 def test_the_panel_loads_the_servers_and_the_guards(app) -> None:
-    panel = mcp_settings.MCPSettings(
-        make_config(max_tool_iterations=5, output_char_cap=1500)
-    )
+    panel = mcp_settings.MCPSettings(make_config(max_tool_iterations=5, output_char_cap=1500))
     assert panel.enabled.isChecked() is True
     assert panel.server_ids() == ["fake"]
     assert panel.iterations.value() == 5
@@ -110,11 +108,9 @@ def test_the_tool_matrix_shows_access_and_policy(app) -> None:
     tools = [
         DiscoveredTool("echo", "Echo the text", read_only=True),
         DiscoveredTool("store", "Store a note", read_only=False),
-        DiscoveredTool("mouse_click", "Click the mouse", read_only=False),
+        DiscoveredTool("mouse_click", "Click the mouse", read_only=False, denied="mouse control"),
     ]
-    panel = mcp_settings.MCPSettings(
-        make_config(), discoverer=lambda server_id: tools
-    )
+    panel = mcp_settings.MCPSettings(make_config(), discoverer=lambda server_id: tools)
     assert panel.refresh_tools() == 3
     matrix = panel.tools
     assert matrix.rowCount() == 3
