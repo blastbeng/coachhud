@@ -27,7 +27,7 @@ from coachhud.capture import (
     filter_targets,
 )
 from coachhud.catalog import CatalogError, get_spec
-from coachhud.config import Config, config_dir, data_dir
+from coachhud.config import Config, config_dir, data_dir, memory_db_path
 from coachhud.providers import ProviderError
 from coachhud.providers.keys import key_source
 from coachhud.providers.registry import create as create_provider
@@ -274,6 +274,77 @@ def _check_search_live(config: Config) -> Result:
     return Result(PASS, "search live", f"{bundle.describe()} in {elapsed:.2f}s")
 
 
+def _check_memory(config: Config) -> Result:
+    from coachhud.memory import MemoryError, build_embedder, memory_enabled, read_stats
+
+    if not memory_enabled(config):
+        return Result(SKIP, "memory", "disabled (opt-in)")
+
+    try:
+        embedder = build_embedder(config)
+    except (MemoryError, ProviderError) as exc:
+        return Result(FAIL, "memory", str(exc))
+
+    if str(config.get("memory.backend", "sqlite")) == "chroma":
+        url = str(config.get("memory.chroma_url", "") or "").strip()
+        env_name = str(config.get("memory.chroma_url_env", "COACH_CHROMA_URL") or "")
+        where = url or (f"${env_name}" if env_name else "no endpoint")
+        return Result(
+            PASS,
+            "memory",
+            f"backend chroma at {where} (not contacted; --doctor --live --memory probes it); "
+            f"{embedder.identify()}",
+        )
+
+    configured = str(config.get("memory.db_path", "") or "").strip()
+    path = Path(configured).expanduser() if configured else memory_db_path()
+    stats = read_stats(path)
+    stale, size = stats["entries"], stats["size_bytes"]
+    error = _write_probe(path.parent)
+    if error:
+        return Result(WARN, "memory", f"the data folder is not writable: {error}")
+    detail = (
+        f"backend sqlite, {stale} entries, {size / 1024:.1f} KB, "
+        f"top {int(config.get('memory.top_k', 5))} at >= "
+        f"{float(config.get('memory.min_similarity', 0.2)):.2f}, {embedder.identify()}"
+    )
+    detail += f"; collections {', '.join(config.get('memory.collections') or [])}"
+    if bool(config.get("memory.autocapture", False)):
+        detail += "; autocapture on"
+    ttl = int(config.get("memory.ttl_days", 0) or 0)
+    if ttl:
+        detail += f"; ttl {ttl} d"
+    return Result(PASS, "memory", detail)
+
+
+def _check_memory_live(config: Config) -> Result:
+    from coachhud.memory import MemoryError, MemoryStore, memory_enabled
+
+    if not memory_enabled(config):
+        return Result(SKIP, "memory live", "disabled in the config")
+    started = time.monotonic()
+    probe = f"coachhud memory probe {int(time.time())}"
+    try:
+        store = MemoryStore(config)
+        try:
+            entry = store.remember(probe, collection="session", meta={"kind": "doctor"})
+            hits = store.recall(probe, collections=["session"], min_similarity=0.0)
+            store.forget(entry.id)
+        finally:
+            store.close()
+    except MemoryError as exc:
+        return Result(FAIL, "memory live", str(exc))
+    elapsed = time.monotonic() - started
+    if not hits:
+        return Result(FAIL, "memory live", "a probe was written but could not be recalled")
+    return Result(
+        PASS,
+        "memory live",
+        f"{store.backend.name} round trip in {elapsed:.2f}s: "
+        f"stored, recalled at {hits[0].score:.2f} and removed",
+    )
+
+
 def _optional(config: Config, name: str, section: str, milestone: str) -> Result:
     if not config.get(f"{section}.enabled"):
         return Result(SKIP, name, "disabled")
@@ -397,7 +468,7 @@ def run(
         _check_delivery(effective),
         _check_prompt(effective),
         _check_search(effective),
-        _optional(effective, "memory", "memory", "the memory milestone (M9)"),
+        _check_memory(effective),
         _optional(effective, "mcp", "mcp", "the MCP milestone (M10)"),
     ]
 
@@ -406,7 +477,7 @@ def run(
         if search:
             results.append(_check_search_live(effective))
         if memory:
-            results.append(Result(SKIP, "memory live", "lands with the memory milestone (M9)"))
+            results.append(_check_memory_live(effective))
         if mcp:
             results.append(Result(SKIP, "mcp live", "lands with the MCP milestone (M10)"))
 

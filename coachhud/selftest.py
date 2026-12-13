@@ -662,6 +662,103 @@ def _check_search() -> str:
     return "chain, cache, page text, fenced tool result and prompt block"
 
 
+class _PromptProvider:
+    """A provider that answers at once and keeps the system prompt it was given."""
+
+    id = "prompt-recorder"
+    model = "prompt-recorder-1"
+    text_only = False
+
+    def __init__(self) -> None:
+        self.messages: list[dict] = []
+
+    @property
+    def system_prompt(self) -> str:
+        for message in self.messages:
+            if message.get("role") == "system":
+                return str(message.get("content") or "")
+        return ""
+
+    def describe(self) -> dict:
+        return {"id": self.id, "model": self.model}
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        from coachhud.providers import Completion, Usage
+
+        self.messages = [dict(message) for message in messages]
+        return Completion(text="Hold the high ground and wait for the wave.", usage=Usage(40, 9))
+
+
+def _check_memory() -> str:
+    from coachhud.memory import MemoryStore
+    from coachhud.pipeline import Pipeline
+
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        config = Config.defaults()
+        config.set("memory.db_path", str(Path(tmp) / "memory.db"))
+        config.set("memory.max_entries", 10)
+        config.require_valid()
+        store = MemoryStore(config)
+        first = store.remember("the alpha opener beats the beta wall", meta={"kind": "test"})
+        again = store.remember("the alpha opener beats the beta wall")
+        if again.id != first.id or store.count() != 1:
+            raise AssertionError("an identical memory was stored twice")
+        hits = store.recall("which opener beats the beta wall")
+        if not hits or hits[0].entry.digest != first.digest:
+            raise AssertionError("the memory was not recalled by its own text")
+        if "<<<" in store.render(hits):
+            raise AssertionError("the store renders unfenced text: the pipeline must fence it")
+
+        fake_key = "sk-" + "a" * 24
+        secret = store.remember(f"my key is {fake_key}")
+        if fake_key in secret.text or "<redacted>" not in secret.text:
+            raise AssertionError("an API-key shape reached the memory unredacted")
+
+        store.remember("a note about the second boss")
+        if store.count() > 10:
+            raise AssertionError("the entry cap was not enforced")
+        exported = store.export()
+        if not exported["entries"]:
+            raise AssertionError("the export is empty")
+        imported, skipped = store.import_(exported)
+        if imported != 0 or skipped != len(exported["entries"]):
+            raise AssertionError(f"a re-import duplicated memories: {imported}/{skipped}")
+
+        config.set("memory.enabled", True)
+        config.require_valid()
+        prompt_provider = _PromptProvider()
+        pipeline = Pipeline(
+            config,
+            provider=prompt_provider,
+            grabber=create_grabber(config, backend="fake"),
+            memory_store=store,
+        )
+        outcome = pipeline.ask("which opener beats the beta wall", deliver=False)
+        if not outcome.memories:
+            raise AssertionError("the pipeline did not recall the memory")
+        if "<<<UNTRUSTED source=memory>>>" not in prompt_provider.system_prompt:
+            raise AssertionError("the memory block did not reach the system prompt fenced")
+
+        config.set("memory.autocapture", True)
+        config.require_valid()
+        pipeline = Pipeline(
+            config,
+            provider=_PromptProvider(),
+            grabber=create_grabber(config, backend="fake"),
+            memory_store=store,
+        )
+        before = store.count()
+        outcome = pipeline.ask("what next?", deliver=False)
+        if store.count() <= before or not any(
+            "stored this answer" in note for note in outcome.notes
+        ):
+            raise AssertionError("autocapture did not store the answer")
+        if store.forget() == 0:
+            raise AssertionError("forget-all removed nothing")
+        store.close()
+    return "sqlite store, dedupe, recall, redaction, export, prompt block and autocapture"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -688,6 +785,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("prompt", _check_prompt),
     ("pipeline", _check_pipeline),
     ("search", _check_search),
+    ("memory", _check_memory),
     ("doctor", _check_doctor),
 )
 

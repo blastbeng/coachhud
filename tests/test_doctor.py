@@ -93,3 +93,47 @@ def test_unknown_provider_is_reported_as_skip() -> None:
     config.data["provider"]["id"] = "does-not-exist"
     _, output = _lines(config)
     assert any(line.startswith("SKIP provider:") for line in output)
+
+
+def test_enabled_memory_reports_its_store(tmp_path) -> None:
+    config = Config.defaults()
+    config.data["memory"]["enabled"] = True
+    config.data["memory"]["db_path"] = str(tmp_path / "memory.db")
+    config.require_valid()
+    code, output = _lines(config)
+    assert code == 0
+    line = next(line for line in output if line.startswith("PASS memory"))
+    assert "backend sqlite" in line
+    assert "0 entries" in line
+    assert "local hashing" in line
+    assert not (tmp_path / "memory.db").exists(), "the offline doctor created a database"
+
+
+def test_memory_with_provider_embeddings_and_echo_fails(tmp_path) -> None:
+    config = Config.defaults()
+    config.data["memory"]["enabled"] = True
+    config.data["memory"]["embeddings"] = "provider"
+    config.data["memory"]["db_path"] = str(tmp_path / "memory.db")
+    config.require_valid()
+    code, output = _lines(config)
+    assert code == 1
+    line = next(line for line in output if line.startswith("FAIL memory"))
+    assert "does not declare embeddings" in line
+
+
+def test_memory_live_round_trip(tmp_path) -> None:
+    config = Config.defaults()
+    config.data["memory"]["enabled"] = True
+    config.data["memory"]["db_path"] = str(tmp_path / "memory.db")
+    config.require_valid()
+    code, output = _lines(config, live=True, memory=True)
+    assert code == 0
+    line = next(line for line in output if line.startswith("PASS memory live"))
+    assert "round trip" in line
+    assert "stored, recalled" in line
+
+
+def test_memory_live_is_skipped_when_disabled() -> None:
+    code, output = _lines(Config.defaults(), live=True, memory=True)
+    assert code == 0
+    assert any(line.startswith("SKIP memory live: disabled") for line in output)
