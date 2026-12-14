@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "visual-check.py"
 ARTIFACTS = ROOT / "artifacts" / "visual" / "offscreen"
 SURFACES = ("main-window", "picker", "panel", "toast")
+#: The gate renders every shipped locale plus the pseudo-locale, one folder each.
+LOCALES = ("en", "it", "en-XA")
 
 pytest.importorskip("PySide6")
 
@@ -38,15 +40,16 @@ def test_the_visual_check_renders_every_surface() -> None:
 
     from PIL import Image, ImageStat
 
-    for name in SURFACES:
-        path = ARTIFACTS / f"{name}.png"
-        assert path.exists(), name
-        with Image.open(path) as image:
-            assert image.width >= 200 and image.height >= 80, f"{name}: {image.size}"
-            # Byte size is not a blankness test: a flat dark panel compresses to a few
-            # hundred bytes on one platform and a few thousand on another. Pixels are.
-            spread = ImageStat.Stat(image.convert("L")).stddev[0]
-        assert spread > 3.0, f"{name} looks blank (stddev {spread:.1f})"
+    for code in LOCALES:
+        for name in SURFACES:
+            path = ARTIFACTS / code / f"{name}.png"
+            assert path.exists(), f"{code}/{name}"
+            with Image.open(path) as image:
+                assert image.width >= 200 and image.height >= 80, f"{code}/{name}: {image.size}"
+                # Byte size is not a blankness test: a flat dark panel compresses to a few
+                # hundred bytes on one platform and a few thousand on another. Pixels are.
+                spread = ImageStat.Stat(image.convert("L")).stddev[0]
+            assert spread > 3.0, f"{code}/{name} looks blank (stddev {spread:.1f})"
 
 
 def test_the_script_asserts_contrast_through_the_theme_tests() -> None:
