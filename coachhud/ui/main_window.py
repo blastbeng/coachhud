@@ -27,20 +27,21 @@ from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.mcp_settings import MCPSettings
 from coachhud.ui.memory_settings import MemorySettings
 from coachhud.ui.prompt_editor import PromptEditor
-from coachhud.ui.provider_picker import ProviderPicker
+from coachhud.ui.provider_settings import ProviderSettings
 from coachhud.ui.search_settings import SearchSettings
 from coachhud.ui.theme_editor import ThemeEditor
 
 try:  # pragma: no cover - import guard for the headless gates
-    from PySide6.QtCore import QThread, QTimer, Signal
+    from PySide6.QtCore import Qt, QThread, QTimer, Signal
     from PySide6.QtWidgets import (
         QCheckBox,
-        QGroupBox,
+        QFrame,
         QHBoxLayout,
         QLabel,
         QLineEdit,
         QPlainTextEdit,
         QPushButton,
+        QScrollArea,
         QTabWidget,
         QVBoxLayout,
         QWidget,
@@ -50,6 +51,7 @@ except ImportError as exc:  # pragma: no cover
 
 #: Tab order and the catalog key of each label, in the order the product describes them.
 TAB_KEYS: tuple[str, ...] = (
+    "ask",
     "provider",
     "capture",
     "overlay",
@@ -126,15 +128,20 @@ class MainWindow(QWidget):
         self._pipeline: Any = None
         self._editors: list[Any] = []
 
+        self.setObjectName("appRoot")
         self.setWindowTitle(self.translator.text("app.title"))
-        self.resize(1080, 780)
+        self.resize(1240, 920)
+        self.setMinimumSize(940, 620)
 
         self.tabs = QTabWidget(self)
+        self.tabs.setDocumentMode(True)
         self._build_tabs()
         header = self._build_header()
         footer = self._build_footer()
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(12)
         layout.addWidget(header)
         layout.addWidget(self.tabs, 1)
         layout.addLayout(footer)
@@ -147,30 +154,82 @@ class MainWindow(QWidget):
 
     # ------------------------------------------------------------------ header
     def _build_header(self) -> QWidget:
-        header = QGroupBox(self)
-        self.preview = PreviewView(header, theme=self.theme_editor.theme())
+        header = QWidget(self)
+        layout = QHBoxLayout(header)
+        layout.setContentsMargins(0, 0, 0, 4)
+        layout.setSpacing(12)
+
+        self.title_label = QLabel(self.translator.text("app.title"), header)
+        self.title_label.setProperty("role", "title")
+        self.subtitle_label = QLabel(self.translator.text("app.tagline"), header)
+        self.subtitle_label.setProperty("role", "subtitle")
+        self.status_pill = QLabel(header)
+        self.status_pill.setProperty("role", "pill")
+        self.status_pill.setAccessibleName(self.translator.text("home.window"))
+
+        titles = QVBoxLayout()
+        titles.setSpacing(0)
+        titles.addWidget(self.title_label)
+        titles.addWidget(self.subtitle_label)
+        layout.addLayout(titles, 1)
+        layout.addWidget(self.status_pill, 0, Qt.AlignmentFlag.AlignVCenter)
+        return header
+
+    # --------------------------------------------------------------- ask page
+    def _build_ask_page(self) -> QWidget:
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
+
+        window_card = QFrame(page)
+        window_card.setObjectName("card")
+        window_card.setMinimumWidth(300)
+        window_card.setMaximumWidth(340)
+        self.preview = PreviewView(window_card, theme=self.theme_editor.theme())
         self.preview.setMinimumSize(240, 135)
-        self.preview.setMaximumSize(320, 180)
+        self.preview.setMaximumSize(320, 200)
         self.preview.setAccessibleName(self.translator.text("window.frame"))
 
-        self.state = QLabel(header)
+        window_title = QLabel(self.translator.text("home.window"), window_card)
+        window_title.setObjectName("cardTitle")
+        self.state = QLabel(window_card)
         self.state.setWordWrap(True)
         self.state.setProperty("role", "muted")
+        self.model_summary = QLabel(window_card)
+        self.model_summary.setProperty("role", "muted")
+        self.model_summary.setWordWrap(True)
+        self.change_button = QPushButton(self.translator.text("home.change_window"), window_card)
+        self.change_button.clicked.connect(lambda: self.choose_window())
+        window_body = QVBoxLayout(window_card)
+        window_body.setContentsMargins(14, 12, 14, 12)
+        window_body.setSpacing(8)
+        window_body.addWidget(window_title)
+        window_body.addWidget(self.preview)
+        window_body.addWidget(self.state)
+        window_body.addWidget(self.model_summary)
+        window_body.addWidget(self.change_button)
+        window_body.addStretch(1)
 
-        self.question = QLineEdit(header)
+        ask_card = QFrame(page)
+        ask_card.setObjectName("card")
+        question_title = QLabel(self.translator.text("home.question"), ask_card)
+        question_title.setObjectName("cardTitle")
+        self.question = QLineEdit(ask_card)
         self.question.setPlaceholderText(self.translator.text("ask.question_placeholder"))
         self.question.setClearButtonEnabled(True)
         self.question.setAccessibleName(self.translator.text("ask.question"))
-
-        self.ask_button = QPushButton(self.translator.text("ask.now"), header)
+        self.question.setMinimumHeight(34)
+        self.question.returnPressed.connect(lambda: self.ask_now())
+        self.ask_button = QPushButton(self.translator.text("ask.now"), ask_card)
+        self.ask_button.setProperty("variant", "primary")
+        self.ask_button.setMinimumHeight(34)
         self.ask_button.setDefault(True)
         self.ask_button.clicked.connect(lambda: self.ask_now())
 
-        self.toggle_search = QCheckBox(self.translator.text("ask.search"), header)
-        self.toggle_memory = QCheckBox(self.translator.text("ask.memory"), header)
-        self.toggle_tools = QCheckBox(self.translator.text("ask.tools"), header)
-
-        toggles = QHBoxLayout()
+        self.toggle_search = QCheckBox(self.translator.text("ask.search"), ask_card)
+        self.toggle_memory = QCheckBox(self.translator.text("ask.memory"), ask_card)
+        self.toggle_tools = QCheckBox(self.translator.text("ask.tools"), ask_card)
         for box, key in (
             (self.toggle_search, "search.enabled"),
             (self.toggle_memory, "memory.enabled"),
@@ -179,59 +238,74 @@ class MainWindow(QWidget):
             box.setToolTip(
                 f"{key}: this switch applies to the next ask only; the tab keeps the default."
             )
-            toggles.addWidget(box)
+
+        toggles = QHBoxLayout()
+        toggles.setSpacing(14)
+        toggles.addWidget(QLabel(self.translator.text("home.toggles"), ask_card))
+        toggles.addWidget(self.toggle_search)
+        toggles.addWidget(self.toggle_memory)
+        toggles.addWidget(self.toggle_tools)
         toggles.addStretch(1)
 
-        self.answer = QPlainTextEdit(header)
+        answer_title = QLabel(self.translator.text("home.answer"), ask_card)
+        answer_title.setObjectName("cardTitle")
+        self.answer = QPlainTextEdit(ask_card)
+        self.answer.setObjectName("answer")
         self.answer.setReadOnly(True)
-        self.answer.setMaximumHeight(110)
+        self.answer.setMinimumHeight(140)
         self.answer.setPlaceholderText(self.translator.text("ask.empty"))
-        self.answer.setAccessibleName(self.translator.text("ask.now"))
+        self.answer.setAccessibleName(self.translator.text("home.answer"))
 
-        self.ask_status = QLabel(header)
+        self.ask_status = QLabel(ask_card)
         self.ask_status.setWordWrap(True)
         self.ask_status.setProperty("role", "muted")
 
-        right = QVBoxLayout()
-        right.addWidget(self.state)
         ask_row = QHBoxLayout()
+        ask_row.setSpacing(8)
         ask_row.addWidget(self.question, 1)
         ask_row.addWidget(self.ask_button)
-        right.addLayout(ask_row)
-        right.addLayout(toggles)
-        right.addWidget(self.answer)
-        right.addWidget(self.ask_status)
 
-        body = QHBoxLayout(header)
-        body.addWidget(self.preview, 0)
-        body.addLayout(right, 1)
-        header.setLayout(body)
-        return header
+        ask_body = QVBoxLayout(ask_card)
+        ask_body.setContentsMargins(14, 12, 14, 12)
+        ask_body.setSpacing(8)
+        ask_body.addWidget(question_title)
+        ask_body.addLayout(ask_row)
+        ask_body.addLayout(toggles)
+        ask_body.addWidget(answer_title)
+        ask_body.addWidget(self.answer, 1)
+        ask_body.addWidget(self.ask_status)
+
+        body = QHBoxLayout()
+        body.setSpacing(12)
+        body.addWidget(window_card, 0, Qt.AlignmentFlag.AlignTop)
+        body.addWidget(ask_card, 1)
+        layout.addLayout(body, 1)
+        return page
 
     def _build_footer(self) -> QHBoxLayout:
         self.save_button = QPushButton(self.translator.text("save.button"), self)
+        self.save_button.setProperty("variant", "primary")
         self.save_button.clicked.connect(lambda: self.save())
         self.status = QLabel(self)
         self.status.setWordWrap(True)
         self.status.setProperty("role", "muted")
         footer = QHBoxLayout()
+        footer.setSpacing(12)
         footer.addWidget(self.status, 1)
         footer.addWidget(self.save_button)
         return footer
 
     # -------------------------------------------------------------------- tabs
     def _build_tabs(self) -> None:
-        self.provider_picker = ProviderPicker(self, buttons=False)
-        # Open on the provider in use; an id outside the catalog keeps the first row.
-        self.provider_picker.select(str(self.config.get("provider.id", "") or ""))
-        self.provider_form = SettingsForm(
-            self.config, section="provider", skip=("id",), translator=self.translator, parent=self
+        self.provider_settings = ProviderSettings(
+            self.config, translator=self.translator, parent=self
         )
-        provider_tab = QWidget(self)
-        provider_layout = QVBoxLayout(provider_tab)
-        provider_layout.addWidget(self.provider_picker, 1)
-        provider_layout.addWidget(self.provider_form)
-        self.provider_picker.provider_selected.connect(self._on_provider_selected)
+        # The picker and the limits form stay reachable under their old names: they
+        # are the same objects the page owns, not a second copy of the state.
+        self.provider_picker = self.provider_settings.picker
+        self.provider_form = self.provider_settings.form
+        provider_tab = self.provider_settings
+        self.provider_settings.changed.connect(self.refresh_config_preview)
 
         self.capture_form = SettingsForm(
             self.config, section="capture", translator=self.translator, parent=self
@@ -336,6 +410,7 @@ class MainWindow(QWidget):
         advanced_layout.addStretch(1)
 
         tabs: dict[str, QWidget] = {
+            "ask": self._build_ask_page(),
             "provider": provider_tab,
             "capture": capture_tab,
             "overlay": self._wrapped(self.overlay_form),
@@ -350,11 +425,13 @@ class MainWindow(QWidget):
             "advanced": advanced_tab,
         }
         for key in TAB_KEYS:
-            self.tabs.addTab(tabs[key], self.translator.text(f"tab.{key}"))
+            page = tabs[key]
+            if key != "provider":  # the provider page owns its scroll area
+                page = self._scrollable(page)
+            self.tabs.addTab(page, self.translator.text(f"tab.{key}"))
 
         self._editors = [
-            self.provider_picker,
-            self.provider_form,
+            self.provider_settings,
             self.capture_form,
             self.overlay_form,
             self.popup_form,
@@ -373,11 +450,21 @@ class MainWindow(QWidget):
 
     @staticmethod
     def _wrapped(form: QWidget) -> QWidget:
+        """Put one section on a page that scrolls instead of forcing a huge window."""
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(14, 14, 14, 14)
         layout.addWidget(form)
         layout.addStretch(1)
-        return page
+        return MainWindow._scrollable(page)
+
+    @staticmethod
+    def _scrollable(page: QWidget) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(page)
+        return scroll
 
     # ------------------------------------------------------------------ state
     def tab_titles(self) -> list[str]:
@@ -405,6 +492,16 @@ class MainWindow(QWidget):
                 height=target.height,
             )
         self.state.setText(text)
+        self.model_summary.setText(self._model_summary())
+        attached = target is not None or not Identity.from_config(self.config).empty
+        self.status_pill.setText(
+            self.translator.text("home.ready")
+            if attached
+            else self.translator.text("home.no_window")
+        )
+        self.status_pill.setProperty("state", "ok" if attached else "idle")
+        self.status_pill.style().unpolish(self.status_pill)
+        self.status_pill.style().polish(self.status_pill)
 
         frame = None
         if target is not None and self._frame_provider is not None:
@@ -421,6 +518,24 @@ class MainWindow(QWidget):
                 else self.translator.text("capture.none")
             )
         return text
+
+    def _model_summary(self) -> str:
+        """Return the one line that says which model answers."""
+        from coachhud.catalog import CatalogError, get_spec
+
+        provider_id = str(self.config.get("provider.id", "") or "echo")
+        model = str(self.config.get("provider.model", "") or "")
+        label = provider_id
+        try:
+            spec = get_spec(provider_id)
+        except CatalogError:
+            spec = None
+        if spec is not None:
+            label = spec.label
+            model = model or spec.default_model
+        elif not model:
+            model = self.translator.text("ask.none")
+        return self.translator.text("home.model", provider=label, model=model)
 
     def refresh_config_preview(self) -> str:
         """Render the effective configuration in the Advanced tab."""
@@ -516,6 +631,10 @@ class MainWindow(QWidget):
     def save(self) -> Path | None:
         """Apply every tab, validate and write the configuration file."""
         try:
+            problems = self.provider_settings.problems()
+            if problems:
+                self.status.setText(self.translator.text("save.failed", detail="; ".join(problems)))
+                return None
             self.apply_to_config()
             self.config.require_valid()
             saved = self.config.save(self.path)
@@ -524,11 +643,8 @@ class MainWindow(QWidget):
             return None
         self.status.setText(self.translator.text("save.saved", path=str(saved)))
         self.refresh_config_preview()
+        self.refresh_state()
         return saved
-
-    def _on_provider_selected(self, provider_id: str) -> None:
-        self.provider_picker.apply_to_config(self.config)
-        self.provider_form.load_from_config(self.config)
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()

@@ -1,0 +1,458 @@
+"""The Provider page: which model answers, at which endpoint, with which key.
+
+The catalog supplies a default endpoint and model presets, but a self-hosted
+provider (Ollama, LiteLLM, llama.cpp, a custom endpoint) only works with the URL
+the user actually runs. The endpoint box therefore always shows the URL in use —
+the override when there is one, the catalog default otherwise — and "Use default"
+takes the override back. Saving keeps ``provider.base_url`` empty while the box
+matches the catalog, so a catalog update still reaches the user.
+
+"Test connection" runs ``list_models()`` against the configured endpoint on a
+worker thread, reports the real error when it fails and fills the model list when
+it succeeds. Nothing here blocks the window, and nothing is written to disk until
+the window's Save button is pressed.
+"""
+
+from __future__ import annotations
+
+import contextlib
+
+from coachhud.catalog import ProviderSpec
+from coachhud.config import Config
+from coachhud.i18n import Translator
+from coachhud.i18n import translator as make_translator
+from coachhud.providers.keys import env_names, key_source, store_api_key
+from coachhud.ui.form import SettingsForm
+from coachhud.ui.provider_info import connection_label
+from coachhud.ui.provider_picker import ProviderPicker
+
+try:  # pragma: no cover - import guard for the headless gates
+    from PySide6.QtCore import Qt, QThread, Signal
+    from PySide6.QtWidgets import (
+        QComboBox,
+        QFormLayout,
+        QFrame,
+        QGroupBox,
+        QHBoxLayout,
+        QLabel,
+        QLineEdit,
+        QPushButton,
+        QScrollArea,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:  # pragma: no cover
+    raise ImportError("the provider page needs PySide6; install the runtime dependencies") from exc
+
+LIMIT_FIELDS = ("max_tokens", "temperature", "timeout_s", "retries", "vision")
+KEY_STORAGES = ("keyring", "env", "plaintext")
+
+
+def endpoint_of(config: Config, spec: ProviderSpec | None) -> str:
+    """Return the endpoint in use: the override, else the catalog default."""
+    override = str(config.get("provider.base_url", "") or "").strip()
+    if override:
+        return override.rstrip("/")
+    return (spec.base_url if spec else "").rstrip("/")
+
+
+def validate_endpoint(text: str, spec: ProviderSpec | None) -> str | None:
+    """Return the reason an endpoint cannot be used, or None when it is fine."""
+    value = text.strip()
+    if not value:
+        if spec is not None and not spec.base_url:
+            return "provider.error_endpoint_required"
+        return "provider.error_endpoint_empty"
+    if not value.startswith(("http://", "https://")):
+        return "provider.error_url"
+    return None
+
+
+class ProbeThread(QThread):
+    """Asks the configured endpoint for its model list, off the interface thread."""
+
+    succeeded = Signal(list)
+    failed = Signal(str)
+
+    def __init__(self, config: Config, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._config = config
+
+    def run(self) -> None:  # pragma: no cover - thread body, exercised through the UI
+        from coachhud.providers import registry
+
+        try:
+            provider = registry.create(self._config)
+            models = list(provider.list_models())
+        except Exception as exc:  # the real error is what the user needs to read
+            self.failed.emit(f"{type(exc).__name__}: {exc}")
+            return
+        self.succeeded.emit(models)
+
+
+class ProviderSettings(QWidget):
+    """The catalog picker plus the connection card for the selected provider."""
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        translator: Translator | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self._probe: ProbeThread | None = None
+
+        self.picker = ProviderPicker(self, buttons=False)
+        self.picker.side.hide()
+        self.picker.setMinimumWidth(420)
+        for column in (2, 3):  # vision and embeddings live in the card's badge
+            self.picker.tree.setColumnHidden(column, True)
+        self.card = self._build_card()
+        self.form = SettingsForm(
+            self.config,
+            section="provider",
+            only=LIMIT_FIELDS,
+            translator=self.translator,
+            parent=self,
+        )
+
+        split = QHBoxLayout()
+        split.setSpacing(16)
+        split.addWidget(self.picker, 5)
+        split.addWidget(self.card, 4, Qt.AlignmentFlag.AlignTop)
+
+        limits = QGroupBox(self.translator.text("provider.limits"))
+        limits.setMaximumWidth(620)
+        limits_layout = QVBoxLayout(limits)
+        limits_layout.addWidget(self.form)
+
+        scroll_body = QWidget()
+        body = QVBoxLayout(scroll_body)
+        body.addLayout(split, 1)
+        body.addWidget(limits)
+        body.addStretch(1)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(scroll_body)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(scroll)
+
+        self.picker.provider_selected.connect(self._on_provider_changed)
+        self.picker.select(str(self.config.get("provider.id", "") or ""))
+        self._load()
+
+    # ---------------------------------------------------------------- the card
+    def _build_card(self) -> QWidget:
+        card = QFrame(self)
+        card.setObjectName("card")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(10)
+
+        self.title = QLabel(card)
+        self.title.setObjectName("cardTitle")
+        self.badge = QLabel(card)
+        self.badge.setProperty("role", "pill")
+        self.notes = QLabel(card)
+        self.notes.setWordWrap(True)
+        self.notes.setProperty("role", "muted")
+
+        self.endpoint = QLineEdit(card)
+        self.endpoint.setClearButtonEnabled(True)
+        self.endpoint.setPlaceholderText("http://127.0.0.1:11434/v1")
+        self.endpoint.textChanged.connect(self._on_endpoint_typed)
+        self.reset_endpoint = QPushButton(self.translator.text("provider.use_default"), card)
+        self.reset_endpoint.clicked.connect(self._on_reset_endpoint)
+        endpoint_row = QHBoxLayout()
+        endpoint_row.addWidget(self.endpoint, 1)
+        endpoint_row.addWidget(self.reset_endpoint)
+
+        self.endpoint_hint = QLabel(card)
+        self.endpoint_hint.setWordWrap(True)
+        self.endpoint_hint.setProperty("role", "muted")
+
+        self.model = QComboBox(card)
+        self.model.setEditable(True)
+        self.model.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.model.editTextChanged.connect(lambda _text: self._validate())
+
+        self.key = QLineEdit(card)
+        self.key.setEchoMode(QLineEdit.EchoMode.Password)
+        self.key.setClearButtonEnabled(True)
+        self.key.textChanged.connect(lambda _text: self.changed.emit())
+        self.storage = QComboBox(card)
+        self.storage.addItems(KEY_STORAGES)
+        self.storage.currentTextChanged.connect(self._on_storage_changed)
+
+        self.region = QLineEdit(card)
+        self.api_version = QLineEdit(card)
+
+        self.test_button = QPushButton(self.translator.text("provider.test"), card)
+        self.test_button.clicked.connect(self.test_connection)
+        self.test_status = QLabel(card)
+        self.test_status.setWordWrap(True)
+        self.test_status.setProperty("role", "muted")
+
+        form = QFormLayout()
+        form.setLabelAlignment(form.labelAlignment())
+        form.setSpacing(8)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
+        self._form = form
+        self.endpoint_row = QWidget(card)
+        self.endpoint_row.setLayout(endpoint_row)
+        form.addRow(self.translator.text("provider.endpoint"), self.endpoint_row)
+        form.addRow("", self.endpoint_hint)
+        form.addRow(self.translator.text("provider.model"), self.model)
+        self.key_row = QWidget(card)
+        key_row = QHBoxLayout(self.key_row)
+        key_row.setContentsMargins(0, 0, 0, 0)
+        key_row.addWidget(self.key, 1)
+        key_row.addWidget(self.storage)
+        form.addRow(self.translator.text("provider.key"), self.key_row)
+        form.addRow(self.translator.text("provider.region"), self.region)
+        form.addRow(self.translator.text("provider.version"), self.api_version)
+
+        actions = QHBoxLayout()
+        actions.addWidget(self.test_button)
+        actions.addWidget(self.test_status, 1)
+
+        layout.addWidget(self.title)
+        layout.addWidget(self.badge)
+        layout.addWidget(self.notes)
+        layout.addLayout(form)
+        layout.addLayout(actions)
+        layout.addStretch(1)
+        return card
+
+    # ------------------------------------------------------------- selection
+    def spec(self) -> ProviderSpec | None:
+        """Return the selected catalog entry."""
+        return self.picker.selected_spec()
+
+    def _load(self) -> None:
+        """Fill the card from the configuration and the selected provider."""
+        spec = self.spec()
+        if spec is None:
+            self.title.setText(self.translator.text("provider.none"))
+            return
+        self.title.setText(spec.label)
+        self.badge.setText(connection_label(spec))
+        self.notes.setText(spec.notes)
+        self.notes.setVisible(bool(spec.notes))
+
+        self.endpoint.blockSignals(True)
+        self.endpoint.setText(endpoint_of(self.config, spec))
+        self.endpoint.blockSignals(False)
+
+        self.model.blockSignals(True)
+        self.model.clear()
+        self.model.addItem("", "")
+        for model_id in spec.model_ids():
+            self.model.addItem(model_id, model_id)
+        current = str(self.config.get("provider.model", "") or "") or spec.default_model
+        self.model.setEditText(current)
+        self.model.blockSignals(False)
+
+        self.key.blockSignals(True)
+        self.key.setText(str(self.config.get("provider.api_key", "") or ""))
+        self.key.setEnabled(spec.auth != "none")
+        self.key.blockSignals(False)
+        self.storage.blockSignals(True)
+        self.storage.setCurrentText(str(self.config.get("provider.api_key_storage", "keyring")))
+        self.storage.blockSignals(False)
+        self._form.setRowVisible(self.key_row, spec.auth != "none")
+        self.region.setText(str(self.config.get("provider.region", "") or spec.region))
+        self._form.setRowVisible(self.region, spec.region != "" or spec.family == "bedrock")
+        self.api_version.setText(
+            str(self.config.get("provider.api_version", "") or spec.api_version)
+        )
+        self._form.setRowVisible(
+            self.api_version, spec.api_version != "" or spec.id.startswith("azure")
+        )
+        self._refresh_hints()
+        self._validate()
+
+    def _on_provider_changed(self, _provider_id: str) -> None:
+        """The catalog selection changed: show that provider's endpoint and model."""
+        spec = self.spec()
+        if spec is None:
+            return
+        self.config.set("provider.id", spec.id)
+        if str(self.config.get("provider.model", "") or "") not in spec.model_ids():
+            self.config.set("provider.model", "")
+        if spec.api_key_env:
+            self.config.set("provider.api_key_env", spec.api_key_env)
+        self.config.set("provider.vision", spec.vision)
+        self._load()
+        self.changed.emit()
+
+    def _refresh_hints(self) -> None:
+        spec = self.spec()
+        default = spec.base_url.rstrip("/") if spec and spec.base_url else ""
+        if default:
+            self.endpoint_hint.setText(self.translator.text("provider.endpoint_hint", url=default))
+        else:
+            self.endpoint_hint.setText(self.translator.text("provider.endpoint_none"))
+        self.reset_endpoint.setEnabled(bool(default) and self.endpoint.text().strip() != default)
+        if spec is not None and spec.auth != "none":
+            names = env_names(self.config, spec)
+            env = names[0] if names else "COACH_API_KEY"
+            source = key_source(self.config, spec)
+            self.key.setPlaceholderText(
+                self.translator.text("provider.key_saved", source=source, env=env)
+            )
+            self.key.setEnabled(str(self.storage.currentText()) != "env")
+        else:
+            self.key.setPlaceholderText(self.translator.text("provider.auth_none"))
+            self.key.setEnabled(False)
+
+    def _on_storage_changed(self, _text: str) -> None:
+        self._refresh_hints()
+        self.changed.emit()
+
+    def _on_endpoint_typed(self, _text: str) -> None:
+        self._refresh_hints()
+        self._validate()
+        self.changed.emit()
+
+    def _on_reset_endpoint(self) -> None:
+        spec = self.spec()
+        if spec is not None:
+            self.endpoint.setText(spec.base_url.rstrip("/"))
+        self._validate()
+        self.changed.emit()
+
+    def _validate(self) -> bool:
+        """Show the reason the endpoint is unusable, and gate the test button."""
+        reason = validate_endpoint(self.endpoint.text(), self.spec())
+        if reason:
+            self.endpoint.setProperty("invalid", True)
+            self.endpoint_hint.setText(self.translator.text(reason))
+            self.endpoint_hint.setProperty("role", "error")
+            self.test_button.setEnabled(False)
+            ok = False
+        else:
+            self.endpoint.setProperty("invalid", False)
+            self.endpoint_hint.setProperty("role", "muted")
+            self.test_button.setEnabled(True)
+            self._refresh_hints()
+            ok = True
+        for widget in (self.endpoint, self.endpoint_hint):
+            widget.style().unpolish(widget)
+            widget.style().polish(widget)
+        return ok
+
+    # ---------------------------------------------------------------- probing
+    def test_connection(self) -> ProbeThread | None:
+        """Probe the endpoint on a worker thread; return the thread."""
+        if self._probe is not None and self._probe.isRunning():
+            return None
+        if not self._validate():
+            return None
+        config = Config.from_dict(self.config.effective().to_dict())
+        self.apply_to_config(config)
+        config.set(
+            "provider.timeout_s",
+            min(float(config.get("provider.timeout_s", 60.0) or 60.0), 10.0),
+        )
+        self.test_status.setProperty("role", "muted")
+        self.test_status.setText(self.translator.text("provider.testing"))
+        self.test_button.setEnabled(False)
+        self._probe = ProbeThread(config, self)
+        self._probe.succeeded.connect(self._on_probe_ok)
+        self._probe.failed.connect(self._on_probe_failed)
+        self._probe.finished.connect(lambda: self.test_button.setEnabled(True))
+        self._probe.start()
+        return self._probe
+
+    def _on_probe_ok(self, models: list) -> None:
+        self.test_status.setProperty("role", "success")
+        self.test_status.setText(
+            self.translator.text(
+                "provider.test_ok", count=len(models), models=", ".join(models[:6])
+            )
+        )
+        if models:
+            current = self.model.currentText().strip()
+            self.model.blockSignals(True)
+            self.model.clear()
+            self.model.addItem("", "")
+            for model_id in models:
+                self.model.addItem(str(model_id), str(model_id))
+            self.model.setEditText(current or str(models[0]))
+            self.model.blockSignals(False)
+        self.test_status.style().unpolish(self.test_status)
+        self.test_status.style().polish(self.test_status)
+
+    def _on_probe_failed(self, detail: str) -> None:
+        self.test_status.setProperty("role", "error")
+        self.test_status.setText(self.translator.text("provider.test_fail", detail=detail))
+        self.test_status.style().unpolish(self.test_status)
+        self.test_status.style().polish(self.test_status)
+
+    # ---------------------------------------------------------------- binding
+    def problems(self) -> list[str]:
+        """Return the reasons the page cannot be saved, translated for the user."""
+        spec = self.spec()
+        reasons: list[str] = []
+        reason = validate_endpoint(self.endpoint.text(), spec)
+        if reason:
+            reasons.append(self.translator.text(reason))
+        model = self.model.currentText().strip()
+        if spec is not None and not model and not spec.default_model:
+            reasons.append(self.translator.text("provider.error_model"))
+        return reasons
+
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write the card into ``config`` without touching the disk."""
+        target = config if config is not None else self.config
+        spec = self.spec()
+        if spec is not None:
+            target.set("provider.id", spec.id)
+            text = self.endpoint.text().strip().rstrip("/")
+            default = spec.base_url.rstrip("/")
+            target.set("provider.base_url", "" if text == default else text)
+            model = self.model.currentText().strip()
+            target.set("provider.model", "" if model == spec.default_model else model)
+            target.set("provider.api_key_storage", str(self.storage.currentText()))
+            if spec.auth != "none":
+                target.set("provider.api_key_env", spec.api_key_env or "COACH_API_KEY")
+            if self.region.isVisible():
+                target.set("provider.region", self.region.text().strip())
+            if self.api_version.isVisible():
+                target.set("provider.api_version", self.api_version.text().strip())
+            self._apply_key(spec, target)
+        self.form.apply_to_config(target)
+        self.config = target
+        return target
+
+    def _apply_key(self, spec: ProviderSpec, target: Config) -> None:
+        """Store a freshly typed key where the user asked for it to live."""
+        typed = self.key.text().strip()
+        if spec.auth == "none" or not typed:
+            return
+        storage = str(self.storage.currentText())
+        if storage == "plaintext":
+            target.set("provider.api_key", typed)
+            return
+        target.set("provider.api_key", "")
+        if storage == "keyring":
+            with contextlib.suppress(Exception):  # no backend: the env stays the fallback
+                store_api_key(spec.id, typed)
+
+    def load_from_config(self, config: Config) -> None:
+        """Show ``config`` on the page."""
+        self.config = config
+        self.form.load_from_config(config)
+        self._load()
+
+
+__all__ = ["ProbeThread", "ProviderSettings", "endpoint_of", "validate_endpoint"]

@@ -8,11 +8,12 @@ the client area of the window you attached, sends those pixels to the language m
 configured, and delivers advice through an overlay panel, a toast, speech or the history. It
 never generates input, never inspects game memory and never touches anti-cheat software.
 
-![The CoachHUD window: attached window, question box, Ask now and the twelve tabs](assets/screenshots/app-window.png)
+![The CoachHUD Ask page: attached window with live preview, question box, Ask now and the answer](assets/screenshots/app-window.png)
 
 *The application window of the current build, rendered on a headless display with a synthetic
 placeholder frame in the preview: the attached window and its state, one question box, one
-`Ask now` button, the three per-request switches, the last answer, and twelve tabs behind it. No
+`Ask now` button, the three per-request switches, the last answer, and twelve settings pages
+behind it. No
 game was running and no model was asked.*
 
 ![The overlay panel with a coaching answer, and a toast, over a sample window](assets/screenshots/overlay-panel.png)
@@ -28,7 +29,8 @@ bottom-right, over the same synthetic placeholder window.*
 ## Status
 
 This documentation site ships with the **interface** build: the application window with its
-twelve tabs, the first-run walkthrough with the fair-play notice, the theme system, and behind it
+twelve settings pages, the first-run walkthrough with the fair-play notice, the theme system,
+and behind it
 everything already shipped — the validated configuration, the full provider catalog, window
 targeting with a real capture backend plus a synthetic one for tests, the delivery subsystem
 (overlay panel, toasts, voice, history, clipboard, each with its own template and brevity limit),

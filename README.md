@@ -13,12 +13,12 @@ model is allowed to look at; the app captures only those pixels and shows the an
 overlay panel, a toast, a spoken message or the history — without stealing focus from the game.
 It is game-agnostic: any window, any provider, your own prompt.
 
-![The CoachHUD window: attached window, question box, Ask now and the twelve tabs](docs/assets/screenshots/app-window.png)
+![The CoachHUD Ask page: attached window with live preview, question box, Ask now and the answer](docs/assets/screenshots/app-window.png)
 
 *The application window of the current build, rendered on a headless display with a synthetic
 placeholder frame in the preview — no game was running and no model was asked. The attached window
 and its state, one question box, one **Ask now** button, the three per-request switches, the last
-answer, twelve tabs behind it.*
+answer as the landing page, and twelve settings pages behind it.*
 
 ![The CoachHUD overlay panel and a toast over a sample window](docs/assets/screenshots/overlay-panel.png)
 
@@ -27,8 +27,8 @@ answer, twelve tabs behind it.*
 > **Status: the application window.** A fresh install goes through a six-step walkthrough that
 > states the fair-play position before anything else is chosen, then opens one window: the attached
 > window with a live preview and state, one question box, **Ask now**, the three switches valid for
-> the next ask (search, memory, tools), the last answer, and twelve tabs — Provider, Capture,
-> Overlay, Popup, Voice, Search, Memory, MCP, Prompt, Triggers, Theme, Advanced. Everything is
+> the next ask (search, memory, tools), the last answer, and twelve settings pages — Model,
+> Window, Overlay, Popup, Voice, Search, Memory, Tools, Prompt, Triggers, Theme, Advanced. Everything is
 > painted from theme tokens (`visual-studio-dark` by default, `high-contrast` alongside, a token
 > editor with live preview and a user-theme folder), in English and Italian. Behind the window:
 > the validated configuration, the full provider catalog, capture with the OBS-style picker, the

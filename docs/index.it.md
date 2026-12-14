@@ -8,12 +8,12 @@ solo l'area client della finestra che hai agganciato, invia quei pixel al modell
 hai configurato e consegna i consigli tramite pannello in overlay, toast, voce o cronologia. Non
 genera mai input, non ispeziona la memoria del gioco e non interagisce con gli anti-cheat.
 
-![La finestra di CoachHUD: finestra agganciata, casella della domanda, Ask now e le dodici schede](assets/screenshots/app-window.png)
+![La pagina Chiedi di CoachHUD: finestra agganciata con anteprima dal vivo, domanda, Chiedi ora e la risposta](assets/screenshots/app-window.png)
 
 *La finestra dell'applicazione della build attuale, renderizzata su un display headless con un
 fotogramma segnaposto sintetico nell'anteprima: la finestra agganciata e il suo stato, una casella
 per la domanda, un pulsante `Ask now`, i tre interruttori per la singola richiesta, l'ultima
-risposta e dodici schede dietro. Nessun gioco era in esecuzione e nessun modello è stato
+risposta e dodici pagine di impostazioni dietro. Nessun gioco era in esecuzione e nessun modello è stato
 interrogato.*
 
 ![Il pannello overlay con un consiglio e un toast sopra una finestra di esempio](assets/screenshots/overlay-panel.png)
@@ -29,6 +29,7 @@ basso a destra, sopra la stessa finestra segnaposto sintetica.*
 ## Stato
 
 Questo sito accompagna la build **interfaccia**: la finestra dell'applicazione con le sue dodici
+pagine
 schede, la procedura guidata al primo avvio con l'informativa fair play, il sistema di temi, e
 dietro tutto ciò che era già distribuito — configurazione validata, catalogo completo dei provider,
 aggancio della finestra con un backend di cattura reale più uno sintetico per i test, sottosistema

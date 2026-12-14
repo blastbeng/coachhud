@@ -25,8 +25,33 @@ The first start goes through six steps and writes nothing until you finish them:
 
 The window opens on the daily surface: the attached window with its live preview and state, one
 question box, one **Ask now** button, the three switches for the next ask (search, memory, tools),
-the last answer, and twelve tabs behind it. **Save** writes the configuration; nothing is written
-behind your back. The optional hotkey is an accelerator, never a requirement.
+the last answer as the landing page. Twelve settings pages sit behind it — **Model**, **Window**,
+**Overlay**, **Popup**, **Voice**, **Search**, **Memory**, **Tools**, **Prompt**, **Triggers**, **Theme**,
+**Advanced** — and **Save** writes the configuration; nothing is written behind your back. The optional hotkey is an accelerator, never a requirement.
+
+## The Model page: endpoint, model, key
+
+![The Model page: the catalog list and the connection card with the endpoint, the model and the key](assets/screenshots/app-model-tab.png)
+
+The **Model** page is where the answer comes from. Pick a provider on the left; the card on the
+right shows everything that provider needs:
+
+- **Endpoint** — always visible and editable, prefilled with the URL the app would use. Self-hosted
+  providers (Ollama, LiteLLM, llama.cpp, vLLM, a custom OpenAI-compatible server) only work with the
+  address *you* run: type it here, keep it without a trailing slash, and the app saves it as
+  `provider.base_url`. If you type the catalog URL back, **Use default** removes the override, so a
+  later catalog update still reaches you. An endpoint that is not `http://` or `https://` blocks the
+  save with the reason instead of failing on the first question.
+- **Model** — the catalog presets for that provider, editable: a server that hosts models the
+  catalog has never heard of needs its id typed in.
+- **API key** — masked, stored in the OS keyring by default; the source line says where the app is
+  reading it from and which environment variable wins when it is set. Providers with no key
+  (Ollama, llama.cpp, vLLM) hide the field.
+- **Test connection** — asks the endpoint for its model list on a worker thread, fills the model
+  list when it succeeds and shows the real error when it does not. Nothing is saved by the test.
+
+**Limits and capabilities** under the card is the rest of `provider.*`: vision, tokens, temperature,
+timeout and retries.
 
 ## Requirements
 
@@ -150,7 +175,7 @@ stay green while still telling the truth.
 
 | Area | Today | Next |
 | --- | --- | --- |
-| Window and tabs | the twelve tabs, Ask now, the toggles, the preview | — |
+| Window and tabs | the Ask page, the settings pages, Ask now, the toggles, the preview | — |
 | First run | six-step walkthrough with the fair-play notice | — |
 | Themes | `visual-studio-dark` and `high-contrast`, token editor with preview | — |
 | Prompt | editable per profile or globally, preview, diff, reset | — |

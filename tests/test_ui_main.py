@@ -78,28 +78,29 @@ def wait_for_ask(window: MainWindow) -> None:
     QApplication.processEvents()
 
 
-def test_the_window_has_the_twelve_tabs_in_order(app, tmp_path) -> None:
+def test_the_window_has_the_pages_in_order(app, tmp_path) -> None:
     window = make_window(tmp_path)
     assert tuple(window.tab_titles()) == (
-        "Provider",
-        "Capture",
+        "Ask",
+        "Model",
+        "Window",
         "Overlay",
         "Popup",
         "Voice",
         "Search",
         "Memory",
-        "MCP",
+        "Tools",
         "Prompt",
         "Triggers",
         "Theme",
         "Advanced",
     )
-    assert len(TAB_KEYS) == window.tabs.count() == 12
+    assert len(TAB_KEYS) == window.tabs.count() == 13
 
 
 def test_the_tab_labels_follow_the_ui_language(app, tmp_path) -> None:
     window = make_window(tmp_path, translator=make_translator("it"))
-    assert window.tab_titles()[:3] == ["Provider", "Cattura", "Overlay"]
+    assert window.tab_titles()[:3] == ["Chiedi", "Modello", "Finestra"]
 
 
 def test_the_provider_tab_opens_on_the_configured_provider(app, tmp_path) -> None:

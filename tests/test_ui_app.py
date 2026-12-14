@@ -84,8 +84,11 @@ def test_the_stylesheet_uses_only_token_values(app) -> None:
     sheet = stylesheet(theme).lower()
     for token in ("background", "surface", "accent", "text", "error"):
         assert rgba(theme.color(token)).lower() in sheet, token
-    # Qt is handed rgba() values, so no raw hex reaches the sheet.
-    assert "#" not in sheet
+    # Qt is handed rgba() values, so no raw hex colour reaches the sheet; the only
+    # "#" left is the object-name selector of the application root.
+    import re
+
+    assert re.findall(r"#[0-9a-f]{3,8}\b", sheet) == []
 
 
 def test_launch_starts_the_window_without_the_walkthrough(app, tmp_path) -> None:

@@ -27,9 +27,35 @@ Il primo avvio passa per sei passi e non scrive nulla finché non li hai conclus
 
 La finestra si apre sulla superficie di tutti i giorni: la finestra agganciata con anteprima dal
 vivo e stato, una casella per la domanda, un pulsante **Ask now**, i tre interruttori validi per la
-prossima domanda (ricerca, memoria, strumenti), l'ultima risposta e dodici schede dietro.
+prossima domanda (ricerca, memoria, strumenti) e l'ultima risposta come pagina iniziale. Dietro ci
+sono dodici pagine di impostazioni — **Modello**, **Finestra**, **Overlay**, **Popup**, **Voce**,
+**Ricerca**, **Memoria**, **Strumenti**, **Prompt**, **Comandi**, **Tema**, **Avanzate**.
 **Salva** scrive la configurazione; niente viene scritto alle tue spalle. La hotkey opzionale è un
 acceleratore, mai un requisito.
+
+## La pagina Modello: endpoint, modello, chiave
+
+![La pagina Modello: l'elenco del catalogo e la scheda di connessione con endpoint, modello e chiave](assets/screenshots/app-model-tab.png)
+
+La pagina **Modello** è da dove arriva la risposta. Scegli un provider a sinistra; la scheda a
+destra mostra tutto ciò che quel provider richiede:
+
+- **Endpoint** — sempre visibile e modificabile, precompilato con l'URL che l'app userebbe. I
+  provider self-hosted (Ollama, LiteLLM, llama.cpp, vLLM, un server compatibile OpenAI) funzionano
+  solo con l'indirizzo che esegui *tu*: scrivilo qui, senza slash finale, e l'app lo salva in
+  `provider.base_url`. Se riscrivi l'URL del catalogo, **Usa predefinito** toglie la sovrascrittura,
+  così un aggiornamento del catalogo arriva comunque. Un endpoint che non inizia con `http://` o
+  `https://` blocca il salvataggio con il motivo, invece di fallire alla prima domanda.
+- **Modello** — i preset del catalogo per quel provider, modificabili: un server con modelli che il
+  catalogo non conosce richiede il suo id scritto a mano.
+- **Chiave API** — mascherata, salvata nel keyring di sistema per default; la riga di origine dice
+  da dove l'app la legge e quale variabile d'ambiente vince quando è impostata. I provider senza
+  chiave (Ollama, llama.cpp, vLLM) nascondono il campo.
+- **Prova connessione** — chiede all'endpoint l'elenco dei modelli su un thread separato, riempie
+  l'elenco quando riesce e mostra l'errore reale quando non riesce. La prova non salva nulla.
+
+**Limiti e capacità** sotto la scheda è il resto di `provider.*`: visione, token, temperatura,
+timeout e tentativi.
 
 ## Requisiti
 
@@ -155,7 +181,7 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 
 | Area | Oggi | Poi |
 | --- | --- | --- |
-| Finestra e schede | le dodici schede, Ask now, gli interruttori, l'anteprima | — |
+| Finestra e pagine | la pagina Chiedi, le pagine di impostazioni, Chiedi ora, gli interruttori, l'anteprima | — |
 | Primo avvio | procedura in sei passi con l'informativa fair play | — |
 | Temi | `visual-studio-dark` e `high-contrast`, editor dei token con anteprima | — |
 | Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |

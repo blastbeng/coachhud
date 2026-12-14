@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — a Provider page that lets you set the endpoint, and a simpler window
+
+- The **Model** page replaces the flat provider form. The endpoint is always visible, editable and
+  prefilled with the URL the app would use, with **Use default** to drop an override; self-hosted
+  providers (Ollama, LiteLLM, llama.cpp, vLLM, a custom OpenAI-compatible server) can finally be
+  pointed at the user's own address. The model list is editable, the API key is masked with its
+  source line, and **Test connection** asks the endpoint for its real model list on a worker thread
+  and reports the real error when it fails. An endpoint that is not `http://`/`https://` blocks the
+  save with the reason instead of failing on the first ask.
+- The window now opens on an **Ask** page that holds the attached window, the question, the three
+  per-request switches and the answer; the settings moved to their own pages and every page scrolls
+  instead of forcing a 1500-pixel window. Tabs were renamed for plain language: **Model**, **Window**,
+  **Tools**. The header is one compact strip with an attached/no-window status pill, and the Ask
+  page states which model answers.
+- The stylesheet was rewritten around cards, pills and a primary button variant, with taller
+  inputs, rounded lists, slimmer scrollbars and a focus ring, still entirely token-driven: nothing
+  hardcodes a colour. `tests/test_provider_settings.py` (10 tests) pins the endpoint contract.
+
 ### Fixed — the overlay surfaces the real desktop showed missing
 
 - The panel and the toast now paint the surface, border and radius their stylesheet

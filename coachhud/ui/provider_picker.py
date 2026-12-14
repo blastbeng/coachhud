@@ -89,7 +89,11 @@ class ProviderPicker(QDialog):
         self.buttons.rejected.connect(self.reject)
         self.buttons.setVisible(buttons)
 
-        right = QVBoxLayout()
+        # The side pane is its own widget so an embedding page can hide it as a
+        # whole; hiding each label would leave an empty column behind.
+        self.side = QWidget(self)
+        right = QVBoxLayout(self.side)
+        right.setContentsMargins(0, 0, 0, 0)
         right.addWidget(self.title)
         right.addWidget(self.details)
         right.addWidget(self.notice)
@@ -97,7 +101,7 @@ class ProviderPicker(QDialog):
 
         body = QHBoxLayout()
         body.addWidget(self.tree, 3)
-        body.addLayout(right, 2)
+        body.addWidget(self.side, 2)
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.search)
@@ -191,6 +195,7 @@ class ProviderPicker(QDialog):
                 child = root.child(child_index)
                 if child.data(0, PROVIDER_ROLE) == provider_id:
                     self.tree.setCurrentItem(child)
+                    self.tree.scrollToItem(child, QAbstractItemView.ScrollHint.PositionAtCenter)
                     return True
         return False
 
