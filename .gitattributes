@@ -1,0 +1,8 @@
+# Generated Qt catalogues are compared byte for byte by scripts/gen-ts.py --check, so a
+# Windows checkout that rewrites line endings would fail the gate. The XML keeps LF
+# everywhere; the compiled .qm is binary and must never be touched.
+*.ts text eol=lf
+*.qm binary
+
+# Shell scripts keep LF so they run on the Linux hosts and inside the container.
+*.sh text eol=lf
