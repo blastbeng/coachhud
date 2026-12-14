@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Bump the project version in one command.
 
-Updates the three places that must always agree — ``pyproject.toml``,
-``coachhud/__init__.py`` and ``CHANGELOG.md`` — and is idempotent: running it
-twice with the same version changes nothing the second time.
+Updates the places that must always agree — ``pyproject.toml``,
+``coachhud/__init__.py``, ``CHANGELOG.md`` and the release table in
+``docs/release-history.md`` (plus its Italian twin) — and is idempotent: running
+it twice with the same version changes nothing the second time.
+
+The release table is mechanical on purpose: ``tests/test_workflows.py`` fails
+when a released version is missing from it, so leaving the row to a human means
+a red gate at the worst possible moment. The row it writes says "see the
+changelog"; edit the theme and the highlights afterwards.
 """
 
 from __future__ import annotations
@@ -18,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
 PACKAGE_INIT = ROOT / "coachhud" / "__init__.py"
 CHANGELOG = ROOT / "CHANGELOG.md"
+RELEASE_HISTORY = ROOT / "docs" / "release-history.md"
+RELEASE_HISTORY_IT = ROOT / "docs" / "release-history.it.md"
 REPO_URL = "https://github.com/blastbeng/coachhud"
 
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
@@ -106,6 +114,32 @@ def bump_changelog(text: str, version: str, date: str) -> str:
     return result
 
 
+def bump_release_history(text: str, version: str, *, italian: bool = False) -> str:
+    """Add a row for ``version`` to the release table, once, newest first."""
+    tag = f"{REPO_URL}/releases/tag/v{version}"
+    if tag in text:
+        return text
+
+    lines = text.splitlines()
+    separator = next(
+        (
+            index
+            for index, line in enumerate(lines)
+            if re.fullmatch(r"\|(\s*-{3,}\s*\|)+", line.strip())
+        ),
+        None,
+    )
+    if separator is None:
+        raise ValueError("no release table in the release history")
+    theme, summary = (
+        ("Manutenzione", "Vedi il [CHANGELOG]")
+        if italian
+        else ("Maintenance", "See the [CHANGELOG]")
+    )
+    row = f"| [{version}]({tag}) | {theme} | {summary}({REPO_URL}/blob/main/CHANGELOG.md) |"
+    return "\n".join([*lines[: separator + 1], row, *lines[separator + 1 :]]) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     """Apply the bump to the three files."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -145,6 +179,14 @@ def main(argv: list[str] | None = None) -> int:
         encoding="utf-8",
         newline="\n",
     )
+    for path, italian in ((RELEASE_HISTORY, False), (RELEASE_HISTORY_IT, True)):
+        if not path.exists():
+            continue
+        path.write_text(
+            bump_release_history(path.read_text(encoding="utf-8"), args.version, italian=italian),
+            encoding="utf-8",
+            newline="\n",
+        )
     print(f"bump: {current} -> {args.version}")
     return 0
 

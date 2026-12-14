@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.4.1](https://github.com/blastbeng/coachhud/releases/tag/v1.4.1) | The probe tells the truth | `coachhud --capture-probe` exits `3` when the probe is PENDING — no candidate window, no consent, exclusive fullscreen, a denied portal — as the capture docs already promised, so an automated run can tell a skipped probe from a validated one instead of reading both as success |
 | [1.4.0](https://github.com/blastbeng/coachhud/releases/tag/v1.4.0) | The local model, on its own screen | Settings → Model → Local model installs `llama-server` with the digest taken from the release metadata, browses and downloads weights from Hugging Face with the licence as the button, shows the GPUs, and starts the server — and selecting the bundled provider no longer asks for an API key |
 | [1.3.0](https://github.com/blastbeng/coachhud/releases/tag/v1.3.0) | The window, the first run and the log | The daily window is one job with the settings behind one button, the `coachhud-dark` palette, a first run that preselects the bundled local model and states its GPU cost, and an in-app log instead of a console window |
 | [1.2.1](https://github.com/blastbeng/coachhud/releases/tag/v1.2.1) | Release history | The v1.2.0 row, the procedure that names it, and nothing else |
@@ -23,11 +24,13 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 1. `scripts/release-check.py` says whether a release is due: the last tag, the commits since it
    and the version the rule computes (`feat:` bumps the minor, anything else the patch, a `!` the
    major). It exits `0` due, `3` not due and `1` on error, and it is never part of `make check`.
-2. `scripts/bump.py X.Y.Z` updates `pyproject.toml`, `coachhud/__init__.py` and moves the
-   `Unreleased` body into a dated CHANGELOG section.
-3. The new row is added to this page (and to `release-history.it.md`): a test asserts every
-   version in the CHANGELOG has its tag linked here, so a release that skips this step is a red
-   gate rather than a forgotten page.
+2. `scripts/bump.py X.Y.Z` updates `pyproject.toml`, `coachhud/__init__.py`, moves the
+   `Unreleased` body into a dated CHANGELOG section and adds the row to this page and to
+   `release-history.it.md`.
+3. That row is mechanical on purpose: a test asserts every version in the CHANGELOG has its tag
+   linked here, so leaving it to a human means a red gate at the worst possible moment. The text
+   `bump.py` writes says "see the changelog"; the theme and the highlights are edited by hand
+   before the commit.
 4. `chore(release): vX.Y.Z` is committed and `vX.Y.Z` is tagged and pushed.
 5. The tag runs the Build workflow. A preflight step checks `gh release view "vX.Y.Z"` first: a
    release that already exists is skipped, so re-running the workflow never duplicates assets.

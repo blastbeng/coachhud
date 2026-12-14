@@ -77,3 +77,36 @@ def test_changelog_bump_is_idempotent(bump) -> None:
 def test_changelog_without_unreleased_is_an_error(bump) -> None:
     with pytest.raises(ValueError):
         bump.bump_changelog("# Changelog\n", "0.2.0", "2026-02-02")
+
+
+HISTORY = """\
+# Release history
+
+| Version | Theme | Highlights |
+| --- | --- | --- |
+| [0.1.0](https://github.com/blastbeng/coachhud/releases/tag/v0.1.0) | First | The first one |
+"""
+
+
+def test_release_history_gets_a_row_for_the_new_version(bump) -> None:
+    updated = bump.bump_release_history(HISTORY, "0.2.0")
+    assert "releases/tag/v0.2.0" in updated
+    # The newest row goes under the header, above the previous release.
+    assert updated.index("v0.2.0") < updated.index("v0.1.0")
+    assert updated.count("| --- | --- | --- |") == 1
+
+
+def test_release_history_row_is_idempotent(bump) -> None:
+    once = bump.bump_release_history(HISTORY, "0.2.0")
+    twice = bump.bump_release_history(once, "0.2.0")
+    assert once == twice
+
+
+def test_release_history_row_follows_the_language(bump) -> None:
+    assert "Vedi il [CHANGELOG]" in bump.bump_release_history(HISTORY, "0.2.0", italian=True)
+    assert "See the [CHANGELOG]" in bump.bump_release_history(HISTORY, "0.2.0")
+
+
+def test_release_history_without_a_table_is_an_error(bump) -> None:
+    with pytest.raises(ValueError):
+        bump.bump_release_history("# Release history\n", "0.2.0")

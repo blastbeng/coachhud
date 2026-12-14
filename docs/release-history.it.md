@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.4.1](https://github.com/blastbeng/coachhud/releases/tag/v1.4.1) | La prova dice la verità | `coachhud --capture-probe` esce con `3` quando la prova è PENDING — nessuna finestra candidata, nessun consenso, fullscreen esclusivo, portal negato — come la documentazione della cattura prometteva già, così un'esecuzione automatica distingue una prova saltata da una validata invece di leggere entrambe come successo |
 | [1.4.0](https://github.com/blastbeng/coachhud/releases/tag/v1.4.0) | Il modello locale, con la sua schermata | Impostazioni → Modello → Modello locale installa `llama-server` con il digest preso dai metadati della release, cerca e scarica i pesi da Hugging Face con la licenza come pulsante, mostra le GPU e avvia il server — e scegliere il provider incapsulato non chiede più una chiave API |
 | [1.3.0](https://github.com/blastbeng/coachhud/releases/tag/v1.3.0) | Finestra, primo avvio e registro | La finestra quotidiana fa un lavoro solo con le impostazioni dietro un pulsante, la tavolozza `coachhud-dark`, un primo avvio che preseleziona il modello locale e dichiara il costo in GPU, e un registro dentro l'app invece di un terminale |
 | [1.2.1](https://github.com/blastbeng/coachhud/releases/tag/v1.2.1) | Cronologia release | La riga di v1.2.0, la procedura che la nomina, e nient'altro |
@@ -23,11 +24,13 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 1. `scripts/release-check.py` dice se una release è dovuta: l'ultimo tag, i commit da allora e la
    versione calcolata dalla regola (`feat:` alza la minor, il resto la patch, un `!` la major).
    Esce `0` dovuta, `3` non dovuta e `1` in errore, e non fa mai parte di `make check`.
-2. `scripts/bump.py X.Y.Z` aggiorna `pyproject.toml`, `coachhud/__init__.py` e sposta il corpo di
-   `Unreleased` in una sezione datata del CHANGELOG.
-3. La nuova riga si aggiunge a questa pagina (e a `release-history.md`): un test verifica che ogni
-   versione del CHANGELOG abbia qui il suo tag, così una release che salta questo passo è un gate
-   rosso invece di una pagina dimenticata.
+2. `scripts/bump.py X.Y.Z` aggiorna `pyproject.toml`, `coachhud/__init__.py`, sposta il corpo di
+   `Unreleased` in una sezione datata del CHANGELOG e aggiunge la riga a questa pagina e a
+   `release-history.md`.
+3. Quella riga è meccanica di proposito: un test verifica che ogni versione del CHANGELOG abbia qui
+   il suo tag, quindi lasciarla a una persona significa un gate rosso nel momento peggiore. Il testo
+   che scrive `bump.py` dice "vedi il changelog"; tema e sintesi si rifiniscono a mano prima del
+   commit.
 2. Si committa `chore(release): vX.Y.Z` e si creano e pushano il tag `vX.Y.Z`.
 3. Il tag avvia il workflow Build. Un passo di preflight controlla prima `gh release view "vX.Y.Z"`:
    una release già esistente viene saltata, così rieseguire il workflow non duplica gli asset.
