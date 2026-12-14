@@ -72,9 +72,9 @@ def test_dry_run_renders_the_payload_from_the_arguments(tmp_path) -> None:
     assert r"scripts\visual-check.py --display" in payload
     assert '--out "D:\\builds\\visual-remote"' in payload
     # And it writes its exit code to a file, because a localized schtasks proves nothing.
-    # The space before the redirect is load-bearing: "echo 1>file" prints "ECHO is off."
-    # and cmd eats the digit as a handle, which is exactly what a live run showed.
-    assert "echo %ERRORLEVEL% > " in payload
+    # The redirect goes first: "echo 1>file" makes cmd read the digit as a handle and print
+    # "ECHO is off.", "echo 1 > file" writes a trailing space. A live run showed both.
+    assert '> "D:\\builds\\visual-win.rc" echo %ERRORLEVEL%' in payload
 
 
 def test_a_missing_host_is_a_setup_error_not_a_pending_report(tmp_path) -> None:
