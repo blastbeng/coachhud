@@ -69,6 +69,10 @@ It fails with an actionable message when nothing is attached.
   returning black frames: switch the game to borderless window.
 - **Wayland** is not supported for capture. The app refuses with an explanation and points
   here; use an X11 session.
+- **Xwayland** (an X11 server inside a Wayland session) is detected through its server
+  extension and reported the same way: the window list works, the pixels do not, because the
+  server only reads back its own windows. `--capture` says "Xwayland display" instead of
+  surfacing a raw X protocol error.
 - **Minimized and tiny windows** are filtered out of the list; minimizing the attached window
   after attachment makes the next capture fail with a message.
 - **Elevated windows** are not captured differently: the app runs unelevated, by design.

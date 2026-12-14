@@ -52,8 +52,21 @@ def display_available() -> tuple[bool, str]:
         display = os.environ.get("DISPLAY", "")
         if not display:
             return (False, "no X11 display (DISPLAY is unset): headless session")
+        reason = _xwayland_reason()
+        if reason:
+            return (False, reason)
         return (True, f"X11 display {display}")
     return (False, f"unsupported platform {sys.platform!r}")
+
+
+def _xwayland_reason() -> str | None:
+    """Ask the X server whether it is Xwayland; probing it must never raise."""
+    try:
+        from coachhud.capture import _x11
+
+        return _x11.xwayland_reason()
+    except Exception:  # a broken probe must not hide a real X11 display
+        return None
 
 
 def downscale(image: Image.Image, max_width: int = DEFAULT_MAX_WIDTH) -> Image.Image:

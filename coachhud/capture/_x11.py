@@ -50,7 +50,12 @@ class _XWindowAttributes(ctypes.Structure):
 
 
 class _XClassHint(ctypes.Structure):
-    _fields_ = [("res_name", ctypes.c_char_p), ("res_class", ctypes.c_char_p)]
+    # Keep the pointers: a ``c_char_p`` field would hand back a Python ``bytes``
+    # object, and freeing that address with XFree corrupts the heap.
+    _fields_ = [
+        ("res_name", ctypes.POINTER(ctypes.c_char)),
+        ("res_class", ctypes.POINTER(ctypes.c_char)),
+    ]
 
 
 def wayland_reason() -> str | None:
@@ -62,6 +67,43 @@ def wayland_reason() -> str | None:
                 "session (see docs/window-targeting.md)"
             )
     return None
+
+
+def xwayland_reason() -> str | None:
+    """Return why an Xwayland display cannot be captured, or None for a real X11 server.
+
+    Xwayland only reads back the windows it owns: a root ``XGetImage`` fails with a
+    protocol error. Detecting the ``XWAYLAND`` extension turns that into the same
+    honest "log in with X11" report the Wayland path gives, instead of an X error.
+    """
+    if not sys.platform.startswith("linux") or not os.environ.get("DISPLAY"):
+        return None
+    try:
+        lib = _library()
+    except (CaptureUnavailable, OSError):
+        return None
+    display = lib.XOpenDisplay(None)
+    if not display:
+        return None
+    try:
+        opcode = ctypes.c_int()
+        first_event = ctypes.c_int()
+        first_error = ctypes.c_int()
+        present = lib.XQueryExtension(
+            display,
+            b"XWAYLAND",
+            ctypes.byref(opcode),
+            ctypes.byref(first_event),
+            ctypes.byref(first_error),
+        )
+    finally:
+        lib.XCloseDisplay(display)
+    if not present:
+        return None
+    return (
+        "Xwayland display: window capture needs an X11 session, not Wayland; "
+        "log in with X11 (see docs/window-targeting.md)"
+    )
 
 
 def _library() -> ctypes.CDLL:
@@ -91,7 +133,7 @@ def _library() -> ctypes.CDLL:
         ctypes.POINTER(_XWindowAttributes),
     ]
     lib.XGetWindowAttributes.restype = ctypes.c_int
-    lib.XFetchName.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_char_p)]
+    lib.XFetchName.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_void_p)]
     lib.XFetchName.restype = ctypes.c_int
     lib.XGetClassHint.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(_XClassHint)]
     lib.XGetClassHint.restype = ctypes.c_int
@@ -114,14 +156,28 @@ def _library() -> ctypes.CDLL:
     lib.XGetWindowProperty.restype = ctypes.c_int
     lib.XFree.argtypes = [ctypes.c_void_p]
     lib.XFree.restype = ctypes.c_int
+    lib.XQueryExtension.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_char_p,
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_int),
+    ]
+    lib.XQueryExtension.restype = ctypes.c_int
     return lib
 
 
-def _property(lib: ctypes.CDLL, display: int, window: int, name: str) -> bytes:
-    """Return one window property as bytes, or b'' when unset."""
+def _property(lib: ctypes.CDLL, display: int, window: int, name: str) -> tuple[int, bytes]:
+    """Return ``(format, value)`` for one window property; ``(0, b'')`` when unset.
+
+    The type is requested as ``AnyPropertyType``: asking for ``CARDINAL`` for
+    ``_NET_WM_NAME`` (which is ``UTF8_STRING``) made the server return nothing.
+    A 32-bit property comes back as C ``long`` items, so it is re-encoded as
+    little-endian 4-byte words before being handed to the caller.
+    """
     atom = lib.XInternAtom(display, name.encode(), False)
     if not atom:
-        return b""
+        return (0, b"")
     actual_type = ctypes.c_ulong()
     actual_format = ctypes.c_int()
     count = ctypes.c_ulong()
@@ -134,46 +190,66 @@ def _property(lib: ctypes.CDLL, display: int, window: int, name: str) -> bytes:
         0,
         1024,
         False,
-        _XA_CARDINAL,
+        0,  # AnyPropertyType
         ctypes.byref(actual_type),
         ctypes.byref(actual_format),
         ctypes.byref(count),
         ctypes.byref(remaining),
         ctypes.byref(data),
     )
-    if status != 0 or not data:
-        return b""
+    # Read the address out of the pointer's storage: truth-testing a ctypes pointer
+    # instance is not a reliable "is it NULL" test, an explicit cast is.
+    address = ctypes.cast(data, ctypes.c_void_p).value if status == 0 else None
+    if not address or not actual_type.value:
+        return (0, b"")
     try:
-        if actual_format.value == 32 and count.value:
+        if actual_format.value == 8:
+            return (8, bytes(ctypes.cast(data, ctypes.POINTER(ctypes.c_ubyte))[: count.value]))
+        if actual_format.value == 32:
             values = ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong))
-            return b"%d" % values[0]
-        return bytes(ctypes.cast(data, ctypes.POINTER(ctypes.c_ubyte))[: count.value])
+            raw = b"".join(int(values[index]).to_bytes(4, "little") for index in range(count.value))
+            return (32, raw)
+        return (actual_format.value, b"")
     finally:
-        lib.XFree(data)
+        lib.XFree(ctypes.c_void_p(address))
 
 
 def _title(lib: ctypes.CDLL, display: int, window: int) -> str:
-    name = ctypes.c_char_p()
+    """Return the window title: ``_NET_WM_NAME`` (UTF-8) first, ``WM_NAME`` after."""
+    actual_format, raw = _property(lib, display, window, "_NET_WM_NAME")
+    if actual_format == 8 and raw:
+        return raw.decode("utf-8", "replace")
+    name = ctypes.c_void_p()
     if lib.XFetchName(display, window, ctypes.byref(name)) and name.value:
         try:
-            return name.value.decode("utf-8", "replace")
+            return ctypes.string_at(name.value).decode("latin-1", "replace")
         finally:
             lib.XFree(name)
-    raw = _property(lib, display, window, "_NET_WM_NAME")
-    return raw.decode("utf-8", "replace")
+    return ""
 
 
 def _window_class(lib: ctypes.CDLL, display: int, window: int) -> str:
+    """Return the ``WM_CLASS`` class name, freeing the hint Xlib allocated."""
     hint = _XClassHint()
     if not lib.XGetClassHint(display, window, ctypes.byref(hint)):
         return ""
     try:
-        return (hint.res_class or b"").decode("utf-8", "replace")
+        if not hint.res_class:
+            return ""
+        return ctypes.string_at(hint.res_class).decode("utf-8", "replace")
     finally:
         if hint.res_name:
             lib.XFree(hint.res_name)
         if hint.res_class:
             lib.XFree(hint.res_class)
+
+
+def _window_pid(lib: ctypes.CDLL, display: int, window: int) -> int:
+    """Return the owning pid from ``_NET_WM_PID``, or 0 when the window has none."""
+    actual_format, raw = _property(lib, display, window, "_NET_WM_PID")
+    if actual_format != 32 or len(raw) < 4:
+        return 0
+    return int.from_bytes(raw[:4], "little")
 
 
 def _process_name(pid: int) -> str:
@@ -255,7 +331,7 @@ class X11Enumerator:
                 window_class = _window_class(lib, display, window)
                 if not title and not window_class:
                     continue
-                pid = int(_property(lib, display, window, "_NET_WM_PID") or b"0")
+                pid = _window_pid(lib, display, window)
                 targets.append(
                     Target(
                         handle=f"x11:0x{window:x}",

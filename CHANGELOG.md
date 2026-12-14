@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — X11 window listing on a real desktop
+
+- The X11 enumerator no longer aborts the process with `free(): invalid size` when it reads a
+  window's `WM_CLASS`: `_XClassHint` declared its fields as `c_char_p`, so ctypes returned Python
+  `bytes` and `XFree` was handed the address of a temporary buffer instead of the pointer Xlib
+  allocated. The fields are now `POINTER(c_char)` and the hint is freed through its real address.
+  Found by running `--list-windows` on a real X11 desktop, reproduced here by a unit test with a
+  stand-in libX11.
+- Window properties are fetched with `AnyPropertyType` and decoded by the format the server
+  reports: asking for `CARDINAL` made `_NET_WM_NAME` (a `UTF8_STRING`) come back empty, so titles
+  and the owning pid were silently missing. A 32-bit property is re-read as little-endian words
+  instead of being truth-tested as a ctypes pointer.
+- A rootless **Xwayland** display is now detected through the `XWAYLAND` server extension and
+  reported as "log in with X11" by `display_available()`, instead of letting `mss` raise a raw
+  X protocol error on the first grab. Documented in `docs/window-targeting.md` (EN and IT).
+
 ### Changed — GitHub Actions on their current majors
 
 - The pinned actions used by `ci.yml`, `build.yml`, `pages.yml` and `version-guard.yml` moved to

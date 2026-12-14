@@ -70,6 +70,10 @@ configurata. Fallisce con un messaggio utile quando nulla è allegato.
   restituire frame neri: passa il gioco a finestra senza bordi.
 - **Wayland** non è supportato per la cattura. L'app rifiuta con una spiegazione e rimanda qui;
   usa una sessione X11.
+- **Xwayland** (un server X11 dentro una sessione Wayland) viene riconosciuto dalla sua
+  estensione e segnalato allo stesso modo: l'elenco delle finestre funziona, i pixel no, perché
+  il server rilegge solo le proprie finestre. `--capture` dice "Xwayland display" invece di
+  mostrare un errore di protocollo X grezzo.
 - **Finestre minimizzate e minuscole** sono filtrate dall'elenco; minimizzare la finestra
   allegata dopo l'allegamento fa fallire la cattura successiva con un messaggio.
 - **Finestre elevate** non vengono catturate in modo diverso: l'app gira senza elevazione, per
