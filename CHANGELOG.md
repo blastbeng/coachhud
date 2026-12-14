@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   frame, cap and aspect violations, allowlist, anti-cheat filtering, consent refusal, the debug
   directory purge and the echo-only request. Documentation: `docs/capture/live-probe.md`, EN and
   IT, in the nav.
+- `--doctor` gains a `probe` line: `SKIP` until the acknowledgement is recorded, then the
+  allowlist it would apply, so a support question starts from one command.
 
 ### Added — the visual gate the contract asked for
 

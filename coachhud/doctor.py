@@ -199,6 +199,24 @@ def _check_windows(config: Config) -> Result:
     return Result(PASS, "windows", detail)
 
 
+def _check_probe(config: Config) -> Result:
+    """Report whether the live capture probe is acknowledged, and what it would offer."""
+    allowlist = [str(item) for item in (config.get("capture.probe_allowlist") or [])]
+    if not bool(config.get("capture.probe_consent", False)):
+        return Result(
+            SKIP,
+            "probe",
+            "not acknowledged: one real frame is only read on request — run "
+            "--capture-probe --probe-window <substring>",
+        )
+    scope = f"allowlist: {', '.join(allowlist)}" if allowlist else "no allowlist"
+    return Result(
+        PASS,
+        "probe",
+        f"acknowledged; {scope}; one confirmed window at a time, echoed locally, never sent",
+    )
+
+
 def _check_triggers(config: Config) -> Result:
     from coachhud.triggers import describe_triggers
 
@@ -538,6 +556,7 @@ def run(
         _check_capture(effective),
         _check_portal(effective),
         _check_windows(effective),
+        _check_probe(effective),
         _check_triggers(effective),
         _check_delivery(effective),
         _check_prompt(effective),

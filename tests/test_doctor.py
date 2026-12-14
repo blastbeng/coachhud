@@ -36,6 +36,23 @@ def test_missing_config_is_a_warning_not_a_failure(tmp_path) -> None:
     assert any(line.startswith("WARN config") for line in output)
 
 
+def test_the_probe_is_a_skip_until_it_is_acknowledged() -> None:
+    code, output = _lines(Config.defaults())
+    assert code == 0
+    assert any(line.startswith("SKIP probe: not acknowledged") for line in output)
+
+
+def test_an_acknowledged_probe_reports_its_scope(tmp_path) -> None:
+    config = Config.defaults()
+    config.set("capture.probe_consent", True)
+    config.set("capture.probe_allowlist", ["fakegame.exe", "Arena"])
+    code, output = _lines(config)
+    assert code == 0
+    line = next(line for line in output if line.startswith("PASS probe:"))
+    assert "allowlist: fakegame.exe, Arena" in line
+    assert "never sent" in line
+
+
 def test_optional_subsystems_report_skip() -> None:
     _, output = _lines(Config.defaults())
     for name in ("search", "memory", "mcp"):

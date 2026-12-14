@@ -101,4 +101,5 @@ coachhud --set capture.probe_consent=true
 
 La pagina Finestra salva lo stesso flag quando confermi lì una prova. È una presa d'atto, non
 una licenza a catturare da sola: ogni esecuzione richiede comunque una finestra che hai
-nominato.
+nominato. `coachhud --doctor` riporta la presa d'atto e l'allowlist che applicherebbe, così una
+domanda di supporto su una prova parte dalla stessa riga che hai già.

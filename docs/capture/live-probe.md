@@ -98,3 +98,5 @@ coachhud --set capture.probe_consent=true
 
 The Window page stores the same flag when you confirm a probe there. It is an
 acknowledgement, not a licence to capture by itself: every run still needs a window you named.
+`coachhud --doctor` reports the acknowledgement and the allowlist it would apply, so a support
+question about a probe starts from the same line you already have.
