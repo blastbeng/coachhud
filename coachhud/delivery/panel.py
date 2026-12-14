@@ -16,7 +16,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication
 from PySide6.QtWidgets import QGraphicsDropShadowEffect, QLabel, QWidget
 
 from coachhud.delivery.anchors import Rect, place
-from coachhud.delivery.qtutil import rgba
+from coachhud.delivery.qtutil import paint_styled_background, rgba
 from coachhud.theme import Theme, resolve_theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -57,6 +57,9 @@ class AnswerPanel(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        # A plain QWidget only paints the background a stylesheet gives it when this
+        # attribute is set; without it the panel was text on fully transparent pixels.
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         self.config = config
         loaded, warning = resolve_theme(str(config.get("app.theme", "") or ""))
@@ -173,6 +176,10 @@ class AnswerPanel(QWidget):
         self._animation = animation
 
     # -- Qt events --------------------------------------------------------
+
+    def paintEvent(self, event: Any) -> None:
+        del event
+        paint_styled_background(self)
 
     def showEvent(self, event: Any) -> None:
         # The panel must never steal the foreground, not even on the first show.

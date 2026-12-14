@@ -7,7 +7,10 @@ CSS ``#RRGGBBAA`` order, which is why the conversion is explicit.
 
 from __future__ import annotations
 
-from PySide6.QtGui import QColor
+from typing import Any
+
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import QStyle, QStyleOption
 
 _HEX_DIGITS = 2
 
@@ -32,4 +35,17 @@ def rgba(value: str, opacity: float = 1.0) -> str:
     return f"rgba({color.red()}, {color.green()}, {color.blue()}, {percent}%)"
 
 
-__all__ = ["qcolor", "rgba"]
+def paint_styled_background(widget: Any) -> None:
+    """Paint the background a stylesheet gives a translucent widget.
+
+    ``WA_TranslucentBackground`` implies ``WA_NoSystemBackground``, so Qt skips the
+    styled background on its own and the overlay would be text on fully transparent
+    pixels. Drawing ``PE_Widget`` explicitly restores the surface and its border.
+    """
+    option = QStyleOption()
+    option.initFrom(widget)
+    painter = QPainter(widget)
+    widget.style().drawPrimitive(QStyle.PrimitiveElement.PE_Widget, option, painter, widget)
+
+
+__all__ = ["paint_styled_background", "qcolor", "rgba"]

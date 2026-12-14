@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — the overlay surfaces the real desktop showed missing
+
+- The panel and the toast now paint the surface, border and radius their stylesheet
+  declares. `WA_TranslucentBackground` implies `WA_NoSystemBackground`, so Qt skipped the styled
+  background and both overlays rendered as text on fully transparent pixels — visible in a real
+  screenshot, invisible to every flag-based test. A shared `paint_styled_background()` draws
+  `PE_Widget`, and two new tests read the rendered pixels and assert the surface colour and its
+  opacity.
+
 ### Fixed — X11 window listing on a real desktop
 
 - The X11 enumerator no longer aborts the process with `free(): invalid size` when it reads a

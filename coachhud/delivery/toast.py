@@ -15,7 +15,7 @@ from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from coachhud.delivery.anchors import Rect, stack_positions
-from coachhud.delivery.qtutil import rgba
+from coachhud.delivery.qtutil import paint_styled_background, rgba
 from coachhud.theme import Theme, resolve_theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -105,6 +105,10 @@ class Toast(QWidget):
         self.label.setGeometry(PADDING, PADDING, width - 2 * PADDING, height - 2 * PADDING)
         self.show()
         self._timer.start(int(self.config.get("delivery.toast_duration_ms", 6000)))
+
+    def paintEvent(self, event: Any) -> None:
+        del event
+        paint_styled_background(self)
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()

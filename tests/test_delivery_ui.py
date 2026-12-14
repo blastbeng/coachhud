@@ -62,6 +62,31 @@ def test_the_panel_never_takes_focus_or_a_click(app) -> None:
         panel.close()
 
 
+def test_the_panel_paints_its_surface_behind_the_text(app) -> None:
+    config = make_config(delivery__panel_auto_hide_s=0, app__reduced_motion=True)
+    panel = AnswerPanel(config)
+    try:
+        panel.show_text("Push mid, then rotate")
+        image = panel.grab().toImage()
+        assert image.width() > 0 and image.height() > 0
+        # A pixel in the bottom padding: surface colour, still translucent.
+        pixel = image.pixelColor(image.width() // 2, image.height() - 4)
+        from coachhud.theme import resolve_theme
+
+        theme, _ = resolve_theme("")
+        surface = theme.color("surface")
+        expected = (int(surface[1:3], 16), int(surface[3:5], 16), int(surface[5:7], 16))
+        opacity = float(config.get("delivery.panel_opacity", 0.85))
+        assert pixel.alpha() >= round(opacity * 255) - 4
+        for channel, target in zip(
+            (pixel.red(), pixel.green(), pixel.blue()), expected, strict=True
+        ):
+            assert abs(channel - target) <= 3
+    finally:
+        panel.hide_answer()
+        panel.close()
+
+
 def test_the_panel_follows_the_anchor_and_the_safe_margin(app) -> None:
     panel = AnswerPanel(
         make_config(
@@ -153,6 +178,28 @@ def test_the_foreground_window_is_unchanged_on_windows(app) -> None:
 
 
 # ----------------------------------------------------------------------- toasts
+def test_the_toast_paints_its_elevated_surface(app) -> None:
+    manager = ToastManager(make_config(delivery__toast_duration_ms=60_000))
+    try:
+        manager.show_text("Hold the corner")
+        toast = manager.toasts[0]
+        image = toast.grab().toImage()
+        assert image.width() > 0 and image.height() > 0
+        pixel = image.pixelColor(image.width() // 2, 4)
+        from coachhud.theme import resolve_theme
+
+        theme, _ = resolve_theme("")
+        elevated = theme.color("elevated")
+        expected = (int(elevated[1:3], 16), int(elevated[3:5], 16), int(elevated[5:7], 16))
+        assert pixel.alpha() >= 235
+        for channel, target in zip(
+            (pixel.red(), pixel.green(), pixel.blue()), expected, strict=True
+        ):
+            assert abs(channel - target) <= 3
+    finally:
+        manager.clear()
+
+
 def test_the_toast_never_takes_focus_or_a_click(app) -> None:
     toast = Toast(make_config(), AnswerPanel(make_config()).theme)
     try:
