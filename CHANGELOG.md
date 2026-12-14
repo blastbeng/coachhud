@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Added — the local model has a screen, and it actually runs
+
+- **Settings → Model → Local model** is the bundled model end to end, in five steps: the
+  `llama-server` engine with its build and a single download button, the weights on disk with quant,
+  size, vision and state (*Use this model*, *Delete the files*), a Hugging Face search that shows
+  what a repository would download before the first byte, the detected GPUs with
+  automatic/manual/split and the VRAM left to the game, and the server with its last log lines.
+  Long actions run on worker threads with a real progress bar.
+- `llamacpp/releases.py` reads the release metadata and picks the archive for this platform,
+  backend and architecture; the SHA256 comes from the same metadata, so
+  `coachhud --llamacpp install` now downloads the pinned build with no hand-typed digest and no
+  guessed asset name. The pin moves to `b13269` and the Linux/macOS assets are `.tar.gz`, which is
+  what that release publishes.
+- `llamacpp/runtime.py` owns the chain nothing owned before: readiness, the sentence that says what
+  is missing and where to press, the start, and a provider pointed at the loopback server with the
+  ephemeral key it was launched with. Renamed and no longer hardcoded: the server binary is
+  resolved per platform instead of per machine.
+
+### Fixed — asking the bundled model no longer demanded an API key
+
+- Selecting **Local model (managed llama.cpp)** hid nothing: the Provider card asked for an API key
+  and an endpoint for a server the app starts itself. The card now shows what is installed and a
+  button that opens the local screen; the key row, the endpoint row and the save validation are
+  gone in that mode, and the chosen entry survives a save instead of being cleared by the catalog
+  presets.
+- A request with `llamacpp-managed` used to be sent to the placeholder endpoint (`127.0.0.1:0`).
+  The provider is now resolved per ask from the running server, so the first question starts it.
+- The settings dialog is 760 px tall whatever it holds: each page scrolls inside the stack, so it
+  fits a laptop screen instead of being clamped by the platform.
+- `applog.shutdown()` releases the log file on teardown (Windows refused to delete a temporary
+  folder while the handler held it), and `tests/conftest.py` and the gates ignore cleanup errors on
+  a throwaway home.
+
+### Changed — verification
+
+- The Windows baselines are real offscreen renders again (a level-3 dump had been committed, so
+  every Windows job failed a surface it had never produced), and the gate has a seventh surface,
+  `local-model`, rendered per locale.
+
 ## [1.3.0] - 2026-12-14
 
 ### Changed — the window, the first run and the palette were redesigned around one job
