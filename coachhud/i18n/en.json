@@ -127,5 +127,13 @@
   "home.pick_model": "Pick a model",
   "tab.ask": "Ask",
   "home.model": "Answers from {provider} · {model}",
-  "ask.none": "no model"
+  "ask.none": "no model",
+  "capture.title": "Which window should CoachHUD watch?",
+  "capture.hint": "Pick it with the mouse. CoachHUD reads only the client area of that window, through the same user-mode API a screen recorder uses, and never touches the game.",
+  "capture.quality": "How the frame is sent",
+  "capture.identity": "Window identity",
+  "capture.identity_hint": "Written by the picker and used to find the same window again. Edit only if the title changes between launches.",
+  "page.overlay": "The in-game panel: where it sits, how it looks",
+  "page.popup": "Popups: corner, duration, how many at once",
+  "page.voice": "Spoken answers"
 }

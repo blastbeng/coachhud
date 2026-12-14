@@ -308,24 +308,80 @@ class MainWindow(QWidget):
         self.provider_settings.changed.connect(self.refresh_config_preview)
 
         self.capture_form = SettingsForm(
-            self.config, section="capture", translator=self.translator, parent=self
+            self.config,
+            section="capture",
+            only=("backend", "client_area_only", "max_width", "jpeg_quality"),
+            translator=self.translator,
+            parent=self,
         )
-        capture_tab = QWidget(self)
-        capture_layout = QVBoxLayout(capture_tab)
-        capture_layout.addWidget(self.capture_form)
-        self.choose_button = QPushButton(self.translator.text("capture.choose"), capture_tab)
-        self.choose_button.clicked.connect(self.choose_window)
-        self.detach_button = QPushButton(self.translator.text("capture.clear"), capture_tab)
-        self.detach_button.clicked.connect(self.detach_window)
-        capture_actions = QHBoxLayout()
-        capture_actions.addWidget(self.choose_button)
-        capture_actions.addWidget(self.detach_button)
-        capture_actions.addStretch(1)
-        capture_layout.addLayout(capture_actions)
-        self.capture_status = QLabel(capture_tab)
+        self.capture_identity_form = SettingsForm(
+            self.config,
+            section="capture",
+            only=("target_process", "target_title_regex", "target_class", "target_hwnd"),
+            translator=self.translator,
+            parent=self,
+        )
+        self.capture_status = QLabel(self)
         self.capture_status.setWordWrap(True)
         self.capture_status.setProperty("role", "muted")
-        capture_layout.addWidget(self.capture_status)
+        capture_tab = QWidget(self)
+        capture_layout = QVBoxLayout(capture_tab)
+        capture_layout.setContentsMargins(14, 14, 14, 14)
+        capture_layout.setSpacing(12)
+
+        attach_card = QFrame(capture_tab)
+        attach_card.setObjectName("card")
+        attach_title = QLabel(self.translator.text("capture.title"), attach_card)
+        attach_title.setObjectName("cardTitle")
+        attach_hint = QLabel(self.translator.text("capture.hint"), attach_card)
+        attach_hint.setWordWrap(True)
+        attach_hint.setProperty("role", "muted")
+        self.choose_button = QPushButton(self.translator.text("capture.choose"), attach_card)
+        self.choose_button.setProperty("variant", "primary")
+        self.choose_button.clicked.connect(self.choose_window)
+        self.detach_button = QPushButton(self.translator.text("capture.clear"), attach_card)
+        self.detach_button.clicked.connect(self.detach_window)
+        attach_actions = QHBoxLayout()
+        attach_actions.addWidget(self.choose_button)
+        attach_actions.addWidget(self.detach_button)
+        attach_actions.addStretch(1)
+        attach_body = QVBoxLayout(attach_card)
+        attach_body.setContentsMargins(16, 14, 16, 14)
+        attach_body.setSpacing(8)
+        attach_body.addWidget(attach_title)
+        attach_body.addWidget(attach_hint)
+        attach_body.addLayout(attach_actions)
+        attach_body.addWidget(self.capture_status)
+
+        quality_card = QFrame(capture_tab)
+        quality_card.setObjectName("card")
+        quality_title = QLabel(self.translator.text("capture.quality"), quality_card)
+        quality_title.setObjectName("cardTitle")
+        quality_body = QVBoxLayout(quality_card)
+        quality_body.setContentsMargins(16, 14, 16, 14)
+        quality_body.setSpacing(8)
+        quality_body.addWidget(quality_title)
+        self.capture_form.setMaximumWidth(640)
+        quality_body.addWidget(self.capture_form)
+
+        identity_card = QFrame(capture_tab)
+        identity_card.setObjectName("card")
+        identity_title = QLabel(self.translator.text("capture.identity"), identity_card)
+        identity_title.setObjectName("cardTitle")
+        identity_hint = QLabel(self.translator.text("capture.identity_hint"), identity_card)
+        identity_hint.setWordWrap(True)
+        identity_hint.setProperty("role", "muted")
+        identity_body = QVBoxLayout(identity_card)
+        identity_body.setContentsMargins(16, 14, 16, 14)
+        identity_body.setSpacing(8)
+        identity_body.addWidget(identity_title)
+        identity_body.addWidget(identity_hint)
+        self.capture_identity_form.setMaximumWidth(640)
+        identity_body.addWidget(self.capture_identity_form)
+
+        capture_layout.addWidget(attach_card)
+        capture_layout.addWidget(quality_card)
+        capture_layout.addWidget(identity_card)
         capture_layout.addStretch(1)
 
         self.overlay_form = SettingsForm(
@@ -413,9 +469,9 @@ class MainWindow(QWidget):
             "ask": self._build_ask_page(),
             "provider": provider_tab,
             "capture": capture_tab,
-            "overlay": self._wrapped(self.overlay_form),
-            "popup": self._wrapped(self.popup_form),
-            "voice": self._wrapped(self.voice_form),
+            "overlay": self._wrapped(self.overlay_form, self.translator.text("page.overlay")),
+            "popup": self._wrapped(self.popup_form, self.translator.text("page.popup")),
+            "voice": self._wrapped(self.voice_form, self.translator.text("page.voice")),
             "search": self.search_settings,
             "memory": self.memory_settings,
             "mcp": self.mcp_settings,
@@ -433,6 +489,7 @@ class MainWindow(QWidget):
         self._editors = [
             self.provider_settings,
             self.capture_form,
+            self.capture_identity_form,
             self.overlay_form,
             self.popup_form,
             self.voice_form,
@@ -448,13 +505,23 @@ class MainWindow(QWidget):
         ]
         self.refresh_config_preview()
 
-    @staticmethod
-    def _wrapped(form: QWidget) -> QWidget:
-        """Put one section on a page that scrolls instead of forcing a huge window."""
+    def _wrapped(self, form: QWidget, title: str) -> QWidget:
+        """Put one form on a card, on a page that scrolls instead of growing the window."""
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(14, 14, 14, 14)
-        layout.addWidget(form)
+        layout.setSpacing(12)
+        card = QFrame(page)
+        card.setObjectName("card")
+        heading = QLabel(title, card)
+        heading.setObjectName("cardTitle")
+        body = QVBoxLayout(card)
+        body.setContentsMargins(16, 14, 16, 14)
+        body.setSpacing(10)
+        body.addWidget(heading)
+        form.setMaximumWidth(680)
+        body.addWidget(form)
+        layout.addWidget(card)
         layout.addStretch(1)
         return MainWindow._scrollable(page)
 
@@ -564,6 +631,7 @@ class MainWindow(QWidget):
             return None
         identity = dialog.apply_to_config(self.config)
         self.capture_form.load_from_config(self.config)
+        self.capture_identity_form.load_from_config(self.config)
         self.capture_status.setText(identity.describe())
         self.refresh_state()
         return identity
@@ -575,6 +643,7 @@ class MainWindow(QWidget):
         self.config.set("capture.target_title_regex", "")
         self.config.set("capture.target_hwnd", 0)
         self.capture_form.load_from_config(self.config)
+        self.capture_identity_form.load_from_config(self.config)
         self.capture_status.setText(self.translator.text("capture.detached"))
         self.refresh_state()
         return self.config

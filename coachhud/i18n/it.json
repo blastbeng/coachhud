@@ -127,5 +127,13 @@
   "home.pick_model": "Scegli un modello",
   "tab.ask": "Chiedi",
   "home.model": "Risponde {provider} · {model}",
-  "ask.none": "nessun modello"
+  "ask.none": "nessun modello",
+  "capture.title": "Quale finestra deve guardare CoachHUD?",
+  "capture.hint": "Sceglila col mouse. CoachHUD legge solo l'area client di quella finestra, con la stessa API user-mode di un registratore schermo, e non tocca mai il gioco.",
+  "capture.quality": "Come viene inviato il frame",
+  "capture.identity": "Identità della finestra",
+  "capture.identity_hint": "Scritta dal selettore e usata per ritrovare la stessa finestra. Modificala solo se il titolo cambia tra un avvio e l'altro.",
+  "page.overlay": "Il pannello in gioco: dove sta e come appare",
+  "page.popup": "Popup: angolo, durata, quanti insieme",
+  "page.voice": "Risposte parlate"
 }

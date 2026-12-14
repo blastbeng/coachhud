@@ -321,6 +321,8 @@ class ProviderSettings(QWidget):
     def _on_endpoint_typed(self, _text: str) -> None:
         self._refresh_hints()
         self._validate()
+        if self._probe is None or not self._probe.isRunning():
+            self.test_status.clear()  # a result belongs to the URL that was probed
         self.changed.emit()
 
     def _on_reset_endpoint(self) -> None:
