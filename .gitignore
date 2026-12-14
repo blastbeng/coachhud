@@ -36,3 +36,6 @@ logs/
 Thumbs.db
 .idea/
 .vscode/
+
+# Gate and visual-test artefacts (never published)
+artifacts/

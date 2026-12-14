@@ -40,8 +40,20 @@ def test_ci_runs_the_app_job_and_gates_merge_on_all_green() -> None:
     text = _text(CI)
     assert "name: app (--self-test, --doctor, config round-trip)" in text
     assert "run_steps.py selftest doctor config" in text
-    assert "needs: [quality, test, app, docs, hygiene, security]" in text
+    assert "needs: [quality, test, test-x11, app, docs, hygiene, deps-drift, security]" in text
     assert "cancel-in-progress: true" in text
+
+
+def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
+    text = _text(CI)
+    # The X11 path must not rot while the developer machine runs Wayland.
+    assert "test-x11 (Xvfb, mss backend)" in text
+    assert "tests/test_capture_x11_live.py" in text
+    assert 'xvfb-run -a -s "-screen 0 1280x800x24"' in text
+    # One manifest, installed by the same script a developer runs, then re-checked.
+    assert "deps-drift (system packages)" in text
+    assert "scripts/system-deps.sh --install" in text
+    assert "scripts/system-deps.sh --check" in text
 
 
 def test_ci_has_a_weekly_security_run() -> None:

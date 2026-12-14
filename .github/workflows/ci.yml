@@ -77,6 +77,50 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+  test-x11:
+    name: test-x11 (Xvfb, mss backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Create the project virtual environment and install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet --upgrade pip
+          .venv/bin/python -m pip install --quiet -r requirements-dev.txt
+      - name: Install the system packages from the manifest
+        run: sh scripts/system-deps.sh --install
+      - name: Capture a real X11 window under Xvfb
+        run: |
+          xvfb-run -a -s "-screen 0 1280x800x24" \
+            .venv/bin/python -m pytest tests/test_capture_x11_live.py -q
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-x11
+          path: .pytest_cache/v/cache/lastfailed
+          retention-days: 3
+          if-no-files-found: ignore
+
+  deps-drift:
+    name: deps-drift (system packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # The runner is ephemeral and the install path is the same script a developer
+      # runs, so the manifest cannot drift from what the gates expect.
+      - name: Install scripts/system-deps.txt
+        run: sh scripts/system-deps.sh --install
+      - name: system-deps.sh --check reports no drift
+        run: sh scripts/system-deps.sh --check
+
   docs:
     name: docs (mkdocs --strict)
     runs-on: ubuntu-latest
@@ -146,7 +190,7 @@ jobs:
   all-green:
     name: all-green
     if: always()
-    needs: [quality, test, app, docs, hygiene, security]
+    needs: [quality, test, test-x11, app, docs, hygiene, deps-drift, security]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

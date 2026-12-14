@@ -4,8 +4,8 @@
 ``make check``, ``scripts/check.ps1`` and CI all call this script, so local and CI
 cannot drift. Steps run in a fixed order and the first failure stops the chain:
 
-    require-venv -> lint -> test -> self-test -> doctor -> config round-trip
-    -> generated docs -> hygiene -> docs
+    require-venv -> system packages -> lint -> test -> self-test -> doctor
+    -> config round-trip -> generated docs -> hygiene -> docs
 
 Local and CI use this same script, so the two cannot drift.
 """
@@ -22,11 +22,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 VENV_GUARD = str(ROOT / "scripts" / "require-venv.py")
+SYSTEM_DEPS = str(ROOT / "scripts" / "system-deps.sh")
+SHELL = "/bin/sh" if Path("/bin/sh").exists() else "sh"
 
 # Command templates per step. Placeholders keep the interpreter explicit: the
 # gate runs with the very interpreter that executes this file, which must be the
 # project environment (enforced by require-venv).
 STEPS: dict[str, list[list[str]]] = {
+    "deps": [
+        # Never installs: it reports what the Linux runtime is missing and exits 1.
+        [SHELL, SYSTEM_DEPS, "--check"],
+    ],
     "lint": [
         [PY, "-m", "ruff", "format", "--check", "."],
         [PY, "-m", "ruff", "check", "."],
@@ -55,7 +61,7 @@ STEPS: dict[str, list[list[str]]] = {
     ],
 }
 
-ORDER = ["lint", "test", "selftest", "doctor", "config", "gendocs", "hygiene", "docs"]
+ORDER = ["deps", "lint", "test", "selftest", "doctor", "config", "gendocs", "hygiene", "docs"]
 
 
 def _environment() -> dict[str, str]:
@@ -101,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
         return code
 
     for step in requested:
+        if step == "deps" and sys.platform == "win32":
+            # The manifest names Linux runtime libraries: nothing to check on Windows.
+            print("=== deps ===\n  -> skipped on Windows (the venv is the whole dependency)\n")
+            continue
         print(f"=== {step} ===", flush=True)
         for cmd in STEPS[step]:
             code = _run(cmd, env)

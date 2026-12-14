@@ -35,6 +35,14 @@ ALLOWED_SYMBOL_PATHS = {
     # The fair-play denylist: it has to name the symbols it refuses, exactly as this
     # script does, and it contains no call to any of them.
     "coachhud/security/policy.py",
+    # The single, declared place where elevation is allowed to exist: it installs the
+    # Linux system packages from scripts/system-deps.txt and is never called by a gate.
+    "scripts/system-deps.sh",
+    # The page and the test that document and simulate that one install path: they have
+    # to name the command they describe, and they never run it against the real machine.
+    "docs/development/system-dependencies.md",
+    "docs/development/system-dependencies.it.md",
+    "tests/test_system_deps.py",
 }
 
 FORBIDDEN_FILES = {

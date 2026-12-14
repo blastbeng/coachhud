@@ -222,9 +222,18 @@ def test_install_only_installs_the_missing_packages_and_verifies_them(tmp_path: 
 
 def test_a_linux_box_without_dpkg_is_a_report_not_a_failure(tmp_path: Path) -> None:
     env, _ = _harness(tmp_path, installed={})
-    # Drop the fakes: no dpkg at all, the way Fedora or Arch looks to this script.
-    (tmp_path / "bin" / "dpkg").unlink()
-    (tmp_path / "bin" / "dpkg-query").unlink()
+    # A PATH with the shell tools the script uses but no dpkg at all: this is how a
+    # Fedora or Arch machine looks to it.
+    tools = ("awk", "cat", "cut", "date", "head", "mktemp", "sort", "stat", "tr", "uname", "wc")
+    bin_dir = tmp_path / "bin"
+    for name in ("dpkg", "dpkg-query"):
+        (bin_dir / name).unlink()
+    for name in tools:
+        real = shutil.which(name)
+        assert real is not None, name
+        (bin_dir / name).unlink(missing_ok=True)
+        (bin_dir / name).symlink_to(real)
+    env["PATH"] = str(bin_dir)
 
     result = _run(["--check"], env)
 

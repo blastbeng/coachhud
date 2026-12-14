@@ -2,7 +2,7 @@
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
 PY ?= ./.venv/bin/python
 
-.PHONY: help env check lint test selftest doctor gendocs docs hygiene format run clean
+.PHONY: help env deps check lint test selftest doctor gendocs docs hygiene format run clean
 
 help: ## Show the available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -11,7 +11,10 @@ env: ## Create or refresh ./.venv (never global installs)
 	scripts/dev-env.sh
 	@echo "PY=$(PY)"
 
-check: ## Run every gate: lint, test, hygiene, docs
+deps: ## Install the Linux system packages in scripts/system-deps.txt (explicit, once)
+	sh scripts/system-deps.sh --install
+
+check: ## Run every gate: system packages, lint, test, hygiene, docs
 	$(PY) scripts/run_steps.py all
 
 lint: ## ruff format --check + ruff check

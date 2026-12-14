@@ -70,6 +70,8 @@ markdown_extensions:
       anchor_linenums: true
   - pymdownx.inlinehilite
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
 
 nav:
   - Home: index.md
@@ -90,6 +92,8 @@ nav:
   - Providers:
       - Overview: providers/index.md
   - Building the binaries: building.md
+  - Development:
+      - System dependencies: development/system-dependencies.md
   - Troubleshooting: troubleshooting.md
   - Limitations: limitations.md
   - Privacy: privacy.md

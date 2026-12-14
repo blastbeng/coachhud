@@ -90,20 +90,16 @@ version_ok() {
     dpkg --compare-versions "$1" ge "$2"
 }
 
-missing_names=""
-
 collect() {
-    # Fill the global list with "name|needs >=x|reason" for everything unusable.
+    # Print "name <TAB> minimum <TAB> reason <TAB> state" for everything unusable.
     while IFS=$TAB read -r name minimum reason; do
         if ! present "$name"; then
-            missing_names="$missing_names $name"
             printf '%s\t%s\t%s\tmissing\n' "$name" "$minimum" "$reason"
             continue
         fi
         version=$(installed_version "$name")
         if ! version_ok "$version" "$minimum"; then
-            missing_names="$missing_names $name"
-            printf '%s\t%s\t%s\toutdated %s\n' "$name" "$minimum" "$reason" "$version"
+            printf '%s\t%s\t%s\t%s\n' "$name" "$minimum" "$reason" "$version"
         fi
     done <"$listing"
 }
@@ -126,18 +122,26 @@ if [ -z "$problems" ]; then
     exit 0
 fi
 
+missing_names=$(printf '%s\n' "$problems" | cut -f1 | tr '\n' ' ')
+count=$(printf '%s\n' "$problems" | wc -l | tr -d ' ')
+
 if [ "$mode" = check ]; then
     printf '%s\n' "$problems" | while IFS=$TAB read -r name minimum reason state; do
         if [ "$state" = "missing" ]; then
             suffix=""
-            [ -n "$minimum" ] && suffix=" (needs >=$minimum)"
+            if [ -n "$minimum" ]; then
+                suffix=" (needs >=$minimum)"
+            fi
             echo "missing: $name$suffix — $reason"
         else
-            echo "outdated: $name $state — $reason"
+            suffix=""
+            if [ -n "$minimum" ]; then
+                suffix=" (needs >=$minimum)"
+            fi
+            echo "outdated: $name $state$suffix — $reason"
         fi
     done
-    echo "system-deps: $# missing package(s); run 'make deps' once to install them" >&2
-    echo "system-deps: run 'make deps' (scripts/system-deps.sh --install)" >&2
+    echo "system-deps: $count package(s) missing or too old; run 'make deps' once" >&2
     exit 1
 fi
 
