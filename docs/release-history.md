@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.2.0](https://github.com/blastbeng/coachhud/releases/tag/v1.2.0) | Visual level 3, for real | `scripts/visual-remote-win.sh` and `-linux.sh` render the surfaces inside the logged-in session on each OS, so the strongest visual check is executed instead of promised; `scripts/release-check.py` makes the release decision deterministic |
 | [1.1.0](https://github.com/blastbeng/coachhud/releases/tag/v1.1.0) | Release hardening | Build, version-guard and Dependabot workflows; local and remote build scripts; the full EN+IT documentation set |
 | [1.0.0](https://github.com/blastbeng/coachhud/releases/tag/v1.0.0) | MCP tools and the GUI | stdio/HTTP MCP client with the tool policy engine, the twelve-tab window, theme system and walkthrough |
 | [0.7.0](https://github.com/blastbeng/coachhud/releases/tag/v0.7.0) | The ask pipeline | Capture → memory → search → prompt → provider tool loop → delivery, editable system prompt, per-channel templates |
@@ -16,10 +17,16 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 ## How a release is cut
 
-1. `scripts/bump.py X.Y.Z` updates `pyproject.toml`, `coachhud/__init__.py` and moves the
+1. `scripts/release-check.py` says whether a release is due: the last tag, the commits since it
+   and the version the rule computes (`feat:` bumps the minor, anything else the patch, a `!` the
+   major). It exits `0` due, `3` not due and `1` on error, and it is never part of `make check`.
+2. `scripts/bump.py X.Y.Z` updates `pyproject.toml`, `coachhud/__init__.py` and moves the
    `Unreleased` body into a dated CHANGELOG section.
-2. `chore(release): vX.Y.Z` is committed and `vX.Y.Z` is tagged and pushed.
-3. The tag runs the Build workflow. A preflight step checks `gh release view "vX.Y.Z"` first: a
+3. The new row is added to this page (and to `release-history.it.md`): a test asserts every
+   version in the CHANGELOG has its tag linked here, so a release that skips this step is a red
+   gate rather than a forgotten page.
+4. `chore(release): vX.Y.Z` is committed and `vX.Y.Z` is tagged and pushed.
+5. The tag runs the Build workflow. A preflight step checks `gh release view "vX.Y.Z"` first: a
    release that already exists is skipped, so re-running the workflow never duplicates assets.
-4. The Docs workflow is invoked again after publishing, so the release history on the site matches
+6. The Docs workflow is invoked again after publishing, so the release history on the site matches
    the repository.

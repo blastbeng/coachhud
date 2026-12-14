@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.2.0](https://github.com/blastbeng/coachhud/releases/tag/v1.2.0) | Livello visivo 3, davvero | `scripts/visual-remote-win.sh` e `-linux.sh` disegnano le superfici dentro la sessione dell'utente su ogni sistema, così il controllo visivo più forte viene eseguito invece che promesso; `scripts/release-check.py` rende deterministica la decisione di rilasciare |
 | [1.1.0](https://github.com/blastbeng/coachhud/releases/tag/v1.1.0) | Irrobustimento release | Workflow Build, version-guard e Dependabot; script di build locale e remota; l'intero set di documentazione EN+IT |
 | [1.0.0](https://github.com/blastbeng/coachhud/releases/tag/v1.0.0) | Tool MCP e GUI | Client MCP stdio/HTTP con policy engine dei tool, finestra a dodici schede, sistema di temi e walkthrough |
 | [0.7.0](https://github.com/blastbeng/coachhud/releases/tag/v0.7.0) | La pipeline di richiesta | Cattura → memoria → ricerca → prompt → ciclo tool del provider → consegna, prompt di sistema modificabile, template per canale |
@@ -16,8 +17,14 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 ## Come nasce una release
 
-1. `scripts/bump.py X.Y.Z` aggiorna `pyproject.toml`, `coachhud/__init__.py` e sposta il corpo di
+1. `scripts/release-check.py` dice se una release è dovuta: l'ultimo tag, i commit da allora e la
+   versione calcolata dalla regola (`feat:` alza la minor, il resto la patch, un `!` la major).
+   Esce `0` dovuta, `3` non dovuta e `1` in errore, e non fa mai parte di `make check`.
+2. `scripts/bump.py X.Y.Z` aggiorna `pyproject.toml`, `coachhud/__init__.py` e sposta il corpo di
    `Unreleased` in una sezione datata del CHANGELOG.
+3. La nuova riga si aggiunge a questa pagina (e a `release-history.md`): un test verifica che ogni
+   versione del CHANGELOG abbia qui il suo tag, così una release che salta questo passo è un gate
+   rosso invece di una pagina dimenticata.
 2. Si committa `chore(release): vX.Y.Z` e si creano e pushano il tag `vX.Y.Z`.
 3. Il tag avvia il workflow Build. Un passo di preflight controlla prima `gh release view "vX.Y.Z"`:
    una release già esistente viene saltata, così rieseguire il workflow non duplica gli asset.
