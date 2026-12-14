@@ -206,7 +206,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="use the running display instead of the offscreen platform",
     )
+    parser.add_argument(
+        "--out",
+        metavar="DIR",
+        help="write the PNGs here instead of artifacts/visual/offscreen (the remote run does)",
+    )
     args = parser.parse_args(argv)
+
+    global ARTIFACTS
+    if args.out:
+        ARTIFACTS = Path(args.out).expanduser().resolve()
 
     if not args.display:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -296,9 +305,9 @@ def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
         path = folder / f"{name}.png"
         image.save(str(path))
         spread = _stddev(image)
+        shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
         print(
-            f"{code}/{name}: {image.width()}x{image.height()} saved to "
-            f"{path.relative_to(ROOT)}, stddev {spread:.1f}"
+            f"{code}/{name}: {image.width()}x{image.height()} saved to {shown}, stddev {spread:.1f}"
         )
         if spread < MIN_STDDEV:
             failures.append(

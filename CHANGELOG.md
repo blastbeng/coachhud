@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — visual level 3 runs on the real Windows desktop, from the dev machine
+
+- `scripts/visual-remote-win.sh` renders the same surfaces the offscreen gate renders, but inside
+  the logged-in Windows session, where the real DPI, the real fonts and the real compositor are.
+  Over SSH a Qt process lands in session 0, which has no window station and paints nothing usable,
+  so the payload is copied into the build directory, scheduled with `schtasks /create … /it`,
+  started with `schtasks /run`, and the task is deleted on every exit path. The verdict comes from
+  the payload's exit code on disk, not from `schtasks`'s message, which is localized.
+- Exit codes follow the project convention and nothing else: `0` PASS, `3` PENDING with one of the
+  enumerated reasons printed verbatim (`other-os: down`, `no interactive session`,
+  `no venv at BUILD_DIR`, `dump failed`), `1` a setup error. A missing `BUILD_HOST_WIN` is a setup
+  error, not a silent pass. PNGs are pulled back to `artifacts/visual/remote-win-<timestamp>/`,
+  which is gitignored, and the baseline comparison lines are quoted in the report.
+- `scripts/visual-check.py --out DIR` writes the PNGs elsewhere than
+  `artifacts/visual/offscreen`, which is what lets the remote run keep its own folder and the same
+  assertions compare it against the shipped baseline.
+
 ### Added — the release decision is a script, not a judgement call
 
 - `scripts/release-check.py` answers one question and prints the answer: the last version tag, the
