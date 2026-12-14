@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import sys
-import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -117,23 +116,20 @@ def test_the_grabber_description_names_the_region_and_the_portal() -> None:
     assert "1280px" in described
 
 
-def test_a_file_outside_the_runtime_and_temp_dirs_is_left_alone(tmp_path, monkeypatch) -> None:
-    runtime = tmp_path / "runtime"
-    runtime.mkdir()
-    elsewhere = tmp_path / "pictures"
-    elsewhere.mkdir()
-    kept = elsewhere / "Screenshot from 2026-01-01.png"
-    kept.write_bytes(b"png")
-    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(runtime))
-    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+def test_the_portal_copy_is_deleted_wherever_the_desktop_put_it(tmp_path) -> None:
+    # GNOME writes the file into the user's Pictures folder: leaving it there would mean
+    # one screenshot saved on every ask, so exactly that file is removed.
+    pictures = tmp_path / "pictures"
+    pictures.mkdir()
+    shot = pictures / "Screenshot from 2026-01-01.png"
+    shot.write_bytes(b"png")
+    neighbour = pictures / "holiday.png"
+    neighbour.write_bytes(b"png")
 
-    assert discard_screenshot(kept) is False
-    assert kept.exists()
-
-    inside = runtime / "portal-shot.png"
-    inside.write_bytes(b"png")
-    assert discard_screenshot(inside) is True
-    assert not inside.exists()
+    assert discard_screenshot(shot) is True
+    assert not shot.exists()
+    assert neighbour.exists(), "only the file the portal returned is removed"
+    assert discard_screenshot(shot) is False, "a missing file is a no-op"
 
 
 # ------------------------------------------------------------------------ D-Bus contract

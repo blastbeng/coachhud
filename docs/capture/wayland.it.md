@@ -17,9 +17,10 @@ provarci significherebbe forzare il compositor. Quindi il percorso è diverso, n
    aggira mai: un rifiuto è un errore tipizzato e leggibile, non un crash. Una volta
    consentito, il desktop ricorda il permesso per l'app.
 4. Il file viene letto, la regione configurata viene ritagliata, il frame ridotto, e il file
-   del portale viene cancellato quando sta nella directory di runtime o temporanea. Un
-   desktop che salva nella cartella Immagini tiene la sua copia — CoachHUD non cancella i
-   tuoi file e non ne scrive.
+   che il portale ha restituito per quella richiesta viene cancellato. GNOME lo scrive nella
+   cartella Immagini; lasciarlo lì vorrebbe dire uno screenshot salvato a ogni domanda,
+   quindi viene rimosso esattamente quel file e nulla altro nella cartella. CoachHUD non
+   scrive nessuna immagine se non passi `--capture-save`.
 
 ## La regione è il bersaglio
 

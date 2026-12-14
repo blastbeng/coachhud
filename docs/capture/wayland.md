@@ -17,9 +17,10 @@ compositor. So the path is different, not weaker.
    bypasses it: a denial is a typed, readable error, not a crash. Once allowed, the desktop
    remembers the permission for the app.
 4. The file is read, the configured region is cropped, the frame is downscaled, and the
-   portal's file is deleted when it lives in the runtime or temporary directory. A desktop
-   that saves into your Pictures folder keeps its own copy — CoachHUD does not delete your
-   files, and it writes nothing itself.
+   file the portal returned for that request is deleted. GNOME writes it into your Pictures
+   folder; leaving it there would mean one screenshot saved on every ask, so exactly that
+   file is removed and nothing else in the folder is touched. CoachHUD itself writes no
+   image unless you pass `--capture-save`.
 
 ## The region is the target
 

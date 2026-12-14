@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reads the file the desktop writes, with a typed error for every outcome — no portal, a
   desktop without the interface, a denied request, an unanswered dialog. It never bypasses the
   permission dialog, and it deletes the portal's temporary file as soon as the frame has been
-  read, so "no image is saved" still holds. D-Bus calls are sent as raw messages because
+  read — GNOME writes it into the user's Pictures folder, and exactly that file is removed,
+  so "no image is saved" still holds. D-Bus calls are sent as raw messages because
   current portal releases expose property names that `dbus-next`'s strict introspection parser
   rejects.
 - `capture.backend = "auto"` resolves to the portal on Wayland, `capture.region = "x,y,w,h"`

@@ -362,26 +362,21 @@ def _path_from_uri(value: str) -> Path:
 
 
 def discard_screenshot(path: Path) -> bool:
-    """Delete a file the portal wrote, and only in a runtime or temporary directory.
+    """Delete the file the portal wrote for this request.
 
-    "No image is saved unless ``--debug-capture``" is a promise of the product, so the
-    screenshot is removed as soon as it has been read. A desktop that saves into the user's
-    Pictures folder is left alone: deleting a user's file is worse than leaving it.
+    The portal creates a new file per request — GNOME writes it into the user's Pictures
+    folder — so leaving it there would mean one screenshot saved on every ask, which the
+    product promises not to do. Only the exact path the portal returned is removed;
+    nothing else in that folder is touched. ``--capture-save`` remains the explicit way to
+    keep a frame.
     """
-    roots = {tempfile.gettempdir(), os.environ.get("XDG_RUNTIME_DIR", "")}
-    roots.discard("")
-    resolved = path.resolve()
-    for root in roots:
-        try:
-            resolved.relative_to(Path(root).resolve())
-        except ValueError:
-            continue
-        try:
-            resolved.unlink()
-        except OSError:
+    try:
+        if not path.is_file():
             return False
-        return True
-    return False
+        path.unlink()
+    except OSError:
+        return False
+    return True
 
 
 class WaylandPortalGrabber:
