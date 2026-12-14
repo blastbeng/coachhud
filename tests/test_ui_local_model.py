@@ -347,7 +347,9 @@ def test_one_gpu_is_mentioned_once_and_never_blocks(app, tmp_path) -> None:
 def test_starting_and_stopping_the_server_shows_the_state(app, tmp_path) -> None:
     page, _config, _binary, _models, server = make_page(tmp_path, records=(record(),))
     wait(page.start_server())
-    assert server.starts == ["/models/w.gguf"]
+    from pathlib import Path
+
+    assert [Path(item) for item in server.starts] == [Path("/models/w.gguf")]
     assert page.stop_button.isEnabled() is True
     assert "9999" in page.server_state.text()
     page.stop_server()

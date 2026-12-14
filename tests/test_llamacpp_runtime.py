@@ -218,8 +218,9 @@ def test_start_loads_the_installed_weights_and_the_projector() -> None:
     models = FakeModels(records=(record(),), projector=True)
     state = runtime(make_config(), models=models, server=server).start()
     assert state.running is True
-    assert server.starts[0]["model"] == "/models/weights.gguf"
-    assert server.starts[0]["projector"] == "/models/mmproj.gguf"
+    # Paths are the platform's: the assertion is about which file, not how it is spelled.
+    assert Path(server.starts[0]["model"]) == Path("/models/weights.gguf")
+    assert Path(server.starts[0]["projector"]) == Path("/models/mmproj.gguf")
 
 
 def test_a_server_that_dies_is_a_local_error_with_its_reason() -> None:
