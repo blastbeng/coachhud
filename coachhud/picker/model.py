@@ -99,6 +99,14 @@ class PickerModel:
         target = self.selected()
         return None if target is None else Identity.from_target(target)
 
+    def counts(self) -> tuple[int, int]:
+        """Return ``(visible, total)`` so a caller can render its own status line.
+
+        The dialog needs the numbers with translated words around them; this method gives
+        the numbers and nothing else, so the English sentence below is not the only option.
+        """
+        return len(self.visible()), len(self._targets)
+
     def summary(self) -> str:
         """Return a one-line status describing the list and the selection."""
         visible = len(self.visible())

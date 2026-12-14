@@ -91,3 +91,33 @@ def test_preview_explains_an_unavailable_backend(picker) -> None:
     picker._select_row(0)
     # The headless gate has no display, so the preview must say so and stop.
     assert picker.preview.text() or picker.preview._pixmap is not None
+
+
+def test_the_status_line_and_the_cancel_button_speak_the_ui_language(app) -> None:
+    from coachhud.config import Config
+
+    config = Config.defaults()
+    config.set("app.language", "de-DE")
+    dialog = WindowPicker(enumerator=FakeEnumerator(), model=PickerModel(), config=config)
+    dialog.refresh()
+    try:
+        assert "von 3 Fenstern" in dialog.status.text()
+        assert "ausgewählt" in dialog.status.text()
+        from PySide6.QtWidgets import QDialogButtonBox
+
+        cancel = dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Cancel)
+        assert cancel is not None and cancel.text() == "Abbrechen"
+    finally:
+        dialog.done(0)
+
+
+def test_every_picker_string_exists_in_every_catalogue() -> None:
+    from coachhud.i18n import available_languages, load_catalog
+
+    english = load_catalog("en")
+    used = [key for key in english if key.startswith("picker.")]
+    assert len(used) >= 12
+    for code in available_languages():
+        catalogue = load_catalog(code)
+        missing = [key for key in used if not catalogue.get(key, "").strip()]
+        assert missing == [], f"{code}: {missing}"

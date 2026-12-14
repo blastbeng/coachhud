@@ -214,6 +214,11 @@ class WindowPicker(QDialog):
         refresh = QPushButton(self.translator.text("picker.refresh"), self)
         refresh.clicked.connect(self.refresh)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, self)
+        # Qt's own standard buttons follow Qt's translations, and we load only ours, so the
+        # label is set from the catalogue instead of leaving one English word in the dialog.
+        cancel = buttons.button(QDialogButtonBox.StandardButton.Cancel)
+        if cancel is not None:
+            cancel.setText(self.translator.text("picker.cancel"))
         self.attach_button = buttons.addButton(
             self.translator.text("picker.attach"), QDialogButtonBox.ButtonRole.AcceptRole
         )
@@ -300,7 +305,22 @@ class WindowPicker(QDialog):
             item.setData(0, TARGET_ROLE, target.handle)
             item.setToolTip(0, target.describe())
             self.tree.addTopLevelItem(item)
-        self.status.setText(self._model.summary())
+        self.status.setText(self._summary())
+
+    def _summary(self) -> str:
+        """Return the translated status line shown under the preview.
+
+        ``PickerModel.summary()`` stays English and stays testable without Qt; the dialog
+        is what the player reads, so it renders the same facts from the catalogue.
+        """
+        visible, total = self._model.counts()
+        selected = self._model.selected()
+        state = (
+            self.translator.text("picker.selected", label=selected.label)
+            if selected is not None
+            else self.translator.text("picker.nothing_selected")
+        )
+        return self.translator.text("picker.summary", visible=visible, total=total, state=state)
 
     def _select_row(self, index: int) -> None:
         if 0 <= index < self.tree.topLevelItemCount():
@@ -331,10 +351,10 @@ class WindowPicker(QDialog):
             self._model.clear_selection()
         target = self._model.selected()
         self.attach_button.setEnabled(target is not None)
-        self.status.setText(self._model.summary())
+        self.status.setText(self._summary())
         if target is None:
             self._highlighter.clear()
-            self.preview.show_message("Select a window to see its live preview.")
+            self.preview.show_message(self.translator.text("picker.preview_empty"))
             self._timer.stop()
             return
         self._highlighter.highlight(target)
@@ -353,11 +373,11 @@ class WindowPicker(QDialog):
         try:
             frame = self._grabber_factory(target).grab()
         except Exception as exc:  # any backend failure must not crash the dialog
-            self.preview.show_message(f"Preview unavailable: {exc}")
+            self.preview.show_message(self.translator.text("picker.preview_failed", detail=exc))
             self._timer.stop()
             return
         self.preview.set_frame(frame)
-        self.status.setText(f"{self._model.summary()} · {frame.describe()}")
+        self.status.setText(f"{self._summary()} · {frame.describe()}")
 
     def _portal_hint(self) -> str:
         """Explain the Wayland screen source in the picker's own words."""
