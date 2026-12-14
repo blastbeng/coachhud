@@ -337,7 +337,12 @@ def _check_memory(config: Config) -> Result:
 
     configured = str(config.get("memory.db_path", "") or "").strip()
     path = Path(configured).expanduser() if configured else memory_db_path()
-    stats = read_stats(path)
+    try:
+        stats = read_stats(path)
+    except MemoryError as exc:
+        from coachhud.security.redaction import redact
+
+        return Result(FAIL, "memory", redact(str(exc)))
     stale, size = stats["entries"], stats["size_bytes"]
     error = _write_probe(path.parent)
     if error:

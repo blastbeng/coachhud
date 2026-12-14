@@ -266,22 +266,55 @@ class SQLiteMemory:
             self._db.close()
 
 
+def _open_readonly(target: Path) -> sqlite3.Connection:
+    """Open an existing database read-only, forcing a header read.
+
+    ``sqlite3.connect`` is lazy, so a file that is not a database only fails on the
+    first statement; running ``PRAGMA schema_version`` here makes that failure happen
+    inside the ``try`` and turns it into a typed :class:`MemoryError`.
+    """
+    try:
+        connection = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
+        connection.execute("PRAGMA schema_version").fetchone()
+    except sqlite3.Error as exc:
+        raise MemoryError(f"cannot read the memory database {target}: {exc}") from exc
+    return connection
+
+
+def probe_readable(path: str | Path) -> None:
+    """Raise :class:`MemoryError` when an existing database cannot be read.
+
+    Absence is not corruption — the first write creates the file — so a missing path
+    returns quietly. A file that exists but is garbled, belongs to a schema this build
+    cannot parse, or cannot be opened is reported to the caller instead of being
+    mistaken for an empty database.
+    """
+    target = Path(path)
+    if not target.exists():
+        return
+    _open_readonly(target).close()
+
+
 def read_stats(path: str | Path) -> dict[str, int]:
-    """Return row counts from an existing database without creating or writing it."""
+    """Return row counts from an existing database without creating or writing it.
+
+    A file that exists but cannot be read raises :class:`MemoryError` naming the path,
+    so ``--doctor`` can report a broken database instead of a cheerful zero. An
+    existing but empty file is a database whose schema was never created: it is empty,
+    not broken, and answers with zero rows.
+    """
     target = Path(path)
     if not target.exists():
         return {"entries": 0, "size_bytes": 0}
+    connection = _open_readonly(target)
     try:
-        connection = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
-    except sqlite3.Error:  # pragma: no cover - depends on the filesystem
-        return {"entries": 0, "size_bytes": 0}
-    try:
-        row = connection.execute("SELECT COUNT(*) FROM memories").fetchone()
-    except sqlite3.Error:
-        return {"entries": 0, "size_bytes": target.stat().st_size}
+        try:
+            row = connection.execute("SELECT COUNT(*) FROM memories").fetchone()
+        except sqlite3.Error:  # the schema has not been created yet
+            row = None
     finally:
         connection.close()
     return {"entries": int(row[0]) if row else 0, "size_bytes": target.stat().st_size}
 
 
-__all__ = ["SQLiteMemory", "read_stats"]
+__all__ = ["SQLiteMemory", "probe_readable", "read_stats"]

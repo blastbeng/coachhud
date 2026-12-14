@@ -20,8 +20,9 @@ from pathlib import Path
 from coachhud.config import Config
 from coachhud.config.paths import memory_db_path
 from coachhud.mcpclient import MCPConfigError, ServerSpec, load_specs, mcp_enabled
-from coachhud.memory import memory_enabled
+from coachhud.memory import MemoryError, memory_enabled, probe_readable
 from coachhud.search import SearchService, search_enabled
+from coachhud.security.redaction import redact
 
 SEARCH = "search"
 MEMORY = "memory"
@@ -95,13 +96,22 @@ def memory_state(config: Config) -> ToolState:
         return ToolState(MEMORY, ON)
     configured = str(config.get("memory.db_path", "") or "").strip()
     try:
-        folder = Path(configured).expanduser().parent if configured else memory_db_path().parent
+        database = Path(configured).expanduser() if configured else memory_db_path()
     except (OSError, RuntimeError) as exc:  # no resolvable data directory at all
         return ToolState(MEMORY, NEEDS_SETUP, f"the data folder is unknown: {exc}")
+    folder = database.parent
     # A folder that does not exist yet is made on the first write, so it is not a gap; one
     # that exists and cannot be written is, and the ask would fail on its first memory save.
     if folder.exists() and not os.access(folder, os.W_OK):
-        return ToolState(MEMORY, NEEDS_SETUP, f"the data folder is not writable: {folder}")
+        return ToolState(
+            MEMORY, NEEDS_SETUP, f"the data folder is not writable: {redact(str(folder))}"
+        )
+    # The file may exist and still be unusable — corrupted, from a newer schema, or handed
+    # over with permissions that deny reading. Probing opens it read-only and is cheap.
+    try:
+        probe_readable(database)
+    except MemoryError as exc:
+        return ToolState(MEMORY, NEEDS_SETUP, redact(str(exc)))
     return ToolState(MEMORY, ON)
 
 

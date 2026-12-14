@@ -326,6 +326,23 @@ def test_read_stats_does_not_create_a_database(tmp_path: Path) -> None:
     assert not path.exists()
 
 
+def test_read_stats_reports_a_database_it_cannot_read(tmp_path: Path) -> None:
+    # A file that exists but is not a database must not read as "empty": the caller has to
+    # be able to tell a healthy zero from a broken store.
+    path = tmp_path / "memory.db"
+    path.write_bytes(b"\x00 this is not a sqlite database")
+    with pytest.raises(MemoryError) as caught:
+        read_stats(path)
+    assert "memory.db" in str(caught.value)
+
+
+def test_read_stats_treats_an_empty_file_as_empty(tmp_path: Path) -> None:
+    # A zero-byte file is a database whose schema was never created: empty, not broken.
+    path = tmp_path / "memory.db"
+    path.write_bytes(b"")
+    assert read_stats(path) == {"entries": 0, "size_bytes": 0}
+
+
 def test_sqlite_record_search_respects_the_dimension(tmp_path: Path) -> None:
     backend = SQLiteMemory(tmp_path / "memory.db")
     backend.upsert(

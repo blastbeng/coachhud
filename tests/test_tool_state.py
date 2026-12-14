@@ -107,6 +107,17 @@ def test_memory_in_an_unwritable_folder_needs_setup(tmp_path) -> None:
         folder.chmod(0o700)
 
 
+def test_a_corrupt_memory_database_needs_setup(tmp_path) -> None:
+    database = tmp_path / "memory.db"
+    database.write_bytes(b"\x00 garbage bytes, not a database")
+    config = Config.defaults()
+    config.set("memory.db_path", str(database))
+    state = memory_state(config)
+    assert state.state == NEEDS_SETUP
+    assert "memory.db" in state.reason
+    assert "cannot read" in state.reason
+
+
 def test_chroma_without_a_url_needs_setup(monkeypatch) -> None:
     monkeypatch.delenv("COACH_CHROMA_URL", raising=False)
     config = Config.defaults()
