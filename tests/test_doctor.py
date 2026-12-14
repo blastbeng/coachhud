@@ -53,31 +53,54 @@ def test_an_acknowledged_probe_reports_its_scope(tmp_path) -> None:
     assert "never sent" in line
 
 
-def test_optional_subsystems_report_skip() -> None:
-    _, output = _lines(Config.defaults())
-    for name in ("search", "memory", "mcp"):
-        assert any(line.startswith(f"SKIP {name}: disabled") for line in output)
+def test_the_built_in_tools_ship_on_and_mcp_does_not() -> None:
+    code, output = _lines(Config.defaults())
+    assert code == 0
+    assert any(line.startswith("PASS search") for line in output)
+    assert any(line.startswith("PASS memory") for line in output)
+    assert any(line.startswith("SKIP mcp: disabled") for line in output)
+
+
+def test_disabling_a_built_in_tool_is_a_skip_with_the_reason(tmp_path) -> None:
+    config = Config.defaults()
+    config.set("search.enabled", False)
+    config.set("memory.enabled", False)
+    config.set("memory.db_path", str(tmp_path / "memory.db"))
+    _, output = _lines(config)
+    assert any(line.startswith("SKIP search: disabled in the config") for line in output)
+    assert any(line.startswith("SKIP memory: disabled in the config") for line in output)
 
 
 def test_enabled_search_reports_its_chain(monkeypatch) -> None:
     monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
     config = Config.defaults()
-    config.data["search"]["enabled"] = True
-    _, output = _lines(config)
+    code, output = _lines(config)
+    assert code == 0
     line = next(line for line in output if line.startswith("PASS search"))
     assert "chain: duckduckgo" in line
     assert "no SearXNG URL" in line
 
 
-def test_search_chain_without_any_usable_provider_is_a_failure(monkeypatch) -> None:
+def test_search_chain_without_any_usable_provider_needs_setup(monkeypatch) -> None:
     monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
     config = Config.defaults()
-    config.data["search"]["enabled"] = True
     config.data["search"]["chain"] = ["searxng"]
     config.require_valid()
+    # A tool that ships on but has no backend is a setup gap, not a broken install:
+    # the warning names it and the request keeps working without search.
     code, output = _lines(config)
-    assert code == 1
-    assert any(line.startswith("FAIL search") for line in output)
+    assert code == 0
+    line = next(line for line in output if line.startswith("WARN search"))
+    assert "needs setup" in line
+    assert "asks continue without search" in line
+
+
+def test_an_empty_search_chain_is_a_warning_too() -> None:
+    config = Config.defaults()
+    config.set("search.chain", [])
+    code, output = _lines(config)
+    assert code == 0
+    assert any("needs setup: search.chain is empty" in line for line in output)
 
 
 def test_live_with_echo_is_a_clean_skip() -> None:
@@ -87,8 +110,12 @@ def test_live_with_echo_is_a_clean_skip() -> None:
     assert any("offline by design" in line for line in output)
 
 
-def test_live_optional_probes_are_skipped_when_disabled() -> None:
-    code, output = _lines(Config.defaults(), live=True, search=True, memory=True, mcp=True)
+def test_live_optional_probes_are_skipped_when_disabled(tmp_path) -> None:
+    config = Config.defaults()
+    for key in ("search.enabled", "memory.enabled", "mcp.enabled"):
+        config.set(key, False)
+    config.set("memory.db_path", str(tmp_path / "memory.db"))
+    code, output = _lines(config, live=True, search=True, memory=True, mcp=True)
     assert code == 0
     assert any(line.startswith("SKIP search live: disabled") for line in output)
     assert any(line.startswith("SKIP memory live") for line in output)
@@ -150,7 +177,10 @@ def test_memory_live_round_trip(tmp_path) -> None:
     assert "stored, recalled" in line
 
 
-def test_memory_live_is_skipped_when_disabled() -> None:
-    code, output = _lines(Config.defaults(), live=True, memory=True)
+def test_memory_live_is_skipped_when_disabled(tmp_path) -> None:
+    config = Config.defaults()
+    config.set("memory.enabled", False)
+    config.set("memory.db_path", str(tmp_path / "memory.db"))
+    code, output = _lines(config, live=True, memory=True)
     assert code == 0
     assert any(line.startswith("SKIP memory live: disabled") for line in output)

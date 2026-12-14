@@ -261,15 +261,22 @@ def _check_search(config: Config) -> Result:
     from coachhud.search import SearchService, search_enabled
 
     if not search_enabled(config):
-        return Result(SKIP, "search", "disabled (opt-in)")
+        return Result(SKIP, "search", "disabled in the config (search.enabled = false)")
 
     service = SearchService(config)
     usable = [slot.name for slot in service.slots if slot.usable]
     blocked = [slot.describe() for slot in service.slots if not slot.usable]
+    # Search ships on: an unusable chain is a setup gap, not a broken installation.
+    # The request still completes without the tool, which is why this is a warning.
     if not service.slots:
-        return Result(FAIL, "search", "search.chain is empty: no provider would be tried")
+        return Result(WARN, "search", "needs setup: search.chain is empty, no provider is tried")
     if not usable:
-        return Result(FAIL, "search", "; ".join(blocked) or "no provider is usable")
+        return Result(
+            WARN,
+            "search",
+            f"needs setup: {('; '.join(blocked) or 'no provider is usable')}; "
+            "asks continue without search",
+        )
 
     from coachhud.search.chain import default_cache
 
@@ -313,7 +320,7 @@ def _check_memory(config: Config) -> Result:
     from coachhud.memory import MemoryError, build_embedder, memory_enabled, read_stats
 
     if not memory_enabled(config):
-        return Result(SKIP, "memory", "disabled (opt-in)")
+        return Result(SKIP, "memory", "disabled in the config (memory.enabled = false)")
 
     try:
         embedder = build_embedder(config)

@@ -58,7 +58,7 @@ export COACH_SEARXNG_URL="https://<searxng-url>"
 
 | Chiave | Default | Cosa fa |
 | --- | --- | --- |
-| `search.enabled` | `false` | interruttore principale, opt-in |
+| `search.enabled` | `true` | interruttore principale; attivo per default, ogni richiesta può spegnerlo |
 | `search.chain` | `["searxng", "searxng-html", "duckduckgo"]` | fonti, in ordine |
 | `search.max_results` | `5` | risultati per query, massimo 10 |
 | `search.max_queries` | `2` | query per richiesta, massimo 5 |

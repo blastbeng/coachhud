@@ -514,9 +514,14 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "search",
         "Web search",
-        "Opt-in search chain; snippets are injected as untrusted data.",
+        "Search chain, on by default; snippets are injected as untrusted data.",
         (
-            Field("enabled", "bool", False, "Let the model search when you ask it to."),
+            Field(
+                "enabled",
+                "bool",
+                True,
+                "Let the model search when you ask it to; on by default, off per request or here.",
+            ),
             Field(
                 "chain",
                 "list_str",
@@ -609,9 +614,14 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "memory",
         "Memory",
-        "Local-first shared memory; text only, never screenshots.",
+        "Local-first shared memory, on by default; text only, never screenshots.",
         (
-            Field("enabled", "bool", False, "Recall memories and allow explicit remembering."),
+            Field(
+                "enabled",
+                "bool",
+                True,
+                "Recall memories and allow explicit remembering; on by default.",
+            ),
             Field(
                 "backend",
                 "enum",
@@ -641,8 +651,8 @@ SECTIONS: tuple[Section, ...] = (
             Field(
                 "autocapture",
                 "bool",
-                False,
-                "Store a short summary after each answer.",
+                True,
+                "Store a short, redacted summary after each answer; TTL and the entry cap apply.",
             ),
             Field(
                 "collections",

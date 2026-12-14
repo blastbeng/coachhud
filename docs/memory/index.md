@@ -13,7 +13,7 @@ memory.enabled
   -> top-k above memory.min_similarity, merged across collections with their weights
   -> <<<UNTRUSTED source=memory>>> block, each line labelled with collection and age
   -> the answer
-  -> memory.autocapture writes a short "Q: … / A: …" summary (optional)
+  -> memory.autocapture writes a short "Q: … / A: …" summary (on by default)
   -> request log records how many memories were used, never their text
 ```
 
@@ -57,7 +57,7 @@ of 0 removes it from the ranking.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `memory.enabled` | `false` | master switch, opt-in |
+| `memory.enabled` | `true` | master switch; on by default, and each ask can switch it off |
 | `memory.backend` | `sqlite` | `sqlite` locally, `chroma` over HTTP |
 | `memory.db_path` | empty | database file; empty uses the data folder |
 | `memory.top_k` | `5` | memories injected per request |
@@ -67,7 +67,7 @@ of 0 removes it from the ranking.
 | `memory.max_entries` | `5000` | per-collection cap, oldest evicted |
 | `memory.ttl_days` | `0` | drop entries older than this; 0 keeps them |
 | `memory.dedupe` | `true` | one row per distinct text |
-| `memory.autocapture` | `false` | store a short summary after each answer |
+| `memory.autocapture` | `true` | store a short, redacted summary after each answer |
 | `memory.embeddings` | `local` | deterministic hashing, or the provider's endpoint |
 | `memory.embeddings_model` | empty | model used when `memory.embeddings = provider` |
 

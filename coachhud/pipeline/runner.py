@@ -300,7 +300,10 @@ class Pipeline:
         elif service is None:
             service = SearchService(self.config)
         if service is not None and not any(slot.usable for slot in service.slots):
-            notes.append("search: no provider is usable; the model is not offered the tool")
+            notes.append(
+                "search: needs setup (no provider is usable); "
+                "the model is not offered the tool and the answer is produced without it"
+            )
             service = None
 
         manager: MCPManager | None = None

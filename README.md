@@ -46,11 +46,11 @@ synthetic placeholder window.*
   queue, text-to-speech, an append-only history with JSON/Markdown export, and a clipboard copy
   that only writes the answer you just asked for. None of them takes focus or intercepts a click
   meant for the game.
-- **Opt-in web search.** SearXNG first (JSON, then HTML), optional keyed engines, a disk cache, and
-  results injected as untrusted blocks with plain-text citations.
-- **Opt-in local memory.** `sqlite-vec` on your machine (or Chroma over HTTP), a global collection
-  plus one per game profile, dedupe, eviction, export/import, and runtime redaction before anything
-  is stored.
+- **Web search, on by default.** SearXNG first (JSON, then HTML), optional keyed engines, a disk
+  cache, and results injected as untrusted blocks with plain-text citations.
+- **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global
+  collection plus one per game profile, dedupe, eviction, export/import, and runtime redaction
+  before anything is stored.
 - **MCP tools, client side only.** stdio and streamable HTTP, per-tool policy `auto` / `ask` /
   `deny`, allowlists, output caps, iteration and rate guards, and a hard denylist for anything that
   looks like input synthesis or process access.

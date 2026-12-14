@@ -54,8 +54,9 @@ process.
 
 ## Search, memory and MCP
 
-- **Search is opt-in** and never sends the screenshot. Results are remote, untrusted text; a
-  broken or unreachable search backend degrades to "no results", never to a fabricated one.
+- **Search is on by default** and never sends the screenshot. Results are remote, untrusted
+  text; a broken or unreachable search backend degrades to "no results", never to a fabricated
+  one, and an unconfigured chain reports `needs setup` while the advice is still produced.
 - **Memory is local-first and text-only.** Screenshots are never stored. The deterministic
   hashing fallback keeps things working offline but recalls worse than a real embedding model.
 - **MCP servers are third-party code.** The app ships none, cannot vouch for one, and denies tools

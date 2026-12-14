@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — the two built-in tools ship enabled, which is what the product says
+
+- `search.enabled`, `memory.enabled` and `memory.autocapture` now default to **true**. The brief
+  asked for this in three places and the code contradicted it: a first run gave a coach that
+  could not search and did not remember, and `--doctor` reported `SKIP … disabled (opt-in)`.
+  Memory stays local; search still sends nothing until a provider exists.
+- `--doctor` follows the new state: `PASS search` / `PASS memory` on a fresh configuration, and a
+  chain with no usable provider is `WARN search: needs setup: …; asks continue without search`,
+  never a `FAIL`. `1` is still reserved for something actually broken.
+- The Ask page switches now start from the configuration instead of an unchecked box: they read
+  `search`, `memory` and `tools` at load and again after every save, so the per-request override
+  cannot silently overrule the default it was overriding. `MainWindow.sync_toggles()` is the hook.
+- The onboarding step is the disclosure the brief asks for: it lists the two tools with what each
+  one does and what leaves the machine, arrives with both switched on, and offers one click to
+  disable either. MCP stays off, as third-party code has to.
+- The pipeline names the state it is in — `search: needs setup (no provider is usable); the model
+  is not offered the tool and the answer is produced without it` — and the packaged `--self-test`
+  asserts the three defaults, so a build that ships them off cannot pass.
+- Safe mode still forces search, memory and MCP off, and the walkthrough cannot re-enable them.
+  Docs, the generated configuration reference, the limitations page and the README now say the
+  same thing as the code.
+
 ### Fixed — a packaged Windows build that could not load its own libraries
 
 - `CoachHUD.exe` built on a Windows box whose interpreter keeps its DLLs outside `DLLs` — conda

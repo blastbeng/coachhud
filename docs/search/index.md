@@ -57,7 +57,7 @@ export COACH_SEARXNG_URL="https://<searxng-url>"
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `search.enabled` | `false` | master switch, opt-in |
+| `search.enabled` | `true` | master switch; on by default, and each ask can switch it off |
 | `search.chain` | `["searxng", "searxng-html", "duckduckgo"]` | sources, in order |
 | `search.max_results` | `5` | hits per query, capped at 10 |
 | `search.max_queries` | `2` | queries per request, capped at 5 |

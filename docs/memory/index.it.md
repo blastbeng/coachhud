@@ -13,7 +13,7 @@ memory.enabled
   -> primi k sopra memory.min_similarity, uniti tra collezioni con i loro pesi
   -> blocco <<<UNTRUSTED source=memory>>>, ogni riga con collezione ed età
   -> la risposta
-  -> memory.autocapture scrive un breve riassunto "D: … / R: …" (opzionale)
+  -> memory.autocapture scrive un breve riassunto "D: … / R: …" (attivo per default)
   -> il log della richiesta registra quante memorie sono state usate, mai il testo
 ```
 
@@ -57,7 +57,7 @@ peso 0 la toglie dall'ordinamento.
 
 | Chiave | Default | Cosa fa |
 | --- | --- | --- |
-| `memory.enabled` | `false` | interruttore generale, opt-in |
+| `memory.enabled` | `true` | interruttore generale; attivo per default, ogni richiesta può spegnerlo |
 | `memory.backend` | `sqlite` | `sqlite` in locale, `chroma` via HTTP |
 | `memory.db_path` | vuoto | file del database; vuoto usa la cartella dati |
 | `memory.top_k` | `5` | memorie iniettate per richiesta |
@@ -67,7 +67,7 @@ peso 0 la toglie dall'ordinamento.
 | `memory.max_entries` | `5000` | tetto per collezione, le più vecchie escono |
 | `memory.ttl_days` | `0` | elimina le voci più vecchie; 0 le tiene |
 | `memory.dedupe` | `true` | una riga per ogni testo distinto |
-| `memory.autocapture` | `false` | salva un breve riassunto dopo ogni risposta |
+| `memory.autocapture` | `true` | salva un breve riassunto, già ripulito, dopo ogni risposta |
 | `memory.embeddings` | `local` | hashing deterministico, o l'endpoint del provider |
 | `memory.embeddings_model` | vuoto | modello usato con `memory.embeddings = provider` |
 

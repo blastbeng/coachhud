@@ -471,14 +471,43 @@ class FakeSearchService:
         )
 
 
-def test_search_is_off_by_default(tmp_path) -> None:
+def test_search_is_offered_by_default(tmp_path) -> None:
+    # Built-in tools ship enabled: an untouched configuration already gives the model
+    # the search tool, and the request records the queries it ran.
     config = make_config(tmp_path)
+    service = FakeSearchService()
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=service)
+    outcome = pipeline.ask("what now?", deliver=False)
+    assert outcome.searches == ("build",)
+    assert provider.tools_seen == [True, True]
+    assert service.calls == ["build"]
+
+
+def test_search_can_be_switched_off_for_one_request(tmp_path) -> None:
+    config = make_config(tmp_path)
+    service = FakeSearchService()
+    provider = SearchScriptProvider()
+    pipeline, _, _ = make_pipeline(tmp_path, config, provider, search_service=service)
+    outcome = pipeline.ask("what now?", deliver=False, search=False)
+    assert outcome.searches == ()
+    assert provider.tools_seen == [False]
+    # The per-request switch never rewrites the configuration.
+    assert config.get("search.enabled") is True
+
+
+def test_a_search_chain_with_nothing_usable_is_needs_setup(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
+    config = make_config(tmp_path)
+    config.set("search.chain", ["searxng"])
+    config.require_valid()
     provider = SearchScriptProvider()
     pipeline, _, _ = make_pipeline(tmp_path, config, provider)
     outcome = pipeline.ask("what now?", deliver=False)
     assert outcome.searches == ()
     assert provider.tools_seen == [False]
-    assert not any("search" in note for note in outcome.notes)
+    assert any("needs setup" in note for note in outcome.notes)
+    assert outcome.answer.text == "Answer."
 
 
 def test_search_tool_result_is_fenced_and_reaches_the_prompt(tmp_path) -> None:
@@ -616,16 +645,26 @@ def memory_store(config: Config, tmp_path: Path, clock=None):
     return MemoryStore(config, clock=clock or (lambda: 1_700_000_000.0))
 
 
-def test_memory_is_off_by_default_and_never_touched(tmp_path) -> None:
+def test_memory_is_on_by_default(tmp_path) -> None:
     config = make_config(tmp_path)
     store = memory_store(config, tmp_path)
     store.remember("the alpha opener")
     provider = RecordingProvider()
     pipeline, provider, _ = make_pipeline(tmp_path, config, provider, memory_store=store)
     outcome = pipeline.ask("which opener", deliver=False)
+    assert outcome.memories == ("the alpha opener",)
+    assert "UNTRUSTED source=memory" in provider.calls[0]["messages"][0]["content"]
+
+
+def test_memory_can_be_switched_off_for_one_request(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = memory_store(config, tmp_path)
+    store.remember("the alpha opener")
+    provider = RecordingProvider()
+    pipeline, provider, _ = make_pipeline(tmp_path, config, provider, memory_store=store)
+    outcome = pipeline.ask("which opener", deliver=False, memory=False)
     assert outcome.memories == ()
     assert "UNTRUSTED source=memory" not in provider.calls[0]["messages"][0]["content"]
-    assert not any("memory:" in note for note in outcome.notes)
 
 
 def test_recalled_memory_reaches_the_prompt_fenced(tmp_path) -> None:
@@ -669,9 +708,9 @@ def test_autocapture_stores_a_short_summary(tmp_path) -> None:
     assert any("stored this answer" in note for note in outcome.notes)
 
 
-def test_autocapture_is_off_unless_enabled(tmp_path) -> None:
+def test_autocapture_can_be_switched_off(tmp_path) -> None:
     config = make_config(tmp_path)
-    config.set("memory.enabled", True)
+    config.set("memory.autocapture", False)
     config.require_valid()
     store = memory_store(config, tmp_path)
     pipeline, _, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
@@ -687,6 +726,12 @@ def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
 
         def recall(self, query, **kwargs):
             raise MemoryError("the database is locked")
+
+        def remember(self, text, **kwargs):
+            raise MemoryError("the database is locked")
+
+        def profile_collection(self):
+            return "profile:default"
 
         def render(self, hits):
             raise AssertionError("render must not be reached")

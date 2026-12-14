@@ -110,10 +110,10 @@ SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
 PASS delivery: channels: panel; theme: visual-studio-dark; panel top-right at 1456,24
 PASS prompt: shipped default (1.1.0)
-SKIP search: disabled (opt-in)
-SKIP memory: disabled (opt-in)
+PASS search: chain: duckduckgo; cache 900s, 16 MB; 0 KB cached; skipped: searxng: no SearXNG URL
+PASS memory: backend sqlite, 0 entries, top 5 at >= 0.20, local hashing; autocapture on
 SKIP mcp: disabled (opt-in, and safe mode forces it off)
-doctor: 8 PASS, 2 WARN, 0 FAIL, 5 SKIP
+doctor: 10 PASS, 2 WARN, 0 FAIL, 3 SKIP
 ```
 
 Read it as a promise: `PASS` is observed, `WARN` is degraded but usable, `SKIP`
@@ -187,7 +187,7 @@ stay green while still telling the truth.
 | Prompt | editable per profile or globally, preview, diff, reset | — |
 | Providers | 44 catalog entries, four request families, keyring keys, editable endpoints | — |
 | Capture, delivery, triggers | real and synthetic backends, five channels, guards | — |
-| Search, memory, MCP | opt-in, each with its own tab and offline tests | — |
+| Search and memory | on by default, each with its own tab and offline tests; MCP stays off until configured | — |
 | Packaging | onedir archives for Windows and Linux, smoke-tested with `--self-test` | signed installers |
 
 Nothing here is claimed as working before it works: every page states the same truth as

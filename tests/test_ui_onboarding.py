@@ -203,7 +203,8 @@ def test_finishing_writes_the_whole_answer_set(app, tmp_path) -> None:
     assert config.get("capture.target_hwnd") == 4242
     assert config.get("delivery.channels") == [FIRST_ATTACHMENT]
     assert config.get("search.enabled") is True
-    assert config.get("memory.enabled") is False
+    assert config.get("memory.enabled") is True
+    assert config.get("mcp.enabled") is False
     assert config.get("app.fair_play_ack") is True
     assert config.get("app.onboarded") is True
     assert store.saved == [("anthropic", "demo-key-anthropic")]
@@ -241,9 +242,12 @@ def test_safe_mode_leaves_the_optional_subsystems_off(app, tmp_path) -> None:
     wizard.memory.setChecked(True)
     wizard.mcp.setChecked(True)
     wizard.finish()
-    assert config.get("search.enabled") is False
-    assert config.get("memory.enabled") is False
-    assert config.get("mcp.enabled") is False
+    # The walkthrough cannot re-enable what safe mode forces off, and the effective
+    # configuration is what the pipeline reads.
+    effective = config.effective()
+    assert effective.get("search.enabled") is False
+    assert effective.get("memory.enabled") is False
+    assert effective.get("mcp.enabled") is False
 
 
 def test_the_language_choice_is_written(app, tmp_path) -> None:

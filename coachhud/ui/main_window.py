@@ -239,6 +239,9 @@ class MainWindow(QWidget):
             box.setToolTip(
                 f"{key}: this switch applies to the next ask only; the tab keeps the default."
             )
+        # Search and memory are on out of the box: the switches have to say so, or the
+        # default would be silently overruled by an unchecked box on every ask.
+        self.sync_toggles()
 
         toggles = QHBoxLayout()
         toggles.setSpacing(14)
@@ -717,6 +720,25 @@ class MainWindow(QWidget):
         return self.config
 
     # -------------------------------------------------------------------- ask
+    def sync_toggles(self) -> dict[str, bool]:
+        """Reset the three switches to the configuration defaults and return them.
+
+        The switches are a per-request override, never a second source of truth: they
+        start where the tabs are, and the Ask button sends exactly what they show.
+        """
+        from coachhud.mcpclient import mcp_enabled
+        from coachhud.memory import memory_enabled
+        from coachhud.search import search_enabled
+
+        effective = self.config.effective()
+        for box, enabled in (
+            (self.toggle_search, search_enabled(effective)),
+            (self.toggle_memory, memory_enabled(effective)),
+            (self.toggle_tools, mcp_enabled(effective)),
+        ):
+            box.setChecked(bool(enabled))
+        return self.toggles()
+
     def toggles(self) -> dict[str, bool]:
         """Return the three per-request switches as the asker receives them."""
         return {
@@ -780,6 +802,9 @@ class MainWindow(QWidget):
             return None
         self.status.setText(self.translator.text("save.saved", path=str(saved)))
         self.refresh_config_preview()
+        # The tabs just changed the defaults: the ask switches follow them instead of
+        # keeping a state that no longer matches what the app will do.
+        self.sync_toggles()
         self.refresh_state()
         return saved
 

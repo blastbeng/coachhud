@@ -25,7 +25,18 @@ Check = Callable[[], str]
 def _check_defaults() -> str:
     config = Config.defaults()
     config.require_valid()
-    return f"{len(all_paths())} keys, schema_version {SCHEMA_VERSION}, valid"
+    # The two built-in tools are part of the product: a packaged build has to prove that
+    # an untouched configuration already offers them, and that MCP still waits.
+    if not config.get("search.enabled"):
+        raise AssertionError("search must ship enabled")
+    if not config.get("memory.enabled"):
+        raise AssertionError("memory must ship enabled")
+    if config.get("mcp.enabled"):
+        raise AssertionError("mcp must stay off until a server is configured")
+    return (
+        f"{len(all_paths())} keys, schema_version {SCHEMA_VERSION}, valid; "
+        "search and memory on, mcp off"
+    )
 
 
 def _check_round_trip() -> str:

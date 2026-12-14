@@ -152,13 +152,22 @@ def test_a_missing_frame_is_a_message_not_a_crash(app, tmp_path) -> None:
     assert "unavailable" in window.preview.text()
 
 
-def test_the_three_toggles_start_off_and_are_per_request(app, tmp_path) -> None:
+def test_the_toggles_start_from_the_defaults_and_are_per_request(app, tmp_path) -> None:
     window = make_window(tmp_path)
-    assert window.toggles() == {"search": False, "memory": False, "tools": False}
-    window.toggle_search.setChecked(True)
-    assert window.toggles()["search"] is True
+    # Search and memory ship on, MCP ships off: the switches have to say exactly that,
+    # or an unchecked box would quietly overrule the default on every ask.
+    assert window.toggles() == {"search": True, "memory": True, "tools": False}
+    window.toggle_search.setChecked(False)
+    assert window.toggles()["search"] is False
     # The switch is for the next ask: the configuration default is untouched.
-    assert window.config.get("search.enabled") is False
+    assert window.config.get("search.enabled") is True
+
+
+def test_the_toggles_follow_a_saved_configuration_change(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.config.set("search.enabled", False)
+    assert window.sync_toggles()["search"] is False
+    assert window.toggle_search.isChecked() is False
 
 
 def test_ask_now_sends_the_question_and_the_toggles(app, tmp_path) -> None:
@@ -171,7 +180,7 @@ def test_ask_now_sends_the_question_and_the_toggles(app, tmp_path) -> None:
 
     window = make_window(tmp_path, asker=asker)
     window.question.setText("what now?")
-    window.toggle_memory.setChecked(True)
+    window.toggle_search.setChecked(False)
     window.ask_now()
     wait_for_ask(window)
     assert seen == {"question": "what now?", "search": False, "memory": True, "tools": False}

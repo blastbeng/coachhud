@@ -21,7 +21,10 @@ from coachhud.i18n import (
     available_languages,
 )
 from coachhud.i18n import translator as make_translator
+from coachhud.mcpclient import mcp_enabled
+from coachhud.memory import memory_enabled
 from coachhud.providers.keys import store_api_key
+from coachhud.search import search_enabled
 from coachhud.ui.form import ChannelList
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -222,9 +225,15 @@ class OnboardingWizard(QDialog):
 
     def _optional_page(self) -> QWidget:
         page, layout = self._page("onboarding.optional.title", "onboarding.optional.body")
-        self.search = QCheckBox(self.translator.text("ask.search"), page)
-        self.memory = QCheckBox(self.translator.text("ask.memory"), page)
-        self.mcp = QCheckBox(self.translator.text("ask.tools"), page)
+        self.search = QCheckBox(self.translator.text("onboarding.optional.search"), page)
+        self.memory = QCheckBox(self.translator.text("onboarding.optional.memory"), page)
+        self.mcp = QCheckBox(self.translator.text("onboarding.optional.mcp"), page)
+        # The disclosure shows the real defaults: search and memory arrive switched on,
+        # MCP stays off until a server exists. One click disables either of the two.
+        effective = self.config.effective()
+        self.search.setChecked(search_enabled(effective))
+        self.memory.setChecked(memory_enabled(effective))
+        self.mcp.setChecked(mcp_enabled(effective))
         for box in (self.search, self.memory, self.mcp):
             layout.addWidget(box)
         layout.addStretch(1)

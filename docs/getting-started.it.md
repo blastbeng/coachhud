@@ -114,10 +114,10 @@ SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
 PASS delivery: channels: panel; theme: visual-studio-dark; panel top-right at 1456,24
 PASS prompt: shipped default (1.1.0)
-SKIP search: disabled (opt-in)
-SKIP memory: disabled (opt-in)
+PASS search: chain: duckduckgo; cache 900s, 16 MB; 0 KB cached; skipped: searxng: no SearXNG URL
+PASS memory: backend sqlite, 0 entries, top 5 at >= 0.20, local hashing; autocapture on
 SKIP mcp: disabled (opt-in, and safe mode forces it off)
-doctor: 8 PASS, 2 WARN, 0 FAIL, 5 SKIP
+doctor: 10 PASS, 2 WARN, 0 FAIL, 3 SKIP
 ```
 
 Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzabile,
@@ -193,7 +193,7 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 | Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |
 | Provider | 44 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring, endpoint modificabili | — |
 | Cattura, consegna, trigger | backend reale e sintetico, cinque canali, protezioni | — |
-| Ricerca, memoria, MCP | opt-in, ognuna con la sua scheda e test offline | — |
+| Ricerca e memoria | attive per default, ognuna con la sua scheda e test offline; MCP resta spento finché non lo configuri | — |
 | Packaging | archivi onedir per Windows e Linux, verificati con `--self-test` | installer firmati |
 
 Niente qui è dichiarato funzionante prima di funzionare: ogni pagina dice la stessa verità di

@@ -56,8 +56,10 @@ mai il processo di un gioco.
 
 ## Ricerca, memoria e MCP
 
-- La **ricerca è opt-in** e non invia mai lo screenshot. I risultati sono testo remoto non
-  attendibile; un backend rotto o irraggiungibile degrada a "nessun risultato", mai a uno inventato.
+- La **ricerca è attiva per impostazione predefinita** e non invia mai lo screenshot. I
+  risultati sono testo remoto non attendibile; un backend rotto o irraggiungibile degrada a
+  "nessun risultato", mai a uno inventato, e una catena non configurata segnala `needs setup`
+  mentre il consiglio viene comunque prodotto.
 - La **memoria è local-first e solo testo.** Gli screenshot non vengono mai archiviati. Il fallback
   deterministico a hashing mantiene tutto funzionante offline ma richiama peggio di un vero modello
   di embedding.
