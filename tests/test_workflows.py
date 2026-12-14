@@ -56,6 +56,14 @@ def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
     assert "scripts/system-deps.sh --check" in text
 
 
+def test_ci_runs_the_suite_on_every_supported_interpreter() -> None:
+    text = _text(CI)
+    # The build matrix proves the spec compiles on 3.14; the suite has to prove the
+    # code runs there, or `requires-python` is a claim nobody checks.
+    assert 'python: ["3.12", "3.13", "3.14"]' in text
+    assert "python-version: ${{ matrix.python }}" in text
+
+
 def test_ci_has_a_weekly_security_run() -> None:
     text = _text(CI)
     assert "schedule:" in text

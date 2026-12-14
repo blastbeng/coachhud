@@ -47,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   died in the tokenizer, before a single line ran, on a Windows box where `pwsh` was not
   installed yet. A test keeps them ASCII.
 
+### Changed — the suite runs on every supported interpreter
+
+- `ci.yml` runs pytest on Python 3.12, 3.13 and 3.14 for Linux and Windows (six jobs), so the
+  `requires-python = ">=3.12"` claim is checked by the suite and not only by a PyInstaller build.
+
 ### Changed — the build is proved on every supported interpreter
 
 - `build.yml` compiles the same spec on Python 3.12, 3.13 and 3.14 for Linux and Windows. Only the
