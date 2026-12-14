@@ -72,7 +72,9 @@ def test_no_host_is_a_pending_report_not_a_failure(tmp_path) -> None:
 
 
 def test_an_invalid_task_name_is_refused_before_anything_remote(tmp_path) -> None:
-    completed = _run(tmp_path, "--host", "tester@example.invalid", "--task", "bad name; rm", "--dry-run")
+    completed = _run(
+        tmp_path, "--host", "tester@example.invalid", "--task", "bad name; rm", "--dry-run"
+    )
     assert completed.returncode == 2
     assert "invalid task name" in completed.stderr
 

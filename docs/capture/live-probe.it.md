@@ -90,6 +90,45 @@ capture-probe: PENDING (no candidate matches 'Arena' (candidates: …))
 finestra che dichiara e ha attraversato la pipeline locale. `PENDING` porta il motivo esatto,
 che è la parte utile di una segnalazione.
 
+## La stessa prova su un host Windows, via SSH
+
+Una macchina Windows raggiunta via SSH non è un desktop: `sshd` lancia i suoi figli nella
+**sessione 0**, che non ha una window station interattiva, quindi un processo avviato così non
+vede finestre e la prova può solo riportare `PENDING (no candidate window)`. Per questo il
+repository porta lo script che lo fa come si deve:
+
+```sh
+BUILD_HOST_WIN=<utente>@<host-windows> scripts/probe-remote-win.sh
+scripts/probe-remote-win.sh --host <utente>@<host-windows> --window mspaint.exe --match Paint
+scripts/probe-remote-win.sh  # --dry-run subito dopo la riga dell'host
+```
+
+Cosa fa, in ordine: verifica che l'host risponda, verifica che ci sia un checkout con `.venv`
+sotto `WIN_BUILD_DIR` (`G:\coachhud-build` per default), copia lì un `.cmd` usa-e-getta, crea
+un task con `/it` così gira **dentro la tua sessione desktop**, lo esegue, aspetta il referto,
+lo stampa e poi cancella il task, il `.cmd` e la finestra di test su ogni percorso di uscita.
+
+La finestra di test è `notepad.exe` per default; `--window`/`--match` cambiano il processo da
+aprire e la sottostringa con cui la prova lo cerca. Non installa nulla, non eleva nulla e non
+avvia mai un gioco: apre una normale finestra applicativa, prova quella e la chiude.
+
+Codici di uscita: `0` PASS, `3` PENDING (host giù, nessun referto, o prova essa stessa in
+pending), `1` errore di preparazione con il motivo esatto. Host e utente **non** stanno mai nel
+repository: arrivano da `--host`, da `BUILD_HOST_WIN`/`BUILD_HOST`, da `./.build.env` o da
+`~/.config/coachhud/build.env`, tutti ignorati da git — la stessa convenzione di
+`scripts/build-remote.sh`.
+
+L'ultima esecuzione su un desktop Windows 11 reale, alla lettera:
+
+```
+  frame: 1280x682 from windows_capture
+  not blank: pixel deviation 13.1
+  width 1280 <= 1280 cap
+  client area matches the window (1908x1017)
+  pipeline: frame accepted, echo answer returned
+capture-probe: PASS (window: Notepad.exe)
+```
+
 ## Attivala una volta
 
 La prima esecuzione stampa un avviso di un paragrafo, perché leggere una finestra è un'azione

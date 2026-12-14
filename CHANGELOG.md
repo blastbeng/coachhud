@@ -34,6 +34,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--doctor` gains a `probe` line: `SKIP` until the acknowledgement is recorded, then the
   allowlist it would apply, so a support question starts from one command.
 
+### Added — Windows, proven instead of assumed
+
+- `scripts/probe-remote-win.sh` runs the live probe on a Windows host over SSH, where it is
+  otherwise impossible: `sshd` children live in session 0, with no interactive window station,
+  so a probe started that way sees no windows and can only say `PENDING (no candidate
+  window)`. The script copies a one-shot `.cmd` into the build directory, schedules it with
+  `/it` so it runs inside the logged-in desktop, opens one plain application window, probes
+  it, prints the report, and deletes the task, the `.cmd` and the window on every exit path.
+  Host and user come from `--host`/`BUILD_HOST_WIN`/dotenv, never from the repository, like
+  `build-remote.sh`. First real run: `capture-probe: PASS (window: Notepad.exe)` with
+  `frame: 1280x682 from windows_capture`, `not blank: pixel deviation 13.1`, client area
+  matched at `1908x1017`.
+- **Windows visual baseline**: `tests/visual/baseline/*-win32-AMD64.png`, rendered offscreen on
+  a real Windows box (`--update-baseline`), so the Windows job now compares pixels instead of
+  only asserting "it rendered". Baselines stay tagged per platform, so the Linux set is
+  untouched.
+
 ### Fixed — a small display is no longer mistaken for a design change
 
 - Running `scripts/visual-check.py --display` on a screen smaller than a surface let the

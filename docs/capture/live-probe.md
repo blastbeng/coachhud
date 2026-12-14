@@ -87,6 +87,45 @@ capture-probe: PENDING (no candidate matches 'Arena' (candidates: …))
 and survived the local pipeline. `PENDING` carries the exact reason, which is the useful part
 of an issue report.
 
+## The same probe on a Windows host, over SSH
+
+A Windows box reached through SSH is not a desktop: `sshd` runs its children in **session 0**,
+which has no interactive window station, so a process started that way sees no windows and the
+probe can only report `PENDING (no candidate window)`. The repository therefore carries the
+helper that does it properly:
+
+```sh
+BUILD_HOST_WIN=<user>@<windows-host> scripts/probe-remote-win.sh
+scripts/probe-remote-win.sh --host <user>@<windows-host> --window mspaint.exe --match Paint
+scripts/probe-remote-win.sh  # --dry-run right after the host line
+```
+
+What it does, in order: checks the host answers, checks there is a checkout with a `.venv`
+under `WIN_BUILD_DIR` (`G:\coachhud-build` by default), copies a one-shot `.cmd` there,
+creates a task with `/it` so it runs **inside your own desktop session**, runs it, waits for the
+report, prints it, and then deletes the task, the `.cmd` and the test window on every exit path.
+
+The test window is `notepad.exe` by default; `--window`/`--match` change the process that is
+opened and the substring the probe uses to find it. Nothing is installed, nothing is elevated,
+and no game is ever started: the script opens a plain application window, probes that, and
+closes it.
+
+Exit codes: `0` PASS, `3` PENDING (host down, no report, or the probe itself pending), `1` setup
+error with the exact reason. The host and the user are **never** in the repository: they come
+from `--host`, `BUILD_HOST_WIN`/`BUILD_HOST`, `./.build.env` or `~/.config/coachhud/build.env`,
+all gitignored — the same convention as `scripts/build-remote.sh`.
+
+The last run on a real Windows 11 desktop, verbatim:
+
+```
+  frame: 1280x682 from windows_capture
+  not blank: pixel deviation 13.1
+  width 1280 <= 1280 cap
+  client area matches the window (1908x1017)
+  pipeline: frame accepted, echo answer returned
+capture-probe: PASS (window: Notepad.exe)
+```
+
 ## Turn it on once
 
 The first run prints a one-paragraph notice, because reading a window is a real action. Record

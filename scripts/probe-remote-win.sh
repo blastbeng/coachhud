@@ -133,10 +133,10 @@ EOF
 }
 
 if [ "$DRY_RUN" -eq 1 ]; then
-    echo "host: $HOST"
-    echo "repo: $REPO_CMD"
-    echo "task: $TASK (one shot, interactive, deleted afterwards)"
-    echo "--- $CMD_FILE ---"
+    printf 'host: %s\n' "$HOST"
+    printf 'repo: %s\n' "$REPO_CMD"
+    printf 'task: %s (one shot, interactive, deleted afterwards)\n' "$TASK"
+    printf -- '--- %s ---\n' "$CMD_FILE"
     render_cmd
     exit 0
 fi
@@ -211,7 +211,7 @@ if [ -z "$report" ]; then
     exit 3
 fi
 
-printf '%s\n' "$report" | sed '/^PROBE_DONE$/d'
+printf '%s\n' "$report" | sed '/PROBE_DONE/d'
 case "$report" in
     *"capture-probe: PASS"*) exit 0 ;;
     *"capture-probe: PENDING"*) exit 3 ;;
