@@ -13,6 +13,7 @@ import os
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from coachhud import APP_NAME, __version__, selftest
 from coachhud import doctor as doctor_module
@@ -250,6 +251,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="with --mcp tools|test: the server id from [[mcp.servers]]",
     )
     parser.add_argument(
+        "--llamacpp",
+        nargs="?",
+        const="status",
+        choices=("status", "install", "start", "stop", "rollback"),
+        metavar="ACTION",
+        help=(
+            "Local model: status prints the devices, the build and the server; install "
+            "fetches a verified llama-server; start/stop manage the server; rollback "
+            "returns to the previous build"
+        ),
+    )
+    parser.add_argument(
+        "--llamacpp-from",
+        metavar="PATH",
+        help="with --llamacpp install: install this archive (or file:// URL) instead of the pinned build",
+    )
+    parser.add_argument(
+        "--llamacpp-sha256",
+        metavar="HEX",
+        help="with --llamacpp install --llamacpp-from: the digest the archive must have",
+    )
+    parser.add_argument(
+        "--llamacpp-model",
+        metavar="PATH",
+        help="with --llamacpp start: the GGUF file to load",
+    )
+    parser.add_argument(
         "--self-test", action="store_true", help="run deterministic, headless checks"
     )
     parser.add_argument(
@@ -460,6 +488,121 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
         print(f"note: {note}")
     if not args.ask_deliver:
         print("delivery: skipped (pass --ask-deliver to use the configured channels)")
+    return EXIT_OK
+
+
+def _llamacpp_action(config: Config, args: Any) -> int:
+    """Run ``--llamacpp status|install|start|stop|rollback`` against the real manager."""
+    from coachhud.llamacpp import (
+        BinaryError,
+        BinaryManager,
+        ServerError,
+        ServerManager,
+        choose_device,
+        enumerate_devices,
+        resolve_build,
+    )
+
+    action = str(args.llamacpp)
+    binaries = BinaryManager(config)
+
+    if action == "status":
+        report = enumerate_devices()
+        print(f"devices: {report.describe()}")
+        try:
+            choice = choose_device(
+                report,
+                policy=str(config.get("llamacpp.device_policy", "auto") or "auto"),
+                index=int(config.get("llamacpp.device_index", -1) or -1),
+                tensor_split=[
+                    float(weight) for weight in (config.get("llamacpp.tensor_split") or [])
+                ],
+            )
+            print(f"selected: {choice.describe()}")
+        except Exception as exc:  # a policy that cannot be satisfied is reported, not fatal
+            print(f"selected: none ({exc})")
+        status = binaries.status()
+        print(
+            f"binary: mode {status['mode']}, update {status['update']}, "
+            f"platform {status['platform']}, machine {status['machine']}"
+        )
+        if status.get("installed"):
+            print(f"binary: {status['installed']} at {status['executable']}")
+        elif status.get("external"):
+            print(
+                f"binary: external {status['external']} ({'found' if status['ready'] else 'missing'})"
+            )
+        else:
+            try:
+                build = resolve_build(str(config.get("llamacpp.backend", "auto") or "auto"))
+                print(f"binary: not installed; the pinned build is {build.describe()}")
+            except BinaryError as exc:
+                print(f"binary: not installed; {exc}")
+        manager = ServerManager(config, binary=binaries)
+        state = manager.status()
+        print(f"server: {state.describe()}")
+        for line in manager.logs(limit=5):
+            print(f"  {line}")
+        return EXIT_OK
+
+    if action == "install":
+        source = str(args.llamacpp_from or "").strip()
+        try:
+            build = resolve_build(str(config.get("llamacpp.backend", "auto") or "auto"))
+        except BinaryError as exc:
+            print(f"install failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        if not source:
+            print(
+                f"install: the pinned build is {build.describe()}\n"
+                f"install: pass --llamacpp-from <archive> --llamacpp-sha256 <hex> to install a "
+                f"downloaded build, or fetch {build.url} and check it against the published "
+                f"checksums first"
+            )
+            return EXIT_USAGE
+        digest = str(args.llamacpp_sha256 or "").strip()
+        try:
+            archive = binaries.fetch(source, binaries.root / build.asset)
+            installed = binaries.install(archive, build=build, expected_sha256=digest)
+        except BinaryError as exc:
+            print(f"install failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        print(f"installed: {installed.describe()}")
+        return EXIT_OK
+
+    if action == "rollback":
+        try:
+            installed = binaries.rollback()
+        except BinaryError as exc:
+            print(f"rollback failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        print(f"rolled back to: {installed.describe()}")
+        return EXIT_OK
+
+    manager = ServerManager(config, binary=binaries)
+    if action == "stop":
+        manager.stop()
+        print("server: stopped")
+        return EXIT_OK
+
+    try:
+        state = manager.start(str(args.llamacpp_model or ""))
+    except (BinaryError, ServerError) as exc:
+        print(f"start failed: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    print(f"server: {state.describe()}")
+    if not state.ready:
+        print(
+            "server: /health did not answer in time; the log says what it is doing",
+            file=sys.stderr,
+        )
+        for line in manager.logs(limit=10):
+            print(f"  {line}", file=sys.stderr)
+        manager.stop()
+        return EXIT_GATE_FAILED
+    # The CLI start is a foreground command: the server is stopped again on exit, so a
+    # shell that closes cannot leave a model resident.
+    manager.stop()
     return EXIT_OK
 
 
@@ -720,6 +863,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.mcp and not args.doctor:
         return _mcp_action(config, args.mcp, args.mcp_server)
 
+    if args.llamacpp_from and args.llamacpp != "install":
+        print("--llamacpp-from only applies with --llamacpp install", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_sha256 and args.llamacpp != "install":
+        print("--llamacpp-sha256 only applies with --llamacpp install", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_model and args.llamacpp != "start":
+        print("--llamacpp-model only applies with --llamacpp start", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp and not args.doctor:
+        return _llamacpp_action(config, args)
+
     if args.prompt:
         return _print_prompt(config)
 
@@ -755,6 +913,7 @@ def main(argv: list[str] | None = None) -> int:
             search=args.search,
             memory=args.memory,
             mcp=bool(args.mcp),
+            llamacpp=bool(args.llamacpp),
         )
 
     if args.live or args.vision:

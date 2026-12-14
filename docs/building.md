@@ -89,7 +89,7 @@ fakes, and the offline doctor. It is the same check the gate runs from source, s
 starts is a build that works.
 
 ```sh
-dist/coachhud/coachhud --self-test   # 19/19 checks passed
+dist/coachhud/coachhud --self-test   # 20/20 checks passed
 dist/coachhud/coachhud --doctor
 ```
 

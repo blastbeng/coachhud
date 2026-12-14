@@ -1,0 +1,343 @@
+"""Read-only GPU enumeration and the device policy.
+
+Two GPUs are the recommended setup — the game renders on one, the model runs on the
+other — one is supported with a stated cost, and zero must still work. Nothing here
+touches a game process: the enumeration reads ``/sys/class/drm`` or the text
+``nvidia-smi`` prints, and when neither says anything the answer is "device unknown"
+rather than a guess. Every source is injectable so the three cases are testable
+offline, on a saved sample.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+#: ``card0`` is a card; ``card0-DP-1`` and ``card1-HDMI-A-1`` are its connectors.
+_CARD = re.compile(r"card(\d+)")
+
+
+class DeviceError(ValueError):
+    """A device could not be chosen: the policy and the hardware disagree."""
+
+
+@dataclass(frozen=True)
+class Device:
+    """One GPU as the driver advertises it."""
+
+    index: int
+    name: str
+    total_mb: int
+    free_mb: int
+    backend: str = ""
+    primary_display: bool = False
+
+    @property
+    def used_mb(self) -> int:
+        return max(0, self.total_mb - self.free_mb)
+
+    def describe(self) -> str:
+        mark = ", primary display" if self.primary_display else ""
+        backend = f", {self.backend}" if self.backend else ""
+        return (
+            f"#{self.index} {self.name}: {self.free_mb} of {self.total_mb} MB free{backend}{mark}"
+        )
+
+
+@dataclass(frozen=True)
+class DevicesReport:
+    """What the enumeration found, and why it found nothing when it did not."""
+
+    devices: tuple[Device, ...] = ()
+    notes: tuple[str, ...] = ()
+
+    @property
+    def known(self) -> bool:
+        return bool(self.devices)
+
+    def describe(self) -> str:
+        if not self.devices:
+            return "; ".join(self.notes) or "no GPU detected"
+        return "; ".join(device.describe() for device in self.devices)
+
+
+@dataclass(frozen=True)
+class Choice:
+    """The device (or devices) the server is launched on, and the reason."""
+
+    devices: tuple[Device, ...] = ()
+    indices: tuple[int, ...] = ()
+    tensor_split: tuple[float, ...] = ()
+    reason: str = ""
+    cpu_only: bool = False
+    coexistence: bool = False
+
+    @property
+    def device_args(self) -> tuple[str, ...]:
+        """Return the ``llama-server`` flags that pin this choice."""
+        args: list[str] = []
+        if self.indices:
+            args += ["--device", ",".join(str(index) for index in self.indices)]
+        if len(self.indices) > 1 and self.tensor_split:
+            split = ",".join(f"{weight:g}" for weight in self.tensor_split)
+            args += ["--tensor-split", split]
+        return tuple(args)
+
+    def describe(self) -> str:
+        if self.cpu_only:
+            return f"CPU only: {self.reason}"
+        if not self.indices:
+            return f"device unknown: {self.reason}"
+        names = ", ".join(device.describe() for device in self.devices)
+        return f"{names} ({self.reason})"
+
+
+def parse_nvidia_smi(text: str) -> tuple[Device, ...]:
+    """Parse ``nvidia-smi --query-gpu=... --format=csv,noheader,nounits`` output.
+
+    The shape is ``index, name, total MiB, free MiB`` per line; anything else is
+    skipped instead of guessed, so a driver printing a warning cannot become a device.
+    """
+    devices: list[Device] = []
+    for line in text.splitlines():
+        parts = [part.strip() for part in line.split(",")]
+        if len(parts) < 4 or not parts[0].isdigit():
+            continue
+        try:
+            total = int(float(parts[2]))
+            free = int(float(parts[3]))
+        except ValueError:
+            continue
+        devices.append(
+            Device(
+                index=int(parts[0]),
+                name=parts[1] or f"GPU {parts[0]}",
+                total_mb=total,
+                free_mb=free,
+                backend="nvidia",
+                primary_display=int(parts[0]) == 0,
+            )
+        )
+    return tuple(devices)
+
+
+def parse_sysfs_drm(root: Path | str = Path("/sys/class/drm")) -> tuple[Device, ...]:
+    """Read the DRM cards the kernel exposes; the free VRAM is AMD's ``mem_info_*``.
+
+    ``i915``/``nvidia`` do not publish those files, so a card without them is listed
+    with a known name and an unknown size instead of being dropped.
+    """
+    base = Path(root)
+    if not base.is_dir():
+        return ()
+    devices: list[Device] = []
+    for card in sorted(base.glob("card*"), key=lambda path: path.name):
+        match = _CARD.fullmatch(card.name)
+        if match is None:  # card0-HDMI-A-1 is a connector, card0-DP-1 a port
+            continue
+        device = card / "device"
+        if not device.is_dir():
+            continue
+        index = int(match.group(1))
+        name, backend = _sysfs_name(device, index)
+        total = _read_int(device / "mem_info_vram_total")
+        used = _read_int(device / "mem_info_vram_used")
+        devices.append(
+            Device(
+                index=index,
+                name=name,
+                total_mb=total // (1024 * 1024) if total else 0,
+                free_mb=max(0, (total - used) // (1024 * 1024)) if total else 0,
+                backend=backend,
+                primary_display=index == 0,
+            )
+        )
+    return tuple(devices)
+
+
+def _sysfs_name(device: Path, index: int) -> tuple[str, str]:
+    driver = ""
+    vendor = ""
+    product = ""
+    uevent = device / "uevent"
+    try:
+        text = uevent.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        if key == "DRIVER":
+            driver = value.strip()
+        elif key == "PCI_ID":
+            vendor, _, product = value.strip().partition(":")
+    name = " ".join(part for part in (driver, f"{vendor}:{product}".strip(":")) if part)
+    return (name or f"GPU {index}", driver)
+
+
+def _read_int(path: Path) -> int:
+    try:
+        return int(path.read_text(encoding="utf-8").strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def _nvidia_smi_devices() -> DevicesReport:
+    """Ask ``nvidia-smi``; it is read-only and never touches a game process."""
+    executable = shutil.which("nvidia-smi")
+    if not executable:
+        return DevicesReport(notes=("nvidia-smi is not installed",))
+    try:
+        completed = subprocess.run(
+            [
+                executable,
+                "--query-gpu=index,name,memory.total,memory.free",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - environment
+        return DevicesReport(notes=(f"nvidia-smi could not run: {exc}",))
+    devices = parse_nvidia_smi(completed.stdout)
+    if not devices:
+        return DevicesReport(notes=("nvidia-smi reported no GPU",))
+    return DevicesReport(devices=devices)
+
+
+Source = Callable[[], DevicesReport]
+
+
+def enumerate_devices(
+    source: Source | None = None, *, platform: str | None = None
+) -> DevicesReport:
+    """Return the detected GPUs; a failure is a note, never an exception."""
+    if source is not None:
+        return source()
+    system = platform or sys.platform
+    if system == "win32":
+        return _nvidia_smi_devices()
+    sysfs = parse_sysfs_drm()
+    if sysfs:
+        return DevicesReport(devices=sysfs)
+    if os.environ.get("COACHHUD_FAKE_DEVICES_OFF") == "1":  # pragma: no cover - escape hatch
+        return DevicesReport(notes=("device enumeration disabled by the environment",))
+    report = _nvidia_smi_devices()
+    if report.known:
+        return report
+    return DevicesReport(
+        notes=(
+            "no GPU detected through /sys/class/drm or nvidia-smi; the model will run on the CPU",
+        )
+    )
+
+
+def choose_device(
+    devices: Sequence[Device] | DevicesReport,
+    policy: str = "auto",
+    *,
+    index: int = -1,
+    tensor_split: Sequence[float] = (),
+    primary_index: int = 0,
+) -> Choice:
+    """Apply ``auto``/``manual``/``split`` to what was detected.
+
+    ``auto`` prefers the card with the most free VRAM that is not the primary display
+    adapter, and says why. With a single GPU it still works and marks the choice as
+    coexistence: inference competes with rendering, which is a cost to state, not a
+    reason to refuse.
+    """
+    found = devices.devices if isinstance(devices, DevicesReport) else tuple(devices)
+    mode = (policy or "auto").strip().lower()
+
+    if mode not in {"auto", "manual", "split"}:
+        raise DeviceError(f"unknown device policy {policy!r}: use auto, manual or split")
+
+    if not found:
+        if mode == "manual" and index >= 0:
+            raise DeviceError(f"device {index} was requested but no GPU was detected")
+        return Choice(cpu_only=True, reason="no GPU was detected, the server runs on the CPU")
+
+    by_index = {device.index: device for device in found}
+
+    if mode == "manual":
+        if index not in by_index:
+            known = ", ".join(str(device.index) for device in found)
+            raise DeviceError(f"device {index} does not exist (detected: {known})")
+        return _single(by_index[index], "chosen manually")
+
+    if mode == "split":
+        indices = tuple(int(weight_index) for weight_index in range(len(tensor_split))) or ()
+        selected = tuple(by_index[i] for i in indices if i in by_index)
+        if len(selected) < 2:
+            raise DeviceError(
+                "the split policy needs at least two detected devices and one weight each"
+            )
+        weights = tuple(float(weight) for weight in tensor_split)
+        return Choice(
+            devices=selected,
+            indices=tuple(device.index for device in selected),
+            tensor_split=weights,
+            reason=f"split across {len(selected)} GPUs with weights "
+            + ", ".join(f"{weight:g}" for weight in weights),
+        )
+
+    # auto
+    others = [device for device in found if device.index != primary_index]
+    pool = others or list(found)
+    best = max(pool, key=lambda device: (device.free_mb, -device.index))
+    if len(found) == 1:
+        return _single(
+            best,
+            "the only GPU: inference shares it with the game, expect fewer frames and "
+            "the coexistence preset",
+            coexistence=True,
+        )
+    return _single(best, "the GPU with the most free VRAM that is not the primary display")
+
+
+def _single(device: Device, reason: str, *, coexistence: bool = False) -> Choice:
+    return Choice(
+        devices=(device,), indices=(device.index,), reason=reason, coexistence=coexistence
+    )
+
+
+def budget_mb(device: Device | None, headroom_mb: int) -> int:
+    """Return the VRAM a model may use once the game's headroom is set aside."""
+    if device is None:
+        return 0
+    return max(0, device.free_mb - max(0, int(headroom_mb)))
+
+
+def fits(estimate_mb: int, device: Device | None, headroom_mb: int) -> bool:
+    """Return True when ``estimate_mb`` fits the free VRAM left for the model."""
+    return estimate_mb > 0 and estimate_mb <= budget_mb(device, headroom_mb)
+
+
+def split_weights(devices: Iterable[Device]) -> tuple[float, ...]:
+    """Return a tensor split proportional to the free VRAM of each device."""
+    found = list(devices)
+    total = sum(max(1, device.free_mb) for device in found) or 1
+    return tuple(round(max(1, device.free_mb) / total, 3) for device in found)
+
+
+__all__ = [
+    "Choice",
+    "Device",
+    "DeviceError",
+    "DevicesReport",
+    "budget_mb",
+    "choose_device",
+    "enumerate_devices",
+    "fits",
+    "parse_nvidia_smi",
+    "parse_sysfs_drm",
+    "split_weights",
+]

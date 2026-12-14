@@ -47,6 +47,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   died in the tokenizer, before a single line ran, on a Windows box where `pwsh` was not
   installed yet. A test keeps them ASCII.
 
+### Added — the managed llama-server: binary, device policy, process lifecycle
+
+- `coachhud/llamacpp/` exists. `binary.py` downloads a pinned release asset, checks the
+  SHA256 **before** unpacking, extracts into a temporary directory beside the final home,
+  switches with a pointer written through a temporary file and a rename, and keeps the
+  previous build for `--llamacpp rollback`. `external` mode points at your own binary.
+  An archive without a digest, with a wrong digest, or without a `llama-server` inside is
+  refused instead of installed.
+- `device.py` enumerates GPUs read-only — `/sys/class/drm` with `mem_info_vram_*`, or
+  `nvidia-smi` — and applies `auto` / `manual` / `split`. `auto` picks the card with the
+  most free VRAM that is not the primary display adapter and says why; a single GPU is
+  reported as `coexistence` with its cost; no GPU is CPU-only, never a refusal. The
+  pinned builds are x64, and another architecture is told to use `external` instead of
+  being handed a download that 404s.
+- `server.py` spawns `llama-server` on `127.0.0.1` with a kernel-assigned port and an
+  ephemeral API key per start, waits for `/health` with a timeout, keeps a 400-line ring
+  buffer, restarts a crash with backoff up to a cap, unloads after
+  `llamacpp.idle_unload_s`, holds a single-instance lock naming its pid, and reaps the
+  child on exit through `atexit`.
+- `--llamacpp status|install|start|stop|rollback`, `--doctor --llamacpp` (a `needs setup`
+  warning until a binary exists, never a failure) and a `llamacpp` section in the
+  configuration with the binary mode, update policy, backend, device policy, VRAM
+  headroom, port, startup timeout, idle unload and extra arguments.
+- The self-test now proves the whole path without a network: device fixtures for two, one
+  and zero GPUs, build resolution, and a verified install into a temporary root (20/20).
+- Tests are offline: `tests/test_llamacpp_binary.py`, `tests/test_llamacpp_device.py`,
+  `tests/test_llamacpp_server.py` and the stdlib `tests/fixtures/fake_llama_server.py`
+  (`/health` with a configurable delay, `/v1/models`, aggregated and streaming
+  completions, a `--fail` mode); no GPU, no model, no download.
+- `check-hygiene.py` now enforces the launcher ban mechanically: the four launcher
+  primitives the contract names are refused everywhere outside the build scripts, and a
+  `subprocess` call site inside `coachhud/` is refused unless it sits in one of the five
+  declared modules (the managed server, the read-only GPU enumeration, the clipboard
+  helper, the speech engine, the clipboard reader), each with its reason.
+- Still missing, and said so in `docs/local-models`: the model manager (HuggingFace
+  search, GGUF headers, `mmproj`, memory estimate, resumable download), the
+  `llamacpp-managed` provider row and the Local model page in the interface.
+
 ### Changed — the suite runs on every supported interpreter
 
 - `ci.yml` runs pytest on Python 3.12, 3.13 and 3.14 for Linux and Windows (six jobs), so the

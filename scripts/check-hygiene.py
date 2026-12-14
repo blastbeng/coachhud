@@ -113,6 +113,45 @@ LINE_RULES: list[tuple[str, re.Pattern[str]]] = [
     ),
 ]
 
+#: Launcher primitives: the app has no launcher code at all. The probe attaches to a
+#: window that is already open and the server manager spawns one allowlisted binary.
+LAUNCHER_RULES = [
+    ("launcher primitive (no game launcher)", re.compile(r"(?i)steam://")),
+    ("launcher primitive (no game launcher)", re.compile(r"(?i)\bStart-Process\b")),
+    ("launcher primitive (no game launcher)", re.compile(r"\bos\.startfile\b")),
+    ("launcher primitive (no game launcher)", re.compile(r"(?i)\bxdg-open\b")),
+]
+
+#: Where the app may spawn a process, and nowhere else. Each entry is a helper the
+#: product documents, with a fixed argv built by the app (never by the model):
+#:   * the managed ``llama-server``, whose path comes from the binary manager;
+#:   * ``nvidia-smi``, read-only GPU enumeration, run with a fixed argument list;
+#:   * the clipboard helper (``xclip``/``wl-copy``/``Get-Clipboard``) on request only;
+#:   * the speech engine (``spdet-say``/``espeak-ng``/SAPI) when TTS is enabled.
+#: A ``subprocess`` call site anywhere else in ``coachhud/`` is a defect, not a style.
+SPAWN_ALLOWED_PATHS = {
+    "coachhud/llamacpp/server.py",
+    "coachhud/llamacpp/device.py",
+    "coachhud/delivery/clipboard.py",
+    "coachhud/delivery/tts.py",
+    "coachhud/pipeline/context.py",
+}
+
+#: The only files allowed to launch a process by name: the build scripts run the
+#: executable they just produced for the smoke test. Nothing under coachhud/ may.
+LAUNCHER_ALLOWED_PATHS = {
+    "scripts/build-exe.ps1",
+    "scripts/build-remote.ps1",
+}
+
+SPAWN_RULE = (
+    "process spawn outside the allowlist (llama-server and nvidia-smi only)",
+    re.compile(
+        r"\b(?:subprocess\.(?:Popen|run|call|check_call|check_output)|os\.(?:system|popen"
+        r"|spawn\w*|exec\w*)|Popen\(|ShellExecute)"
+    ),
+)
+
 SECRET_NAMES = re.compile(
     r"(?i)\b([A-Za-z0-9_]*(?:password|passwd|secret|api[_-]?key|access[_-]?token"
     r"|auth[_-]?token|private[_-]?key)[A-Za-z0-9_]*)\s*[=:]\s*(.+)"
@@ -235,9 +274,15 @@ def check_path(rel: str) -> list[str]:
     return []
 
 
-def check_line(line: str) -> list[str]:
+def check_line(line: str, rel: str = "") -> list[str]:
     """Return every rule this single line violates."""
     reasons = [label for label, pattern in LINE_RULES if pattern.search(line)]
+    if rel not in LAUNCHER_ALLOWED_PATHS:
+        reasons += [label for label, pattern in LAUNCHER_RULES if pattern.search(line)]
+    if rel.startswith("coachhud/") and rel not in SPAWN_ALLOWED_PATHS:
+        label, pattern = SPAWN_RULE
+        if pattern.search(line):
+            reasons.append(label)
     secret = check_secret_assignment(line)
     if secret:
         reasons.append(secret)
@@ -266,7 +311,7 @@ def main() -> int:
         if text is None:
             continue
         for lineno, line in enumerate(text.splitlines(), start=1):
-            for reason in check_line(line):
+            for reason in check_line(line, rel):
                 findings.append(f"{rel}:{lineno}:{reason}")
 
     if findings:

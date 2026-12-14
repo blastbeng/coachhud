@@ -1,0 +1,207 @@
+"""The binary manager: pinned builds, verified installs, the atomic switch, rollback.
+
+Nothing here downloads anything: archives are built in a temporary directory and the
+``file://`` path is exercised for the copy branch of the fetcher.
+"""
+
+from __future__ import annotations
+
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from coachhud.config import Config
+from coachhud.llamacpp import binary as binary_module
+from coachhud.llamacpp.binary import (
+    BinaryError,
+    BinaryManager,
+    available_backends,
+    find_server,
+    platform_key,
+    resolve_build,
+    sha256_of,
+    verify_sha256,
+)
+
+
+def make_archive(path: Path, *, server: bool = True, folder: str = "") -> Path:
+    """Write a zip that looks like a published llama.cpp asset."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        if server:
+            name = f"{folder}/llama-server.exe" if folder else "llama-server.exe"
+            archive.writestr(name, "#!/bin/sh\necho fake llama-server\n")
+        archive.writestr(f"{folder}/README.md" if folder else "README.md", "notes")
+    return path
+
+
+@pytest.fixture()
+def manager(tmp_path: Path) -> BinaryManager:
+    config = Config.defaults()
+    return BinaryManager(config, root=tmp_path / "llamacpp", system="linux")
+
+
+def test_the_platform_names_follow_the_releases() -> None:
+    assert platform_key("win32") == "windows"
+    assert platform_key("linux") == "linux"
+    assert platform_key("darwin") == "macos"
+
+
+def test_every_platform_has_a_cpu_fallback_last() -> None:
+    assert available_backends("linux")[-1] == "cpu"
+    assert available_backends("windows")[-1] == "cpu"
+    assert available_backends("darwin") == ("metal",)
+
+
+def test_auto_and_an_unknown_backend_end_on_the_cpu_build() -> None:
+    assert resolve_build("auto", "linux", "b1", machine="x86_64").backend == "cpu"
+    assert resolve_build("not-a-backend", "linux", "b1", machine="x86_64").backend == "cpu"
+    assert (
+        resolve_build("vulkan", "linux", "b1", machine="x86_64").asset
+        == "llama-b1-bin-ubuntu-vulkan-x64.zip"
+    )
+
+
+def test_a_non_x64_machine_is_told_to_use_its_own_build() -> None:
+    with pytest.raises(BinaryError) as error:
+        resolve_build("cpu", "linux", "b1", machine="aarch64")
+    assert "external" in str(error.value)
+
+
+def test_the_macos_build_ignores_the_x64_rule() -> None:
+    assert resolve_build("metal", "darwin", "b1", machine="arm64").backend == "metal"
+
+
+def test_a_digest_must_match(tmp_path: Path) -> None:
+    archive = make_archive(tmp_path / "a.zip")
+    digest = sha256_of(archive)
+    verify_sha256(archive, digest)
+    with pytest.raises(BinaryError) as error:
+        verify_sha256(archive, "0" * 64)
+    assert "does not match" in str(error.value)
+    with pytest.raises(BinaryError):
+        verify_sha256(archive, "")
+
+
+def test_install_verifies_extracts_and_switches(manager: BinaryManager, tmp_path: Path) -> None:
+    build = resolve_build("cpu", "linux", "b1", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip")
+    installed = manager.install(archive, build=build, expected_sha256=sha256_of(archive))
+
+    assert installed.build_id == "b1-linux-cpu"
+    assert installed.executable.is_file()
+    assert installed.executable.name == "llama-server.exe"
+    assert manager.current_file.is_file()
+    assert manager.executable() == installed.executable
+    assert manager.status()["ready"] is True
+    # The archive is never the tree: a copy of the executable exists inside the build.
+    assert manager.bin_dir.is_dir()
+
+
+def test_a_nested_tree_is_found(manager: BinaryManager, tmp_path: Path) -> None:
+    build = resolve_build("cpu", "linux", "b1", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip", folder="llama-b1-bin-ubuntu-x64")
+    installed = manager.install(archive, build=build, expected_sha256=sha256_of(archive))
+    assert installed.executable.is_file()
+    assert "llama-b1-bin-ubuntu-x64" in str(installed.executable)
+
+
+def test_a_wrong_digest_installs_nothing(manager: BinaryManager, tmp_path: Path) -> None:
+    build = resolve_build("cpu", "linux", "b1", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip")
+    with pytest.raises(BinaryError):
+        manager.install(archive, build=build, expected_sha256="1" * 64)
+    assert manager.installed() is None
+    assert not (manager.bin_dir / build.id).exists()
+
+
+def test_an_archive_without_a_server_is_refused(manager: BinaryManager, tmp_path: Path) -> None:
+    build = resolve_build("cpu", "linux", "b1", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip", server=False)
+    with pytest.raises(BinaryError) as error:
+        manager.install(archive, build=build, expected_sha256=sha256_of(archive))
+    assert "no llama-server" in str(error.value)
+    assert manager.installed() is None
+
+
+def test_rollback_returns_to_the_previous_build(manager: BinaryManager, tmp_path: Path) -> None:
+    first = resolve_build("cpu", "linux", "b1", machine="x86_64")
+    second = resolve_build("vulkan", "linux", "b1", machine="x86_64")
+    for build in (first, second):
+        archive = make_archive(tmp_path / f"{build.id}.zip")
+        manager.install(archive, build=build, expected_sha256=sha256_of(archive))
+    assert manager.installed().build_id == second.id
+
+    rolled = manager.rollback()
+    assert rolled.build_id == first.id
+    assert manager.installed().build_id == first.id
+    # Rolling back twice swaps again: it is a switch, not a stack.
+    assert manager.rollback().build_id == second.id
+
+
+def test_rollback_without_a_previous_build_fails(manager: BinaryManager) -> None:
+    with pytest.raises(BinaryError) as error:
+        manager.rollback()
+    assert "no previous build" in str(error.value)
+
+
+def test_install_cleans_the_retired_trees(manager: BinaryManager, tmp_path: Path) -> None:
+    build = resolve_build("cpu", "linux", "b1", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip")
+    digest = sha256_of(archive)
+    manager.install(archive, build=build, expected_sha256=digest)
+    manager.install(archive, build=build, expected_sha256=digest)  # same build again
+    leftover = [path for path in manager.bin_dir.iterdir() if ".old-" in path.name]
+    assert leftover == []
+
+
+def test_external_mode_points_at_the_users_binary(tmp_path: Path) -> None:
+    binary = tmp_path / "my-llama-server"
+    binary.write_text("#!/bin/sh\n", encoding="utf-8")
+    config = Config.defaults()
+    config.set("llamacpp.binary_mode", "external")
+    config.set("llamacpp.binary_path", str(binary))
+    manager = BinaryManager(config, root=tmp_path / "llamacpp")
+    assert manager.mode() == "external"
+    assert manager.executable() == binary
+    assert manager.status()["ready"] is True
+
+
+def test_external_mode_without_a_path_explains_itself(tmp_path: Path) -> None:
+    config = Config.defaults()
+    config.set("llamacpp.binary_mode", "external")
+    manager = BinaryManager(config, root=tmp_path / "llamacpp")
+    with pytest.raises(BinaryError) as error:
+        manager.executable()
+    assert "binary_path is empty" in str(error.value)
+
+
+def test_managed_mode_without_an_install_says_what_to_run(tmp_path: Path) -> None:
+    manager = BinaryManager(Config.defaults(), root=tmp_path / "llamacpp")
+    with pytest.raises(BinaryError) as error:
+        manager.executable()
+    assert "--llamacpp install" in str(error.value)
+
+
+def test_a_file_url_is_copied_by_the_fetcher(manager: BinaryManager, tmp_path: Path) -> None:
+    source = make_archive(tmp_path / "source.zip")
+    destination = manager.fetch(f"file://{source}", tmp_path / "downloaded.zip")
+    assert destination.is_file()
+    assert sha256_of(destination) == sha256_of(source)
+
+
+def test_the_pinned_release_is_a_single_constant() -> None:
+    # One place to bump, and the asset names are derived from it.
+    assert binary_module.PINNED_RELEASE
+    assert binary_module.PINNED_RELEASE in resolve_build("cpu", "linux", machine="x86_64").url
+
+
+def test_find_server_prefers_the_top_level(tmp_path: Path) -> None:
+    (tmp_path / "nested").mkdir()
+    top = tmp_path / "llama-server"
+    nested = tmp_path / "nested" / "llama-server"
+    top.write_text("x", encoding="utf-8")
+    nested.write_text("x", encoding="utf-8")
+    assert find_server(tmp_path) == top
+    assert find_server(tmp_path / "missing") is None

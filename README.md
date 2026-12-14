@@ -51,6 +51,11 @@ synthetic placeholder window.*
 - **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global
   collection plus one per game profile, dedupe, eviction, export/import, and runtime redaction
   before anything is stored.
+- **A managed local model.** `llama-server` downloaded with a verified SHA256, installed
+  atomically with one-command rollback, launched on the device you pick (or the CPU) with an
+  ephemeral key on loopback, and always reaped on exit — with this provider nothing leaves the
+  machine. Weights download and the Local model page are the next step: see
+  [docs/local-models](https://blastbeng.github.io/coachhud/local-models/).
 - **MCP tools, client side only.** stdio and streamable HTTP, per-tool policy `auto` / `ask` /
   `deny`, allowlists, output caps, iteration and rate guards, and a hard denylist for anything that
   looks like input synthesis or process access.

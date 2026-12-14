@@ -90,7 +90,7 @@ memoria e MCP con i fake, e il doctor offline. È lo stesso controllo che gira d
 build che parte è una build che funziona.
 
 ```sh
-dist/coachhud/coachhud --self-test   # 19/19 checks passed
+dist/coachhud/coachhud --self-test   # 20/20 checks passed
 dist/coachhud/coachhud --doctor
 ```
 

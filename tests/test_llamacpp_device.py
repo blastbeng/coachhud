@@ -1,0 +1,155 @@
+"""Device enumeration and the auto/manual/split policy, on saved samples.
+
+The three cases the brief names — no device, one device, two devices — are fixtures
+here, so the policy is proved without a GPU: the CI runner has none.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from coachhud.llamacpp.device import (
+    Choice,
+    Device,
+    DeviceError,
+    DevicesReport,
+    budget_mb,
+    choose_device,
+    enumerate_devices,
+    fits,
+    parse_nvidia_smi,
+    parse_sysfs_drm,
+    split_weights,
+)
+
+NVIDIA_TWO = """0, NVIDIA GeForce RTX 4090, 24564, 23456
+1, NVIDIA GeForce RTX 3060, 12288, 11000
+"""
+
+NVIDIA_ONE = "0, NVIDIA GeForce RTX 3060, 12288, 9000\n"
+
+NVIDIA_WARNING = """Unable to determine the device handle for GPU0000:01:00.0: Unknown Error
+0, NVIDIA GeForce RTX 3060, 12288, 9000
+"""
+
+
+def test_nvidia_smi_output_becomes_devices() -> None:
+    devices = parse_nvidia_smi(NVIDIA_TWO)
+    assert [device.index for device in devices] == [0, 1]
+    assert devices[0].total_mb == 24564
+    assert devices[0].free_mb == 23456
+    assert devices[0].primary_display is True
+    assert devices[1].primary_display is False
+
+
+def test_a_warning_line_is_not_a_device() -> None:
+    devices = parse_nvidia_smi(NVIDIA_WARNING)
+    assert len(devices) == 1
+    assert devices[0].index == 0
+
+
+def _write_card(root: Path, name: str, *, total: int | None, used: int = 0, driver: str = "amdgpu"):
+    device = root / name / "device"
+    device.mkdir(parents=True)
+    if total is not None:
+        (device / "mem_info_vram_total").write_text(str(total), encoding="utf-8")
+        (device / "mem_info_vram_used").write_text(str(used), encoding="utf-8")
+    (device / "uevent").write_text(f"DRIVER={driver}\nPCI_ID=1002:73BF\n", encoding="utf-8")
+
+
+def test_sysfs_reads_the_free_vram_and_skips_connectors(tmp_path: Path) -> None:
+    root = tmp_path / "drm"
+    _write_card(root, "card0", total=16 * 1024**3, used=4 * 1024**3)
+    _write_card(root, "card1", total=None, driver="i915")
+    (root / "card0-DP-1" / "device").mkdir(parents=True)
+    (root / "card1-HDMI-A-1" / "device").mkdir(parents=True)
+
+    devices = parse_sysfs_drm(root)
+    assert [device.index for device in devices] == [0, 1]
+    assert devices[0].total_mb == 16 * 1024
+    assert devices[0].free_mb == 12 * 1024
+    assert devices[0].backend == "amdgpu"
+    # i915 does not publish mem_info_vram_*: the card is listed, its size is unknown.
+    assert devices[1].total_mb == 0 and devices[1].backend == "i915"
+
+
+def test_a_missing_directory_is_an_empty_report() -> None:
+    assert parse_sysfs_drm(Path("/definitely/not/here")) == ()
+
+
+def test_no_device_still_works_on_the_cpu() -> None:
+    choice = choose_device(DevicesReport(notes=("no GPU detected",)))
+    assert choice.cpu_only is True
+    assert choice.indices == ()
+    assert choice.device_args == ()
+    assert "CPU" in choice.describe()
+
+
+def test_auto_prefers_the_free_gpu_with_the_most_vram() -> None:
+    devices = parse_nvidia_smi(NVIDIA_TWO)
+    choice = choose_device(devices, "auto")
+    # card 1 is not the primary display; it is chosen even though card 0 has more VRAM.
+    assert choice.indices == (1,)
+    assert choice.coexistence is False
+    assert "not the primary display" in choice.reason
+
+
+def test_a_single_gpu_is_allowed_and_says_what_it_costs() -> None:
+    choice = choose_device(parse_nvidia_smi(NVIDIA_ONE), "auto")
+    assert choice.indices == (0,)
+    assert choice.coexistence is True
+    assert "coexistence" in choice.reason
+
+
+def test_manual_picks_the_index_it_was_given() -> None:
+    choice = choose_device(parse_nvidia_smi(NVIDIA_TWO), "manual", index=0)
+    assert choice.indices == (0,)
+    assert "manually" in choice.reason
+
+
+def test_manual_with_a_missing_index_names_what_exists() -> None:
+    with pytest.raises(DeviceError) as error:
+        choose_device(parse_nvidia_smi(NVIDIA_TWO), "manual", index=7)
+    assert "does not exist" in str(error.value)
+    assert "0, 1" in str(error.value)
+
+
+def test_split_needs_two_devices_and_weights() -> None:
+    devices = parse_nvidia_smi(NVIDIA_TWO)
+    choice = choose_device(devices, "split", tensor_split=[0.7, 0.3])
+    assert choice.indices == (0, 1)
+    assert choice.device_args == ("--device", "0,1", "--tensor-split", "0.7,0.3")
+    with pytest.raises(DeviceError):
+        choose_device(parse_nvidia_smi(NVIDIA_ONE), "split", tensor_split=[1.0])
+
+
+def test_an_unknown_policy_is_refused() -> None:
+    with pytest.raises(DeviceError):
+        choose_device(parse_nvidia_smi(NVIDIA_TWO), "whatever")
+
+
+def test_the_headroom_is_subtracted_from_free_vram() -> None:
+    device = Device(index=0, name="gpu", total_mb=24576, free_mb=20000)
+    assert budget_mb(device, 2048) == 17952
+    assert fits(17000, device, 2048) is True
+    assert fits(18500, device, 2048) is False
+    assert budget_mb(device, 99999) == 0
+    assert budget_mb(None, 2048) == 0
+
+
+def test_the_split_weights_follow_the_free_vram() -> None:
+    weights = split_weights(parse_nvidia_smi(NVIDIA_TWO))
+    assert sum(weights) == pytest.approx(1.0, abs=0.01)
+    assert weights[0] > weights[1]
+
+
+def test_enumeration_takes_an_injected_source() -> None:
+    report = DevicesReport(devices=parse_nvidia_smi(NVIDIA_TWO))
+    assert enumerate_devices(lambda: report) is report
+
+
+def test_a_choice_with_one_device_has_no_split_flag() -> None:
+    choice: Choice = choose_device(parse_nvidia_smi(NVIDIA_ONE))
+    assert choice.device_args == ("--device", "0")

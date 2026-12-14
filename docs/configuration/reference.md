@@ -211,6 +211,25 @@ What one ask reads, how much is kept and whether it is logged.
 | `pipeline.log_requests` | boolean | `true` | Append one redacted JSONL line per ask. |
 | `pipeline.log_max_entries` | integer — min 10, max 100000 | `1000` | Request-log lines kept; the oldest lines are dropped first. |
 
+## `llamacpp` — Local model (llama.cpp)
+
+The managed llama-server: download, device, lifecycle. Weights are never shipped.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `llamacpp.binary_mode` | enum (`managed`, `external`) | `"managed"` | managed downloads a pinned llama-server; external points at your own binary. |
+| `llamacpp.binary_path` | string | `""` | Path of the llama-server executable when binary_mode is external. |
+| `llamacpp.binary_update` | enum (`off`, `notify`, `auto`) | `"notify"` | off never checks, notify reports a newer build, auto updates when stopped. |
+| `llamacpp.backend` | enum (`auto`, `cuda`, `vulkan`, `rocm`, `metal`, `cpu`) | `"auto"` | Build to download: auto rides the detected devices, otherwise cuda/vulkan/rocm/cpu. |
+| `llamacpp.device_policy` | enum (`auto`, `manual`, `split`) | `"auto"` | auto picks the GPU with the most free VRAM, manual uses device_index, split spreads the layers over several GPUs. |
+| `llamacpp.device_index` | integer — min -1 | `-1` | GPU index for the manual policy. |
+| `llamacpp.tensor_split` | list of strings | `[]` | Layer proportions for the split policy, one weight per GPU. |
+| `llamacpp.vram_headroom_mb` | integer — min 0 | `2048` | VRAM left to the game when a model is measured against a device. |
+| `llamacpp.port` | integer — min 0, max 65535 | `0` | Loopback port; 0 asks the kernel for a free one on every start. |
+| `llamacpp.startup_timeout_s` | integer — min 5, max 900 | `60` | How long /health may take to answer before the start is reported as failed. |
+| `llamacpp.idle_unload_s` | integer — min 0 | `0` | Stop the server after this many idle seconds; 0 keeps it resident. |
+| `llamacpp.extra_args` | list of strings | `[]` | Extra llama-server arguments, append only. |
+
 ## `prompt` — Prompt
 
 System prompt override; empty means the shipped default.

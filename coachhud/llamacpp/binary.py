@@ -1,0 +1,466 @@
+"""The ``llama-server`` binary manager: pinned builds, verified installs, rollback.
+
+Weights and binaries are never shipped in the release archive: the first use
+downloads them, with explicit consent. What ships here is the *knowledge* of what to
+download — one table, one asset name per platform and backend, and the SHA256 the
+build must have — and the procedure that installs it without ever overwriting a
+running tree:
+
+    verify the archive
+        -> extract into ``<root>/bin/<build-id>.partial-<pid>``
+        -> rename to ``<root>/bin/<build-id>``      (atomic on one filesystem)
+        -> write ``current.json`` through a temporary file + replace
+
+``previous.json`` keeps the build that was current before the switch, so one command
+rolls back to it. ``external`` mode points at a user-provided binary and skips all of
+this, which is what someone who already builds llama.cpp wants.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform as platform_module
+import shutil
+import sys
+import tempfile
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from coachhud.config import Config
+from coachhud.config.paths import data_dir
+
+#: The llama.cpp release this build knows how to fetch. Bumping it is a deliberate
+#: change: the asset names below are the ones that release publishes, and every
+#: download is checked against the checksums that come with it.
+PINNED_RELEASE = "b6000"
+
+#: Where the releases live. The tag is substituted into the asset name, never guessed.
+RELEASE_URL = "https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{asset}"
+
+SERVER_NAMES = ("llama-server.exe", "llama-server")
+
+
+class BinaryError(RuntimeError):
+    """No usable ``llama-server``: missing, unverified, or a mode that forbids one."""
+
+
+@dataclass(frozen=True)
+class Build:
+    """One published ``llama-server`` build for a platform and a backend."""
+
+    platform: str
+    backend: str
+    tag: str
+    asset: str
+
+    @property
+    def id(self) -> str:
+        return f"{self.tag}-{self.platform}-{self.backend}"
+
+    @property
+    def url(self) -> str:
+        return RELEASE_URL.format(tag=self.tag, asset=self.asset)
+
+    def describe(self) -> str:
+        return f"{self.id} ({self.asset})"
+
+
+def platform_key(system: str | None = None) -> str:
+    """Return the platform name the release assets use."""
+    name = system or sys.platform
+    if name.startswith("win"):
+        return "windows"
+    if name == "darwin":
+        return "macos"
+    return "linux"
+
+
+#: asset names per platform, following the naming scheme of the published releases.
+_ASSETS: dict[str, dict[str, str]] = {
+    "windows": {
+        "cuda": "llama-{tag}-bin-win-cuda-x64.zip",
+        "vulkan": "llama-{tag}-bin-win-vulkan-x64.zip",
+        "cpu": "llama-{tag}-bin-win-cpu-x64.zip",
+    },
+    "linux": {
+        "vulkan": "llama-{tag}-bin-ubuntu-vulkan-x64.zip",
+        "rocm": "llama-{tag}-bin-ubuntu-rocm-x64.zip",
+        "cpu": "llama-{tag}-bin-ubuntu-x64.zip",
+    },
+    "macos": {
+        "metal": "llama-{tag}-bin-macos-arm64.zip",
+    },
+}
+
+#: A machine without a usable GPU still works, on the CPU build: it is the fallback of
+#: every backend choice, never an error.
+_CPU_BACKEND = {"windows": "cpu", "linux": "cpu", "macos": "metal"}
+
+
+def available_backends(system: str | None = None) -> tuple[str, ...]:
+    """Return the backends this platform has a build for, CPU last."""
+    key = platform_key(system)
+    builds = _ASSETS.get(key, {})
+    ordered = [backend for backend in builds if backend != _CPU_BACKEND.get(key)]
+    if _CPU_BACKEND.get(key) in builds:
+        ordered.append(_CPU_BACKEND[key])
+    return tuple(ordered)
+
+
+#: The architectures the pinned assets are published for. A 32-bit or ARM Linux box
+#: has no x64 build, and pretending otherwise would end in a download that 404s: the
+#: honest answer is "use external mode".
+_X64_MACHINES = {"x86_64", "amd64", "x64"}
+
+
+def resolve_build(
+    backend: str = "auto",
+    system: str | None = None,
+    tag: str = PINNED_RELEASE,
+    machine: str | None = None,
+) -> Build:
+    """Return the build to fetch; ``auto`` and an unknown backend end on the CPU one.
+
+    ``auto`` is resolved by the caller with the detected devices (the UI shows the
+    recommendation); on its own it must still produce something that runs, so it never
+    fails over a missing GPU.
+    """
+    key = platform_key(system)
+    builds = _ASSETS.get(key)
+    if not builds:
+        raise BinaryError(f"no llama-server build is published for {key}")
+    architecture = (machine or platform_module.machine()).strip()
+    if key in {"linux", "windows"} and architecture.casefold() not in _X64_MACHINES:
+        raise BinaryError(
+            f"the pinned llama-server builds are x64 and this machine is {architecture}: "
+            "point llamacpp.binary_mode at external and use your own build"
+        )
+    wanted = (backend or "auto").strip().lower()
+    if wanted not in builds:
+        wanted = _CPU_BACKEND.get(key, "cpu")
+    return Build(
+        platform=key,
+        backend=wanted,
+        tag=tag,
+        asset=builds[wanted].format(tag=tag),
+    )
+
+
+@dataclass(frozen=True)
+class Installed:
+    """A build that is installed and current."""
+
+    build_id: str
+    directory: Path
+    executable: Path
+    sha256: str = ""
+    tag: str = ""
+    backend: str = ""
+
+    def describe(self) -> str:
+        return f"{self.build_id} ({self.executable})"
+
+
+def sha256_of(path: Path) -> str:
+    """Return the SHA256 hex digest of a file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_sha256(path: Path, expected: str) -> None:
+    """Raise :class:`BinaryError` when a file does not match its published digest."""
+    if not expected:
+        raise BinaryError("a SHA256 is required: an unverified build is not installed")
+    actual = sha256_of(path)
+    if actual.casefold() != expected.strip().casefold():
+        raise BinaryError(
+            f"{path.name} does not match its published SHA256: expected {expected}, got {actual}"
+        )
+
+
+def find_server(directory: Path) -> Path | None:
+    """Return the ``llama-server`` executable inside an extracted build."""
+    for name in SERVER_NAMES:
+        candidate = directory / name
+        if candidate.is_file():
+            return candidate
+    for name in SERVER_NAMES:
+        for candidate in sorted(directory.rglob(name)):
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+Fetcher = Callable[[str, Path], None]
+
+
+class BinaryManager:
+    """Install, resolve and roll back the managed ``llama-server``."""
+
+    def __init__(
+        self,
+        config: Config,
+        root: Path | None = None,
+        *,
+        system: str | None = None,
+        fetcher: Fetcher | None = None,
+    ) -> None:
+        self.config = config
+        self._root = root
+        self._system = system or sys.platform
+        self._fetcher = fetcher
+
+    # ------------------------------------------------------------------ layout
+    @property
+    def root(self) -> Path:
+        return self._root or data_dir() / "llamacpp"
+
+    @property
+    def bin_dir(self) -> Path:
+        return self.root / "bin"
+
+    @property
+    def current_file(self) -> Path:
+        return self.root / "current.json"
+
+    @property
+    def previous_file(self) -> Path:
+        return self.root / "previous.json"
+
+    # ------------------------------------------------------------------- mode
+    def mode(self) -> str:
+        """Return ``managed`` or ``external``."""
+        mode = str(self.config.get("llamacpp.binary_mode", "managed") or "managed").strip()
+        return mode if mode in {"managed", "external"} else "managed"
+
+    def update_policy(self) -> str:
+        """Return ``off``, ``notify`` or ``auto``."""
+        policy = str(self.config.get("llamacpp.binary_update", "notify") or "notify").strip()
+        return policy if policy in {"off", "notify", "auto"} else "notify"
+
+    # ------------------------------------------------------------ the binary
+    def executable(self) -> Path:
+        """Return the binary to launch, or raise a typed error saying what is missing."""
+        if self.mode() == "external":
+            configured = str(self.config.get("llamacpp.binary_path", "") or "").strip()
+            if not configured:
+                raise BinaryError(
+                    "llamacpp.binary_mode is external but llamacpp.binary_path is empty"
+                )
+            path = Path(configured).expanduser()
+            if not path.is_file():
+                raise BinaryError(f"the configured llama-server does not exist: {path}")
+            return path
+        installed = self.installed()
+        if installed is None:
+            raise BinaryError(
+                "llama-server is not installed: run `coachhud --llamacpp install` "
+                "(or switch llamacpp.binary_mode to external)"
+            )
+        return installed.executable
+
+    def installed(self) -> Installed | None:
+        """Return the current managed build, or None when nothing is installed."""
+        payload = _read_json(self.current_file)
+        if not payload:
+            return None
+        directory = self.bin_dir / str(payload.get("build_id", ""))
+        executable = directory / str(payload.get("executable", ""))
+        if not executable.is_file():
+            return None
+        return Installed(
+            build_id=str(payload.get("build_id", "")),
+            directory=directory,
+            executable=executable,
+            sha256=str(payload.get("sha256", "")),
+            tag=str(payload.get("tag", "")),
+            backend=str(payload.get("backend", "")),
+        )
+
+    def install(self, archive: Path, *, build: Build, expected_sha256: str) -> Installed:
+        """Verify, extract and switch to ``archive`` without ever overwriting a build."""
+        archive = Path(archive)
+        if not archive.is_file():
+            raise BinaryError(f"the archive does not exist: {archive}")
+        verify_sha256(archive, expected_sha256)
+        self.bin_dir.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=f"{build.id}.partial-", dir=self.bin_dir))
+        try:
+            try:
+                shutil.unpack_archive(str(archive), str(staging))
+            except (shutil.ReadError, OSError) as exc:
+                raise BinaryError(f"{archive.name} could not be extracted: {exc}") from exc
+            executable = find_server(staging)
+            if executable is None:
+                raise BinaryError(
+                    f"{archive.name} contains no llama-server binary; the asset is not what "
+                    "this build expected"
+                )
+            target = self.bin_dir / build.id
+            if target.exists():
+                # A different archive for the same build id is a re-install: move the
+                # old tree aside first, then drop it once the switch succeeded.
+                retired = self.bin_dir / f"{build.id}.old-{int(time.time())}"
+                target.rename(retired)
+            staging.rename(target)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+
+        installed = Installed(
+            build_id=build.id,
+            directory=target,
+            executable=target / executable.relative_to(staging),
+            sha256=sha256_of(archive),
+            tag=build.tag,
+            backend=build.backend,
+        )
+        current = _read_json(self.current_file)
+        if current:
+            _write_json(self.previous_file, current)
+        _write_json(
+            self.current_file,
+            {
+                "build_id": installed.build_id,
+                "executable": str(installed.executable.relative_to(installed.directory)),
+                "sha256": installed.sha256,
+                "tag": installed.tag,
+                "backend": installed.backend,
+                "installed_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            },
+        )
+        self.cleanup()
+        return Installed(
+            build_id=installed.build_id,
+            directory=installed.directory,
+            executable=installed.executable,
+            sha256=installed.sha256,
+            tag=installed.tag,
+            backend=installed.backend,
+        )
+
+    def rollback(self) -> Installed:
+        """Switch back to the build that was current before the last install."""
+        previous = _read_json(self.previous_file)
+        if not previous:
+            raise BinaryError("there is no previous build to roll back to")
+        executable = (
+            self.bin_dir / str(previous.get("build_id", "")) / str(previous.get("executable", ""))
+        )
+        if not executable.is_file():
+            raise BinaryError("the previous build is gone: install a build again")
+        current = _read_json(self.current_file) or {}
+        _write_json(self.current_file, previous)
+        _write_json(self.previous_file, current)
+        return Installed(
+            build_id=str(previous.get("build_id", "")),
+            directory=executable.parent,
+            executable=executable,
+            sha256=str(previous.get("sha256", "")),
+            tag=str(previous.get("tag", "")),
+            backend=str(previous.get("backend", "")),
+        )
+
+    def cleanup(self) -> int:
+        """Remove the trees retired by an install or left behind by a crash."""
+        removed = 0
+        if not self.bin_dir.is_dir():
+            return 0
+        for entry in self.bin_dir.iterdir():
+            if not entry.is_dir():
+                continue
+            retired = ".old-" in entry.name or ".partial-" in entry.name
+            if retired:
+                shutil.rmtree(entry, ignore_errors=True)
+                removed += 1
+        return removed
+
+    # --------------------------------------------------------------- download
+    def fetch(self, url: str, destination: Path) -> Path:
+        """Download ``url`` into ``destination``; a ``file://`` source is copied."""
+        destination = Path(destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if self._fetcher is not None:
+            self._fetcher(url, destination)
+            return destination
+        if url.startswith("file://"):
+            shutil.copyfile(Path(url.removeprefix("file://")), destination)
+            return destination
+        import httpx
+
+        part = destination.with_suffix(destination.suffix + ".part")
+        with httpx.stream("GET", url, follow_redirects=True, timeout=60) as response:
+            response.raise_for_status()
+            with part.open("wb") as handle:
+                for chunk in response.iter_bytes():
+                    handle.write(chunk)
+        part.replace(destination)
+        return destination
+
+    # ----------------------------------------------------------------- status
+    def status(self) -> dict[str, object]:
+        """Return everything one command has to say about the binary."""
+        payload: dict[str, object] = {
+            "mode": self.mode(),
+            "update": self.update_policy(),
+            "root": str(self.root),
+            "platform": platform_key(self._system),
+            "machine": platform_module.machine(),
+            "backends": list(available_backends(self._system)),
+        }
+        installed = self.installed()
+        if self.mode() == "external":
+            configured = str(self.config.get("llamacpp.binary_path", "") or "").strip()
+            payload["external"] = configured
+            payload["ready"] = bool(configured) and Path(configured).expanduser().is_file()
+        else:
+            payload["installed"] = installed.build_id if installed else ""
+            payload["executable"] = str(installed.executable) if installed else ""
+            payload["ready"] = installed is not None
+        previous = _read_json(self.previous_file)
+        if previous:
+            payload["previous"] = str(previous.get("build_id", ""))
+        return payload
+
+
+def _read_json(path: Path) -> dict[str, object]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def _write_json(path: Path, payload: Mapping[str, object]) -> None:
+    """Write a small JSON file atomically: a crash never leaves half a pointer."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed before the replace
+        "w", encoding="utf-8", dir=path.parent, delete=False, prefix=path.name + "."
+    )
+    with temporary as handle:
+        json.dump(dict(payload), handle, indent=2, sort_keys=True)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    Path(temporary.name).replace(path)
+
+
+__all__ = [
+    "PINNED_RELEASE",
+    "BinaryError",
+    "BinaryManager",
+    "Build",
+    "Installed",
+    "available_backends",
+    "find_server",
+    "platform_key",
+    "resolve_build",
+    "sha256_of",
+    "verify_sha256",
+]

@@ -8,6 +8,7 @@ network, never open a window and always produce the same output.
 from __future__ import annotations
 
 import tempfile
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -906,6 +907,52 @@ def _check_mcp() -> str:
     return "denylist, specs, policy, truncation, log and a fenced pipeline round"
 
 
+def _check_llamacpp() -> str:
+    """The managed local model: device policy, pinned build, verified install."""
+    from coachhud.llamacpp import (
+        BinaryManager,
+        Device,
+        DevicesReport,
+        choose_device,
+        resolve_build,
+        sha256_of,
+    )
+
+    two = DevicesReport(
+        devices=(
+            Device(index=0, name="display", total_mb=24576, free_mb=20000, primary_display=True),
+            Device(index=1, name="compute", total_mb=12288, free_mb=11000),
+        )
+    )
+    choice = choose_device(two, "auto")
+    if choice.indices != (1,):
+        raise AssertionError("auto did not prefer the free GPU over the primary display")
+    if not choose_device(DevicesReport()).cpu_only:
+        raise AssertionError("a machine without a GPU was not reported as CPU only")
+    if choose_device(DevicesReport(devices=two.devices[:1])).coexistence is not True:
+        raise AssertionError("a single GPU did not report the coexistence cost")
+
+    build = resolve_build("cpu", "linux", "b0", machine="x86_64")
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        root = Path(tmp) / "llamacpp"
+        archive = Path(tmp) / "asset.zip"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr("llama-server", "not a real binary")
+        manager = BinaryManager(Config.defaults(), root=root)
+        installed = manager.install(archive, build=build, expected_sha256=sha256_of(archive))
+        if not installed.executable.is_file():
+            raise AssertionError("the verified install produced no executable")
+        if manager.installed() is None or manager.installed().build_id != build.id:
+            raise AssertionError("the installed build is not current")
+        try:
+            manager.install(archive, build=build, expected_sha256="0" * 64)
+        except Exception:
+            pass
+        else:  # pragma: no cover - a broken digest must never install
+            raise AssertionError("a wrong SHA256 was accepted")
+    return "device policy, pinned build, verified install, CPU fallback"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -934,6 +981,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("search", _check_search),
     ("memory", _check_memory),
     ("mcp", _check_mcp),
+    ("llamacpp", _check_llamacpp),
     ("doctor", _check_doctor),
 )
 

@@ -38,6 +38,8 @@ VIOLATIONS = [
     "with scapy sniffing on the wire",
     "mitmproxy --mode regular",
     "run it with sudo please",
+    "os.startfile(game_path)",
+    'subprocess.call(["xdg-open", "steam://rungameid/1"])',
     'password = "Xk9f2LmQ7vB4nR8tZ1"',
     "api_key=Zx8Qw3Er5Ty7Ui9Op1As",
 ]
@@ -77,6 +79,30 @@ def test_violations_are_flagged(gate, line: str) -> None:
 @pytest.mark.parametrize("line", CLEAN)
 def test_clean_lines_pass(gate, line: str) -> None:
     assert gate.check_line(line) == [], f"false positive: {line}"
+
+
+def test_launcher_primitives_are_flagged(gate) -> None:
+    for line in ('webbrowser: "steam://rungameid/730"', "Start-Process -FilePath game.exe"):
+        assert gate.check_line(line), line
+    # The smoke test in the build script is not a game launcher: it runs the artefact.
+    assert gate.check_line("Start-Process -FilePath $Exe", "scripts/build-exe.ps1") == []
+
+
+def test_a_process_spawn_is_only_allowed_in_the_two_declared_modules(gate) -> None:
+    line = "process = subprocess.Popen(args)"
+    assert gate.check_line(line) == []
+    for allowed in (
+        "coachhud/llamacpp/server.py",
+        "coachhud/llamacpp/device.py",
+        "coachhud/delivery/clipboard.py",
+        "coachhud/delivery/tts.py",
+        "coachhud/pipeline/context.py",
+    ):
+        assert gate.check_line(line, allowed) == [], allowed
+    flagged = gate.check_line(line, "coachhud/pipeline/runner.py")
+    assert any("process spawn outside the allowlist" in reason for reason in flagged)
+    # Outside coachhud/ the dev scripts legitimately run git, pytest and the gates.
+    assert gate.check_line(line, "scripts/run_steps.py") == []
 
 
 @pytest.mark.parametrize(

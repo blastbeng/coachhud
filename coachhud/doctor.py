@@ -387,6 +387,67 @@ def _check_memory_live(config: Config) -> Result:
     )
 
 
+def _check_llamacpp(config: Config) -> Result:
+    """Report the binary, the device choice and the reason for it, in one line."""
+    from coachhud.llamacpp import (
+        BinaryError,
+        BinaryManager,
+        DeviceError,
+        ServerManager,
+        available_backends,
+        choose_device,
+        enumerate_devices,
+        resolve_build,
+    )
+
+    binaries = BinaryManager(config)
+    status = binaries.status()
+    parts = [
+        f"binary {status['mode']}",
+        f"update {status['update']}",
+        f"backends {', '.join(available_backends()) or 'none'}",
+    ]
+    if status["mode"] == "external":
+        parts.append(f"external {status['external'] or 'unset'}")
+    else:
+        try:
+            build = resolve_build(str(config.get("llamacpp.backend", "auto") or "auto"))
+            parts.append(f"pinned {build.id}")
+        except BinaryError as exc:
+            parts.append(f"pinned build unavailable: {exc}")
+        parts.append(f"installed {status.get('installed') or 'none'}")
+
+    report = enumerate_devices()
+    try:
+        choice = choose_device(
+            report,
+            policy=str(config.get("llamacpp.device_policy", "auto") or "auto"),
+            index=int(config.get("llamacpp.device_index", -1) or -1),
+            tensor_split=[float(weight) for weight in (config.get("llamacpp.tensor_split") or [])],
+        )
+        parts.append(f"device {choice.describe()}")
+    except DeviceError as exc:
+        parts.append(f"device policy unusable: {exc}")
+
+    server = ServerManager(config, binary=binaries).status()
+    parts.append(f"server {server.describe()}")
+
+    if not status["ready"]:
+        headroom = int(config.get("llamacpp.vram_headroom_mb", 2048) or 0)
+        return Result(
+            WARN,
+            "llamacpp",
+            f"needs setup: no llama-server yet; {'; '.join(parts)}; "
+            f"VRAM headroom left to the game: {headroom} MB; "
+            "run `coachhud --llamacpp install` (nothing is downloaded without it)",
+        )
+    try:
+        binaries.executable()
+    except BinaryError as exc:  # pragma: no cover - covered by the ready flag above
+        return Result(FAIL, "llamacpp", str(exc))
+    return Result(PASS, "llamacpp", "; ".join(parts))
+
+
 def _check_mcp(config: Config) -> Result:
     from coachhud.mcpclient import MCPConfigError, MCPManager, mcp_enabled
 
@@ -548,6 +609,7 @@ def run(
     search: bool = False,
     memory: bool = False,
     mcp: bool = False,
+    llamacpp: bool = False,
     stream: Callable[[str], None] = print,
 ) -> int:
     """Run the checks, print one line each, and return 1 when something failed."""
@@ -571,6 +633,9 @@ def run(
         _check_memory(effective),
         _check_mcp(effective),
     ]
+
+    if llamacpp:
+        results.append(_check_llamacpp(effective))
 
     if live:
         results.extend(_check_live(effective, vision))

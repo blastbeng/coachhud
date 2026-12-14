@@ -98,6 +98,7 @@ nav:
       - Reference: configuration/reference.md
   - Providers:
       - Overview: providers/index.md
+  - Local model (llama.cpp): local-models/index.md
   - Building the binaries: building.md
   - Development:
       - System dependencies: development/system-dependencies.md
