@@ -32,11 +32,12 @@ class Answer:
     profile: str = "default"
     provider: str = ""
     model: str = ""
+    notes: tuple[str, ...] = ()
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable record for the history file."""
-        return {
+        record: dict[str, Any] = {
             "time": self.created_at,
             "profile": self.profile,
             "game": self.game,
@@ -45,10 +46,16 @@ class Answer:
             "question": self.question,
             "answer": self.text,
         }
+        if self.notes:
+            # Tool availability, so a stored answer still says why a tool was skipped.
+            record["notes"] = list(self.notes)
+        return record
 
     @classmethod
     def from_dict(cls, record: dict[str, Any]) -> Answer:
         """Rebuild an answer from a history record."""
+        raw_notes = record.get("notes") or ()
+        notes = tuple(str(note) for note in raw_notes) if isinstance(raw_notes, list) else ()
         return cls(
             text=str(record.get("answer", "")),
             question=str(record.get("question", "")),
@@ -56,6 +63,7 @@ class Answer:
             profile=str(record.get("profile", "default")),
             provider=str(record.get("provider", "")),
             model=str(record.get("model", "")),
+            notes=notes,
             created_at=str(record.get("time", "")),
         )
 

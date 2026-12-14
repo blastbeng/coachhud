@@ -13,6 +13,7 @@
   "ask.question": "Question for the next ask",
   "ask.question_placeholder": "What should I do now?",
   "ask.search": "Search",
+  "ask.status_notes": "{detail}\nTool state: {notes}",
   "ask.tools": "Tools",
   "ask.working": "Asking the model…",
   "capture.choose": "Choose a window…",

@@ -797,7 +797,13 @@ class MainWindow(QWidget):
         text = getattr(outcome, "text", None)
         self.answer.setPlainText(str(text if text is not None else outcome))
         describe = getattr(outcome, "describe", None)
-        self.ask_status.setText(str(describe()) if callable(describe) else "")
+        detail = str(describe()) if callable(describe) else ""
+        notes = tuple(getattr(outcome, "notes", ()) or ())
+        if notes:
+            # Why a tool was skipped belongs in front of the user, not only in the log.
+            detail = self.translator.text("ask.status_notes", detail=detail, notes="; ".join(notes))
+        self.ask_status.setText(detail)
+        self.ask_status.setToolTip("\n".join(notes))
 
     def _on_failed(self, detail: str) -> None:
         self.answer.setPlainText(self.translator.text("ask.failed", detail=detail))

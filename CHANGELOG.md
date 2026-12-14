@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the answer says why a tool was skipped
+
+- The pipeline already recorded the per-request tool state in `AskOutcome.notes` (`search: needs
+  setup`, `memory: disabled`, `mcp: …`) and wrote it to the JSONL log, but the one line the window
+  showed under the answer carried only provider, model, latency, tokens and frame size. A user who
+  left search enabled without a SearXNG URL saw no reason it was skipped.
+- `AskOutcome.status_line()` returns `describe()` with the notes appended, and the Ask tab prints
+  it under the answer, with the full notes in the tooltip. The joining template is a catalogue key
+  (`ask.status_notes`, translated in all seven shipped locales), so the layout is translatable even
+  though the note bodies themselves are still English — that is the remaining slice of the i18n
+  work tracked separately.
+- `Answer` now carries the same notes, so a stored history record keeps the explanation
+  (`to_dict`/`from_dict` round-trip) instead of only the answer text.
+
 ### Fixed — the Windows remote build runs on a stock Windows host
 
 - `scripts/build-remote.sh` streamed the payload into `powershell -Command -`, and Windows PowerShell

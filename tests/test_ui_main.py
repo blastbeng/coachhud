@@ -53,8 +53,9 @@ def app():
 class Outcome:
     """The part of :class:`coachhud.pipeline.AskOutcome` the window reads."""
 
-    def __init__(self, text: str = ANSWER) -> None:
+    def __init__(self, text: str = ANSWER, notes: tuple[str, ...] = ()) -> None:
         self.text = text
+        self.notes = notes
 
     def describe(self) -> str:
         return "fake/answer in 42 ms, 7 tokens"
@@ -186,6 +187,19 @@ def test_ask_now_sends_the_question_and_the_toggles(app, tmp_path) -> None:
     assert seen == {"question": "what now?", "search": False, "memory": True, "tools": False}
     assert window.answer.toPlainText() == ANSWER
     assert "fake/answer" in window.ask_status.text()
+
+
+def test_a_skipped_tool_is_explained_under_the_answer(app, tmp_path) -> None:
+    def asker(question: str, **toggles: bool) -> Outcome:
+        return Outcome(notes=("search: needs setup (no provider is usable)",))
+
+    window = make_window(tmp_path, asker=asker)
+    window.ask_now()
+    wait_for_ask(window)
+    assert "fake/answer" in window.ask_status.text()
+    assert "needs setup" in window.ask_status.text()
+    assert "needs setup" in window.ask_status.toolTip()
+    assert window.answer.toPlainText() == ANSWER
 
 
 def test_the_answer_is_shown_as_plain_text(app, tmp_path) -> None:

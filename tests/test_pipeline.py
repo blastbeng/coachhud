@@ -507,7 +507,27 @@ def test_a_search_chain_with_nothing_usable_is_needs_setup(tmp_path, monkeypatch
     assert outcome.searches == ()
     assert provider.tools_seen == [False]
     assert any("needs setup" in note for note in outcome.notes)
+    # The status line is what the window shows: the skipped tool has to be in front of the
+    # user, not only in the JSONL log.
+    assert "needs setup" in outcome.status_line()
     assert outcome.answer.text == "Answer."
+
+
+def test_status_line_carries_the_tool_notes() -> None:
+    from coachhud.delivery import Answer
+    from coachhud.pipeline.runner import AskOutcome
+    from coachhud.providers import Completion, Usage
+
+    base = dict(
+        answer=Answer(text="x", provider="echo", model="m"),
+        completion=Completion(text="x", usage=Usage(prompt_tokens=1, completion_tokens=1)),
+    )
+    quiet = AskOutcome(**base)
+    assert quiet.status_line() == quiet.describe()
+    noted = AskOutcome(notes=("search: needs setup", "memory: disabled"), **base)
+    line = noted.status_line()
+    assert line.startswith(noted.describe())
+    assert "search: needs setup" in line and "memory: disabled" in line
 
 
 def test_search_tool_result_is_fenced_and_reaches_the_prompt(tmp_path) -> None:

@@ -109,6 +109,17 @@ class AskOutcome:
             f"delivery: {self.report.summary()}"
         )
 
+    def status_line(self) -> str:
+        """Return ``describe()`` plus every tool note, so a skipped tool is never silent.
+
+        The notes are what the pipeline recorded about the tools for this request —
+        ``search: needs setup``, ``memory: disabled``, ``mcp: …`` — and they belong on the
+        same line the user reads, not only in the JSONL log.
+        """
+        if not self.notes:
+            return self.describe()
+        return f"{self.describe()} — {'; '.join(self.notes)}"
+
 
 def channel_line_limit(config: Config) -> tuple[str, int]:
     """Return the channel the answer is shaped for and its line limit."""
@@ -365,6 +376,7 @@ class Pipeline:
             profile=self.config.active_profile,
             provider=str(getattr(self.provider, "id", "")),
             model=completion.model or str(getattr(self.provider, "model", "")),
+            notes=tuple(notes),
         )
         report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
         if delivery_note:

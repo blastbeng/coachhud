@@ -13,6 +13,7 @@
   "ask.question": "Вопрос для следующего запроса",
   "ask.question_placeholder": "Что мне делать сейчас?",
   "ask.search": "Поиск",
+  "ask.status_notes": "{detail}\nСостояние инструментов: {notes}",
   "ask.tools": "Инструменты",
   "ask.working": "Спрашиваю модель…",
   "capture.choose": "Выбрать окно…",

@@ -60,6 +60,11 @@
         <translation>Busca</translation>
     </message>
     <message>
+        <source>ask.status_notes</source>
+        <translation>{detail}
+Estado das ferramentas: {notes}</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Ferramentas</translation>
     </message>

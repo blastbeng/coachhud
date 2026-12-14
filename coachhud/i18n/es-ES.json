@@ -13,6 +13,7 @@
   "ask.question": "Pregunta para la próxima consulta",
   "ask.question_placeholder": "¿Qué debería hacer ahora?",
   "ask.search": "Búsqueda",
+  "ask.status_notes": "{detail}\nEstado de las herramientas: {notes}",
   "ask.tools": "Herramientas",
   "ask.working": "Preguntando al modelo…",
   "capture.choose": "Elegir una ventana…",

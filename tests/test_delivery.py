@@ -238,6 +238,15 @@ def test_history_round_trip_and_search(tmp_path: Path) -> None:
     assert store.size_bytes() > 0
 
 
+def test_history_keeps_the_tool_notes_so_a_skipped_tool_is_still_explained(tmp_path: Path) -> None:
+    store = HistoryStore(tmp_path / "history.jsonl")
+    store.append(Answer(text="go left", notes=("search: needs setup",)))
+    record = store.entries()[0]
+    assert record["notes"] == ["search: needs setup"]
+    rebuilt = Answer.from_dict(record)
+    assert rebuilt.notes == ("search: needs setup",)
+
+
 def test_history_trims_to_the_newest_entries(tmp_path: Path) -> None:
     store = HistoryStore(tmp_path / "history.jsonl", max_entries=2)
     for index in range(5):
