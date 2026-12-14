@@ -155,3 +155,16 @@ def test_powershell_scripts_are_ascii() -> None:
     for script in sorted((ROOT / "scripts").glob("*.ps1")):
         data = script.read_bytes()
         assert all(byte < 0x80 for byte in data), f"{script.name} is not ASCII"
+
+
+def test_the_compiled_translations_ship_with_the_package() -> None:
+    """A .qm that is not package data means the packaged build reads only English."""
+    import tomllib
+
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        data = tomllib.load(handle)
+    patterns = data["tool"]["setuptools"]["package-data"]["coachhud"]
+
+    assert "i18n/qt/*.qm" in patterns
+    spec = (ROOT / "packaging" / "coachhud.spec").read_text(encoding="utf-8")
+    assert 'collect_data_files("coachhud")' in spec
