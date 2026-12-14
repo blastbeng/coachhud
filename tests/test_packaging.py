@@ -136,3 +136,22 @@ def test_build_scripts_use_the_project_environment() -> None:
     for script in (BUILD_LINUX, MAKE_ICONS):
         assert ".venv" in script.read_text(encoding="utf-8")
     assert r".venv\Scripts\python.exe" in BUILD_WINDOWS.read_text(encoding="utf-8")
+
+
+def test_spec_resolves_the_extension_modules_own_dlls(spec_text: str) -> None:
+    # A conda interpreter keeps libffi and sqlite3 in Library\bin, outside the `DLLs`
+    # folder the stock hooks look at: the executable then starts and dies with
+    # "DLL load failed while importing _ctypes".
+    assert "def _windows_private_dlls()" in spec_text
+    assert "binaries=_windows_private_dlls()" in spec_text
+    for extension in ("_ctypes", "_sqlite3", "_ssl", "_hashlib"):
+        assert f'"{extension}"' in spec_text
+
+
+def test_powershell_scripts_are_ascii() -> None:
+    # Windows PowerShell 5.1 decodes a BOM-less .ps1 with the ANSI code page, so one
+    # non-ASCII character is a parse error before the script starts — the build script
+    # has to run on a box where `pwsh` is not installed yet.
+    for script in sorted((ROOT / "scripts").glob("*.ps1")):
+        data = script.read_bytes()
+        assert all(byte < 0x80 for byte in data), f"{script.name} is not ASCII"

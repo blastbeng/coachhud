@@ -6,7 +6,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Python = Join-Path $Root ".venv\Scripts\python.exe"
 
 if (-not (Test-Path $Python)) {
-    Write-Error "No .venv found at $Root\.venv — run: pwsh scripts/dev-env.ps1"
+    Write-Error "No .venv found at $Root\.venv - run: pwsh scripts/dev-env.ps1"
     exit 1
 }
 

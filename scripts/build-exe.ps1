@@ -15,7 +15,7 @@ $Exe = Join-Path $Dist "CoachHUD\CoachHUD.exe"
 $Zip = Join-Path $Dist "coachhud-win64.zip"
 
 if (-not (Test-Path $Python)) {
-    Write-Error "No .venv found at $Root\.venv — run: pwsh scripts/dev-env.ps1"
+    Write-Error "No .venv found at $Root\.venv - run: pwsh scripts/dev-env.ps1"
     exit 1
 }
 
@@ -51,4 +51,4 @@ Get-FileHash $Zip -Algorithm SHA256 | ForEach-Object {
 }
 Get-Content (Join-Path $Dist "SHA256SUMS")
 
-Write-Host "build-exe: ready — $Zip"
+Write-Host "build-exe: ready - $Zip"

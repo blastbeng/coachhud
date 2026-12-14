@@ -18,7 +18,7 @@ if (-not $BuildDir) {
         $BuildDir = "G:\coachhud-build"
     } else {
         $BuildDir = Join-Path $env:TEMP "coachhud-build"
-        Write-Warning "build-remote: G: is not available — falling back to $BuildDir"
+        Write-Warning "build-remote: G: is not available - falling back to $BuildDir"
     }
 }
 
