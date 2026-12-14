@@ -23,6 +23,7 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 from coachhud.capture import Frame, Identity, Target
 from coachhud.config import load
 from coachhud.i18n import translator as make_translator
+from coachhud.pipeline.availability import MCP, OFF
 from coachhud.ui.main_window import TAB_KEYS, MainWindow, attached_state, create_window
 
 GAME = Target(
@@ -174,6 +175,53 @@ def test_the_toggles_follow_a_saved_configuration_change(app, tmp_path) -> None:
     window.config.set("search.enabled", False)
     assert window.sync_toggles()["search"] is False
     assert window.toggle_search.isChecked() is False
+
+
+def test_a_badge_says_needs_setup_when_the_tool_has_no_backend(app, tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
+    window = make_window(tmp_path)
+    # Search ships on with a keyless engine in the chain, so it is genuinely usable.
+    window.refresh_state()
+    assert window.badge_search.text() == "Search · on"
+    assert window.badge_search.property("state") == "ok"
+    # A chain that cannot run must not read "on": the badge shows the resolved state and
+    # the tooltip names the missing piece, from the same resolver the ask and --doctor use.
+    window.config.set("search.chain", ["searxng"])
+    window.tool_states(refresh=True)
+    window.refresh_state()
+    assert window.badge_search.text() == "Search · needs setup"
+    assert window.badge_search.property("state") == "warn"
+    assert "SearXNG URL" in window.badge_search.toolTip()
+
+
+def test_a_switched_off_tool_reads_off_even_when_its_backend_is_usable(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.toggle_search.setChecked(False)
+    window.refresh_state()
+    assert window.badge_search.text() == "Search · off"
+    assert window.badge_search.property("state") == "off"
+
+
+def test_the_mcp_badge_needs_setup_only_once_it_is_switched_on(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.refresh_state()
+    # Tools ship off: the switch is off, so the badge is off and not a complaint.
+    assert window.badge_tools.text() == "Tools · off"
+    assert window.tool_states()[MCP].state == OFF
+    window.toggle_tools.setChecked(True)
+    window.refresh_state()
+    assert window.badge_tools.text() == "Tools · needs setup"
+    # The tooltip names the switch that has to change, not just the word "on".
+    assert "mcp.enabled = false" in window.badge_tools.toolTip()
+
+
+def test_the_badges_are_localised(app, tmp_path) -> None:
+    config = load(tmp_path / "config.toml")
+    config.set("app.language", "it")
+    config.set("search.chain", ["searxng"])
+    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    window.refresh_state()
+    assert window.badge_search.text() == "Ricerca · da configurare"
 
 
 def test_ask_now_sends_the_question_and_the_toggles(app, tmp_path) -> None:

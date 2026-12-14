@@ -24,6 +24,14 @@ from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryStore
 from coachhud.picker.dialog import PreviewView, WindowPicker
+from coachhud.pipeline.availability import (
+    MCP,
+    MEMORY,
+    NEEDS_SETUP,
+    SEARCH,
+    ToolState,
+    resolve_tools,
+)
 from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.local_model_page import LocalModelPage
 from coachhud.ui.log_panel import LogPanel
@@ -127,6 +135,7 @@ class MainWindow(QWidget):
         self._thread: AskThread | None = None
         self._pipeline: Any = None
         self._editors: list[Any] = []
+        self._tool_states: dict[str, ToolState] | None = None
         self._log = applog.logger(__name__)
 
         self.setObjectName("appRoot")
@@ -777,17 +786,37 @@ class MainWindow(QWidget):
             self._model_badge_text(),
             "ok" if str(self.config.get("provider.id", "")) not in ("", "echo") else "warn",
         )
-        for badge, enabled, label_key in (
-            (self.badge_search, self.toggle_search.isChecked(), "ask.search"),
-            (self.badge_memory, self.toggle_memory.isChecked(), "ask.memory"),
-            (self.badge_tools, self.toggle_tools.isChecked(), "ask.tools"),
+        states = self.tool_states()
+        for badge, enabled, label_key, name in (
+            (self.badge_search, self.toggle_search.isChecked(), "ask.search", SEARCH),
+            (self.badge_memory, self.toggle_memory.isChecked(), "ask.memory", MEMORY),
+            (self.badge_tools, self.toggle_tools.isChecked(), "ask.tools", MCP),
         ):
-            self._set_badge(
-                badge,
-                f"{self.translator.text(label_key)} · "
-                + self.translator.text("badge.on" if enabled else "badge.off"),
-                "ok" if enabled else "off",
-            )
+            state = states.get(name) or ToolState(name, NEEDS_SETUP)
+            if not enabled:
+                label, style = self.translator.text("badge.off"), "off"
+            elif not state.usable:
+                label, style = self.translator.text("badge.needs_setup"), "warn"
+            else:
+                label, style = self.translator.text("badge.on"), "ok"
+            self._set_badge(badge, f"{self.translator.text(label_key)} · {label}", style)
+            # The reason is the resolver's own sentence: it names the missing piece, and
+            # being untranslated it never drifts from what --doctor prints.
+            tip = self.translator.text("badge.hint")
+            if enabled and not state.usable and state.reason:
+                tip = f"{tip} {state.reason}"
+            badge.setToolTip(tip)
+
+    def tool_states(self, *, refresh: bool = False) -> dict[str, ToolState]:
+        """Return the resolved state of every built-in tool, cached until the config moves.
+
+        Resolving is side-effect free but not free: it builds the search chain and reads
+        the MCP server table, so the top bar asks once and again only when a save changed
+        the configuration.
+        """
+        if refresh or self._tool_states is None:
+            self._tool_states = resolve_tools(self.config)
+        return self._tool_states
 
     def _model_badge_text(self) -> str:
         from coachhud.catalog import CatalogError, get_spec
@@ -1057,6 +1086,9 @@ class MainWindow(QWidget):
         self.refresh_config_preview()
         # The database path may have changed with the save: the next visit re-reads it.
         self.memory_browser.reset_store()
+        # Tool availability is a property of the configuration: resolve it again now, so
+        # the badges stop saying what the file no longer says.
+        self.tool_states(refresh=True)
         # The settings just changed the defaults: the ask switches follow them instead of
         # keeping a state that no longer matches what the app will do.
         self.sync_toggles()

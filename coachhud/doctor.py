@@ -258,6 +258,7 @@ def _check_delivery(config: Config) -> Result:
 
 
 def _check_search(config: Config) -> Result:
+    from coachhud.pipeline.availability import search_state
     from coachhud.search import SearchService, search_enabled
 
     if not search_enabled(config):
@@ -267,16 +268,12 @@ def _check_search(config: Config) -> Result:
     usable = [slot.name for slot in service.slots if slot.usable]
     blocked = [slot.describe() for slot in service.slots if not slot.usable]
     # Search ships on: an unusable chain is a setup gap, not a broken installation.
-    # The request still completes without the tool, which is why this is a warning.
-    if not service.slots:
-        return Result(WARN, "search", "needs setup: search.chain is empty, no provider is tried")
-    if not usable:
-        return Result(
-            WARN,
-            "search",
-            f"needs setup: {('; '.join(blocked) or 'no provider is usable')}; "
-            "asks continue without search",
-        )
+    # The request still completes without the tool, which is why this is a warning. The
+    # decision comes from the same resolver the pipeline notes and the top bar use.
+    state = search_state(config, service=service)
+    if state.needs_setup:
+        suffix = "; asks continue without search" if service.slots else ""
+        return Result(WARN, "search", f"needs setup: {state.reason}{suffix}")
 
     from coachhud.search.chain import default_cache
 
@@ -513,6 +510,7 @@ def _check_local_model(config: Config) -> Result:
 
 def _check_mcp(config: Config) -> Result:
     from coachhud.mcpclient import MCPConfigError, MCPManager, mcp_enabled
+    from coachhud.pipeline.availability import mcp_state
 
     if not mcp_enabled(config):
         return Result(SKIP, "mcp", "disabled (opt-in, and safe mode forces it off)")
@@ -524,14 +522,10 @@ def _check_mcp(config: Config) -> Result:
         return Result(FAIL, "mcp", str(exc))
 
     enabled = [spec for spec in specs if spec.enabled]
-    if not specs:
-        return Result(WARN, "mcp", "enabled but no [[mcp.servers]] table is configured")
-    if not enabled:
-        return Result(
-            WARN,
-            "mcp",
-            f"{len(specs)} server(s) configured, none enabled: nothing is offered",
-        )
+    state = mcp_state(config, specs=specs)
+    if state.needs_setup:
+        suffix = ": nothing is offered" if specs else ""
+        return Result(WARN, "mcp", f"enabled but {state.reason}{suffix}")
 
     from coachhud.security.policy import denied_reason
 

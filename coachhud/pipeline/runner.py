@@ -37,6 +37,7 @@ from coachhud.mcpclient import (
     mcp_enabled,
 )
 from coachhud.memory import MemoryError, MemoryHit, MemoryStore, memory_enabled
+from coachhud.pipeline.availability import search_state
 from coachhud.pipeline.context import ClipboardReader, build_context, notes_text
 from coachhud.pipeline.log import RequestLog
 from coachhud.pipeline.prompt import PromptError, language_name, render_prompt
@@ -340,12 +341,16 @@ class Pipeline:
             service = None
         elif service is None:
             service = SearchService(self.config)
-        if service is not None and not any(slot.usable for slot in service.slots):
-            notes.append(
-                "search: needs setup (no provider is usable); "
-                "the model is not offered the tool and the answer is produced without it"
-            )
-            service = None
+        if service is not None:
+            # One resolver for the note here, the top-bar badge and --doctor: a tool that is
+            # on but unusable says so in the same words everywhere.
+            search_tool = search_state(self.config, service=service)
+            if not search_tool.usable:
+                notes.append(
+                    f"search: needs setup ({search_tool.reason or 'no provider is usable'}); "
+                    "the model is not offered the tool and the answer is produced without it"
+                )
+                service = None
 
         manager: MCPManager | None = None
         bindings: list[tuple[ToolBinding, ToolSpec]] = []

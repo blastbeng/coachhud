@@ -20,6 +20,7 @@
   "badge.attached": "conectada",
   "badge.detached": "nenhuma",
   "badge.hint": "O que o aplicativo fará na próxima pergunta.",
+  "badge.needs_setup": "precisa configurar",
   "badge.off": "inativo",
   "badge.on": "ativo",
   "badge.window": "Janela",

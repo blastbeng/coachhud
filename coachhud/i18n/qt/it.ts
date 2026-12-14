@@ -89,6 +89,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Che cosa farà l'app alla prossima domanda.</translation>
     </message>
     <message>
+        <source>badge.needs_setup</source>
+        <translation>da configurare</translation>
+    </message>
+    <message>
         <source>badge.off</source>
         <translation>spento</translation>
     </message>

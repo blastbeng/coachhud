@@ -89,6 +89,10 @@
         <translation>Ce que l'application fera à la prochaine question.</translation>
     </message>
     <message>
+        <source>badge.needs_setup</source>
+        <translation>à configurer</translation>
+    </message>
+    <message>
         <source>badge.off</source>
         <translation>inactif</translation>
     </message>

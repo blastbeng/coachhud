@@ -89,6 +89,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Lo que hará la aplicación en la próxima pregunta.</translation>
     </message>
     <message>
+        <source>badge.needs_setup</source>
+        <translation>sin configurar</translation>
+    </message>
+    <message>
         <source>badge.off</source>
         <translation>inactivo</translation>
     </message>

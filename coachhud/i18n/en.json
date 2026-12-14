@@ -20,6 +20,7 @@
   "badge.attached": "attached",
   "badge.detached": "none",
   "badge.hint": "What the app will do for the next ask.",
+  "badge.needs_setup": "needs setup",
   "badge.off": "off",
   "badge.on": "on",
   "badge.window": "Window",

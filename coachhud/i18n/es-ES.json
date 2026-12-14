@@ -20,6 +20,7 @@
   "badge.attached": "conectada",
   "badge.detached": "ninguna",
   "badge.hint": "Lo que hará la aplicación en la próxima pregunta.",
+  "badge.needs_setup": "sin configurar",
   "badge.off": "inactivo",
   "badge.on": "activo",
   "badge.window": "Ventana",

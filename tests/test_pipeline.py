@@ -640,7 +640,10 @@ def test_no_usable_search_provider_offers_no_tool(tmp_path) -> None:
     )
     outcome = pipeline.ask("what now?", deliver=False, search=True)
     assert provider.tools_seen == [False]
-    assert any("no provider is usable" in note for note in outcome.notes)
+    # The note names the blocked provider, from the same resolver the badge reads: a tool
+    # that is on and unusable says why, without the user opening the settings.
+    search_notes = [note for note in outcome.notes if note.startswith("search: needs setup")]
+    assert search_notes and "fake: off" in search_notes[0]
 
 
 def test_search_queries_are_logged(tmp_path) -> None:

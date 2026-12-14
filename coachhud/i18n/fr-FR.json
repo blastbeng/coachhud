@@ -20,6 +20,7 @@
   "badge.attached": "attachée",
   "badge.detached": "aucune",
   "badge.hint": "Ce que l'application fera à la prochaine question.",
+  "badge.needs_setup": "à configurer",
   "badge.off": "inactif",
   "badge.on": "actif",
   "badge.window": "Fenêtre",

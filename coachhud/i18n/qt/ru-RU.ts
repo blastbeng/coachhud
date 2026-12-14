@@ -89,6 +89,10 @@
         <translation>Что приложение сделает при следующем вопросе.</translation>
     </message>
     <message>
+        <source>badge.needs_setup</source>
+        <translation>нужна настройка</translation>
+    </message>
+    <message>
         <source>badge.off</source>
         <translation>выкл.</translation>
     </message>

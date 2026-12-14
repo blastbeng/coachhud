@@ -91,6 +91,28 @@ vengono sostituiti. Il registro tiene le ultime `pipeline.log_max_entries` righe
 default) e scarta prima le più vecchie. Gli screenshot non finiscono mai nel registro — da
 nessuna parte, se non quando `--debug-capture` ne chiede uno esplicitamente.
 
+## Uno strumento acceso non è uno strumento che funziona
+
+Ricerca, memoria e MCP sono tre interruttori indipendenti, e ognuno può essere acceso pur non
+avendo nulla con cui rispondere: una catena di ricerca senza provider configurato, una cartella
+di memoria non scrivibile, l'interruttore MCP senza nessun server. Quello stato viene risolto una
+volta sola, da `coachhud/pipeline/availability.py`, e tre superfici leggono la stessa risposta:
+
+| Superficie | Cosa mostra |
+| --- | --- |
+| la barra in alto | `Ricerca · attivo`, `Ricerca · da configurare` o `Ricerca · spento`, con il motivo nel tooltip |
+| la domanda | una nota sotto la risposta: `search: needs setup (searxng: no SearXNG URL …)` |
+| `--doctor` | `WARN search needs setup: …`, oppure `SKIP` quando lo strumento è spento |
+
+Gli stati sono esattamente tre: `on` (lo strumento può rispondere), `needs_setup` (acceso, manca
+qualcosa, la domanda si completa comunque senza quello strumento) e `off` (spento dalla
+configurazione, dal profilo o dalla modalità sicura). Non esiste un quarto stato né una seconda
+opinione: un badge che diceva `attivo` mentre la risposta diceva `needs setup` era un difetto,
+non una scelta di visualizzazione.
+
+Risolvere la disponibilità non ha effetti collaterali — legge la configurazione, mai la rete,
+mai un file — quindi la barra in alto può farlo a ogni ridisegno senza avviare nulla.
+
 ## Richieste solo testo
 
 Senza finestra allegata la richiesta funziona lo stesso: domanda e blocchi recintati vanno al

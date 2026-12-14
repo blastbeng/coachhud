@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The top-bar badges show what a tool can actually do: `Search · needs setup` instead of a
+  cheerful `Search · on` when the chain has no provider, with the missing piece in the tooltip
+  (`mcp.enabled = false`, `searxng: no SearXNG URL …`). `coachhud/pipeline/availability.py` is the
+  single resolver (`on` / `needs_setup` / `off`) that the badges, the ask notes and `--doctor` now
+  read, so the three surfaces cannot disagree any more. Resolving is side-effect free: it reads the
+  configuration and never the network, so the badge costs nothing per repaint. New key
+  `badge.needs_setup` in all seven shipped locales.
+
 ### Fixed
 
 - `scripts/check.ps1` survives its own chain's progress output when the caller redirects it.

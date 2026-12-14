@@ -89,6 +89,27 @@ are replaced. The log keeps the newest `pipeline.log_max_entries` lines (1000 by
 drops the oldest first. Screenshots are never written to the log — nowhere at all, unless
 `--debug-capture` asks for one explicitly.
 
+## A tool that is on is not a tool that works
+
+Search, memory and MCP are three independent switches, and each of them can be switched on
+while having nothing to answer with: a search chain with no configured provider, a memory
+folder that cannot be written, an MCP switch with no server. That state is resolved once, by
+`coachhud/pipeline/availability.py`, and three surfaces read the same answer:
+
+| Surface | What it shows |
+| --- | --- |
+| the top bar | `Search · on`, `Search · needs setup` or `Search · off`, with the reason in the tooltip |
+| the ask | a note under the answer: `search: needs setup (searxng: no SearXNG URL …)` |
+| `--doctor` | `WARN search needs setup: …`, or `SKIP` when the tool is off |
+
+The three states are exactly these: `on` (the tool can answer), `needs_setup` (switched on,
+something is missing, the ask still completes without it) and `off` (switched off by the
+configuration, the profile or safe mode). There is no fourth state and no second opinion: a
+badge that said `on` while the answer said `needs setup` was a defect, not a display choice.
+
+Resolving availability is free of side effects — it reads the configuration, never the
+network, never a file — so the top bar can do it on every repaint without starting anything.
+
 ## Text-only requests
 
 With no window attached the ask still works: the question and the fenced blocks go to the

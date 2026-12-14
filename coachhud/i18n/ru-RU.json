@@ -20,6 +20,7 @@
   "badge.attached": "подключено",
   "badge.detached": "нет",
   "badge.hint": "Что приложение сделает при следующем вопросе.",
+  "badge.needs_setup": "нужна настройка",
   "badge.off": "выкл.",
   "badge.on": "вкл.",
   "badge.window": "Окно",

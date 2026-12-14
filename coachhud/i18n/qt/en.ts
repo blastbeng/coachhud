@@ -89,6 +89,10 @@ Tool state: {notes}</translation>
         <translation>What the app will do for the next ask.</translation>
     </message>
     <message>
+        <source>badge.needs_setup</source>
+        <translation>needs setup</translation>
+    </message>
+    <message>
         <source>badge.off</source>
         <translation>off</translation>
     </message>

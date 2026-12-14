@@ -89,6 +89,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Was die App bei der nächsten Frage tut.</translation>
     </message>
     <message>
+        <source>badge.needs_setup</source>
+        <translation>Einrichtung nötig</translation>
+    </message>
+    <message>
         <source>badge.off</source>
         <translation>aus</translation>
     </message>

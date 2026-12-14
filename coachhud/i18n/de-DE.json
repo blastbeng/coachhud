@@ -20,6 +20,7 @@
   "badge.attached": "verbunden",
   "badge.detached": "keine",
   "badge.hint": "Was die App bei der nächsten Frage tut.",
+  "badge.needs_setup": "Einrichtung nötig",
   "badge.off": "aus",
   "badge.on": "an",
   "badge.window": "Fenster",
