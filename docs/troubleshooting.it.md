@@ -61,9 +61,22 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
   nella finestra.
 - Gli screenshot vanno solo al modello selezionato, mai a un provider di ricerca o a un tool MCP.
 
+## Un badge dice "da configurare"
+
+- Il badge mostra cosa lo strumento può fare davvero, non se l'interruttore è acceso:
+  `da configurare` significa che l'interruttore è acceso e manca qualcosa, e il tooltip lo nomina
+  (`searxng: no SearXNG URL …`, `mcp.enabled = false`).
+- `--doctor` stampa la stessa frase con più dettaglio, e la nota sotto la risposta dice cosa ha
+  fatto la richiesta senza quello strumento. La domanda si completa lo stesso: uno strumento in
+  questo stato è una capacità in meno, non un'app rotta.
+- `spento` è diverso: la configurazione, il profilo attivo o la modalità sicura hanno disattivato
+  lo strumento, e non manca nulla.
+
 ## La ricerca non restituisce nulla
 
-- `search.enabled` è disattivato per default. Attivalo globalmente o per la prossima domanda.
+- La ricerca è **accesa** di default, ma acceso vuol dire "richiesta": senza un provider usabile
+  l'app riporta `da configurare` invece di fingere. Punta `search.searxng_url` a un'istanza
+  SearXNG o tieni un motore senza chiave in `search.chain`.
 - La catena è SearXNG JSON → SearXNG HTML → motori senza chiave. Un SearXNG privato deve
   consentire il formato di output JSON; altrimenti si usa il fallback HTML.
 - Il budget di query per richiesta (default 2) e il timeout per query (default 8 s) sono limiti,
@@ -73,8 +86,9 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
 
 ## La memoria è vuota o il richiamo non trova quello che ho detto
 
-- L'interruttore principale è spento per default e nulla viene scritto senza un esplicito
-  "ricorda questo" (o `memory.autocapture`, se l'hai attivato).
+- La memoria è **accesa** di default e locale: nulla esce dalla macchina. Nulla viene scritto
+  senza un esplicito "ricorda questo" (o `memory.autocapture`, se l'hai attivato), quindi un
+  database vuoto è lo stato normale di un'installazione nuova.
 - Il backend predefinito è `sqlite-vec` nella directory dati. `--doctor --memory` riporta il
   database e lo stato dell'estensione vettoriale.
 - Gli embedding riusano un provider del catalogo con `embeddings = yes`, oppure il fallback

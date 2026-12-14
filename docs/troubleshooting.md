@@ -58,9 +58,22 @@ subsystem, and most entries below are that line explained.
   provider without vision runs in **text-only mode**, with a banner in the window.
 - Screenshots only go to the selected model, never to a search provider or an MCP tool.
 
+## A badge says "needs setup"
+
+- The badge shows what the tool can actually do, not whether the switch is on: `needs setup`
+  means the switch is on and something is missing, and the tooltip names it
+  (`searxng: no SearXNG URL …`, `mcp.enabled = false`).
+- `--doctor` prints the same sentence with more detail, and the note under the answer says what
+  the request did without the tool. The ask still completes: a tool in this state is one
+  capability fewer, not a broken app.
+- `off` is different: the configuration, the active profile or safe mode switched the tool off,
+  and nothing is missing.
+
 ## Search returns nothing
 
-- `search.enabled` is off by default. Turn it on globally or for the next ask.
+- Search ships **on**, but on means "asked for": with no usable provider the app reports
+  `needs setup` instead of pretending. Point `search.searxng_url` at a SearXNG instance or keep a
+  keyless engine in `search.chain`.
 - The chain is SearXNG JSON → SearXNG HTML → keyless engines. A private SearXNG must allow the
   JSON output format; otherwise the HTML fallback is used.
 - The query budget per request (default 2) and the per-query timeout (default 8 s) are caps, not
@@ -69,8 +82,9 @@ subsystem, and most entries below are that line explained.
 
 ## Memory is empty or recall misses what I told it
 
-- The master switch is off by default, and nothing is written without an explicit "remember
-  this" (or `memory.autocapture`, if you turned it on).
+- Memory ships **on** and local: nothing leaves the machine. Nothing is written without an
+  explicit "remember this" (or `memory.autocapture`, if you turned it on), so an empty database is
+  the normal state of a fresh install.
 - The default backend is `sqlite-vec` in the data directory. `--doctor --memory` reports the
   database and the vector extension state.
 - Embeddings reuse a catalog provider with `embeddings = yes`, or the deterministic hashing
