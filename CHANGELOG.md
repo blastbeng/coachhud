@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — the Windows remote build runs on a stock Windows host
+
+- `scripts/build-remote.sh` streamed the payload into `powershell -Command -`, and Windows PowerShell
+  5.1 answers a piped script with `ReadLine method not supported` and executes none of it: the run
+  printed nothing, produced no artefact path and left only a transcript. The payload is now copied
+  to the host and run with `powershell -File`, then deleted, so a host without PowerShell 7 works.
+- `scripts/build-remote.ps1` called `pwsh` unconditionally, which a stock Windows install does not
+  have. It now uses `pwsh` when present and `powershell` otherwise, and it adopts a build directory
+  left behind by an interrupted run instead of failing on `git clone`'s "already exists".
+- The interpreter is checked before anything is installed: a host with only Python 3.11 prints
+  `SKIP: Python 3.12+ is required; this host has 3.11.9 …` and `REMOTE: pending`, exit 3, and the
+  wrapper maps that exit code to a pending round rather than a broken build. Installing an
+  interpreter on the Windows machine is out of bounds, so the Windows round stays PENDING with that
+  exact reason while the Windows job in CI keeps verifying the same code.
+- `docs/building` (EN + IT) states what the script assumes about the host and what a pending round
+  means.
+
 ### Fixed — the Search, Memory and MCP panels speak the interface language
 
 - The catalogues were complete but three screens built their widgets with English literals, so a

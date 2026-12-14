@@ -74,15 +74,30 @@ fi
 
 SCRIPT=$(mktemp)
 LOG=$(mktemp)
-trap 'rm -f "$SCRIPT" "$LOG"' EXIT
+REMOTE_SCRIPT="coachhud-build-remote-$$.ps1"
+cleanup() {
+    rm -f "$SCRIPT" "$LOG"
+    ssh -o BatchMode=yes -o ConnectTimeout=5 "$HOST" "del /q $REMOTE_SCRIPT" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
 
 sed "s|@@REF@@|$REF|g" "$ROOT/scripts/build-remote.ps1" > "$SCRIPT"
 
 echo "build-remote: $HOST ref $REF"
+# The payload is copied and run with -File, not streamed into `powershell -Command -`:
+# Windows PowerShell 5.1 answers a piped script with "ReadLine method not supported"
+# and never executes it, so streaming works only on a host that has PowerShell 7.
+scp -q -o BatchMode=yes -o ConnectTimeout=10 "$SCRIPT" "$HOST:$REMOTE_SCRIPT"
 status=0
 ssh -o BatchMode=yes "$HOST" \
-    "powershell -NoProfile -ExecutionPolicy Bypass -Command -" < "$SCRIPT" > "$LOG" 2>&1 || status=$?
+    "powershell -NoProfile -ExecutionPolicy Bypass -File $REMOTE_SCRIPT" > "$LOG" 2>&1 || status=$?
 cat "$LOG"
+if [ "$status" -eq 3 ]; then
+    # The host answered and said why it cannot run the suite (a missing interpreter, for
+    # example). That is a PENDING check, not a broken build.
+    echo "REMOTE: pending" >&2
+    exit 3
+fi
 if [ "$status" -ne 0 ]; then
     echo "build-remote: the remote build failed (exit $status)" >&2
     exit "$status"

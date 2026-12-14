@@ -81,6 +81,15 @@ impacchettato, poi copia `coachhud-win64.zip` e `SHA256SUMS` in `dist/remote-win
 irraggiungibile è uno skip dichiarato — `SKIP: host unreachable`, exit 3, `REMOTE: pending` — mai un
 successo silenzioso.
 
+Due cose che lo script non dà per scontate su un host Windows appena installato. Copia il payload e
+lo esegue con `powershell -File` invece di riversarlo in `powershell -Command -`, perché Windows
+PowerShell 5.1 risponde a uno script in pipe con `ReadLine method not supported` e non esegue nulla;
+e usa `pwsh` per `check.ps1`/`build-exe.ps1` solo quando PowerShell 7 è già installato. Adotta
+inoltre un workspace lasciato indietro da una run interrotta, e controlla l'interprete prima di tutto:
+un host con solo Python 3.11 stampa `SKIP: Python 3.12+ is required; this host has 3.11.9 …`,
+`REMOTE: pending`, exit 3. Installare un interprete sulla macchina Windows è fuori dai limiti, quindi
+il giro resta `PENDING` e lo stesso codice è comunque verificato dal job Windows della CI.
+
 ## Lo smoke test
 
 `--self-test` è deterministico, headless e offline: default e round-trip dello schema, migrazioni,

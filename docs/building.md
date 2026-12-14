@@ -80,6 +80,16 @@ when the `G:` drive is missing, runs `scripts/check.ps1`, `build-exe.ps1` and th
 `dist/remote-win64/`. An unreachable host is a reported skip — `SKIP: host unreachable`, exit 3,
 `REMOTE: pending` — never a silent success.
 
+Two things the script does not assume about a stock Windows host. It copies the payload over and
+runs it with `powershell -File` instead of streaming it into `powershell -Command -`, because Windows
+PowerShell 5.1 answers a piped script with `ReadLine method not supported` and executes nothing;
+and it uses `pwsh` for `check.ps1`/`build-exe.ps1` only when PowerShell 7 is already installed. It
+also refuses to build a workspace left behind by an interrupted run — it adopts it — and it checks
+the interpreter before anything else: a host with only Python 3.11 prints
+`SKIP: Python 3.12+ is required; this host has 3.11.9 …`, `REMOTE: pending`, exit 3. Installing an
+interpreter on the Windows machine is out of bounds, so the round is reported pending and the same
+code is still verified by the Windows job in CI.
+
 ## The smoke test
 
 `--self-test` is deterministic, headless and offline: schema defaults and round-trip, migrations,
