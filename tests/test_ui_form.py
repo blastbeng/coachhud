@@ -133,7 +133,7 @@ def test_values_round_trip_through_the_widgets(app, tmp_path) -> None:
     assert typed.widgets["ask_min_interval_s"].value() == pytest.approx(2.5)
 
     language = SettingsForm(config, section="app")
-    assert language.widgets["language"].currentText() == "it"
+    assert language.widgets["language"].currentData() == "it"
 
 
 def test_applying_a_form_writes_only_its_own_section(app, tmp_path) -> None:
@@ -217,3 +217,34 @@ def test_the_italian_labels_are_used_when_asked(app) -> None:
 def test_describe_counts_the_fields(app) -> None:
     form = SettingsForm(Config.defaults(), section="app")
     assert form.describe() == f"app: {len(form.fields)} setting(s)"
+
+
+def test_a_language_choice_shows_its_code_and_its_coverage(app) -> None:
+    form = SettingsForm(Config.defaults(), section="app")
+    combo = form.widgets["language"]
+    labels = [combo.itemText(index) for index in range(combo.count())]
+    # The picker answers the question the settings page would otherwise raise: which
+    # languages exist, and how complete each one is.
+    assert labels[0].startswith("English (en) · 100%")
+    assert any(label.startswith("Deutsch (de-DE) · 100%") for label in labels)
+    assert any("Pseudo-locale" in label for label in labels)
+
+
+def test_other_choices_keep_showing_their_raw_value(app) -> None:
+    field = {item.name: item for item in SECTIONS_BY_NAME["capture"].fields}["backend"]
+    form = SettingsForm(Config.defaults(), section="capture")
+    combo = form.widgets["backend"]
+    assert [combo.itemText(index) for index in range(combo.count())] == list(field.choices)
+    assert [combo.itemData(index) for index in range(combo.count())] == list(field.choices)
+
+
+def test_choosing_by_value_writes_the_value_and_not_the_label(app, tmp_path) -> None:
+    config = make_config(tmp_path)
+    form = SettingsForm(config, section="app")
+    form.choose("language", "ru-RU")
+    form.apply_to_config()
+    assert config.get("app.language") == "ru-RU"
+    with pytest.raises(KeyError):
+        form.choose("language", "xx-XX")
+    with pytest.raises(TypeError):
+        form.choose("answer_language", "it")

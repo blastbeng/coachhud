@@ -231,7 +231,7 @@ def test_saving_writes_every_tab(app, tmp_path) -> None:
     window = make_window(tmp_path)
     window.capture_form.widgets["max_width"].setValue(1600)
     window.channel_list.boxes["toast"].setChecked(True)
-    window.app_form.widgets["language"].setCurrentText("it")
+    window.app_form.choose("language", "it")
     saved = window.save()
     assert saved is not None and saved.is_file()
     reread = load(saved)
@@ -251,7 +251,7 @@ def test_a_save_failure_is_reported_in_the_footer(app, tmp_path) -> None:
 def test_the_advanced_tab_previews_the_effective_configuration(app, tmp_path) -> None:
     window = make_window(tmp_path)
     assert "schema_version = 1" in window.config_preview.toPlainText()
-    window.app_form.widgets["language"].setCurrentText("it")
+    window.app_form.choose("language", "it")
     window.apply_to_config()
     assert 'language = "it"' in window.refresh_config_preview()
 

@@ -13,7 +13,12 @@ from collections.abc import Iterable
 
 from coachhud.config import Config
 from coachhud.config.schema import CHANNELS, SECTIONS_BY_NAME, Field
-from coachhud.i18n import Translator
+from coachhud.i18n import (
+    LANGUAGE_LABELS,
+    PSEUDO_LOCALE,
+    Translator,
+    coverage,
+)
 from coachhud.i18n import translator as make_translator
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -35,6 +40,23 @@ except ImportError as exc:  # pragma: no cover
 INT_LIMIT = 1_000_000
 FLOAT_LIMIT = 1_000_000.0
 TEXT_KINDS = ("str", "regex", "hotkey")
+
+
+def choice_label(field: Field, choice: str) -> str:
+    """Return what a dropdown shows for ``choice``.
+
+    A locale is only offered when its catalogue exists, and here it says both what it is
+    called and how complete it is — the placeholder a reviewer would otherwise have to
+    look up with ``--i18n-status``. Every other enum keeps showing its raw value.
+    """
+    if field.name != "language":
+        return choice
+    if choice == PSEUDO_LOCALE:
+        return f"{LANGUAGE_LABELS.get(choice, choice)}"
+    label = LANGUAGE_LABELS.get(choice, choice)
+    if label.casefold() == choice.casefold():
+        return f"{choice} · {coverage(choice).ratio:.0%}"
+    return f"{label} ({choice}) · {coverage(choice).ratio:.0%}"
 
 
 def label_for(field: Field, prefix: str = "") -> str:
@@ -107,8 +129,9 @@ class SettingsForm(QWidget):
             widget = box
         elif field.kind == "enum":
             combo = QComboBox()
-            combo.addItems(list(field.choices))
-            combo.currentTextChanged.connect(self.changed)
+            for choice in field.choices:
+                combo.addItem(choice_label(field, choice), choice)
+            combo.currentIndexChanged.connect(self.changed)
             widget = combo
         elif field.kind == "int":
             spin = QSpinBox()
@@ -153,7 +176,10 @@ class SettingsForm(QWidget):
         if isinstance(widget, QCheckBox):
             return widget.isChecked()
         if isinstance(widget, QComboBox):
-            return widget.currentText()
+            # The visible text is a label for enums with a friendlier one; the value is the
+            # item data, and the text is the fallback for a combo built without it.
+            data = widget.currentData()
+            return widget.currentText() if data is None else data
         if isinstance(widget, QSpinBox):
             return int(widget.value())
         if isinstance(widget, QDoubleSpinBox):
@@ -176,7 +202,9 @@ class SettingsForm(QWidget):
                 if isinstance(widget, QCheckBox):
                     widget.setChecked(bool(value))
                 elif isinstance(widget, QComboBox):
-                    index = widget.findText(str(value))
+                    index = widget.findData(str(value))
+                    if index < 0:
+                        index = widget.findText(str(value))
                     widget.setCurrentIndex(max(0, index))
                 elif isinstance(widget, QSpinBox | QDoubleSpinBox):
                     widget.setValue(
@@ -199,6 +227,22 @@ class SettingsForm(QWidget):
             target.set(f"{self.section}.{field.name}", self.value_for(field))
         self.config = target
         return target
+
+    def choose(self, name: str, value: str) -> None:
+        """Select ``value`` in a choice field.
+
+        The visible text of a dropdown can be a label — a language shows its coverage next
+        to its name — so callers and tests select by value and never by the text they see.
+        """
+        combo = self.widgets[name]
+        if not isinstance(combo, QComboBox):
+            raise TypeError(f"{name}: not a choice field")
+        index = combo.findData(value)
+        if index < 0:
+            index = combo.findText(value)
+        if index < 0:
+            raise KeyError(f"{name}: {value!r} is not one of its choices")
+        combo.setCurrentIndex(index)
 
     def describe(self) -> str:
         """Return a one-line summary for the status bar and the tests."""
@@ -261,6 +305,7 @@ __all__ = [
     "INT_LIMIT",
     "ChannelList",
     "SettingsForm",
+    "choice_label",
     "fields_for",
     "label_for",
 ]
