@@ -81,6 +81,17 @@ def test_build_workflow_builds_both_platforms_and_publishes_the_assets() -> None
     assert "--doctor" in text
 
 
+def test_build_workflow_proves_every_supported_interpreter() -> None:
+    text = _text(BUILD)
+    # 3.12 produces the archives; 3.13 and 3.14 only have to prove the spec still yields
+    # a tree that starts, so a wheel that does not exist yet is a red build job instead
+    # of a broken release.
+    assert 'python: ["3.12", "3.13", "3.14"]' in text
+    assert "python-version: ${{ matrix.python }}" in text
+    assert "if: matrix.python == env.PYTHON_VERSION" in text
+    assert "pyinstaller-${{ runner.os }}-${{ matrix.python }}-" in text
+
+
 def test_build_workflow_is_idempotent_on_an_existing_release() -> None:
     text = _text(BUILD)
     assert 'gh release view "v$VERSION"' in text

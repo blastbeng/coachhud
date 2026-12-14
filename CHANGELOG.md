@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — a packaged Windows build that could not load its own libraries
+
+- `CoachHUD.exe` built on a Windows box whose interpreter keeps its DLLs outside `DLLs` — conda
+  installs them in `Library\bin` — started and then failed every check that touches ctypes or
+  SQLite: `DLL load failed while importing _ctypes` and `_sqlite3`, 7 of 19 self-test checks. The
+  standard PyInstaller hooks look in `DLLs` only, so libffi, sqlite3 and OpenSSL were simply
+  absent from the tree. `packaging/coachhud.spec` now resolves what the extension modules
+  actually import, following the chain transitively, and bundles the libraries that live inside
+  the interpreter's own prefix — with the interpreter's `DLLs`, `Library\bin` and `bin` as search
+  hints. System DLLs stay on the system. Verified on the packaged tree: `19/19 checks passed`,
+  `ffi.dll`, `sqlite3.dll`, `libssl-3-x64.dll` and `libcrypto-3-x64.dll` present in `_internal`,
+  and `--doctor` running from the exe.
+- The three PowerShell scripts are now ASCII-only. Windows PowerShell 5.1 decodes a script
+  without a BOM using the ANSI code page, and the em dash inside two strings of
+  `build-exe.ps1` made the file unparseable there — `powershell -File scripts\build-exe.ps1`
+  died in the tokenizer, before a single line ran, on a Windows box where `pwsh` was not
+  installed yet. A test keeps them ASCII.
+
+### Changed — the build is proved on every supported interpreter
+
+- `build.yml` compiles the same spec on Python 3.12, 3.13 and 3.14 for Linux and Windows. Only the
+  `3.12` combinations upload the release archives; the other four run `build-*.sh` / `build-exe.ps1`
+  and the packaged `--self-test` and `--doctor`, so a wheel that does not exist yet for the newest
+  interpreter is a red build job instead of a surprise on the tag. `pyproject.toml` declares 3.14
+  alongside 3.12 and 3.13.
+
 ### Added — the live capture probe, and the flag privacy already promised
 
 - `coachhud --capture-probe` (plus `--probe-window <substring>` and `--debug-capture`) is the

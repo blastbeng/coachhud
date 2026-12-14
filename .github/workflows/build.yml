@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
+  # The interpreter that produces the published archives.
   PYTHON_VERSION: "3.12"
 
 jobs:
@@ -49,7 +50,7 @@ jobs:
           fi
 
   build:
-    name: build (${{ matrix.os }})
+    name: build (${{ matrix.os }}, py${{ matrix.python }})
     needs: preflight
     if: needs.preflight.outputs.released != 'true'
     runs-on: ${{ matrix.os }}
@@ -57,6 +58,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # `requires-python` is 3.12+, and the packaging extras do not always have
+        # wheels for the newest interpreter on day one. Building on every supported
+        # version makes that a red gate here instead of a broken release: only the
+        # `PYTHON_VERSION` combination produces the archives, the other two prove the
+        # spec still yields a tree that starts.
+        python: ["3.12", "3.13", "3.14"]
+        os: [ubuntu-latest, windows-latest]
         include:
           - os: ubuntu-latest
             script: sh scripts/build-linux.sh
@@ -70,7 +78,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Cache the PyInstaller work directory
@@ -79,8 +87,8 @@ jobs:
           path: |
             ~/.cache/pyinstaller
             ~/AppData/Local/pyinstaller
-          key: pyinstaller-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'packaging/coachhud.spec') }}
-          restore-keys: pyinstaller-${{ runner.os }}-
+          key: pyinstaller-${{ runner.os }}-${{ matrix.python }}-${{ hashFiles('pyproject.toml', 'packaging/coachhud.spec') }}
+          restore-keys: pyinstaller-${{ runner.os }}-${{ matrix.python }}-
       - name: Create the project virtual environment and install
         shell: bash
         run: |
@@ -96,6 +104,9 @@ jobs:
           ./${{ matrix.smoke }} --self-test
           ./${{ matrix.smoke }} --doctor
       - name: Upload the archive
+        # One archive per platform, from the publishing interpreter only: the other
+        # combinations are a compatibility check and must not feed the release.
+        if: matrix.python == env.PYTHON_VERSION
         uses: actions/upload-artifact@v7
         with:
           name: archive-${{ matrix.os }}
@@ -105,7 +116,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-${{ matrix.os }}
+          name: build-logs-${{ matrix.os }}-py${{ matrix.python }}
           path: |
             build/*.log
             dist/*.log

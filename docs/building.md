@@ -16,6 +16,20 @@ The console is kept on the executable on purpose: `--doctor`, `--providers`, `--
 `--self-test` are documented ways to inspect a build, and a windowed process would print them
 nowhere. The GUI needs no terminal.
 
+## Which interpreter
+
+`requires-python` is 3.12 and newer, and CI builds the spec on 3.12, 3.13 and 3.14 for both
+platforms: the archives in a release come from 3.12, the other two prove that an interpreter bump
+still yields a tree that starts. A missing wheel for the newest Python therefore fails a build job
+instead of surfacing on release day.
+
+The spec does not trust the standard PyInstaller hooks for the extension modules' private
+libraries. It resolves what `_ctypes`, `_sqlite3`, `_ssl`, `_hashlib`, `_lzma` and friends
+actually import, and bundles whatever ships inside the interpreter's own prefix. On a python.org
+interpreter that is `DLLs`; under conda the same files live in `Library\bin`, and the standard
+hooks miss them — the executable then starts and dies with `DLL load failed while importing
+_ctypes`. System DLLs are never copied: they stay on the system.
+
 ## Linux
 
 ```sh

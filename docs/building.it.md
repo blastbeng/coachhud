@@ -17,6 +17,20 @@ La console resta sull'eseguibile di proposito: `--doctor`, `--providers`, `--mcp
 sono i modi documentati per ispezionare una build, e un processo windowed non stamperebbe nulla.
 La GUI non ha bisogno di un terminale.
 
+## Con quale interprete
+
+`requires-python` è 3.12 e successivi, e la CI compila lo spec con 3.12, 3.13 e 3.14 su entrambe
+le piattaforme: gli archivi di una release escono da 3.12, gli altri due dimostrano che un salto di
+interprete produce ancora un albero che parte. Un wheel mancante per il Python più recente fa
+quindi fallire un job di build, invece di comparire il giorno della release.
+
+Lo spec non si fida degli hook standard di PyInstaller per le librerie private dei moduli di
+estensione. Risolve ciò che `_ctypes`, `_sqlite3`, `_ssl`, `_hashlib`, `_lzma` e simili importano
+davvero, e include tutto quello che sta dentro il prefix dell'interprete. Con un interprete
+python.org è `DLLs`; sotto conda gli stessi file stanno in `Library\bin` e gli hook standard non li
+vedono — l'eseguibile allora parte e muore con `DLL load failed while importing _ctypes`. Le DLL di
+sistema non vengono mai copiate: restano sul sistema.
+
 ## Linux
 
 ```sh
