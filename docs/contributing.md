@@ -28,6 +28,12 @@ On Windows use `pwsh scripts/check.ps1`: it calls the same `scripts/run_steps.py
 cannot drift. A red gate is fixed at the cause; `xfail` and skipped tests to make CI pass are not
 accepted.
 
+`make check` covers the offscreen visual gate (level 1). The two display levels are separate and
+need a real machine: `scripts/visual-check.py --display` locally, and
+`scripts/visual-remote-win.sh` / `scripts/visual-remote-linux.sh` on a host, through the logged-in
+session. See [Remote visual test](development/remote-visual-test.md) for why a bare SSH invocation
+renders nothing and which PENDING reasons are allowed.
+
 ## Tests are offline
 
 Unit tests and CI never contact a provider, a search engine, Chroma or an MCP server. The project

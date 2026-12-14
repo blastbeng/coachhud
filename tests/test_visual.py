@@ -99,3 +99,24 @@ def test_a_genuine_size_change_still_offers_the_baseline_update() -> None:
     message = module._size_mismatch_message("main-window", (1100, 900), (1240, 920), (1920, 1080))
     assert message.endswith("rerun with --update-baseline if intended")
     assert "display is only" not in message
+
+
+def test_out_writes_every_locale_where_it_was_told_to(tmp_path) -> None:
+    """The remote run keeps its own folder, so --out is a contract, not a convenience."""
+    environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--out", str(tmp_path / "remote")],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    for code in LOCALES:
+        for name in SURFACES:
+            assert (tmp_path / "remote" / code / f"{name}.png").is_file(), f"{code}/{name}"
+    # And the path printed to the operator is the one it used, even outside the checkout.
+    assert str(tmp_path / "remote" / "en" / "panel.png") in completed.stdout

@@ -29,6 +29,12 @@ Su Windows usa `pwsh scripts/check.ps1`: chiama lo stesso `scripts/run_steps.py`
 non possono divergere. Un gate rosso si corregge alla causa; `xfail` e test saltati per far passare
 la CI non sono accettati.
 
+`make check` copre il gate visivo offscreen (livello 1). I due livelli su display sono separati e
+richiedono una macchina vera: `scripts/visual-check.py --display` in locale, e
+`scripts/visual-remote-win.sh` / `scripts/visual-remote-linux.sh` su un host, dentro la sessione
+dell'utente. Vedi [Test visivo remoto](development/remote-visual-test.md) per capire perché un SSH
+nudo non disegna niente e quali motivi PENDING sono ammessi.
+
 ## I test sono offline
 
 Test unitari e CI non contattano mai un provider, un motore di ricerca, Chroma o un server MCP. Il
