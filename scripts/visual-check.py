@@ -256,16 +256,23 @@ def main(argv: list[str] | None = None) -> int:
             continue
         from PIL import Image
 
+        # Baselines are rendered offscreen. On a real display the fonts, the DPI and the
+        # font hinting are the machine's, so a mismatch is reported and never failed: level 2
+        # and level 3 are a report, and only the intrinsic checks above are the gate.
+        report_only = args.display
+
         with Image.open(baseline) as stored:
             if stored.size != (image.width(), image.height()):
-                failures.append(
-                    _size_mismatch_message(
-                        name,
-                        (image.width(), image.height()),
-                        (stored.size[0], stored.size[1]),
-                        screen,
-                    )
+                message = _size_mismatch_message(
+                    name,
+                    (image.width(), image.height()),
+                    (stored.size[0], stored.size[1]),
+                    screen,
                 )
+                if report_only:
+                    print(f"{name}: {message} (a real display, reported not failed)")
+                else:
+                    failures.append(message)
                 continue
         expected = _signature_from_file(baseline)
         difference = sum(
@@ -273,7 +280,11 @@ def main(argv: list[str] | None = None) -> int:
         ) / len(expected)
         print(f"{name}: baseline difference {difference:.2f} (tolerance {MAX_DIFF})")
         if difference > MAX_DIFF:
-            failures.append(f"{name}: differs from the baseline by {difference:.2f}")
+            message = f"{name}: differs from the baseline by {difference:.2f}"
+            if report_only:
+                print(f"{name}: {message} (a real display, reported not failed)")
+            else:
+                failures.append(message)
 
     if failures:
         for failure in failures:
