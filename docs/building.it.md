@@ -105,7 +105,7 @@ dist/coachhud/coachhud --doctor
 
 ## Icone
 
-L'icona è dipinta con i token del tema spedito, quindi segue `visual-studio-dark` invece di avere
+L'icona è dipinta con i token del tema spedito, quindi segue il tema predefinito (`coachhud-dark`) invece di avere
 una palette propria. Rigenera i file committati dopo una modifica ai token:
 
 ```sh

@@ -95,6 +95,12 @@ subsystem, and most entries below are that line explained.
 | Windows | `%APPDATA%\coachhud\config.toml` | `%LOCALAPPDATA%\coachhud\` — `memory.db`, `logs\requests.jsonl`, `logs\mcp-calls.jsonl` |
 | Linux | `~/.config/coachhud/config.toml` | `~/.local/share/coachhud/` — `memory.db`, `logs/requests.jsonl`, `logs/mcp-calls.jsonl` |
 
+The app writes one rolling `logs/coachhud.log` for everything it prints, and the same lines are in
+the **Log** panel of the window (the button in the top bar), with a level filter, Copy and Open the
+file. No console window stays open behind the game: a packaged build detaches the console it
+inherits as soon as the window opens, and `llama-server` and the MCP servers are started without one.
+If the log file cannot be written the panel still works and says so in memory.
+
 Logs are JSONL, size-capped, and pass through runtime redaction: keys, e-mail addresses, private
 IPs and absolute user paths are removed before a line is written. `coachhud --dump-config` prints
 the effective configuration with secrets masked. For a one-off capture debug run, start with

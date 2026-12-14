@@ -56,7 +56,7 @@ synthetic placeholder window.*
   looks like input synthesis or process access.
 - **An editable system prompt.** Versioned default in the package, full override in the app with a
   variable legend, live preview, diff against the default and a one-click reset.
-- **A theme system that is real.** Seventeen colour tokens, `visual-studio-dark` by default and
+- **A theme system that is real.** Seventeen colour tokens, `coachhud-dark` by default and
   `high-contrast` alongside, a token editor with live preview, and an overlay that can be themed
   apart from the window.
 - **English and Italian** interface, with the answer language chosen independently.

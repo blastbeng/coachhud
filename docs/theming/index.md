@@ -11,16 +11,17 @@ hex literal, so this stays true.
 preview painted from the same tokens. The Reset and Apply actions sit under the token list, one
 scroll below what the picture shows.*
 
-## The two shipped themes
+## The three shipped themes
 
 | Id | Label | When to use it |
 | --- | --- | --- |
-| `visual-studio-dark` | Visual Studio Dark | the default; dark, blue accent, comfortable over gameplay |
-| `high-contrast` | High Contrast | black background, white text, a yellow focus ring |
+| `coachhud-dark` | CoachHUD Dark | the default; deep slate, teal accent, comfortable over gameplay |
+| `visual-studio-dark` | Visual Studio Dark | the original dark blue set, for a familiar editor look |
+| `high-contrast` | High Contrast | black background, white text, an amber focus ring |
 
-`visual-studio-dark` is what a fresh configuration uses. The overlay inherits the same tokens but
-can be themed independently, so the in-game panel can stay readable over a bright scene while the
-window keeps the default palette.
+`coachhud-dark` is what a fresh configuration uses. The overlay inherits the same tokens but can be
+themed independently, so the in-game panel can stay readable over a bright scene while the window
+keeps the default palette.
 
 ## The token set
 
@@ -70,7 +71,7 @@ coachhud --set app.theme=high-contrast
 ```
 
 A user theme with the same id as a shipped one shadows it, which is how you keep the name
-`visual-studio-dark` with your own values. Deleting the file in `<config-dir>/themes/` brings the
+`coachhud-dark` with your own values. Deleting the file in `<config-dir>/themes/` brings the
 shipped theme back.
 
 ## Writing a theme by hand
@@ -103,7 +104,7 @@ shipped theme back.
 
 Save it as `<config-dir>/themes/night-shift.json` and select it with
 `--set app.theme=night-shift`. A missing token, an unknown token or a malformed colour makes the
-file invalid: the app then falls back to `visual-studio-dark` and says why, rather than starting
+file invalid: the app then falls back to `coachhud-dark` and says why, rather than starting
 with half a palette.
 
 ## Fonts, motion and the overlay

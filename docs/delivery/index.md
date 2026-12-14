@@ -95,7 +95,7 @@ expressed in points so it scales with the system setting. The panel is clamped i
 monitor, never half off screen.
 
 Colours are never hardcoded: the panel paints with the active theme's tokens
-(`visual-studio-dark` by default, `high-contrast` as an alternative). An unknown theme falls
+(`coachhud-dark` by default, `high-contrast` and `visual-studio-dark` as alternatives). An unknown theme falls
 back to the default and the doctor reports why.
 
 ## Toasts

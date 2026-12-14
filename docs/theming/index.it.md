@@ -11,14 +11,15 @@ su un letterale esadecimale, così resta vero.
 dipinta dagli stessi token. Le azioni di reset e applicazione stanno sotto l'elenco dei token,
 una scorsa più in basso di quanto mostri l'immagine.*
 
-## I due temi distribuiti
+## I tre temi distribuiti
 
 | Id | Etichetta | Quando usarlo |
 | --- | --- | --- |
-| `visual-studio-dark` | Visual Studio Dark | il predefinito; scuro, accento blu, leggibile sopra il gioco |
-| `high-contrast` | High Contrast | sfondo nero, testo bianco, anello di focus giallo |
+| `coachhud-dark` | CoachHUD Dark | il predefinito; ardesia profondo, accento verde acqua, leggibile sopra il gioco |
+| `visual-studio-dark` | Visual Studio Dark | il set blu scuro originale, per un look da editor |
+| `high-contrast` | High Contrast | sfondo nero, testo bianco, anello di focus ambra |
 
-Una configurazione nuova usa `visual-studio-dark`. L'overlay eredita gli stessi token ma può
+Una configurazione nuova usa `coachhud-dark`. L'overlay eredita gli stessi token ma può
 essere tematizzato a parte, così il pannello in gioco resta leggibile sopra una scena chiara
 mentre la finestra mantiene la tavolozza predefinita.
 
@@ -71,7 +72,7 @@ coachhud --set app.theme=high-contrast
 ```
 
 Un tema utente con lo stesso id di uno distribuito lo sostituisce: è così che tieni il nome
-`visual-studio-dark` con i tuoi valori. Eliminando il file in `<cartella-config>/themes/` torna il
+`coachhud-dark` con i tuoi valori. Eliminando il file in `<cartella-config>/themes/` torna il
 tema distribuito.
 
 ## Scrivere un tema a mano
@@ -104,7 +105,7 @@ tema distribuito.
 
 Salvalo come `<cartella-config>/themes/night-shift.json` e scegliilo con
 `--set app.theme=night-shift`. Un token mancante, un token sconosciuto o un colore malformato
-rendono il file non valido: l'applicazione ricade su `visual-studio-dark` e dice perché, invece di
+rendono il file non valido: l'applicazione ricade su `coachhud-dark` e dice perché, invece di
 partire con mezza tavolozza.
 
 ## Caratteri, movimento e overlay

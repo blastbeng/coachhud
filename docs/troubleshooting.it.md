@@ -99,6 +99,13 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
 | Windows | `%APPDATA%\coachhud\config.toml` | `%LOCALAPPDATA%\coachhud\` — `memory.db`, `logs\requests.jsonl`, `logs\mcp-calls.jsonl` |
 | Linux | `~/.config/coachhud/config.toml` | `~/.local/share/coachhud/` — `memory.db`, `logs/requests.jsonl`, `logs/mcp-calls.jsonl` |
 
+L'app scrive un `logs/coachhud.log` a rotazione per tutto ciò che stampa, e le stesse righe sono nel
+pannello **Registro** della finestra (il pulsante nella barra in alto), con filtro per livello,
+Copia e Apri il file. Nessun terminale resta aperto dietro il gioco: la build pacchettizzata stacca
+la console che eredita appena si apre la finestra, e `llama-server` e i server MCP partono senza.
+Se il file di registro non è scrivibile il pannello funziona lo stesso e lo dice, tenendo le righe
+in memoria.
+
 I log sono JSONL, con dimensione limitata, e passano dalla redazione a runtime: chiavi, indirizzi
 e-mail, IP privati e percorsi utente assoluti vengono rimossi prima che una riga sia scritta.
 `coachhud --dump-config` stampa la configurazione effettiva con i segreti mascherati. Per un debug

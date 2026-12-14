@@ -60,7 +60,7 @@ destra, sopra la stessa finestra segnaposto sintetica.*
 - **Un prompt di sistema modificabile.** Default versionato nel pacchetto, override completo
   nell'app con legenda delle variabili, anteprima dal vivo, diff rispetto al default e reset in un
   click.
-- **Un sistema di temi che è reale.** Diciassette token di colore, `visual-studio-dark` come
+- **Un sistema di temi che è reale.** Diciassette token di colore, `coachhud-dark` come
   predefinito e `high-contrast` accanto, un editor dei token con anteprima dal vivo e un overlay
   tematizzabile separatamente dalla finestra.
 - **Interfaccia in inglese e italiano**, con la lingua della risposta scelta in modo indipendente.

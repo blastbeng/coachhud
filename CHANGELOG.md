@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — the window, the first run and the palette were redesigned around one job
+
+- The daily window is no longer a wall of thirteen tabs. A top bar says what is attached and what
+  answers (window, model, search, memory, tools, each a state pill), the attached window sits on a
+  card with its live preview and state, the answer takes the room with a **Copy** button, and the
+  question box owns the bottom with **Ask now** and the three per-ask switches. The thirteen
+  settings screens move behind one **Settings** button, in a dialog with a grouped navigation list
+  on the left and one page on the right, saved with the same **Save** as before.
+- The default theme is `coachhud-dark`: deep slate panels, a teal accent on the one action that
+  matters, pills for state, softer radii and a monospace surface for anything a process printed.
+  `visual-studio-dark` and `high-contrast` still ship and still validate.
+- The first run is a short walkthrough on big cards: fair play, language, **where the model runs**,
+  the model or the provider, the window, the delivery channel, the built-in tools. The bundled
+  local model is preselected and states its cost on the card — nothing leaves the machine, two GPUs
+  are recommended (the game on one, the model on the other), a single GPU costs frame drops while
+  the advice is produced, and CPU-only works but is slow. Choosing local offers one download of the
+  default `Ornith-1.5-9B` with its licence and a **Download later** escape; choosing external asks
+  for the provider and the key exactly as before.
+
+### Added — the log lives in the app, not in a terminal
+
+- `coachhud/applog.py`: one bounded ring buffer, one rolling `logs/coachhud.log` under the user
+  data directory, every line redacted before it is stored, and no stream handler unless
+  `COACHHUD_LOG_STDERR` asks for one. The `coachhud` logger never propagates to a host process.
+- A **Log** panel in the top bar: level filter, Copy, Open the file, Clear, and the path in the
+  status line. Requests, provider failures, the capture probe and the `llama-server` output all
+  land there.
+- A packaged build now detaches the console it inherits the moment the window opens
+  (`coachhud.ui.app.detach_console`), so no black terminal stays behind the game; the CLI keeps its
+  console for `--doctor`, `--providers` and `--mcp`.
+
+### Fixed — the gates no longer touch the machine they run on
+
+- `scripts/run_steps.py` sets `QT_QPA_PLATFORM` with `setdefault` (so `--display` is no longer
+  silently rendered offscreen) and gives every step its own temporary `COACHHUD_HOME` and
+  `COACHHUD_CONFIG_HOME`; `tests/conftest.py` does the same for pytest and fails the run if the
+  real configuration or data folder changed. `coachhud/config/paths.py` honours both overrides.
+
 ## [1.2.1] - 2026-12-14
 
 ### Fixed — the release history lists what the CHANGELOG released

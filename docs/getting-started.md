@@ -10,24 +10,36 @@ coachhud            # the application window, and the walkthrough on the first r
 coachhud --doctor   # the machine report, without a display
 ```
 
-The first start goes through six steps and writes nothing until you finish them:
+The first start is a short walkthrough on big cards, and it writes nothing until you finish it:
 
-1. **Welcome** — interface and answer language, and the fair-play notice. The walkthrough does
-   not continue until the notice is acknowledged; that acknowledgement is stored once
-   (`app.fair_play_ack`).
-2. **Provider** — one row per catalog entry, with its tier and a warning on tier C.
-3. **Key** — masked input, *Test connection*, and the name of the environment variable that wins
-   when it is set. The key goes to the OS keyring, never into the configuration file.
-4. **Window** — the attachable windows, refreshed on demand.
-5. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard.
-6. **Optional subsystems** — web search, memory and MCP tools, all off by default and skipped in
-   safe mode.
+1. **Fair play** — the position of the app, once. The walkthrough does not continue until the
+   notice is acknowledged (`app.fair_play_ack`).
+2. **Language** — one button per shipped interface language (the advice follows it, and both can
+   change later).
+3. **Where does the model run?** — two cards, and the bundled local model is preselected:
+   *local* means nothing leaves the machine, needs a strong GPU, and recommends **two GPUs** (the
+   game on one, the model on the other); with a single GPU expect frame drops while the advice is
+   produced, and a CPU-only machine works but is slow. *External provider* needs no GPU, and sends
+   the screenshot and the question to the provider you choose.
+4. **The model** — with the local branch, one download of the default model (`Ornith-1.5-9B`,
+   text-only) into your user data folder, with the licence stated on the card; **Download later**
+   leaves the walkthrough usable. With the external branch, the provider list, the masked key,
+   *Test connection*, and the environment variable that wins when it is set. The key goes to the
+   OS keyring, never into the configuration file.
+5. **Window** — the attachable windows, refreshed on demand.
+6. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard.
+7. **Built-in tools** — web search and memory, both **on** by default, with what each one does and
+   what leaves the machine, one click to switch either off; MCP tools stay off until you add a
+   server, because they run third-party code.
 
-The window opens on the daily surface: the attached window with its live preview and state, one
-question box, one **Ask now** button, the three switches for the next ask (search, memory, tools),
-the last answer as the landing page. Twelve settings pages sit behind it — **Model**, **Window**,
-**Overlay**, **Popup**, **Voice**, **Search**, **Memory**, **Tools**, **Prompt**, **Triggers**, **Theme**,
-**Advanced** — and **Save** writes the configuration; nothing is written behind your back. The optional hotkey is an accelerator, never a requirement.
+The window opens on the daily surface: a top bar with what is attached and what answers, the
+attached window with its live preview and state, the last answer with **Copy**, one question box
+with **Ask now** and the three switches for the next ask (search, memory, tools). Thirteen settings
+screens sit behind one **Settings** button, grouped and listed on the left — **Language**, **Theme**,
+**Window**, **Model**, **Prompt**, **Triggers**, **Overlay**, **Popup**, **Voice**, **Search**, **Memory**,
+**Tools**, **Advanced** — and **Save** writes the configuration; nothing is written behind your back.
+The **Log** button opens the in-app log: nothing the app prints needs a console window. The optional
+hotkey is an accelerator, never a requirement.
 
 ## The Model page: endpoint, model, key
 
@@ -108,7 +120,7 @@ PASS provider: echo/echo-1 — offline, no key required
 SKIP capture: mss region, no window attached, downscaled to 1280px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
-PASS delivery: channels: panel; theme: visual-studio-dark; panel top-right at 1456,24
+PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24
 PASS prompt: shipped default (1.1.0)
 PASS search: chain: duckduckgo; cache 900s, 16 MB; 0 KB cached; skipped: searxng: no SearXNG URL
 PASS memory: backend sqlite, 0 entries, top 5 at >= 0.20, local hashing; autocapture on
@@ -182,8 +194,8 @@ stay green while still telling the truth.
 | Area | Today | Next |
 | --- | --- | --- |
 | Window and tabs | the Ask page, the settings pages, Ask now, the toggles, the preview | — |
-| First run | six-step walkthrough with the fair-play notice | — |
-| Themes | `visual-studio-dark` and `high-contrast`, token editor with preview | — |
+| First run | walkthrough with the fair-play notice and the local model preselected | — |
+| Themes | `coachhud-dark`, `visual-studio-dark` and `high-contrast`, token editor with preview | — |
 | Prompt | editable per profile or globally, preview, diff, reset | — |
 | Providers | 44 catalog entries, four request families, keyring keys, editable endpoints | — |
 | Capture, delivery, triggers | real and synthetic backends, five channels, guards | — |

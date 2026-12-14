@@ -11,27 +11,38 @@ coachhud            # la finestra dell'applicazione, e la procedura guidata al p
 coachhud --doctor   # il resoconto della macchina, senza display
 ```
 
-Il primo avvio passa per sei passi e non scrive nulla finché non li hai conclusi:
+Il primo avvio è una procedura breve fatta di schede grandi, e non scrive nulla finché non la
+concludi:
 
-1. **Benvenuto** — lingua dell'interfaccia e delle risposte, e l'informativa fair play. La
-   procedura non prosegue finché l'informativa non è accettata; l'accettazione viene registrata una
-   volta sola (`app.fair_play_ack`).
-2. **Provider** — una riga per voce di catalogo, con il tier e un avviso sul tier C.
-3. **Chiave** — campo mascherato, *Prova connessione* e il nome della variabile d'ambiente che ha
-   la precedenza quando è impostata. La chiave va nel keyring di sistema, mai nel file di
-   configurazione.
-4. **Finestra** — le finestre agganciabili, aggiornate su richiesta.
-5. **Consegna** — almeno un canale: pannello overlay, toast, voce, cronologia, appunti.
-6. **Sottosistemi opzionali** — ricerca web, memoria e strumenti MCP, tutti spenti per default e
-   saltati in modalità sicura.
+1. **Fair play** — la posizione dell'app, una volta sola. La procedura non prosegue finché
+   l'informativa non è accettata (`app.fair_play_ack`).
+2. **Lingua** — un pulsante per ogni lingua distribuita (i consigli la seguono; entrambe si
+   cambiano dopo).
+3. **Dove gira il modello?** — due schede, con il modello locale già selezionato: *locale* vuol
+   dire che niente esce dalla macchina, serve una GPU potente e sono consigliate **due GPU** (il
+   gioco su una, il modello sull'altra); con una sola GPU aspettati cali di fotogrammi mentre il
+   consiglio viene prodotto, e una macchina senza GPU funziona ma è lenta. *Provider esterno* non
+   richiede GPU e manda la schermata e la domanda al provider che scegli.
+4. **Il modello** — con il ramo locale, un solo download del modello predefinito
+   (`Ornith-1.5-9B`, solo testo) nella cartella utente, con la licenza scritta sulla scheda;
+   **Scarica dopo** lascia la procedura utilizzabile. Con il ramo esterno, l'elenco dei provider, la
+   chiave mascherata, *Prova connessione* e la variabile d'ambiente che ha la precedenza. La chiave
+   va nel keyring di sistema, mai nel file di configurazione.
+5. **Finestra** — le finestre agganciabili, aggiornate su richiesta.
+6. **Consegna** — almeno un canale: pannello overlay, toast, voce, cronologia, appunti.
+7. **Strumenti integrati** — ricerca web e memoria, entrambe **attive** per default, con quello che
+   fanno e cosa esce dalla macchina, e un clic per spegnere l'una o l'altra; gli strumenti MCP
+   restano spenti finché non aggiungi un server, perché eseguono codice di terzi.
 
-La finestra si apre sulla superficie di tutti i giorni: la finestra agganciata con anteprima dal
-vivo e stato, una casella per la domanda, un pulsante **Ask now**, i tre interruttori validi per la
-prossima domanda (ricerca, memoria, strumenti) e l'ultima risposta come pagina iniziale. Dietro ci
-sono dodici pagine di impostazioni — **Modello**, **Finestra**, **Overlay**, **Popup**, **Voce**,
-**Ricerca**, **Memoria**, **Strumenti**, **Prompt**, **Comandi**, **Tema**, **Avanzate**.
-**Salva** scrive la configurazione; niente viene scritto alle tue spalle. La hotkey opzionale è un
-acceleratore, mai un requisito.
+La finestra si apre sulla superficie di tutti i giorni: una barra in alto con cosa è agganciato e
+chi risponde, la finestra agganciata con anteprima dal vivo e stato, l'ultima risposta con il
+pulsante **Copia**, una casella per la domanda con **Chiedi adesso** e i tre interruttori validi per
+la prossima domanda (ricerca, memoria, strumenti). Tredici schermate di impostazioni stanno dietro un
+pulsante **Impostazioni**, raggruppate ed elencate a sinistra — **Lingua**, **Tema**, **Finestra**,
+**Modello**, **Prompt**, **Comandi**, **Overlay**, **Popup**, **Voce**, **Ricerca**, **Memoria**,
+**Strumenti**, **Avanzate** — e **Salva** scrive la configurazione; niente viene scritto alle tue
+spalle. Il pulsante **Registro** apre il log dentro l'app: niente di quello che l'app stampa ha
+bisogno di un terminale. La hotkey opzionale è un acceleratore, mai un requisito.
 
 ## La pagina Modello: endpoint, modello, chiave
 
@@ -112,7 +123,7 @@ PASS provider: echo/echo-1 — offline, no key required
 SKIP capture: mss region, no window attached, downscaled to 1280px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
-PASS delivery: channels: panel; theme: visual-studio-dark; panel top-right at 1456,24
+PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24
 PASS prompt: shipped default (1.1.0)
 PASS search: chain: duckduckgo; cache 900s, 16 MB; 0 KB cached; skipped: searxng: no SearXNG URL
 PASS memory: backend sqlite, 0 entries, top 5 at >= 0.20, local hashing; autocapture on
@@ -188,8 +199,8 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 | Area | Oggi | Poi |
 | --- | --- | --- |
 | Finestra e pagine | la pagina Chiedi, le pagine di impostazioni, Chiedi ora, gli interruttori, l'anteprima | — |
-| Primo avvio | procedura in sei passi con l'informativa fair play | — |
-| Temi | `visual-studio-dark` e `high-contrast`, editor dei token con anteprima | — |
+| Primo avvio | procedura guidata con l'informativa fair play e il modello locale predefinito | — |
+| Temi | `coachhud-dark`, `visual-studio-dark` e `high-contrast`, editor dei token con anteprima | — |
 | Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |
 | Provider | 44 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring, endpoint modificabili | — |
 | Cattura, consegna, trigger | backend reale e sintetico, cinque canali, protezioni | — |

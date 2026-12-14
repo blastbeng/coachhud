@@ -105,7 +105,7 @@ dist/coachhud/coachhud --doctor
 
 ## Icons
 
-The icon is painted from the shipped theme tokens, so it follows `visual-studio-dark` instead of
+The icon is painted from the shipped theme tokens, so it follows the default theme (`coachhud-dark`) instead of
 carrying its own palette. Regenerate the committed files after a token change:
 
 ```sh
