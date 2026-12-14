@@ -62,6 +62,9 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then PY=.venv/Scripts/python.exe; else PY=.venv/bin/python; fi
           $PY -m pip install --quiet --upgrade pip
           $PY -m pip install --quiet -r requirements-dev.txt
+      - name: Install the Linux system packages from the manifest
+        if: runner.os == 'Linux'
+        run: sh scripts/system-deps.sh --install
       - name: pytest (headless)
         shell: bash
         run: |
@@ -172,6 +175,8 @@ jobs:
           .venv/bin/python -m pip install --quiet -e .
       - name: --self-test, --doctor and the config round-trip, with no network
         run: .venv/bin/python scripts/run_steps.py selftest doctor config
+      - name: Install the Linux system packages from the manifest
+        run: sh scripts/system-deps.sh --install
       - name: Visual check (offscreen render, non-blank, baseline diff)
         run: .venv/bin/python scripts/run_steps.py visual
       - name: Upload visual artefacts

@@ -35,10 +35,18 @@ def test_the_visual_check_renders_every_surface() -> None:
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "visual-check: OK" in completed.stdout
+
+    from PIL import Image, ImageStat
+
     for name in SURFACES:
-        image = ARTIFACTS / f"{name}.png"
-        assert image.exists(), name
-        assert image.stat().st_size > 2_000, f"{name} looks blank"
+        path = ARTIFACTS / f"{name}.png"
+        assert path.exists(), name
+        with Image.open(path) as image:
+            assert image.width >= 200 and image.height >= 80, f"{name}: {image.size}"
+            # Byte size is not a blankness test: a flat dark panel compresses to a few
+            # hundred bytes on one platform and a few thousand on another. Pixels are.
+            spread = ImageStat.Stat(image.convert("L")).stddev[0]
+        assert spread > 3.0, f"{name} looks blank (stddev {spread:.1f})"
 
 
 def test_the_script_asserts_contrast_through_the_theme_tests() -> None:
