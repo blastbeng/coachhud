@@ -93,6 +93,16 @@ def test_every_start_gets_a_new_key(tmp_path: Path) -> None:
     assert first != second
 
 
+def test_the_ephemeral_key_never_looks_like_a_flag(tmp_path: Path) -> None:
+    # A urlsafe token can start with "-", and "--api-key -W1I9…" makes the server's
+    # argparse swallow the next token as a flag: the server never becomes ready.
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    for _ in range(200):
+        key = manager.command()[manager.command().index("--api-key") + 1]
+        assert key[0].isalnum(), key
+        assert key.replace("_", "").isalnum(), key
+
+
 def test_start_reports_the_state_and_the_ring_buffer(tmp_path: Path) -> None:
     process = FakeProcess()
 

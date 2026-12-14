@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — the ephemeral llama-server key can no longer read as a flag
+
+- The managed server generated its one-shot `--api-key` with `secrets.token_urlsafe`, which can
+  start with `-`. Passed as `--api-key -W1I9…`, the flag is parsed as a missing value by the
+  server's argparse, the process exits and `/health` never answers — an intermittent start failure
+  that showed up on one Windows CI runner. The key is now `secrets.token_hex`, alphanumeric by
+  construction, with a regression test over 200 generated keys.
+
 ### Added — the answer says why a tool was skipped
 
 - The pipeline already recorded the per-request tool state in `AskOutcome.notes` (`search: needs

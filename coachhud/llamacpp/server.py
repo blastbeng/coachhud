@@ -407,7 +407,9 @@ class ServerManager:
         self._logs.append(f"{time.strftime('%H:%M:%S')} {line}")
 
     def _new_key(self) -> str:
-        return secrets.token_urlsafe(24)
+        # Hex only: a urlsafe token may start with "-", and "--api-key -W1I9…" is parsed
+        # by the server's argparse as a missing value, so the server never becomes ready.
+        return secrets.token_hex(24)
 
 
 def _as_dict(state: ServerState) -> dict[str, Any]:
