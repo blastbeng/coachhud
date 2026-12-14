@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-14
+
+### Fixed
+
+- `scripts/bump.py` now adds the release row to `docs/release-history.md` and its Italian twin
+  instead of leaving it to a human. The workflow test fails when a version in the CHANGELOG has no
+  tag link there, so the old procedure meant a red gate at the exact moment a release was being cut,
+  and `v1.4.1` shipped without its row. The text `bump.py` writes says "see the changelog"; theme
+  and highlights stay an editorial choice made before the commit.
+
 ## [1.4.1] - 2026-12-14
 
 ### Fixed
@@ -1163,7 +1173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.4.2
 [1.4.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.4.1
 [1.3.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.3.0
 [1.2.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.2.1
