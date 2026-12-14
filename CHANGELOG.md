@@ -34,6 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--doctor` gains a `probe` line: `SKIP` until the acknowledgement is recorded, then the
   allowlist it would apply, so a support question starts from one command.
 
+### Fixed — a small display is no longer mistaken for a design change
+
+- Running `scripts/visual-check.py --display` on a screen smaller than a surface let the
+  platform plugin clamp the window, and the gate then advised "rerun with --update-baseline":
+  following that advice would freeze a clamped render as the reference for every future run.
+  It now names the display, says the surface was clamped, points at `Xvfb -screen 0
+  1920x1080x24` (what CI uses) and explicitly says not to update the baseline from it. A
+  genuine size change still offers the update.
+
 ### Added — the visual gate the contract asked for
 
 - `scripts/visual-check.py` renders the **real widgets** offscreen — the main window with the

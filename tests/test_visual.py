@@ -57,3 +57,30 @@ def test_the_script_asserts_contrast_through_the_theme_tests() -> None:
     script = SCRIPT.read_text(encoding="utf-8")
     assert "MIN_STDDEV" in script
     assert "MAX_DIFF" in script
+
+
+def _visual_module():
+    """Load scripts/visual-check.py as a module, without running its main()."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("coachhud_visual_check", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_a_surface_clamped_by_a_small_display_is_reported_as_such() -> None:
+    module = _visual_module()
+    message = module._size_mismatch_message("main-window", (640, 480), (1240, 920), (640, 480))
+    assert "the display is only 640x480" in message
+    assert "Xvfb" in message
+    assert "do not update the baseline" in message
+    assert "--update-baseline if intended" not in message
+
+
+def test_a_genuine_size_change_still_offers_the_baseline_update() -> None:
+    module = _visual_module()
+    message = module._size_mismatch_message("main-window", (1100, 900), (1240, 920), (1920, 1080))
+    assert message.endswith("rerun with --update-baseline if intended")
+    assert "display is only" not in message

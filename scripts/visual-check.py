@@ -99,6 +99,40 @@ def _stddev(image) -> float:
     return float(ImageStat.Stat(pil.convert("L")).stddev[0])
 
 
+def _screen_size() -> tuple[int, int] | None:
+    """Return the primary screen size in pixels, or None when there is no screen."""
+    from PySide6.QtGui import QGuiApplication
+
+    screen = QGuiApplication.primaryScreen()
+    if screen is None:
+        return None
+    geometry = screen.geometry()
+    return (geometry.width(), geometry.height())
+
+
+def _size_mismatch_message(
+    name: str,
+    rendered: tuple[int, int],
+    stored: tuple[int, int],
+    screen: tuple[int, int] | None,
+) -> str:
+    """Explain a size difference, and blame the display when the display is the cause.
+
+    A surface resized larger than the screen is clamped by the platform plugin: telling the
+    reader to "rerun with --update-baseline" there is actively harmful, because it would
+    freeze a clamped render as the reference for every future run.
+    """
+    message = f"{name}: size changed from {stored[0]}x{stored[1]} to {rendered[0]}x{rendered[1]}"
+    if screen is not None and rendered[0] >= screen[0] - 8 and rendered[1] >= screen[1] - 40:
+        return (
+            f"{message}: the display is only {screen[0]}x{screen[1]}, so the surface was "
+            "clamped to it — run the gate on a display at least as large as the baseline "
+            "(CI uses Xvfb with -screen 0 1920x1080x24); do not update the baseline from a "
+            "clamped render"
+        )
+    return f"{message}; rerun with --update-baseline if intended"
+
+
 def _signature(image) -> list[int]:
     from PIL import Image
 
@@ -188,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         widget.deleteLater()
 
     baseline_dir = BASELINES
+    screen = _screen_size()
     for name, image in rendered.items():
         baseline = baseline_dir / f"{name}-{platform_tag}.png"
         if args.update_baseline:
@@ -202,8 +237,12 @@ def main(argv: list[str] | None = None) -> int:
         with Image.open(baseline) as stored:
             if stored.size != (image.width(), image.height()):
                 failures.append(
-                    f"{name}: size changed from {stored.size[0]}x{stored.size[1]} to "
-                    f"{image.width()}x{image.height()}; rerun with --update-baseline if intended"
+                    _size_mismatch_message(
+                        name,
+                        (image.width(), image.height()),
+                        (stored.size[0], stored.size[1]),
+                        screen,
+                    )
                 )
                 continue
         expected = _signature_from_file(baseline)
