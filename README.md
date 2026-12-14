@@ -6,6 +6,10 @@
 [![license](https://img.shields.io/github/license/blastbeng/coachhud)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 
+**[Documentation](https://blastbeng.github.io/coachhud/)** ·
+**[Getting started](https://blastbeng.github.io/coachhud/getting-started/)** ·
+**[Sponsor this project](https://github.com/sponsors/blastbeng)**
+
 **A read-only desktop gaming coach: pick a window, ask a vision model for advice, read the answer
 without leaving the game.**
 
@@ -105,19 +109,22 @@ Both artifacts are onedir trees with their own interpreter and are smoke-tested 
 
 ### From source
 
-Requirements: Python 3.12 or newer, a display, and one local virtual environment — nothing is
-installed globally.
+Requirements: Python 3.12 or newer, a display, and one local virtual environment — no Python
+package is installed globally. On Linux, `make deps` installs the system libraries the gate checks
+for; see [system dependencies](https://blastbeng.github.io/coachhud/development/system-dependencies/).
 
 ```sh
 git clone https://github.com/blastbeng/coachhud
 cd coachhud
 scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
+make deps                     # Linux: the system libraries in scripts/system-deps.txt
 make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
 .venv/bin/coachhud            # the application window
 ```
 
-Capture needs Windows or an **X11** Linux session. On Wayland (including an Xwayland display) the
-app names the limitation and points to the docs instead of returning black frames.
+Capture uses Windows Graphics Capture on Windows, `mss` on X11 and the desktop portal on
+**Wayland** (GNOME, KDE and wlroots), where the target is the region of the output you crop.
+The portal asks for the desktop's permission once, and the app never bypasses it.
 
 ## Quickstart
 
