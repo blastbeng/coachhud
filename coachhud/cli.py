@@ -33,6 +33,8 @@ from coachhud.providers.registry import available_ids
 EXIT_OK = 0
 EXIT_GATE_FAILED = 1
 EXIT_USAGE = 2
+#: The project convention for "skipped / pending / not due", distinct from an error.
+EXIT_PENDING = 3
 
 DESCRIPTION = """\
 CoachHUD — a read-only desktop gaming coach.
@@ -506,7 +508,9 @@ def _capture_probe(config: Config, args: argparse.Namespace) -> int:
     for check in result.checks:
         print(f"  {check}")
     print(result.line())
-    return EXIT_OK
+    # The probe is opportunistic: PENDING is not an error, but it is not a pass either,
+    # so it exits 3 exactly like every other script that can skip (docs/capture/live-probe).
+    return EXIT_OK if result.passed else EXIT_PENDING
 
 
 def _ask_once(config: Config, args: argparse.Namespace) -> int:

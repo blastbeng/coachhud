@@ -242,3 +242,32 @@ def test_an_unknown_locale_is_a_usage_error(capsys) -> None:
 
     assert main(["--locale", "xx-YY", "--dump-config"]) == EXIT_USAGE
     assert "unknown locale" in capsys.readouterr().err
+
+
+def test_a_pending_capture_probe_exits_three(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """PENDING is not an error, but it is not a pass either: the convention is exit 3."""
+    from coachhud.capture.probe import ProbeResult
+    from coachhud.cli import EXIT_PENDING, main
+
+    monkeypatch.setattr(
+        "coachhud.capture.probe.run_probe",
+        lambda *args, **kwargs: ProbeResult(status="PENDING", reason="no candidate window"),
+    )
+    assert main(["--capture-probe"]) == EXIT_PENDING
+    assert "capture-probe: PENDING (no candidate window)" in capsys.readouterr().out
+
+
+def test_a_passing_capture_probe_exits_zero(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.capture.probe import ProbeResult
+    from coachhud.cli import EXIT_OK, main
+
+    monkeypatch.setattr(
+        "coachhud.capture.probe.run_probe",
+        lambda *args, **kwargs: ProbeResult(status="PASS", window="fakegame.exe"),
+    )
+    assert main(["--capture-probe", "--probe-window", "fake"]) == EXIT_OK
+    assert "capture-probe: PASS (window: fakegame.exe)" in capsys.readouterr().out
