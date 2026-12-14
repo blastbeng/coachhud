@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF",
+    "downloads": 412530,
+    "likes": 219,
+    "tags": ["gguf", "vision", "image-text-to-text", "region:us"]
+  },
+  {
+    "id": "bartowski/Qwen2.5-VL-7B-Instruct-GGUF",
+    "downloads": 90122,
+    "likes": 41,
+    "tags": ["gguf", "vision", "region:us"]
+  },
+  {
+    "id": "somebody/NotGgufAtAll",
+    "downloads": 7,
+    "likes": 0,
+    "tags": ["pytorch"]
+  }
+]

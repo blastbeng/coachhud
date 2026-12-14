@@ -953,6 +953,67 @@ def _check_llamacpp() -> str:
     return "device policy, pinned build, verified install, CPU fallback"
 
 
+def _check_models() -> str:
+    """The model manager: GGUF header, estimate, vision from the projector, consent."""
+    import struct
+
+    from coachhud.llamacpp import (
+        ModelEntry,
+        ServerState,
+        default_entry,
+        estimate,
+        managed_spec,
+        parse_gguf,
+    )
+    from coachhud.llamacpp.models import validate_models
+
+    def kv_string(text: str) -> bytes:
+        raw = text.encode("utf-8")
+        return struct.pack("<Q", len(raw)) + raw
+
+    def kv(key: str, kind: int, payload: bytes) -> bytes:
+        return kv_string(key) + struct.pack("<I", kind) + payload
+
+    entries = [
+        kv("general.architecture", 8, kv_string("llama")),
+        kv("general.file_type", 4, struct.pack("<I", 15)),
+        kv("general.alignment", 4, struct.pack("<I", 32)),
+        kv("llama.block_count", 4, struct.pack("<I", 32)),
+        kv("llama.context_length", 4, struct.pack("<I", 8192)),
+        kv("llama.embedding_length", 4, struct.pack("<I", 4096)),
+        kv("llama.attention.head_count", 4, struct.pack("<I", 32)),
+    ]
+    header = b"GGUF" + struct.pack("<I", 3) + struct.pack("<QQ", 1, len(entries))
+    tensor = kv_string("token_embd.weight") + struct.pack("<I", 1)
+    tensor += struct.pack("<Q", 4096) + struct.pack("<I", 0) + struct.pack("<Q", 0)
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        path = Path(tmp) / "model.gguf"
+        body = header + b"".join(entries) + tensor
+        padded = body + b"\0" * ((-len(body)) % 32) + b"\1" * (64 * 1024)
+        path.write_bytes(padded)
+        info = parse_gguf(path)
+        if (info.layers, info.context, info.quant) != (32, 8192, "Q4_K_M"):
+            raise AssertionError(f"the GGUF header was misread: {info.describe()}")
+        cost = estimate(info, context=4096, projector_bytes=8 * 1024 * 1024)
+        if cost.total_mb <= cost.weights_mb:
+            raise AssertionError("the estimate did not add the projector, KV cache and buffers")
+        if parse_gguf.__name__ != "parse_gguf":  # pragma: no cover - import sanity
+            raise AssertionError("unreachable")
+
+    if validate_models([{"id": "a", "repo": "owner/one"}]):
+        raise AssertionError("a valid model entry was rejected")
+    if not validate_models([{"id": "a"}]):
+        raise AssertionError("an entry without a repo or a path was accepted")
+    if default_entry().repo != "ornith-ai/Ornith-1.5-9B":
+        raise AssertionError("the shipped default entry is not the one the brief names")
+    if managed_spec(ServerState(running=True, base_url="http://127.0.0.1:1/v1")).vision != "no":
+        raise AssertionError("a model without a projector was reported as able to see the screen")
+    expected = ["-c", "8192", "-b", "512", "--temp", "0.7", "--top-p", "0.95", "--top-k", "40"]
+    if ModelEntry(id="x").server_args("") != [*expected, "--min-p", "0.05"]:
+        raise AssertionError("the entry did not produce the expected server flags")
+    return "GGUF header, memory estimate, entry validation, vision from the projector"
+
+
 def _check_doctor() -> str:
     lines: list[str] = []
     code = doctor.run(Config.defaults(), stream=lines.append)
@@ -982,6 +1043,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("memory", _check_memory),
     ("mcp", _check_mcp),
     ("llamacpp", _check_llamacpp),
+    ("llamacpp models", _check_models),
     ("doctor", _check_doctor),
 )
 

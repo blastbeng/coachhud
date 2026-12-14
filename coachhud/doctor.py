@@ -448,6 +448,69 @@ def _check_llamacpp(config: Config) -> Result:
     return Result(PASS, "llamacpp", "; ".join(parts))
 
 
+def _check_local_model(config: Config) -> Result:
+    """Report the weights, the estimate and whether the model can see the screen.
+
+    Capability is read from the file that is actually installed: an entry with no
+    ``mmproj`` is text-only, and saying so here is what keeps the UI honest.
+    """
+    from coachhud.llamacpp import ModelError, ModelManager
+
+    manager = ModelManager(config)
+    status = manager.status()
+    if not status["ready"]:
+        return Result(WARN, "local model", f"needs setup: {status['reason']}")
+
+    active = next(item for item in status["entries"] if item["installed"])
+    parts = [f"{active['id']}"]
+    if active.get("quant"):
+        parts.append(f"{active['quant']}")
+    if active.get("layers"):
+        parts.append(f"{active['layers']} layers")
+    parts.append(f"{active.get('context', 0)} ctx")
+    parts.append("vision" if active["vision"] else "text-only (no mmproj bound)")
+    if active.get("estimate"):
+        parts.append(str(active["estimate"]))
+    try:
+        device = manager.entry(active["id"])
+        choice = None
+        from coachhud.llamacpp import choose_device, enumerate_devices
+
+        choice = choose_device(
+            enumerate_devices(),
+            policy=str(config.get("llamacpp.device_policy", "auto") or "auto"),
+            index=int(config.get("llamacpp.device_index", -1) or -1),
+            tensor_split=[float(weight) for weight in (config.get("llamacpp.tensor_split") or [])],
+        )
+        headroom = int(config.get("llamacpp.vram_headroom_mb", 2048) or 0)
+        info = manager.info(device)
+        if info is not None and choice.devices:
+            free = sum(item.free_mb for item in choice.devices)
+            from coachhud.llamacpp import budget_mb, estimate
+
+            projector = manager.projector_path(device)
+            cost = estimate(
+                info,
+                context=device.context,
+                projector_bytes=projector.stat().st_size if projector else 0,
+            )
+            budget = budget_mb(choice.devices[0], headroom)
+            if free and cost.total_mb > budget:
+                return Result(
+                    WARN,
+                    "local model",
+                    "; ".join(parts)
+                    + f"; will not fit alongside the game: {cost.total_mb:.0f} MB against "
+                    f"{budget} MB left after a {headroom} MB headroom (try a smaller quant)",
+                )
+        del choice
+    except ModelError:  # a policy that cannot be satisfied is not a model problem
+        pass
+    except Exception:  # enumeration is optional information
+        pass
+    return Result(PASS, "local model", "; ".join(parts))
+
+
 def _check_mcp(config: Config) -> Result:
     from coachhud.mcpclient import MCPConfigError, MCPManager, mcp_enabled
 
@@ -636,6 +699,7 @@ def run(
 
     if llamacpp:
         results.append(_check_llamacpp(effective))
+        results.append(_check_local_model(effective))
 
     if live:
         results.extend(_check_live(effective, vision))

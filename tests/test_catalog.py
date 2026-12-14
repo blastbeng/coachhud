@@ -168,6 +168,7 @@ EXPECTED_IDS = {
     "litellm",
     "litellm-hybrid",
     "llamacpp",
+    "llamacpp-managed",
     "llamaswap",
     "lmstudio",
     "localai",

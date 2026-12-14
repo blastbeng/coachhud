@@ -18,6 +18,7 @@ AUTH_KINDS = (
     "aws_sigv4",
     "gcp_service_account",
     "oauth_documented",
+    "managed_loopback",
     "none",
 )
 CAPABILITY_STATES = ("yes", "no", "unknown")

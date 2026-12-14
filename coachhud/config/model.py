@@ -122,6 +122,12 @@ def _validate_field(path: str, field: Field, value: Any) -> list[str]:
     if kind == "table_list":
         if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
             return [f"{path}: expected a list of tables, got {value!r}"]
+        # Each list of tables has its own rules, and they live with the subsystem that
+        # owns them: an MCP server is not a model entry, and neither is a tool policy.
+        if path.startswith("llamacpp.models"):
+            from coachhud.llamacpp.models import validate_models
+
+            return validate_models(value)
         from coachhud.mcpclient.spec import validate_servers
 
         return validate_servers(value)
@@ -259,8 +265,9 @@ class Config:
         if field is None:
             raise ConfigError(f"{path}: unknown setting {field_name}")
         if field.kind == "table_list":
+            screen = "Local model" if path.startswith("llamacpp.") else "MCP"
             raise ConfigError(
-                f"{path}: a list of tables is edited in the file or in the MCP settings screen"
+                f"{path}: a list of tables is edited in the file or in the {screen} settings screen"
             )
         self.section(section_name)[field_name] = _coerce(field, value)
 

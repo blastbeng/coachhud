@@ -36,6 +36,7 @@ provider is one data file, not code — only the four request families
 | `litellm` | B | `openai_compatible` | unknown | yes | on | `hybrid-model` |
 | `litellm-hybrid` | B | `openai_compatible` | yes | yes | on | `hybrid-model` |
 | `llamacpp` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
+| `llamacpp-managed` | B | `openai_compatible` | unknown | unknown | on | `managed` |
 | `llamaswap` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
 | `lmstudio` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
 | `localai` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
@@ -322,6 +323,17 @@ Local gateway used by --doctor --live and the end-to-end vision test. Point prov
 - Docs: <https://github.com/ggml-org/llama.cpp/blob/master/examples/server/README.md>
 
 Local server on the default port; no API key required.
+
+### `llamacpp-managed` — Local model (managed llama.cpp)
+
+- Family: `openai_compatible` · Tier B · on
+- Auth: `managed_loopback`
+- Base URL: `http://127.0.0.1:0/v1`
+- Capabilities: vision unknown, streaming native, embeddings unknown
+- Models: `managed` (default) — vision: unknown
+- Docs: <https://github.com/ggml-org/llama.cpp/blob/master/examples/server/README.md>
+
+The llama-server CoachHUD runs itself. The base URL, the port and the ephemeral API key are resolved at runtime from the server manager, so this row is the single definition of the endpoint; nothing leaves the machine and no key is stored.
 
 ### `llamaswap` — llama-swap
 

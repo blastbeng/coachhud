@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the model manager: what a GGUF is, what it costs, how it gets here
+
+- `coachhud/llamacpp/models.py`: the GGUF header is parsed before a model is offered —
+  architecture, layers, context, quantization, MoE shape — and the weight size comes from where
+  the tensor data actually starts, so a misleading file name cannot inflate or hide the estimate.
+  Vision is a property of the bound `mmproj`, never of the entry: the shipped default
+  (`ornith-ai/Ornith-1.5-9B`, 9B dense) is text-only, which the UI, the CLI and `--doctor` now say
+  instead of letting it pose as multimodal.
+- The memory estimate is weights + projector + KV cache at the chosen context + 512 MB of buffers,
+  compared with free VRAM minus `llamacpp.vram_headroom_mb`. A model that does not fit alongside
+  the game is named as such, with the smaller quant to try.
+- Browsing uses the public HuggingFace API (`filter=gguf`, sorted by downloads) and the repository
+  tree endpoint, where the LFS `oid` gives the published SHA256. `HF_TOKEN` is read from the
+  environment when present and never written or logged.
+- Downloads are resumable and verified: a `.part` file, a `Range` request to continue, a hash
+  computed while the bytes stream, and a rename only when the size and the digest match. A
+  mismatch deletes the partial file and says why. Disk space is checked before the first byte, and
+  `add` refuses without `--llamacpp-accept-license`.
+- `[[llamacpp.models]]` entries are configuration, with validation that names the offending table:
+  id, repo or a local path, context, gpu layers, threads, batch, flash attention, sampling, extra
+  arguments, idle unload. `ModelEntry.server_args()` turns one entry into `llama-server` flags, and
+  `llamacpp.models_dir` moves the weights out of the data directory.
+- `llamacpp-managed` is a catalog row again, with a `managed_loopback` auth kind: the base URL,
+  the port and the ephemeral key are resolved at runtime from the server, and the vision
+  capability comes from the bound projector.
+- CLI: `--llamacpp models|search|add|rm` with `--llamacpp-id`, `--llamacpp-query`,
+  `--llamacpp-repo`, `--llamacpp-accept-license`, `--llamacpp-purge`; `--llamacpp start` resolves
+  an installed entry (model + projector + parameters) instead of demanding a file path.
+  `--doctor --llamacpp` gained `local model`: quant, layers, context, estimate, text-only or
+  vision, and "will not fit alongside the game" when the headroom says so.
+- `--self-test` grew a `llamacpp models` check (21/21): a synthetic GGUF parsed byte by byte, the
+  estimate, the entry validation and the vision-from-projector rule.
+
+
 ### Changed — the two built-in tools ship enabled, which is what the product says
 
 - `search.enabled`, `memory.enabled` and `memory.autocapture` now default to **true**. The brief

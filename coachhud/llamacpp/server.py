@@ -39,6 +39,7 @@ from coachhud.config import Config
 from coachhud.config.paths import data_dir
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
 from coachhud.llamacpp.device import Choice, choose_device, enumerate_devices
+from coachhud.llamacpp.models import ModelEntry
 
 LOOPBACK = "127.0.0.1"
 #: Lines kept per server for the viewer: enough to explain a crash, small enough to
@@ -172,8 +173,20 @@ class ServerManager:
         self._holds_lock = False
 
     # --------------------------------------------------------------- commands
-    def command(self, model: str = "", *, choice: Choice | None = None) -> list[str]:
-        """Return the argv for the next start; nothing is spawned here."""
+    def command(
+        self,
+        model: str = "",
+        *,
+        choice: Choice | None = None,
+        entry: ModelEntry | None = None,
+        projector: str = "",
+    ) -> list[str]:
+        """Return the argv for the next start; nothing is spawned here.
+
+        ``entry`` adds the parameters the model manager resolved (context, layers,
+        sampling, projector); ``model`` alone still works, which is what the CLI and
+        the tests use for a one-off file.
+        """
         executable = self.binary.executable()
         chosen = choice or self.choose_device()
         port = int(self.config.get("llamacpp.port", 0) or 0) or _free_port()
@@ -189,6 +202,8 @@ class ServerManager:
         ]
         if model:
             argv += ["-m", model]
+        if entry is not None:
+            argv += entry.server_args(projector)
         argv += list(chosen.device_args)
         argv += [str(arg) for arg in (self.config.get("llamacpp.extra_args") or [])]
         return argv
@@ -205,14 +220,21 @@ class ServerManager:
             ],
         )
 
-    def start(self, model: str = "", *, wait: bool = True) -> ServerState:
+    def start(
+        self,
+        model: str = "",
+        *,
+        wait: bool = True,
+        entry: ModelEntry | None = None,
+        projector: str = "",
+    ) -> ServerState:
         """Spawn the server and, by default, wait until ``/health`` answers."""
         if self._process is not None and self._process.poll() is None:
             return self._state
         self._lock()
         try:
             choice = self.choose_device()
-            argv = self.command(model, choice=choice)
+            argv = self.command(model, choice=choice, entry=entry, projector=projector)
         except BaseException:
             self._unlock()
             raise

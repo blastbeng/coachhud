@@ -77,15 +77,66 @@ I build pinnati sono x64. Su un'altra architettura `--llamacpp status` lo dice e
 a `binary_mode = external`, che è la risposta onesta invece di un download che risponde
 404.
 
+## I pesi
+
+I pesi non sono mai nel repository, nell'ambiente virtuale o in un archivio di release:
+stanno sotto `<data>/models/<id-entry>/` (`llamacpp.models_dir` li sposta) e un manifest
+accanto registra cosa è stato installato, da dove e quando.
+
+L'header di un file GGUF viene letto **prima** di proporre qualsiasi cosa: architettura,
+numero di layer, contesto, quantizzazione e, per un file mixture-of-experts, quanti
+esperti sono usati. La dimensione dei pesi viene da dove iniziano davvero i dati dei
+tensori, quindi la stima non dipende dal nome del file.
+
+La visione è una proprietà del file, mai della voce: una voce è capace di vedere solo
+quando ha un proiettore `mmproj` collegato. Il default spedito,
+`ornith-ai/Ornith-1.5-9B` (9B dense), è text-only — la sua model card pubblicizza la
+visione tramite adattatori LoRA, che llama.cpp non può caricare come proiettore — quindi
+l'app dice "text-only" e propone tre modelli di visione che il proiettore ce l'hanno
+davvero, invece di fingere di vedere lo schermo.
+
+La stima di memoria è pesi + proiettore + cache KV al contesto scelto + 512 MB di buffer
+di calcolo, confrontata con la VRAM libera **meno** `llamacpp.vram_headroom_mb` (2 GiB
+di default) lasciati al gioco. Un modello che non ci sta viene segnalato come "non ci
+sta accanto al gioco", con la quantizzazione più piccola da provare, e non viene
+installato di nascosto.
+
+```sh
+coachhud --llamacpp models                      # voci, cosa è installato, la stima
+coachhud --llamacpp search --llamacpp-query "qwen2.5-vl"
+coachhud --llamacpp add --llamacpp-repo ggml-org/Qwen2.5-VL-7B-Instruct-GGUF \
+                       --llamacpp-accept-license
+coachhud --llamacpp start --llamacpp-id qwen2.5-vl-7b-instruct
+coachhud --llamacpp rm --llamacpp-id qwen2.5-vl-7b-instruct --llamacpp-purge
+```
+
+`add` rifiuta di scaricare senza `--llamacpp-accept-license`: la licenza del modello che
+stai per scaricare fa parte della decisione, non è una casella che nessuno legge.
+
+**Il download** è riprendibile e verificato. Il file arriva come `<nome>.part`, riprende
+con una richiesta `Range`, viene hashato mentre scorre e viene rinominato solo quando la
+dimensione e — se HuggingFace la pubblica — la SHA256 coincidono; una discrepanza
+cancella il file parziale e lo dice. Il controllo dello spazio su disco avviene prima del
+primo byte. La ricerca usa l'API pubblica di HuggingFace (`filter=gguf`, ordinata per
+download) e un `HF_TOKEN` dall'ambiente viene usato se presente: viene letto, inviato
+come header e mai scritto né loggato.
+
+**La riga del provider** è `llamacpp-managed` nel catalogo: una voce statica con endpoint
+segnaposto, il cui base URL, porta e chiave effimera vengono risolti a runtime dal server
+in esecuzione, e la cui capacità di visione viene dal proiettore collegato. È l'unica
+definizione di "il modello locale", quindi niente può divergere da una seconda copia.
+
 ## Cosa non è ancora implementato
 
-È la metà del modello locale che l'issue #2 tiene ancora aperta, e l'app non finge il
-contrario: non c'è un gestore dei modelli (ricerca su HuggingFace, parsing dell'header
-GGUF, rilevamento `mmproj`, stima della memoria, download riprendibile), non c'è una
-pagina Modello locale nell'interfaccia e non c'è una riga `llamacpp-managed` in
-`--providers`. Finché non arrivano, avvia il server con
-`--llamacpp start --llamacpp-model <file.gguf>` e punta un provider personalizzato
-OpenAI-compatible sull'URL di loopback che stampa.
+La **pagina** Modello locale nell'interfaccia è il pezzo che resta dell'issue #2: scelta
+della GPU, note hardware, browser dei modelli e stima sono raggiungibili oggi dalla riga
+di comando e da `--doctor`, non dalla finestra. Finché non arriva, avvia il server con
+`--llamacpp start --llamacpp-id <entry>` (o un file singolo con `--llamacpp-model`);
+l'URL di loopback che stampa funziona con qualsiasi client OpenAI-compatible.
+
+Anche i controlli automatici di aggiornamento dei modelli (sostituire una quantizzazione
+con un build più recente dello stesso repository) devono ancora arrivare: per ora aggiungi
+una voce nuova, la avvii e rimuovi la vecchia con `--llamacpp-purge`.
 
 Nessun peso e nessun binario `llama-server` viene mai incluso in un archivio di release:
 al primo uso si scaricano, con consenso esplicito.

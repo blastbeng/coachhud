@@ -1,0 +1,21 @@
+id = "llamacpp-managed"
+label = "Local model (managed llama.cpp)"
+family = "openai_compatible"
+tier = "B"
+base_url = "http://127.0.0.1:0/v1"
+chat_path = "/chat/completions"
+models_path = "/models"
+auth = "managed_loopback"
+docs_url = "https://github.com/ggml-org/llama.cpp/blob/master/examples/server/README.md"
+notes = "The llama-server CoachHUD runs itself. The base URL, the port and the ephemeral API key are resolved at runtime from the server manager, so this row is the single definition of the endpoint; nothing leaves the machine and no key is stored."
+
+[capabilities]
+vision = "unknown"
+streaming = "native"
+embeddings = "unknown"
+
+[[models]]
+id = "managed"
+label = "Managed local model"
+vision = "unknown"
+default = true

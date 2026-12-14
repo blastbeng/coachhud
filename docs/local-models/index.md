@@ -76,14 +76,75 @@ The pinned builds are x64. On another architecture `--llamacpp status` says so a
 points at `binary_mode = external`, which is the honest answer rather than a download
 that 404s.
 
+## The weights
+
+Weights are never in the repository, in the virtual environment or in a release archive:
+they live under `<data>/models/<entry-id>/` (`llamacpp.models_dir` moves them) and a
+manifest beside them records what was installed, from where and when.
+
+The header of a GGUF file is read **before** anything is offered. It names the
+architecture, the layer count, the context, the quantization and, for a
+mixture-of-experts file, how many experts are used; the size of the weights comes from
+where the tensor data actually starts, so the estimate does not depend on the file name.
+
+Vision is a property of the file, never of the entry: an entry is vision-capable only
+when an `mmproj` projector is bound to it. The shipped default,
+`ornith-ai/Ornith-1.5-9B` (9B dense), is text-only — its model card advertises vision
+through LoRA adapters, which llama.cpp cannot load as a projector — so the app says
+"text-only" and offers three vision models that do ship a projector rather than
+pretending it can see the screen.
+
+The memory estimate is weights + projector + KV cache at the chosen context + 512 MB of
+compute buffers, compared with the free VRAM **minus** `llamacpp.vram_headroom_mb`
+(2 GiB by default) that is left to the game. A model that does not fit is reported as
+"will not fit alongside the game", together with the smaller quant to try, and is not
+installed silently.
+
+```sh
+coachhud --llamacpp models                      # entries, what is installed, the estimate
+coachhud --llamacpp search --llamacpp-query "qwen2.5-vl"
+coachhud --llamacpp add --llamacpp-repo ggml-org/Qwen2.5-VL-7B-Instruct-GGUF \
+                       --llamacpp-accept-license
+coachhud --llamacpp start --llamacpp-id qwen2.5-vl-7b-instruct
+coachhud --llamacpp rm --llamacpp-id qwen2.5-vl-7b-instruct --llamacpp-purge
+```
+
+```text
+models: /home/<user>/.local/share/coachhud/models
+  ornith-1.5-9b: installed, text-only, Q4_K_M, 5712 MB at 8192 ctx (weights 5100, projector 0, KV 96, buffers 512)
+models: the active entry has no mmproj, so it is text-only. Vision models that ship a projector:
+  ggml-org/Qwen2.5-VL-7B-Instruct-GGUF
+  ggml-org/gemma-3-4b-it-GGUF
+  ggml-org/SmolVLM2-2.2B-Instruct-GGUF
+```
+
+`add` refuses to download without `--llamacpp-accept-license`: the licence of the model
+you are about to fetch is part of the decision, not a checkbox nobody reads.
+
+**The download** is resumable and verified. The file lands as `<name>.part`, resumes
+with a `Range` request, is hashed while it streams, and is renamed only when the size
+and — when HuggingFace publishes one — the SHA256 match; a mismatch deletes the partial
+file and says so. A disk-space check happens before the first byte. Browsing uses the
+public HuggingFace API (`filter=gguf`, sorted by downloads) and an `HF_TOKEN` from the
+environment is used when present: it is read, sent as a header, and never written or
+logged.
+
+**The provider row** is `llamacpp-managed` in the catalog: a static entry with a
+placeholder endpoint whose base URL, port and ephemeral key are resolved at runtime
+from the running server, and whose vision capability comes from the bound projector. It
+is the single definition of "the local model", so nothing can drift from a second copy.
+
 ## Not implemented yet
 
-This is the half of the local model that issue #2 still tracks, and the app does not
-pretend otherwise: there is no model manager (HuggingFace browsing, GGUF header
-parsing, `mmproj` detection, memory estimate, resumable download), no Local model page
-in the interface, and no `llamacpp-managed` provider row in `--providers`. Until those
-land, start the server with `--llamacpp start --llamacpp-model <file.gguf>` and point a
-custom OpenAI-compatible provider at the loopback URL it prints.
+The Local model **page** in the interface is the remaining piece of issue #2: device
+picker, hardware notes, model browser and the estimate are reachable today from the
+command line and from `--doctor`, not from the window. Until it lands, start the server
+with `--llamacpp start --llamacpp-id <entry>` (or a one-off file with
+`--llamacpp-model`); the loopback URL it prints works with any OpenAI-compatible client.
+
+Automatic update checks for models (replacing a quant with a newer build of the same
+repository) are also still to come: for now you add a new entry, start it, and remove the
+old one with `--llamacpp-purge`.
 
 No weights and no `llama-server` binary are ever shipped in a release archive: first
 use downloads them, with explicit consent.

@@ -883,6 +883,19 @@ SECTIONS: tuple[Section, ...] = (
                 "Stop the server after this many idle seconds; 0 keeps it resident.",
                 minimum=0,
             ),
+            Field(
+                "models_dir",
+                "str",
+                "",
+                "Where the weights live; empty means <data>/models. Never inside the repository.",
+            ),
+            Field(
+                "models",
+                "table_list",
+                [],
+                "Local models, one [[llamacpp.models]] table each (id, repo, context, "
+                "gpu_layers, sampling, projector); empty means the shipped default entry.",
+            ),
             Field("extra_args", "list_str", [], "Extra llama-server arguments, append only."),
         ),
     ),

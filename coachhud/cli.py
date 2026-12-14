@@ -254,12 +254,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--llamacpp",
         nargs="?",
         const="status",
-        choices=("status", "install", "start", "stop", "rollback"),
+        choices=(
+            "status",
+            "install",
+            "start",
+            "stop",
+            "rollback",
+            "models",
+            "search",
+            "add",
+            "rm",
+        ),
         metavar="ACTION",
         help=(
             "Local model: status prints the devices, the build and the server; install "
             "fetches a verified llama-server; start/stop manage the server; rollback "
-            "returns to the previous build"
+            "returns to the previous build; models lists the entries; search/add/rm "
+            "manage the weights"
         ),
     )
     parser.add_argument(
@@ -276,6 +287,31 @@ def build_parser() -> argparse.ArgumentParser:
         "--llamacpp-model",
         metavar="PATH",
         help="with --llamacpp start: the GGUF file to load",
+    )
+    parser.add_argument(
+        "--llamacpp-id",
+        metavar="ID",
+        help="with --llamacpp models|start|rm: the model entry, default the first one",
+    )
+    parser.add_argument(
+        "--llamacpp-query",
+        metavar="TEXT",
+        help="with --llamacpp search: what to look for on HuggingFace",
+    )
+    parser.add_argument(
+        "--llamacpp-repo",
+        metavar="OWNER/NAME",
+        help="with --llamacpp add: the HuggingFace repository to install",
+    )
+    parser.add_argument(
+        "--llamacpp-accept-license",
+        action="store_true",
+        help="with --llamacpp add: confirm you read the model licence before the download",
+    )
+    parser.add_argument(
+        "--llamacpp-purge",
+        action="store_true",
+        help="with --llamacpp rm: also delete the weights from the data directory",
     )
     parser.add_argument(
         "--self-test", action="store_true", help="run deterministic, headless checks"
@@ -492,15 +528,19 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
 
 
 def _llamacpp_action(config: Config, args: Any) -> int:
-    """Run ``--llamacpp status|install|start|stop|rollback`` against the real manager."""
+    """Run one ``--llamacpp`` action against the real managers."""
     from coachhud.llamacpp import (
         BinaryError,
         BinaryManager,
+        ModelEntry,
+        ModelError,
+        ModelManager,
         ServerError,
         ServerManager,
         choose_device,
         enumerate_devices,
         resolve_build,
+        vision_suggestions,
     )
 
     action = str(args.llamacpp)
@@ -579,14 +619,155 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         print(f"rolled back to: {installed.describe()}")
         return EXIT_OK
 
+    if action == "models":
+        models = ModelManager(config)
+        status = models.status()
+        print(f"models: {status['root']}")
+        for item in status["entries"]:
+            state = "installed" if item["installed"] else "not installed"
+            vision = "vision" if item["vision"] else "text-only"
+            detail = f"  {item['id']}: {state}, {vision}"
+            if item.get("quant"):
+                detail += f", {item['quant']}"
+            if item.get("estimate"):
+                detail += f", {item['estimate']}"
+            print(detail)
+        if not status["ready"]:
+            print(f"models: {status['reason']}")
+        if status["entries"] and not any(item["vision"] for item in status["entries"]):
+            print(
+                "models: the active entry has no mmproj, so it is text-only. Vision models "
+                "that ship a projector:"
+            )
+            for suggestion in vision_suggestions():
+                print(f"  {suggestion.repo}")
+        for installed in status["installed"]:
+            print(f"  on disk: {installed}")
+        return EXIT_OK
+
+    if action == "search":
+        query = str(args.llamacpp_query or "").strip()
+        if not query:
+            print("search: pass --llamacpp-query <text>", file=sys.stderr)
+            return EXIT_USAGE
+        models = ModelManager(config)
+        try:
+            found = models.client().search(query, limit=10)
+        except Exception as exc:  # the network is not a gate: report it and go on
+            print(f"search failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        if not found:
+            print(f"search: nothing matches {query!r}")
+            return EXIT_OK
+        for model in found:
+            print(model.describe())
+            try:
+                plan = models.plan(model.id)
+            except Exception as exc:
+                print(f"  skipped: {exc}")
+                continue
+            print(f"  {plan.describe()}")
+        return EXIT_OK
+
+    if action == "add":
+        repo = str(args.llamacpp_repo or "").strip()
+        if not repo:
+            print("add: pass --llamacpp-repo <owner/name>", file=sys.stderr)
+            return EXIT_USAGE
+        identifier = str(args.llamacpp_id or repo.rsplit("/", 1)[-1]).strip()
+        entry = ModelEntry(
+            id=identifier,
+            repo=repo,
+            license="",  # the refusal text says "see its model card"
+        )
+        models = ModelManager(config)
+        try:
+            plan = models.plan(repo)
+        except Exception as exc:
+            print(f"add failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        print(plan.describe())
+        last = [0]
+
+        def report(done: int, total: int) -> None:
+            if total <= 0:
+                return
+            percent = int(done * 100 / total)
+            if percent // 10 > last[0]:
+                last[0] = percent // 10
+                print(f"  {percent:3d}% of {total / (1024 * 1024):.0f} MB")
+
+        try:
+            record = models.install(
+                entry,
+                accept_license=bool(args.llamacpp_accept_license),
+                progress=report,
+                plan=plan,
+            )
+        except ModelError as exc:
+            print(f"add failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        print(f"installed: {record.describe()}")
+        if not record.projector:
+            print(
+                "installed: no mmproj, so this model is text-only and the app will not "
+                "offer it the screen"
+            )
+        return EXIT_OK
+
+    if action == "rm":
+        identifier = str(args.llamacpp_id or "").strip()
+        if not identifier:
+            print("rm: pass --llamacpp-id <id>", file=sys.stderr)
+            return EXIT_USAGE
+        models = ModelManager(config)
+        if models.record(identifier) is None and not (models.root / identifier).is_dir():
+            print(f"rm: no entry called {identifier!r}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        freed = models.remove(identifier, purge=bool(args.llamacpp_purge))
+        detail = f"removed: {identifier}"
+        if args.llamacpp_purge:
+            detail += f", {freed} MB freed"
+        else:
+            detail += " (the weights are still on disk; pass --llamacpp-purge to delete them)"
+        print(detail)
+        return EXIT_OK
+
     manager = ServerManager(config, binary=binaries)
     if action == "stop":
         manager.stop()
         print("server: stopped")
         return EXIT_OK
 
+    model_path = str(args.llamacpp_model or "")
+    entry = None
+    projector = ""
+    if not model_path:
+        models = ModelManager(config)
+        try:
+            entry = models.entry(str(args.llamacpp_id or ""))
+        except ModelError as exc:
+            print(f"start failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        installed = models.model_path(entry)
+        if installed is None:
+            print(
+                f"start failed: no weights for {entry.id}; run `coachhud --llamacpp add "
+                f"{entry.repo or '<owner/name>'}`",
+                file=sys.stderr,
+            )
+            return EXIT_GATE_FAILED
+        model_path = str(installed)
+        bound = models.projector_path(entry)
+        projector = str(bound) if bound else ""
+        if bound is None:
+            print(
+                f"model: {entry.id} has no mmproj, so it is text-only and the screen is "
+                "not offered to it",
+                file=sys.stderr,
+            )
     try:
-        state = manager.start(str(args.llamacpp_model or ""))
+        state = manager.start(model_path, entry=entry, projector=projector)
     except (BinaryError, ServerError) as exc:
         print(f"start failed: {exc}", file=sys.stderr)
         return EXIT_GATE_FAILED
@@ -873,6 +1054,26 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.llamacpp_model and args.llamacpp != "start":
         print("--llamacpp-model only applies with --llamacpp start", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_query and args.llamacpp != "search":
+        print("--llamacpp-query only applies with --llamacpp search", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_repo and args.llamacpp != "add":
+        print("--llamacpp-repo only applies with --llamacpp add", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_accept_license and args.llamacpp != "add":
+        print("--llamacpp-accept-license only applies with --llamacpp add", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_purge and args.llamacpp != "rm":
+        print("--llamacpp-purge only applies with --llamacpp rm", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.llamacpp_id and args.llamacpp not in {"models", "start", "rm"}:
+        print("--llamacpp-id applies with --llamacpp models, start or rm", file=sys.stderr)
         return EXIT_USAGE
 
     if args.llamacpp and not args.doctor:
