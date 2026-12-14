@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.4.0](https://github.com/blastbeng/coachhud/releases/tag/v1.4.0) | Il modello locale, con la sua schermata | Impostazioni → Modello → Modello locale installa `llama-server` con il digest preso dai metadati della release, cerca e scarica i pesi da Hugging Face con la licenza come pulsante, mostra le GPU e avvia il server — e scegliere il provider incapsulato non chiede più una chiave API |
 | [1.3.0](https://github.com/blastbeng/coachhud/releases/tag/v1.3.0) | Finestra, primo avvio e registro | La finestra quotidiana fa un lavoro solo con le impostazioni dietro un pulsante, la tavolozza `coachhud-dark`, un primo avvio che preseleziona il modello locale e dichiara il costo in GPU, e un registro dentro l'app invece di un terminale |
 | [1.2.1](https://github.com/blastbeng/coachhud/releases/tag/v1.2.1) | Cronologia release | La riga di v1.2.0, la procedura che la nomina, e nient'altro |
 | [1.2.0](https://github.com/blastbeng/coachhud/releases/tag/v1.2.0) | Livello visivo 3, davvero | `scripts/visual-remote-win.sh` e `-linux.sh` disegnano le superfici dentro la sessione dell'utente su ogni sistema, così il controllo visivo più forte viene eseguito invece che promesso; `scripts/release-check.py` rende deterministica la decisione di rilasciare |

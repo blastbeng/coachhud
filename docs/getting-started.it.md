@@ -37,12 +37,21 @@ concludi:
 La finestra si apre sulla superficie di tutti i giorni: una barra in alto con cosa è agganciato e
 chi risponde, la finestra agganciata con anteprima dal vivo e stato, l'ultima risposta con il
 pulsante **Copia**, una casella per la domanda con **Chiedi adesso** e i tre interruttori validi per
-la prossima domanda (ricerca, memoria, strumenti). Tredici schermate di impostazioni stanno dietro un
-pulsante **Impostazioni**, raggruppate ed elencate a sinistra — **Lingua**, **Tema**, **Finestra**,
-**Modello**, **Prompt**, **Comandi**, **Overlay**, **Popup**, **Voce**, **Ricerca**, **Memoria**,
-**Strumenti**, **Avanzate** — e **Salva** scrive la configurazione; niente viene scritto alle tue
+la prossima domanda (ricerca, memoria, strumenti). Quattordici schermate di impostazioni stanno dietro
+un pulsante **Impostazioni**, raggruppate ed elencate a sinistra — **Lingua**, **Tema**, **Finestra**,
+**Modello**, **Modello locale**, **Prompt**, **Comandi**, **Overlay**, **Popup**, **Voce**, **Ricerca**,
+**Memoria**, **Strumenti**, **Avanzate** — e **Salva** scrive la configurazione; niente viene scritto alle tue
 spalle. Il pulsante **Registro** apre il log dentro l'app: niente di quello che l'app stampa ha
 bisogno di un terminale. La hotkey opzionale è un acceleratore, mai un requisito.
+
+## La pagina Modello locale: motore, pesi, GPU
+
+Impostazioni → Modello → **Modello locale** è la schermata dedicata al modello incapsulato, in
+cinque passi: il motore `llama-server` (un pulsante, digest verificato dai metadati della
+release), i modelli su disco (*Usa questo modello*, *Elimina i file*), la ricerca su Hugging
+Face con il costo del download e la licenza come spunta esplicita, le GPU rilevate con
+automatico/manuale/diviso, e il server con le ultime righe di log. Chiedere lo avvia da solo.
+Vedi [la pagina del modello locale](local-models/index.md).
 
 ## La pagina Modello: endpoint, modello, chiave
 

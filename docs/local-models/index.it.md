@@ -21,13 +21,16 @@ te (`llamacpp.binary_path`); il gestore lo risolve, lo avvia e lo ferma come qua
 altro build e non scarica nulla.
 
 ```sh
-coachhud --llamacpp install --llamacpp-from ./llama-b6000-bin-ubuntu-x64.zip \
-                            --llamacpp-sha256 <hex>
+coachhud --llamacpp install              # la release pinnata per questa macchina
+coachhud --llamacpp install --llamacpp-from ./llama-server.zip --llamacpp-sha256 <hex>
 ```
 
-`install` rifiuta un archivio senza digest, un archivio il cui digest non corrisponde e
-un archivio che non contiene nessun binario `llama-server`: i tre modi in cui un
-download sbagliato diventava una build "riuscita" che non partiva.
+Senza archivio, `install` legge i metadati della release, sceglie l'asset che corrisponde
+a questa piattaforma, backend e architettura, e prende lo SHA256 da quegli stessi
+metadati: il digest non è mai un hash digitato a mano. Rifiuta un archivio senza digest,
+un archivio il cui digest non corrisponde e un archivio che non contiene nessun binario
+`llama-server`: i tre modi in cui un download sbagliato diventava una build "riuscita"
+che non partiva.
 
 **Il dispositivo.** L'enumerazione è in sola lettura e non tocca mai un processo di
 gioco: `/sys/class/drm` su Linux (nome, VRAM totale e libera da `mem_info_vram_*`) e
@@ -52,7 +55,7 @@ coachhud --llamacpp status
 devices: #0 NVIDIA GeForce RTX 4090: 23456 of 24564 MB free, nvidia, primary display; #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia
 selected: #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia (the GPU with the most free VRAM that is not the primary display)
 binary: mode managed, update notify, platform linux, machine x86_64
-binary: not installed; the pinned build is b6000-linux-cpu (llama-b6000-bin-ubuntu-x64.zip)
+binary: not installed; the pinned build is b13269-linux-cpu (llama-b13269-bin-ubuntu-x64.tar.gz)
 server: stopped
 ```
 
@@ -126,17 +129,41 @@ segnaposto, il cui base URL, porta e chiave effimera vengono risolti a runtime d
 in esecuzione, e la cui capacità di visione viene dal proiettore collegato. È l'unica
 definizione di "il modello locale", quindi niente può divergere da una seconda copia.
 
+## La schermata Modello locale
+
+Impostazioni → Modello → **Modello locale** è tutta la catena su una pagina, nell'ordine
+in cui diventa vera. Qui non serve la riga di comando.
+
+1. **llama-server.** Dice se il motore è installato, quale build e quali backend pubblica
+   questa piattaforma, e offre un pulsante. Il download chiede ai metadati della release
+   quale archivio spetta a questa macchina e quale SHA256 deve avere — il digest viene
+   controllato prima di estrarre qualsiasi cosa, quindi un archivio manomesso o troncato
+   viene rifiutato, non installato. In modalità `external` il pulsante sparisce e si vede
+   il percorso che hai configurato.
+2. **Modelli.** I pesi su disco con quantizzazione, dimensione, visione e stato. *Usa
+   questo modello* punta l'app sulla riga, *Elimina i file* chiede conferma e poi libera
+   lo spazio. Quando il modello attivo non ha proiettore la pagina lo dice una volta e
+   elenca modelli con visione veri che lo includono.
+3. **Aggiungi un modello.** Cerca su Hugging Face, poi *Quanto costa questo download?*
+   risolve il repository e mostra i file, il totale e se esiste un proiettore. *Scarica*
+   resta disabilitato finché non spunti la licenza: il consenso è il pulsante. Un file
+   grande mostra una barra di avanzamento, perché una finestra ferma sembra un crash.
+4. **Hardware.** Le GPU rilevate con la VRAM libera, poi automatico / questo dispositivo /
+   diviso, la VRAM lasciata al gioco e, su una macchina con una sola GPU, la frase sui
+   cali di frame — detta una volta, mai bloccante.
+5. **Il server.** Avvia, ferma e le ultime righe di output di `llama-server`. Nell'uso
+   quotidiano non lo premi mai: una domanda avvia il server, carica il modello e risolve
+   per quella richiesta l'URL di loopback e la chiave effimera.
+
+La scheda del provider segue: scegliendo **Local model (managed llama.cpp)** non mostra
+endpoint né chiave API, perché non c'è niente da digitare — mostra cosa è installato e un
+pulsante che apre questa schermata.
+
 ## Cosa non è ancora implementato
 
-La **pagina** Modello locale nell'interfaccia è il pezzo che resta dell'issue #2: scelta
-della GPU, note hardware, browser dei modelli e stima sono raggiungibili oggi dalla riga
-di comando e da `--doctor`, non dalla finestra. Finché non arriva, avvia il server con
-`--llamacpp start --llamacpp-id <entry>` (o un file singolo con `--llamacpp-model`);
-l'URL di loopback che stampa funziona con qualsiasi client OpenAI-compatible.
-
-Anche i controlli automatici di aggiornamento dei modelli (sostituire una quantizzazione
-con un build più recente dello stesso repository) devono ancora arrivare: per ora aggiungi
-una voce nuova, la avvii e rimuovi la vecchia con `--llamacpp-purge`.
+I controlli automatici di aggiornamento dei modelli (sostituire una quantizzazione con un
+build più recente dello stesso repository) devono ancora arrivare: per ora aggiungi una
+voce nuova, la avvii e rimuovi la vecchia con `--llamacpp-purge`.
 
 Nessun peso e nessun binario `llama-server` viene mai incluso in un archivio di release:
 al primo uso si scaricano, con consenso esplicito.
