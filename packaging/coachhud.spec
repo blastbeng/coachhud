@@ -45,6 +45,10 @@ _WINDOWS_EXTENSIONS = (
 )
 
 
+#: Libraries Windows provides: they must never be shipped out of an interpreter prefix.
+_SYSTEM_DLL_PATTERNS = ("api-ms-win-", "ucrtbase", "vcruntime", "msvcp", "python3")
+
+
 def _windows_private_dlls() -> list[tuple[str, str]]:
     """Return the DLLs this interpreter's extension modules need, from its own prefix."""
     if sys.platform != "win32":
@@ -55,6 +59,14 @@ def _windows_private_dlls() -> list[tuple[str, str]]:
         return []
     prefix = Path(sys.base_prefix).resolve()
     system_root = Path(os.environ.get("SystemRoot", r"C:\Windows")).resolve()
+    # A conda interpreter keeps every third-party DLL in `Library\bin`, which is not on
+    # the search path of a build process: without these hints libffi resolves to None and
+    # the bundle silently misses it.
+    search_paths = [
+        str(path)
+        for path in (prefix / "DLLs", prefix / "Library" / "bin", prefix / "bin")
+        if path.is_dir()
+    ]
     pending: list[str] = []
     for module in _WINDOWS_EXTENSIONS:
         try:
@@ -69,11 +81,18 @@ def _windows_private_dlls() -> list[tuple[str, str]]:
     while pending:
         current = pending.pop()
         try:
-            imports = bindepend.get_imports(current)
+            imports = bindepend.get_imports(current, search_paths)
+        except TypeError:  # older PyInstaller has no search paths argument
+            try:
+                imports = bindepend.get_imports(current)
+            except Exception:
+                continue
         except Exception:
             continue
-        for _name, path in imports:
+        for name, path in imports:
             if not path:
+                continue
+            if name.casefold().startswith(_SYSTEM_DLL_PATTERNS):
                 continue
             try:
                 resolved = Path(path).resolve()
