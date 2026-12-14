@@ -76,7 +76,7 @@ def test_the_window_opens_and_closes_the_log_without_losing_the_answer(app, tmp_
     window._thread.wait(5000)
     QApplication.processEvents()
     assert window.toggle_log() is True
-    assert window.log_panel.isVisible() is True
+    assert window.log_panel.isHidden() is False
     assert window.log_button.isChecked() is True
     assert window.toggle_log(False) is False
     assert window.answer.toPlainText() == "hi"

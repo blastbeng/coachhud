@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from coachhud import applog
 from coachhud.config import Config
 from coachhud.config.paths import data_dir
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
@@ -404,7 +405,11 @@ class ServerManager:
 
     # ------------------------------------------------------------------- logs
     def _log(self, line: str) -> None:
-        self._logs.append(f"{time.strftime('%H:%M:%S')} {line}")
+        stamped = f"{time.strftime('%H:%M:%S')} {line}"
+        self._logs.append(stamped)
+        # The same line goes to the application log, which is where a user looks
+        # when the model does not answer: the server ring buffer alone is a secret.
+        applog.logger(__name__).info(line)
 
     def _new_key(self) -> str:
         # Hex only: a urlsafe token may start with "-", and "--api-key -W1I9…" is parsed

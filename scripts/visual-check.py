@@ -166,18 +166,29 @@ def _signature(image) -> list[int]:
 
 
 def _surfaces(config):
-    """Build the three surfaces with fixed sample content; return name -> widget."""
+    """Build every surface with fixed sample content; return name -> widget."""
     from coachhud.capture import FakeEnumerator
     from coachhud.delivery.panel import AnswerPanel
     from coachhud.delivery.toast import Toast
     from coachhud.picker.dialog import WindowPicker
     from coachhud.theme import resolve_theme
     from coachhud.ui.main_window import create_window
+    from coachhud.ui.onboarding import INFERENCE, OnboardingWizard
 
     theme, _ = resolve_theme(str(config.get("app.theme", "") or ""))
 
     window = create_window(config, window_state=lambda: None)
     window.resize(1240, 920)
+
+    # The two screens that carry the product: the settings dialog with its navigation,
+    # and the first-run choice between the bundled model and an external provider.
+    settings = window.settings_dialog
+    settings.resize(1040, 760)
+
+    onboarding = OnboardingWizard(config, enumerator=lambda: list(FakeEnumerator()))
+    onboarding.resize(900, 700)
+    onboarding.stack.setCurrentIndex(INFERENCE)
+    onboarding._update_buttons()
 
     picker = WindowPicker(enumerator=FakeEnumerator(), config=config)
     picker.resize(900, 560)
@@ -193,7 +204,14 @@ def _surfaces(config):
     toast.show_text(SAMPLE_ANSWER)
     toast.resize(380, 140)
 
-    return {"main-window": window, "picker": picker, "panel": panel, "toast": toast}
+    return {
+        "main-window": window,
+        "settings": settings,
+        "onboarding": onboarding,
+        "picker": picker,
+        "panel": panel,
+        "toast": toast,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -230,7 +248,8 @@ def main(argv: list[str] | None = None) -> int:
     from coachhud.theme import resolve_theme
     from coachhud.ui.app import apply_theme
 
-    theme, _ = resolve_theme("visual-studio-dark")
+    requested = _config().get("app.theme", "") or ""
+    theme, _ = resolve_theme(str(requested))
     apply_theme(application, theme)
 
     config = _config()
@@ -336,7 +355,7 @@ def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
 
 #: Surfaces whose text comes from the catalog. The panel and the toast render an answer,
 #: which is model output and not a translated string, so they are compared elsewhere.
-LOCALISED_SURFACES = ("main-window", "picker")
+LOCALISED_SURFACES = ("main-window", "settings", "onboarding", "picker")
 
 
 def _assert_the_pseudo_locale_reached_the_widgets(

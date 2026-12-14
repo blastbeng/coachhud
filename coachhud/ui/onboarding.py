@@ -7,8 +7,8 @@ will not go on until that notice is acknowledged; the acknowledgement is stored 
 
 The inference step is the one that decides what kind of app this is, so it is two large
 cards and not a list of thirty provider ids: the **bundled local model** is preselected and
-says plainly what it costs (a strong GPU, two GPUrecommended — the game on one, the model
-on the other — and a CPU-only machine that works but is slow), next to an **external
+says plainly what it costs (a strong GPU, two GPUs recommended — the game on one, the model on
+the other — and a CPU-only machine that works but is slow), next to an **external
 provider** that needs no GPU and sends the screenshot to somebody else. Picking local then
 offers one download; picking external asks for the provider and the key.
 
@@ -19,7 +19,6 @@ the model installer — so the whole flow runs headless, offline and without a d
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from pathlib import Path
 
 from coachhud.capture import EnumerationError, Target, enumerate_windows, store_target
 from coachhud.catalog import ProviderSpec, specs
@@ -47,7 +46,6 @@ try:  # pragma: no cover - import guard for the headless gates
         QListWidgetItem,
         QProgressBar,
         QPushButton,
-        QScrollArea,
         QStackedWidget,
         QVBoxLayout,
         QWidget,
@@ -62,6 +60,9 @@ Progress = Callable[[int, int], None]
 Installer = Callable[[Config, object, Progress], object]
 
 TARGET_ROLE = Qt.ItemDataRole.UserRole
+#: Selection marks: shapes, not words, so they carry no catalogue entry.
+SELECTED_MARK = "\u25cf"
+UNSELECTED_MARK = "\u25cb"
 FIRST_ATTACHMENT = "panel"
 #: The provider a walkthrough with no useful configuration starts from: the bundled model.
 DEFAULT_PROVIDER = "llamacpp-managed"
@@ -97,6 +98,55 @@ def install_model(config: Config, entry: object, progress: Progress) -> object:
 
     manager = ModelManager(config)
     return manager.install(entry, accept_license=True, progress=progress)  # type: ignore[arg-type]
+
+
+class _OptionCard(QFrame):
+    """One big choice: a title, an explanation, and the card itself is the control."""
+
+    clicked = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("hero")
+        self.setProperty("selected", "false")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._checked = False
+        self.marker = QLabel(self)
+        self.marker.setText(UNSELECTED_MARK)
+        self.marker.setProperty("role", "strong")
+        self.title = QLabel(self)
+        self.title.setObjectName("cardTitle")
+        self.title.setWordWrap(True)
+        self.note = QLabel(self)
+        self.note.setWordWrap(True)
+        self.note.setProperty("role", "muted")
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        head.addWidget(self.marker, 0, Qt.AlignmentFlag.AlignTop)
+        head.addWidget(self.title, 1)
+        body = QVBoxLayout(self)
+        body.setContentsMargins(16, 14, 16, 14)
+        body.setSpacing(6)
+        body.addLayout(head)
+        body.addWidget(self.note)
+
+    def set_title(self, title: str, note: str) -> None:
+        self.title.setText(title)
+        self.note.setText(note)
+
+    def isChecked(self) -> bool:
+        return self._checked
+
+    def setChecked(self, checked: bool) -> None:
+        self._checked = bool(checked)
+        self.marker.setText(SELECTED_MARK if checked else UNSELECTED_MARK)
+        self.setProperty("selected", "true" if checked else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mouseReleaseEvent(self, event: object) -> None:  # pragma: no cover - Qt callback
+        self.clicked.emit()
+        super().mouseReleaseEvent(event)  # type: ignore[arg-type]
 
 
 class _InstallThread(QThread):
@@ -216,7 +266,7 @@ class OnboardingWizard(QDialog):
     # ------------------------------------------------------------------- pieces
     def _header(self) -> QWidget:
         header = QWidget(self)
-        mark = QLabel("◈", header)
+        mark = QLabel(self.translator.text("app.mark"), header)
         mark.setObjectName("brandMark")
         title = QLabel(self.translator.text("onboarding.title"), header)
         title.setProperty("role", "title")
@@ -249,28 +299,14 @@ class OnboardingWizard(QDialog):
             layout.addWidget(body)
         return page, layout
 
-    def _option_card(self, page: QWidget, title_key: str, note_key: str) -> QFrame:
-        card = QFrame(page)
-        card.setObjectName("hero")
-        card.setProperty("selected", "false")
-        title = QLabel(self.translator.text(title_key), card)
-        title.setObjectName("cardTitle")
-        title.setWordWrap(True)
-        note = QLabel(self.translator.text(note_key), card)
-        note.setWordWrap(True)
-        note.setProperty("role", "muted")
-        body = QVBoxLayout(card)
-        body.setContentsMargins(16, 14, 16, 14)
-        body.setSpacing(6)
-        body.addWidget(title)
-        body.addWidget(note)
+    def _option_card(self, page: QWidget, title_key: str, note_key: str) -> _OptionCard:
+        card = _OptionCard(page)
+        card.set_title(self.translator.text(title_key), self.translator.text(note_key))
         return card
 
     # -------------------------------------------------------------------- pages
     def _fair_play_page(self) -> QWidget:
-        page, layout = self._page(
-            "onboarding.fair_play.title", "onboarding.fair_play.body"
-        )
+        page, layout = self._page("onboarding.fair_play.title")
         notice = QLabel(self.translator.text("onboarding.fair_play.body"), page)
         notice.setWordWrap(True)
         notice.setTextFormat(Qt.TextFormat.PlainText)
@@ -290,7 +326,9 @@ class OnboardingWizard(QDialog):
             button.setProperty("variant", "option")
             button.setCheckable(True)
             button.setMinimumHeight(46)
-            button.clicked.connect(lambda _checked=False, selected=code: self.choose_language(selected))
+            button.clicked.connect(
+                lambda _checked=False, selected=code: self.choose_language(selected)
+            )
             self.language_buttons[code] = button
             grid.addWidget(button, index // 3, index % 3)
         layout.addLayout(grid)
@@ -305,27 +343,19 @@ class OnboardingWizard(QDialog):
         self.external_card = self._option_card(
             page, "onboarding.inference.external", "onboarding.inference.external_note"
         )
-        self.local_button = QPushButton(self.translator.text("onboarding.inference.local"), page)
-        self.local_button.setProperty("variant", "option")
-        self.local_button.setCheckable(True)
-        self.local_button.setMinimumHeight(44)
-        self.local_button.clicked.connect(lambda: self.choose_inference("local"))
-        self.external_button = QPushButton(
-            self.translator.text("onboarding.inference.external"), page
-        )
-        self.external_button.setProperty("variant", "option")
-        self.external_button.setCheckable(True)
-        self.external_button.setMinimumHeight(44)
-        self.external_button.clicked.connect(lambda: self.choose_inference("external"))
+        # The card is the control: a duplicate button under each card is a second label
+        # for the same choice and it reads like two different decisions.
+        self.local_button = self.local_card
+        self.external_button = self.external_card
+        self.local_card.clicked.connect(lambda: self.choose_inference("local"))
+        self.external_card.clicked.connect(lambda: self.choose_inference("external"))
         layout.addWidget(self.local_card)
-        layout.addWidget(self.local_button)
         layout.addWidget(self.external_card)
-        layout.addWidget(self.external_button)
         layout.addStretch(1)
         return page
 
     def _local_model_page(self) -> QWidget:
-        page, layout = self._page("onboarding.local.title", "onboarding.local.lead")
+        page, layout = self._page("onboarding.local_model.title", "onboarding.local_model.lead")
         from coachhud.llamacpp.models import default_entry
 
         self.entry = default_entry()
@@ -335,19 +365,19 @@ class OnboardingWizard(QDialog):
         self.model_title.setObjectName("cardTitle")
         self.model_detail = QLabel(
             self.translator.text(
-                "onboarding.local.model",
+                "onboarding.local_model.model",
                 model=self.entry.repo or self.entry.id,
-                vision=self.translator.text("onboarding.local.text_only"),
+                vision=self.translator.text("onboarding.local_model.text_only"),
             ),
             card,
         )
         self.model_detail.setWordWrap(True)
         self.model_detail.setProperty("role", "muted")
-        self.model_note = QLabel(self.translator.text("onboarding.local.vision_note"), card)
+        self.model_note = QLabel(self.translator.text("onboarding.local_model.vision_note"), card)
         self.model_note.setWordWrap(True)
         self.model_note.setProperty("role", "warning")
         self.license_note = QLabel(
-            self.translator.text("onboarding.local.license", license=self.entry.license), card
+            self.translator.text("onboarding.local_model.license", license=self.entry.license), card
         )
         self.license_note.setWordWrap(True)
         self.license_note.setProperty("role", "muted")
@@ -359,10 +389,12 @@ class OnboardingWizard(QDialog):
         body.addWidget(self.model_note)
         body.addWidget(self.license_note)
 
-        self.download_button = QPushButton(self.translator.text("onboarding.local.download"), page)
+        self.download_button = QPushButton(
+            self.translator.text("onboarding.local_model.download"), page
+        )
         self.download_button.setProperty("variant", "primary")
         self.download_button.clicked.connect(self.download_model)
-        self.later_button = QPushButton(self.translator.text("onboarding.local.later"), page)
+        self.later_button = QPushButton(self.translator.text("onboarding.local_model.later"), page)
         self.later_button.setProperty("variant", "ghost")
         self.later_button.clicked.connect(lambda: self.next_page())
         self.progress = QProgressBar(page)
@@ -657,7 +689,7 @@ class OnboardingWizard(QDialog):
         self.download_button.setEnabled(False)
         self.progress.setVisible(True)
         self.progress.setValue(0)
-        self.install_status.setText(self.translator.text("onboarding.local.downloading"))
+        self.install_status.setText(self.translator.text("onboarding.local_model.downloading"))
         self._install_thread = _InstallThread(self._installer, self.config, self.entry, self)
         self._install_thread.advanced.connect(self._on_progress)
         self._install_thread.finished_ok.connect(self._on_installed)
@@ -679,7 +711,7 @@ class OnboardingWizard(QDialog):
         self.download_button.setEnabled(True)
         self.install_status.setProperty("role", "success")
         self.install_status.setText(
-            self.translator.text("onboarding.local.installed", model=self._installed)
+            self.translator.text("onboarding.local_model.installed", model=self._installed)
         )
 
     def _on_install_failed(self, detail: str) -> None:
@@ -688,14 +720,15 @@ class OnboardingWizard(QDialog):
         self.download_button.setEnabled(True)
         self.progress.setVisible(False)
         self.install_status.setProperty("role", "error")
-        self.install_status.setText(self.translator.text("onboarding.local.failed", detail=detail))
+        self.install_status.setText(
+            self.translator.text("onboarding.local_model.failed", detail=detail)
+        )
 
     # ------------------------------------------------------------------- write
     def apply_to_config(self, config: Config | None = None) -> Config:
         """Write every answer into the configuration and return it."""
         target = config if config is not None else self.config
         target.set("app.language", self.selected_language())
-        target.set("answer_language", "")
 
         if self.inference == "local":
             # The bundled model: the provider id is static, the base URL and the key are

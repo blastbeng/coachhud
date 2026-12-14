@@ -141,7 +141,7 @@ def test_the_panel_paints_with_theme_tokens(app) -> None:
 def test_an_unknown_theme_falls_back_inside_the_panel(app) -> None:
     panel = AnswerPanel(make_config(app__theme="not-a-theme"))
     try:
-        assert panel.theme.id == "visual-studio-dark"
+        assert panel.theme.id == "coachhud-dark"
         assert "not-a-theme" in panel.theme_warning
     finally:
         panel.close()

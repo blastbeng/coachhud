@@ -4,8 +4,9 @@
 #
 # Nothing is installed globally: PyInstaller runs from the project environment and
 # the artefacts stay in dist\ (gitignored). The console is kept on the executable
-# so --doctor, --providers and --mcp still print, and the result is checked with
-# --self-test before it is zipped.
+# so --doctor, --providers and --mcp still print; started as a GUI the app detaches it,
+# because the whole log lives in the window and in <data>\logs\coachhud.log. The result
+# is checked with --self-test before it is zipped.
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot

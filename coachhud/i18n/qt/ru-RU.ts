@@ -12,6 +12,10 @@
         <translation>Обновить</translation>
     </message>
     <message>
+        <source>app.mark</source>
+        <translation>◈</translation>
+    </message>
+    <message>
         <source>app.subtitle</source>
         <translation>Настольный тренер, работающий только на чтение</translation>
     </message>
@@ -71,6 +75,30 @@
     <message>
         <source>ask.working</source>
         <translation>Спрашиваю модель…</translation>
+    </message>
+    <message>
+        <source>badge.attached</source>
+        <translation>подключено</translation>
+    </message>
+    <message>
+        <source>badge.detached</source>
+        <translation>нет</translation>
+    </message>
+    <message>
+        <source>badge.hint</source>
+        <translation>Что приложение сделает при следующем вопросе.</translation>
+    </message>
+    <message>
+        <source>badge.off</source>
+        <translation>выкл.</translation>
+    </message>
+    <message>
+        <source>badge.on</source>
+        <translation>вкл.</translation>
+    </message>
+    <message>
+        <source>badge.window</source>
+        <translation>Окно</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -235,6 +263,46 @@
     <message>
         <source>home.window</source>
         <translation>Присоединённое окно</translation>
+    </message>
+    <message>
+        <source>log.clear</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>log.copied</source>
+        <translation>Видимые строки скопированы.</translation>
+    </message>
+    <message>
+        <source>log.copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>log.empty</source>
+        <translation>Пока пусто.</translation>
+    </message>
+    <message>
+        <source>log.file</source>
+        <translation>Файл журнала: {path}</translation>
+    </message>
+    <message>
+        <source>log.hint</source>
+        <translation>Всё, что печатает приложение, попадает сюда и в файл журнала; окно консоли не остаётся открытым.</translation>
+    </message>
+    <message>
+        <source>log.level</source>
+        <translation>Уровень</translation>
+    </message>
+    <message>
+        <source>log.no_file</source>
+        <translation>Файла журнала пока нет ({path}).</translation>
+    </message>
+    <message>
+        <source>log.open</source>
+        <translation>Открыть файл</translation>
+    </message>
+    <message>
+        <source>log.title</source>
+        <translation>Журнал</translation>
     </message>
     <message>
         <source>mcp.access_denied</source>
@@ -665,6 +733,30 @@
         <translation>Готово</translation>
     </message>
     <message>
+        <source>onboarding.inference.external</source>
+        <translation>Внешний провайдер (облако или свой сервер)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.external_note</source>
+        <translation>Видеокарта не нужна, и на любой машине это быстро, но снимок и вопрос уходят выбранному провайдеру. Нужен ключ API или адрес вашего собственного сервера.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.lead</source>
+        <translation>Один выбор сейчас; любую деталь можно изменить позже.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local</source>
+        <translation>Локальная модель внутри приложения (рекомендуется)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local_note</source>
+        <translation>Ничего не покидает эту машину: снимки и вопросы остаются на диске. Нужна мощная видеокарта. Рекомендуются две видеокарты — игра на одной, модель на другой. С одной видеокартой совет будет стоить просадок кадров, пока он готовится; без видеокарты всё тоже работает, только медленно.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.title</source>
+        <translation>Где работает модель?</translation>
+    </message>
+    <message>
         <source>onboarding.key.body</source>
         <translation>Вставьте ключ API для {provider}. Он хранится в связке ключей; переменная окружения {variable} читается первой, если она задана.</translation>
     </message>
@@ -695,6 +787,62 @@
     <message>
         <source>onboarding.language</source>
         <translation>Язык интерфейса и ответов</translation>
+    </message>
+    <message>
+        <source>onboarding.language.lead</source>
+        <translation>Интерфейс и советы используют этот язык. Оба можно изменить позже в настройках.</translation>
+    </message>
+    <message>
+        <source>onboarding.language.title</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.download</source>
+        <translation>Скачать сейчас</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.downloading</source>
+        <translation>Загрузка… это может занять время.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.failed</source>
+        <translation>Загрузка не удалась: {detail}. Повторить можно в разделе Настройки → Модель.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.installed</source>
+        <translation>Установлено: {model}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.later</source>
+        <translation>Скачать позже</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.lead</source>
+        <translation>Одна загрузка — и CoachHUD запускает модель на этой машине. Веса лежат в вашей папке пользователя, никогда в приложении.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.license</source>
+        <translation>Лицензия: {license}. Нажатие «Скачать» означает согласие с ней.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.model</source>
+        <translation>Репозиторий {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.text_only</source>
+        <translation>только текст</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.title</source>
+        <translation>Локальная модель</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision</source>
+        <translation>зрение</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision_note</source>
+        <translation>Эта модель работает только с текстом: она читает вопрос и контекст приложения, но не пиксели. Добавьте позже модель зрения в разделе Настройки → Модель, иначе CoachHUD сообщит, что не видит окно.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1277,54 @@
         <translation>https://&lt;searxng-url&gt;</translation>
     </message>
     <message>
+        <source>settings.button</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <source>settings.close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>settings.group.advanced</source>
+        <translation>ЕЩЁ</translation>
+    </message>
+    <message>
+        <source>settings.group.answer</source>
+        <translation>ОТВЕТ</translation>
+    </message>
+    <message>
+        <source>settings.group.general</source>
+        <translation>ОБЩЕЕ</translation>
+    </message>
+    <message>
+        <source>settings.group.look</source>
+        <translation>НА ЭКРАНЕ</translation>
+    </message>
+    <message>
+        <source>settings.group.tools</source>
+        <translation>ИНСТРУМЕНТЫ</translation>
+    </message>
+    <message>
+        <source>settings.language_title</source>
+        <translation>Язык интерфейса и ответов</translation>
+    </message>
+    <message>
+        <source>settings.lead</source>
+        <translation>Все экраны пишут один файл конфигурации; ничего не применяется до нажатия «Сохранить».</translation>
+    </message>
+    <message>
+        <source>settings.title</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <source>shell.copied</source>
+        <translation>Скопировано в буфер обмена.</translation>
+    </message>
+    <message>
+        <source>shell.copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
         <source>tab.advanced</source>
         <translation>Дополнительно</translation>
     </message>
@@ -1139,6 +1335,10 @@
     <message>
         <source>tab.capture</source>
         <translation>Окно</translation>
+    </message>
+    <message>
+        <source>tab.language</source>
+        <translation>Язык</translation>
     </message>
     <message>
         <source>tab.mcp</source>
@@ -1250,7 +1450,7 @@
     </message>
     <message>
         <source>window.none</source>
-        <translation>Окно не присоединено — откройте вкладку «Окно» и выберите его.</translation>
+        <translation>Окно не подключено — выберите то, которое увидит модель.</translation>
     </message>
 </context>
 </TS>

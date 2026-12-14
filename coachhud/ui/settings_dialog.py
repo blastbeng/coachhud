@@ -31,7 +31,9 @@ try:  # pragma: no cover - import guard for the headless gates
         QWidget,
     )
 except ImportError as exc:  # pragma: no cover
-    raise ImportError("the settings dialog needs PySide6; install the runtime dependencies") from exc
+    raise ImportError(
+        "the settings dialog needs PySide6; install the runtime dependencies"
+    ) from exc
 
 #: Group label key, then the section keys it holds, in the order a user thinks about them.
 SECTION_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -43,9 +45,7 @@ SECTION_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 #: Every section key, in navigation order.
-SECTION_KEYS: tuple[str, ...] = tuple(
-    key for _label, keys in SECTION_GROUPS for key in keys
-)
+SECTION_KEYS: tuple[str, ...] = tuple(key for _label, keys in SECTION_GROUPS for key in keys)
 
 ROLE = Qt.ItemDataRole.UserRole
 

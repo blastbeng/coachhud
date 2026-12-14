@@ -46,6 +46,8 @@ except ImportError as exc:  # pragma: no cover
 
 LIMIT_FIELDS = ("max_tokens", "temperature", "timeout_s", "retries", "vision")
 KEY_STORAGES = ("keyring", "env", "plaintext")
+#: The bundled llama.cpp provider, the one whose cost is the user own hardware.
+MANAGED_PROVIDER = "llamacpp-managed"
 
 
 def endpoint_of(config: Config, spec: ProviderSpec | None) -> str:
@@ -164,6 +166,13 @@ class ProviderSettings(QWidget):
         self.notes = QLabel(card)
         self.notes.setWordWrap(True)
         self.notes.setProperty("role", "muted")
+        # The bundled model is the only provider whose cost is on this machine: the
+        # same sentence the first run shows stays in front of whoever changes it later.
+        self.local_note = QLabel(card)
+        self.local_note.setWordWrap(True)
+        self.local_note.setProperty("role", "warning")
+        self.local_note.setText(self.translator.text("onboarding.inference.local_note"))
+        self.local_note.setVisible(False)
 
         self.endpoint = QLineEdit(card)
         self.endpoint.setClearButtonEnabled(True)
@@ -227,6 +236,7 @@ class ProviderSettings(QWidget):
         layout.addWidget(self.title)
         layout.addWidget(self.badge)
         layout.addWidget(self.notes)
+        layout.addWidget(self.local_note)
         layout.addLayout(form)
         layout.addLayout(actions)
         layout.addStretch(1)
@@ -296,6 +306,7 @@ class ProviderSettings(QWidget):
 
     def _refresh_hints(self) -> None:
         spec = self.spec()
+        self.local_note.setVisible(spec is not None and spec.id == MANAGED_PROVIDER)
         default = spec.base_url.rstrip("/") if spec and spec.base_url else ""
         if default:
             self.endpoint_hint.setText(self.translator.text("provider.endpoint_hint", url=default))

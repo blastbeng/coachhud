@@ -4,7 +4,10 @@
 # so is sqlite-vec, which loads `vec0.so` from its own folder at run time — miss it
 # and the memory store silently falls back to a plain table. The console is kept on
 # both platforms: `--doctor`, `--providers` and `--mcp` are documented ways to inspect
-# a build, and a windowed executable would print them nowhere.
+# a build, and a windowed executable would print them nowhere. Started as a GUI the app
+# detaches that console before the window opens (see `coachhud.ui.app.detach_console`),
+# so no black terminal sits behind the game: its lines go to the in-app log viewer and to
+# `<data>/logs/coachhud.log` instead.
 #
 #   .venv/bin/python -m PyInstaller --clean --noconfirm packaging/coachhud.spec
 #

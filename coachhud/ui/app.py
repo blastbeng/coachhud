@@ -13,10 +13,12 @@ CLI falls back to its help. That keeps the headless gates honest and keeps the
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from coachhud import applog
 from coachhud.config import Config, ConfigError
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
@@ -36,6 +38,26 @@ class LaunchResult:
     detail: str = ""
     saved: Path | None = None
     onboarded: bool = False
+
+
+def detach_console() -> bool:
+    """Close the console window a Windows build inherits, and return whether it did.
+
+    The packaged executable keeps its console so ``--doctor`` and ``--ask`` can print
+    where a user expects it. Started as a GUI, that same console would sit behind the
+    game for the whole session with the app's own lines in it. Detaching it once the
+    window is about to open closes the window when nothing else is attached; every line
+    the app produces goes to the in-app log and to its log file instead. On any other
+    platform, and when there is no console to detach, this is a no-op.
+    """
+    if sys.platform != "win32":  # pragma: no cover - the Windows branch is the only one
+        return False
+    try:  # pragma: no cover - needs a Windows console to exercise
+        import ctypes
+
+        return bool(ctypes.windll.kernel32.FreeConsole())
+    except Exception:  # pragma: no cover - a locked-down host is not an error
+        return False
 
 
 def apply_theme(application: Any, theme: Theme) -> str:
@@ -72,6 +94,13 @@ def launch(
     if application is None:
         return LaunchResult(False, reason)
 
+    # The window is the log: the console a packaged build inherits is closed here, and
+    # every line lands in the viewer and in the log file under the user data directory.
+    log_path = applog.install()
+    detach_console()
+    log = applog.logger(__name__)
+    log.info("GUI starting (log: %s)", log_path or "in memory only")
+
     vocabulary = translator or make_translator(config.get("app.language", "en"))
     theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
     apply_theme(application, theme)
@@ -102,6 +131,7 @@ __all__ = [
     "LaunchResult",
     "apply_theme",
     "build_window",
+    "detach_console",
     "launch",
     "needs_onboarding",
 ]

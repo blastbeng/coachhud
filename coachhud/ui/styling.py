@@ -51,7 +51,6 @@ def stylesheet(theme: Theme) -> str:
     warning_soft = rgba(token["warning"], 0.16)
     success_soft = rgba(token["success"], 0.16)
     raised = rgba(token["elevated"], 0.85)
-    shadow = rgba(token["shadow"])
     return f"""
 QWidget {{
     background-color: transparent;
@@ -289,7 +288,7 @@ QListWidget#navList {{
     padding: 2px;
 }}
 QListWidget#navList::item {{
-    padding: 9px 12px;
+    padding: 6px 10px;
     border-radius: 8px;
     color: {text_muted};
 }}
@@ -304,10 +303,10 @@ QListWidget#navList::item:selected {{
 }}
 QListWidget#navList::item:disabled {{
     color: {text_muted};
-    font-size: 9.5pt;
+    font-size: 9pt;
     font-weight: 700;
     letter-spacing: 1px;
-    padding: 14px 12px 4px 12px;
+    padding: 11px 10px 2px 10px;
 }}
 QTreeView::item, QListView::item {{
     padding: 5px 6px;

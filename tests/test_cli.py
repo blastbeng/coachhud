@@ -47,7 +47,7 @@ def test_dump_theme_prints_every_token(tmp_path, capsys: pytest.CaptureFixture[s
 
     assert main(["--config", str(tmp_path / "config.toml"), "--dump-theme"]) == EXIT_OK
     output = capsys.readouterr().out
-    assert output.startswith("id: visual-studio-dark")
+    assert output.startswith("id: coachhud-dark")
     for name in TOKEN_NAMES:
         assert f"{name}: #" in output
 

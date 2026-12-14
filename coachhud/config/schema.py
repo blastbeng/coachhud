@@ -60,7 +60,7 @@ SECTIONS: tuple[Section, ...] = (
                 choices=(*available_languages(), _PSEUDO_LOCALE),
             ),
             Field("answer_language", "str", "", "Answer language; empty follows the UI language."),
-            Field("theme", "str", "visual-studio-dark", "Theme id from coachhud/themes."),
+            Field("theme", "str", "coachhud-dark", "Theme id from coachhud/themes."),
             Field(
                 "onboarded",
                 "bool",

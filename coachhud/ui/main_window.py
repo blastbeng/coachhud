@@ -169,7 +169,7 @@ class MainWindow(QWidget):
         layout.setContentsMargins(20, 12, 20, 12)
         layout.setSpacing(14)
 
-        self.brand_mark = QLabel("◈", bar)
+        self.brand_mark = QLabel(self.translator.text("app.mark"), bar)
         self.brand_mark.setObjectName("brandMark")
         self.title_label = QLabel(self.translator.text("app.title"), bar)
         self.title_label.setObjectName("brandTitle")
@@ -238,7 +238,9 @@ class MainWindow(QWidget):
         hint.setProperty("role", "muted")
         hint.setWordWrap(True)
 
-        self.preview = PreviewView(card, theme=self.theme_editor.theme(), translator=self.translator)
+        self.preview = PreviewView(
+            card, theme=self.theme_editor.theme(), translator=self.translator
+        )
         self.preview.setMinimumSize(280, 158)
         self.preview.setMaximumHeight(220)
         self.preview.setAccessibleName(self.translator.text("window.frame"))
@@ -671,9 +673,7 @@ class MainWindow(QWidget):
         self.config_preview.setObjectName("mono")
         self.config_preview.setReadOnly(True)
         self.config_preview.setMaximumHeight(200)
-        self.refresh_config_button = QPushButton(
-            self.translator.text("advanced.refresh"), page
-        )
+        self.refresh_config_button = QPushButton(self.translator.text("advanced.refresh"), page)
         self.refresh_config_button.clicked.connect(self.refresh_config_preview)
         layout.addWidget(QLabel(self.translator.text("advanced.config"), page))
         layout.addWidget(self.config_preview)
@@ -774,7 +774,9 @@ class MainWindow(QWidget):
             spec = get_spec(provider_id)
         except CatalogError:
             spec = None
-        label = spec.label if spec is not None else (provider_id or self.translator.text("ask.none"))
+        label = (
+            spec.label if spec is not None else (provider_id or self.translator.text("ask.none"))
+        )
         return f"{label}"
 
     def refresh_state(self) -> str:

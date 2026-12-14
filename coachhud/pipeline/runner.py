@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from coachhud import __version__
+from coachhud import __version__, applog
 from coachhud.capture import (
     CaptureError,
     Frame,
@@ -231,9 +231,18 @@ class Pipeline:
         """Answer one question about the attached window, or raise :class:`PipelineError`."""
         if not self._lock.acquire(blocking=False):
             raise PipelineBusy("a request is already in flight")
+        log = applog.logger(__name__)
+        asked = question.strip() or DEFAULT_QUESTION
+        log.info(
+            "ask: %d characters, search=%s memory=%s tools=%s",
+            len(asked),
+            search,
+            memory,
+            tools,
+        )
         try:
             outcome = self._run(
-                question.strip() or DEFAULT_QUESTION,
+                asked,
                 include_frame=include_frame,
                 include_clipboard=include_clipboard,
                 deliver=deliver,
@@ -245,7 +254,15 @@ class Pipeline:
                 tools=tools,
             )
             self._last = outcome
+            log.info("answer: %s", outcome.describe())
+            for note in tuple(getattr(outcome, "notes", ()) or ()):
+                log.info("note: %s", note)
             return outcome
+        except Exception as exc:
+            # The viewer and the log file are the only place a failure is readable
+            # after the fact: the answer panel shows the message and nothing else.
+            log.error("ask failed: %s: %s", type(exc).__name__, exc)
+            raise
         finally:
             self._lock.release()
 

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import logging.handlers
 import os
 import sys
 import threading
@@ -58,7 +59,9 @@ class LogRecord:
 
     def line(self) -> str:
         """Return the formatted line the viewer shows."""
-        return f"{time.strftime('%H:%M:%S', time.localtime(self.created))} {self.level:<7} {self.text}"
+        return (
+            f"{time.strftime('%H:%M:%S', time.localtime(self.created))} {self.level:<7} {self.text}"
+        )
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"LogRecord({self.level!r}, {self.text!r})"
@@ -136,7 +139,9 @@ def install(level: str = DEFAULT_LEVEL) -> Path | None:
                 backupCount=FILE_BACKUPS,
                 encoding="utf-8",
             )
-            handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s"))
+            handler.setFormatter(
+                logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s")
+            )
             handler.addFilter(_RedactFilter())
             logger_.addHandler(handler)
         except OSError as exc:  # a read-only data directory is a state, not a crash
@@ -169,9 +174,7 @@ def logger(name: str = "") -> logging.Logger:
 def recent(limit: int = CAPACITY, minimum: str = "DEBUG") -> list[str]:
     """Return up to ``limit`` formatted lines, oldest first, at or above ``minimum``."""
     threshold = LEVEL_ORDER.get(minimum.upper(), 0)
-    lines = [
-        item.line() for item in RING.snapshot() if LEVEL_ORDER.get(item.level, 0) >= threshold
-    ]
+    lines = [item.line() for item in RING.snapshot() if LEVEL_ORDER.get(item.level, 0) >= threshold]
     return lines[-limit:] if limit else lines
 
 
@@ -194,10 +197,10 @@ __all__ = [
     "FILE_NAME",
     "LEVELS",
     "LEVEL_ORDER",
-    "LogRecord",
     "RING",
     "ROOT_NAME",
     "STDERR_ENV",
+    "LogRecord",
     "RingHandler",
     "clear",
     "file_exists",

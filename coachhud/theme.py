@@ -1,7 +1,8 @@
 """Themes as data: the token set every surface is painted with.
 
 The whole UI is token-driven — no module paints a hardcoded colour. The shipped
-default is the dark "Visual Studio blue" set, with a high-contrast alternative,
+default is the dark "CoachHUD" set (deep slate, teal accent), with a high-contrast
+alternative and the original "Visual Studio blue" set kept as a choice,
 and the in-game overlay inherits the same tokens so a panel stays readable over
 gameplay.
 
@@ -21,7 +22,7 @@ from typing import Any
 
 from coachhud.config.paths import config_dir
 
-DEFAULT_THEME_ID = "visual-studio-dark"
+DEFAULT_THEME_ID = "coachhud-dark"
 
 THEMES_DIR = Path(__file__).with_name("themes")
 

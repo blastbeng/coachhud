@@ -172,7 +172,9 @@ def test_the_local_model_is_the_default_and_says_what_it_costs(app, tmp_path) ->
     assert wizard.local_card.property("selected") == "true"
 
 
-def test_the_local_branch_goes_to_the_download_and_the_external_one_to_the_key(app, tmp_path) -> None:
+def test_the_local_branch_goes_to_the_download_and_the_external_one_to_the_key(
+    app, tmp_path
+) -> None:
     wizard, _ = make_wizard(tmp_path)
     walk_to(wizard, INFERENCE)
     assert wizard.next_page() is True
@@ -188,7 +190,7 @@ def test_the_local_branch_goes_to_the_download_and_the_external_one_to_the_key(a
 
 def test_the_model_page_offers_one_download_and_reports_progress(app, tmp_path) -> None:
     installer = FakeInstaller()
-    wizard, config = make_wizard(tmp_path, installer=installer)
+    wizard, _config = make_wizard(tmp_path, installer=installer)
     walk_to(wizard, LOCAL_MODEL)
     thread = wizard.download_model()
     assert thread is not None
@@ -200,7 +202,7 @@ def test_the_model_page_offers_one_download_and_reports_progress(app, tmp_path) 
 
 
 def test_a_failed_download_is_reported_and_keeps_the_walkthrough_usable(app, tmp_path) -> None:
-    wizard, config = make_wizard(tmp_path, installer=FakeInstaller("offline"))
+    wizard, _config = make_wizard(tmp_path, installer=FakeInstaller("offline"))
     walk_to(wizard, LOCAL_MODEL)
     thread = wizard.download_model()
     assert thread is not None
@@ -272,7 +274,9 @@ def test_the_delivery_page_requires_one_channel(app, tmp_path) -> None:
     assert "at least one channel" in wizard.status.text()
 
 
-def test_finishing_the_local_branch_needs_no_key_and_writes_the_bundled_model(app, tmp_path) -> None:
+def test_finishing_the_local_branch_needs_no_key_and_writes_the_bundled_model(
+    app, tmp_path
+) -> None:
     wizard, config = make_wizard(tmp_path)
     walk_to(wizard, TOOLS)
     wizard.search.setChecked(True)
@@ -347,7 +351,7 @@ def test_the_language_choice_is_written(app, tmp_path) -> None:
 
 
 def test_an_invalid_configuration_keeps_the_wizard_open(app, tmp_path) -> None:
-    wizard, config = make_wizard(tmp_path)
+    wizard, _config = make_wizard(tmp_path)
     walk_to(wizard, TOOLS)
     wizard.apply_to_config = lambda: (_ for _ in ()).throw(
         __import__("coachhud.config", fromlist=["ConfigError"]).ConfigError("boom")

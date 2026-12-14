@@ -12,6 +12,10 @@
         <translation>Actualizar</translation>
     </message>
     <message>
+        <source>app.mark</source>
+        <translation>◈</translation>
+    </message>
+    <message>
         <source>app.subtitle</source>
         <translation>Un entrenador de escritorio de solo lectura</translation>
     </message>
@@ -71,6 +75,30 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>ask.working</source>
         <translation>Preguntando al modelo…</translation>
+    </message>
+    <message>
+        <source>badge.attached</source>
+        <translation>conectada</translation>
+    </message>
+    <message>
+        <source>badge.detached</source>
+        <translation>ninguna</translation>
+    </message>
+    <message>
+        <source>badge.hint</source>
+        <translation>Lo que hará la aplicación en la próxima pregunta.</translation>
+    </message>
+    <message>
+        <source>badge.off</source>
+        <translation>inactivo</translation>
+    </message>
+    <message>
+        <source>badge.on</source>
+        <translation>activo</translation>
+    </message>
+    <message>
+        <source>badge.window</source>
+        <translation>Ventana</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -235,6 +263,46 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>home.window</source>
         <translation>Ventana vinculada</translation>
+    </message>
+    <message>
+        <source>log.clear</source>
+        <translation>Vaciar</translation>
+    </message>
+    <message>
+        <source>log.copied</source>
+        <translation>Se copiaron las líneas visibles.</translation>
+    </message>
+    <message>
+        <source>log.copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>log.empty</source>
+        <translation>Todavía no hay nada registrado.</translation>
+    </message>
+    <message>
+        <source>log.file</source>
+        <translation>Archivo de registro: {path}</translation>
+    </message>
+    <message>
+        <source>log.hint</source>
+        <translation>Todo lo que imprime la aplicación acaba aquí y en un archivo de registro; no queda ninguna consola abierta.</translation>
+    </message>
+    <message>
+        <source>log.level</source>
+        <translation>Nivel</translation>
+    </message>
+    <message>
+        <source>log.no_file</source>
+        <translation>Todavía no hay archivo de registro ({path}).</translation>
+    </message>
+    <message>
+        <source>log.open</source>
+        <translation>Abrir el archivo</translation>
+    </message>
+    <message>
+        <source>log.title</source>
+        <translation>Registro</translation>
     </message>
     <message>
         <source>mcp.access_denied</source>
@@ -665,6 +733,30 @@ Estado de las herramientas: {notes}</translation>
         <translation>Finalizar</translation>
     </message>
     <message>
+        <source>onboarding.inference.external</source>
+        <translation>Proveedor externo (nube o autoalojado)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.external_note</source>
+        <translation>No hace falta GPU y es rápido en cualquier equipo, pero la captura y la pregunta se envían al proveedor que elijas. Necesitas una clave API o la dirección de tu propio servidor.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.lead</source>
+        <translation>Una elección ahora; cada detalle se puede cambiar después.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local</source>
+        <translation>Modelo local, dentro de la aplicación (recomendado)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local_note</source>
+        <translation>Nada sale de esta máquina: las capturas y las preguntas se quedan en el disco. Hace falta una GPU potente. Se recomiendan dos GPU — el juego en una, el modelo en la otra. Con una sola GPU el consejo cuesta caídas de fotogramas mientras se genera; sin GPU también funciona, solo que despacio.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.title</source>
+        <translation>¿Dónde se ejecuta el modelo?</translation>
+    </message>
+    <message>
         <source>onboarding.key.body</source>
         <translation>Pega la clave de API de {provider}. Se guarda en el llavero; la variable de entorno {variable} se lee primero cuando está definida.</translation>
     </message>
@@ -695,6 +787,62 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>onboarding.language</source>
         <translation>Idioma de la interfaz y de las respuestas</translation>
+    </message>
+    <message>
+        <source>onboarding.language.lead</source>
+        <translation>La interfaz y los consejos usan este idioma. Ambos se cambian después en Ajustes.</translation>
+    </message>
+    <message>
+        <source>onboarding.language.title</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.download</source>
+        <translation>Descargar ahora</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.downloading</source>
+        <translation>Descargando… puede tardar.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.failed</source>
+        <translation>La descarga falló: {detail}. Puedes reintentarlo en Ajustes → Modelo.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.installed</source>
+        <translation>Instalado: {model}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.later</source>
+        <translation>Descargar más tarde</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.lead</source>
+        <translation>Una descarga y CoachHUD ejecuta el modelo en este equipo. Los pesos viven en tu carpeta de usuario, nunca en la aplicación.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.license</source>
+        <translation>Licencia: {license}. Pulsar Descargar significa aceptarla.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.model</source>
+        <translation>Repositorio {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.text_only</source>
+        <translation>solo texto</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.title</source>
+        <translation>El modelo local</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision</source>
+        <translation>visión</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision_note</source>
+        <translation>Este modelo es solo texto: lee la pregunta y el contexto de la aplicación, no los píxeles. Añade después un modelo de visión en Ajustes → Modelo, o CoachHUD te dirá que no puede ver la ventana.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1277,54 @@ Estado de las herramientas: {notes}</translation>
         <translation>https://&lt;searxng-url&gt;</translation>
     </message>
     <message>
+        <source>settings.button</source>
+        <translation>Ajustes</translation>
+    </message>
+    <message>
+        <source>settings.close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>settings.group.advanced</source>
+        <translation>MÁS</translation>
+    </message>
+    <message>
+        <source>settings.group.answer</source>
+        <translation>RESPUESTA</translation>
+    </message>
+    <message>
+        <source>settings.group.general</source>
+        <translation>GENERAL</translation>
+    </message>
+    <message>
+        <source>settings.group.look</source>
+        <translation>EN PANTALLA</translation>
+    </message>
+    <message>
+        <source>settings.group.tools</source>
+        <translation>HERRAMIENTAS</translation>
+    </message>
+    <message>
+        <source>settings.language_title</source>
+        <translation>Idioma de la interfaz y de las respuestas</translation>
+    </message>
+    <message>
+        <source>settings.lead</source>
+        <translation>Todas las pantallas escriben el mismo archivo de configuración; nada cambia hasta que pulses Guardar.</translation>
+    </message>
+    <message>
+        <source>settings.title</source>
+        <translation>Ajustes</translation>
+    </message>
+    <message>
+        <source>shell.copied</source>
+        <translation>Copiado al portapapeles.</translation>
+    </message>
+    <message>
+        <source>shell.copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
         <source>tab.advanced</source>
         <translation>Avanzado</translation>
     </message>
@@ -1139,6 +1335,10 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>tab.capture</source>
         <translation>Ventana</translation>
+    </message>
+    <message>
+        <source>tab.language</source>
+        <translation>Idioma</translation>
     </message>
     <message>
         <source>tab.mcp</source>
@@ -1250,7 +1450,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>window.none</source>
-        <translation>Ninguna ventana vinculada: abre la pestaña Ventana y elige una.</translation>
+        <translation>Ninguna ventana conectada — elige una para dársela al modelo.</translation>
     </message>
 </context>
 </TS>

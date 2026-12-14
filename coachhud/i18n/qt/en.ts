@@ -12,6 +12,10 @@
         <translation>Refresh</translation>
     </message>
     <message>
+        <source>app.mark</source>
+        <translation>◈</translation>
+    </message>
+    <message>
         <source>app.subtitle</source>
         <translation>A read-only desktop gaming coach</translation>
     </message>
@@ -71,6 +75,30 @@ Tool state: {notes}</translation>
     <message>
         <source>ask.working</source>
         <translation>Asking the model…</translation>
+    </message>
+    <message>
+        <source>badge.attached</source>
+        <translation>attached</translation>
+    </message>
+    <message>
+        <source>badge.detached</source>
+        <translation>none</translation>
+    </message>
+    <message>
+        <source>badge.hint</source>
+        <translation>What the app will do for the next ask.</translation>
+    </message>
+    <message>
+        <source>badge.off</source>
+        <translation>off</translation>
+    </message>
+    <message>
+        <source>badge.on</source>
+        <translation>on</translation>
+    </message>
+    <message>
+        <source>badge.window</source>
+        <translation>Window</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -235,6 +263,46 @@ Tool state: {notes}</translation>
     <message>
         <source>home.window</source>
         <translation>Attached window</translation>
+    </message>
+    <message>
+        <source>log.clear</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <source>log.copied</source>
+        <translation>The visible lines were copied.</translation>
+    </message>
+    <message>
+        <source>log.copy</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>log.empty</source>
+        <translation>Nothing logged yet.</translation>
+    </message>
+    <message>
+        <source>log.file</source>
+        <translation>Log file: {path}</translation>
+    </message>
+    <message>
+        <source>log.hint</source>
+        <translation>Everything the app prints ends up here and in a log file; no console window stays open.</translation>
+    </message>
+    <message>
+        <source>log.level</source>
+        <translation>Level</translation>
+    </message>
+    <message>
+        <source>log.no_file</source>
+        <translation>No log file yet ({path}).</translation>
+    </message>
+    <message>
+        <source>log.open</source>
+        <translation>Open the file</translation>
+    </message>
+    <message>
+        <source>log.title</source>
+        <translation>Log</translation>
     </message>
     <message>
         <source>mcp.access_denied</source>
@@ -665,6 +733,30 @@ Tool state: {notes}</translation>
         <translation>Finish</translation>
     </message>
     <message>
+        <source>onboarding.inference.external</source>
+        <translation>External provider (cloud or self-hosted)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.external_note</source>
+        <translation>No GPU needed and fast on any machine, but the screenshot and the question are sent to the provider you choose. You need an API key, or the address of your own server.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.lead</source>
+        <translation>One choice now; every detail can be changed later.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local</source>
+        <translation>Local model, inside the app (recommended)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local_note</source>
+        <translation>Nothing leaves this machine: screenshots and questions stay on disk. It needs a strong GPU. Two GPUs are recommended — the game on one, the model on the other. With a single GPU the advice costs you frame drops while it is produced; without a GPU it still works, only slowly.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.title</source>
+        <translation>Where does the model run?</translation>
+    </message>
+    <message>
         <source>onboarding.key.body</source>
         <translation>Paste the API key for {provider}. It is kept in the keyring; the environment variable {variable} is read first when it is set.</translation>
     </message>
@@ -695,6 +787,62 @@ Tool state: {notes}</translation>
     <message>
         <source>onboarding.language</source>
         <translation>Interface and answer language</translation>
+    </message>
+    <message>
+        <source>onboarding.language.lead</source>
+        <translation>The interface and the advice use this language. Both can be changed later in Settings.</translation>
+    </message>
+    <message>
+        <source>onboarding.language.title</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.download</source>
+        <translation>Download now</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.downloading</source>
+        <translation>Downloading… this can take a while.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.failed</source>
+        <translation>The download failed: {detail}. You can retry from Settings → Model.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.installed</source>
+        <translation>Installed: {model}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.later</source>
+        <translation>Download later</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.lead</source>
+        <translation>One download and CoachHUD runs the model on this machine. The weights live in your user folder, never in the app.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.license</source>
+        <translation>Licence: {license}. Pressing Download means you accept it.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.model</source>
+        <translation>Repository {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.text_only</source>
+        <translation>text-only</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.title</source>
+        <translation>The local model</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision</source>
+        <translation>vision</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision_note</source>
+        <translation>This model is text-only: it reads the question and the app's context, not the pixels. Add a vision model later from Settings → Model, or CoachHUD will tell you it cannot see the window.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1277,54 @@ Tool state: {notes}</translation>
         <translation>https://&lt;searxng-url&gt;</translation>
     </message>
     <message>
+        <source>settings.button</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>settings.close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>settings.group.advanced</source>
+        <translation>MORE</translation>
+    </message>
+    <message>
+        <source>settings.group.answer</source>
+        <translation>ANSWERING</translation>
+    </message>
+    <message>
+        <source>settings.group.general</source>
+        <translation>GENERAL</translation>
+    </message>
+    <message>
+        <source>settings.group.look</source>
+        <translation>ON SCREEN</translation>
+    </message>
+    <message>
+        <source>settings.group.tools</source>
+        <translation>TOOLS</translation>
+    </message>
+    <message>
+        <source>settings.language_title</source>
+        <translation>Interface and answer language</translation>
+    </message>
+    <message>
+        <source>settings.lead</source>
+        <translation>Every screen writes the same configuration file; nothing is applied until you press Save.</translation>
+    </message>
+    <message>
+        <source>settings.title</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>shell.copied</source>
+        <translation>Copied to the clipboard.</translation>
+    </message>
+    <message>
+        <source>shell.copy</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
         <source>tab.advanced</source>
         <translation>Advanced</translation>
     </message>
@@ -1139,6 +1335,10 @@ Tool state: {notes}</translation>
     <message>
         <source>tab.capture</source>
         <translation>Window</translation>
+    </message>
+    <message>
+        <source>tab.language</source>
+        <translation>Language</translation>
     </message>
     <message>
         <source>tab.mcp</source>
@@ -1250,7 +1450,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>window.none</source>
-        <translation>No window attached — open the Capture tab and pick one.</translation>
+        <translation>No window attached — pick one to feed the model.</translation>
     </message>
 </context>
 </TS>

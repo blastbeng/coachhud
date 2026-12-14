@@ -79,29 +79,33 @@ def wait_for_ask(window: MainWindow) -> None:
     QApplication.processEvents()
 
 
-def test_the_window_has_the_pages_in_order(app, tmp_path) -> None:
+def test_the_settings_open_on_the_sections_in_order(app, tmp_path) -> None:
     window = make_window(tmp_path)
+    # The daily window is not a wall of tabs any more: the settings dialog is one
+    # button away and lists the same screens, grouped.
     assert tuple(window.tab_titles()) == (
-        "Ask",
-        "Model",
+        "Language",
+        "Theme",
         "Window",
+        "Model",
+        "Prompt",
+        "Triggers",
         "Overlay",
         "Popup",
         "Voice",
         "Search",
         "Memory",
         "Tools",
-        "Prompt",
-        "Triggers",
-        "Theme",
         "Advanced",
     )
-    assert len(TAB_KEYS) == window.tabs.count() == 13
+    assert len(TAB_KEYS) == 13
+    assert window.settings_dialog.current_key() == "language"
+    assert window.open_settings("memory").current_key() == "memory"
 
 
 def test_the_tab_labels_follow_the_ui_language(app, tmp_path) -> None:
     window = make_window(tmp_path, translator=make_translator("it"))
-    assert window.tab_titles()[:3] == ["Chiedi", "Modello", "Finestra"]
+    assert window.tab_titles()[:3] == ["Lingua", "Tema", "Finestra"]
 
 
 def test_the_provider_tab_opens_on_the_configured_provider(app, tmp_path) -> None:
@@ -126,7 +130,7 @@ def test_the_window_title_is_the_product_name(app, tmp_path) -> None:
 
 def test_no_window_attached_is_stated_plainly(app, tmp_path) -> None:
     window = make_window(tmp_path)
-    assert window.state.text() == "No window attached — open the Capture tab and pick one."
+    assert window.state.text() == "No window attached — pick one to feed the model."
     assert window.preview is not None
 
 
@@ -419,7 +423,7 @@ def test_the_memory_tab_shows_what_was_stored(app, tmp_path) -> None:
     )
     # Nothing is read while the tab is closed; opening it loads the entries.
     assert window.memory_browser.table.rowCount() == 0
-    window.tabs.setCurrentIndex(TAB_KEYS.index("memory"))
+    window.settings_dialog.open_section("memory")
     assert window.memory_browser.table.rowCount() == 1
     assert "alpha opener" in window.memory_browser.table.item(0, 2).text()
     assert "1 shown" in window.memory_browser.status.text()

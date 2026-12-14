@@ -12,6 +12,10 @@
         <translation>Actualiser</translation>
     </message>
     <message>
+        <source>app.mark</source>
+        <translation>◈</translation>
+    </message>
+    <message>
         <source>app.subtitle</source>
         <translation>Un coach de bureau en lecture seule</translation>
     </message>
@@ -71,6 +75,30 @@
     <message>
         <source>ask.working</source>
         <translation>Interrogation du modèle…</translation>
+    </message>
+    <message>
+        <source>badge.attached</source>
+        <translation>attachée</translation>
+    </message>
+    <message>
+        <source>badge.detached</source>
+        <translation>aucune</translation>
+    </message>
+    <message>
+        <source>badge.hint</source>
+        <translation>Ce que l'application fera à la prochaine question.</translation>
+    </message>
+    <message>
+        <source>badge.off</source>
+        <translation>inactif</translation>
+    </message>
+    <message>
+        <source>badge.on</source>
+        <translation>actif</translation>
+    </message>
+    <message>
+        <source>badge.window</source>
+        <translation>Fenêtre</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -235,6 +263,46 @@
     <message>
         <source>home.window</source>
         <translation>Fenêtre attachée</translation>
+    </message>
+    <message>
+        <source>log.clear</source>
+        <translation>Vider</translation>
+    </message>
+    <message>
+        <source>log.copied</source>
+        <translation>Les lignes visibles ont été copiées.</translation>
+    </message>
+    <message>
+        <source>log.copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>log.empty</source>
+        <translation>Rien dans le journal pour l'instant.</translation>
+    </message>
+    <message>
+        <source>log.file</source>
+        <translation>Fichier journal : {path}</translation>
+    </message>
+    <message>
+        <source>log.hint</source>
+        <translation>Tout ce que l'application écrit se retrouve ici et dans un fichier journal ; aucune console ne reste ouverte.</translation>
+    </message>
+    <message>
+        <source>log.level</source>
+        <translation>Niveau</translation>
+    </message>
+    <message>
+        <source>log.no_file</source>
+        <translation>Pas encore de fichier journal ({path}).</translation>
+    </message>
+    <message>
+        <source>log.open</source>
+        <translation>Ouvrir le fichier</translation>
+    </message>
+    <message>
+        <source>log.title</source>
+        <translation>Journal</translation>
     </message>
     <message>
         <source>mcp.access_denied</source>
@@ -665,6 +733,30 @@
         <translation>Terminer</translation>
     </message>
     <message>
+        <source>onboarding.inference.external</source>
+        <translation>Fournisseur externe (cloud ou auto-hébergé)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.external_note</source>
+        <translation>Aucun GPU requis et rapide sur toute machine, mais la capture et la question partent chez le fournisseur choisi. Il faut une clé API, ou l'adresse de votre propre serveur.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.lead</source>
+        <translation>Un choix maintenant ; chaque détail se change plus tard.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local</source>
+        <translation>Modèle local, dans l'application (recommandé)</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.local_note</source>
+        <translation>Rien ne quitte cette machine : captures et questions restent sur le disque. Il faut un GPU puissant. Deux GPU sont recommandés — le jeu sur l'un, le modèle sur l'autre. Avec un seul GPU, le conseil coûte des chutes d'images pendant sa production ; sans GPU, cela fonctionne quand même, lentement.</translation>
+    </message>
+    <message>
+        <source>onboarding.inference.title</source>
+        <translation>Où tourne le modèle ?</translation>
+    </message>
+    <message>
         <source>onboarding.key.body</source>
         <translation>Collez la clé d'API pour {provider}. Elle est conservée dans le trousseau ; la variable d'environnement {variable} est lue en premier lorsqu'elle est définie.</translation>
     </message>
@@ -695,6 +787,62 @@
     <message>
         <source>onboarding.language</source>
         <translation>Langue de l'interface et des réponses</translation>
+    </message>
+    <message>
+        <source>onboarding.language.lead</source>
+        <translation>L'interface et les conseils utilisent cette langue. Les deux se changent plus tard dans les Paramètres.</translation>
+    </message>
+    <message>
+        <source>onboarding.language.title</source>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.download</source>
+        <translation>Télécharger</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.downloading</source>
+        <translation>Téléchargement… cela peut prendre du temps.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.failed</source>
+        <translation>Le téléchargement a échoué : {detail}. Vous pouvez réessayer dans Paramètres → Modèle.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.installed</source>
+        <translation>Installé : {model}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.later</source>
+        <translation>Télécharger plus tard</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.lead</source>
+        <translation>Un téléchargement et CoachHUD exécute le modèle sur cette machine. Les poids restent dans votre dossier utilisateur, jamais dans l'application.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.license</source>
+        <translation>Licence : {license}. Cliquer sur Télécharger vaut acceptation.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.model</source>
+        <translation>Dépôt {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.text_only</source>
+        <translation>texte seul</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.title</source>
+        <translation>Le modèle local</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision</source>
+        <translation>vision</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.vision_note</source>
+        <translation>Ce modèle est texte seul : il lit la question et le contexte de l'application, pas les pixels. Ajoutez plus tard un modèle de vision dans Paramètres → Modèle, sinon CoachHUD dira qu'il ne voit pas la fenêtre.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1277,54 @@
         <translation>https://&lt;searxng-url&gt;</translation>
     </message>
     <message>
+        <source>settings.button</source>
+        <translation>Paramètres</translation>
+    </message>
+    <message>
+        <source>settings.close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>settings.group.advanced</source>
+        <translation>PLUS</translation>
+    </message>
+    <message>
+        <source>settings.group.answer</source>
+        <translation>RÉPONSE</translation>
+    </message>
+    <message>
+        <source>settings.group.general</source>
+        <translation>GÉNÉRAL</translation>
+    </message>
+    <message>
+        <source>settings.group.look</source>
+        <translation>À L'ÉCRAN</translation>
+    </message>
+    <message>
+        <source>settings.group.tools</source>
+        <translation>OUTILS</translation>
+    </message>
+    <message>
+        <source>settings.language_title</source>
+        <translation>Langue de l'interface et des réponses</translation>
+    </message>
+    <message>
+        <source>settings.lead</source>
+        <translation>Tous les écrans écrivent le même fichier de configuration ; rien n'est appliqué avant Enregistrer.</translation>
+    </message>
+    <message>
+        <source>settings.title</source>
+        <translation>Paramètres</translation>
+    </message>
+    <message>
+        <source>shell.copied</source>
+        <translation>Copié dans le presse-papiers.</translation>
+    </message>
+    <message>
+        <source>shell.copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
         <source>tab.advanced</source>
         <translation>Avancé</translation>
     </message>
@@ -1139,6 +1335,10 @@
     <message>
         <source>tab.capture</source>
         <translation>Fenêtre</translation>
+    </message>
+    <message>
+        <source>tab.language</source>
+        <translation>Langue</translation>
     </message>
     <message>
         <source>tab.mcp</source>
@@ -1250,7 +1450,7 @@
     </message>
     <message>
         <source>window.none</source>
-        <translation>Aucune fenêtre attachée — ouvrez l'onglet Fenêtre et choisissez-en une.</translation>
+        <translation>Aucune fenêtre attachée — choisissez celle que le modèle doit lire.</translation>
     </message>
 </context>
 </TS>
