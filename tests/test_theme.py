@@ -110,9 +110,10 @@ def test_loading_a_missing_file_explains_the_alternatives() -> None:
 
 @pytest.fixture
 def user_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Point both the Linux and the Windows config directory at a temporary folder."""
+    """Point every config-directory override at a temporary folder."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("COACHHUD_CONFIG_HOME", str(tmp_path / "coachhud"))
     return user_themes_dir()
 
 

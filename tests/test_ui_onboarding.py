@@ -1,8 +1,8 @@
-"""The first-run walkthrough: the fair-play gate, the steps, and what it writes.
+"""The first-run walkthrough: fair play, inference, the window, the channel, the tools.
 
-The wizard is fully injected here — a fixed window list, a fake connection test and a
-key store that records instead of touching a keyring — so the flow runs offline and
-writes only into ``tmp_path``.
+The wizard is fully injected here — a fixed window list, a fake connection test, a key
+store that records instead of touching a keyring and an installer that writes no bytes —
+so the flow runs offline and writes only into ``tmp_path``.
 """
 
 from __future__ import annotations
@@ -21,7 +21,19 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 from coachhud.capture import EnumerationError, Target
 from coachhud.config import load
 from coachhud.i18n import translator as make_translator
-from coachhud.ui.onboarding import DEFAULT_PROVIDER, FIRST_ATTACHMENT, OnboardingWizard
+from coachhud.ui.onboarding import (
+    DEFAULT_PROVIDER,
+    DELIVERY,
+    FAIR_PLAY,
+    FIRST_ATTACHMENT,
+    INFERENCE,
+    LANGUAGE,
+    LOCAL_MODEL,
+    PROVIDER,
+    TOOLS,
+    WINDOW,
+    OnboardingWizard,
+)
 
 GAME = Target(
     handle="hwnd:4242",
@@ -51,8 +63,34 @@ class Recorder:
         self.saved.append((provider_id, api_key))
 
 
+class FakeInstaller:
+    """A model installer that records the call and reports progress instead of downloading."""
+
+    def __init__(self, failure: str = "") -> None:
+        self.calls: list[str] = []
+        self.failure = failure
+
+    def __call__(self, config, entry, progress) -> object:
+        self.calls.append(getattr(entry, "id", "?"))
+        progress(50, 100)
+        if self.failure:
+            raise RuntimeError(self.failure)
+
+        class Record:
+            id = getattr(entry, "id", "model")
+
+        return Record()
+
+
 def make_wizard(
-    tmp_path, *, targets=(GAME,), failure: Exception | None = None, tester=None, **kwargs
+    tmp_path,
+    *,
+    targets=(GAME,),
+    failure: Exception | None = None,
+    tester=None,
+    key_store=None,
+    installer=None,
+    **kwargs,
 ):
     def enumerator():
         if failure is not None:
@@ -65,7 +103,8 @@ def make_wizard(
         config,
         enumerator=enumerator,
         tester=probe,
-        key_store=kwargs.pop("key_store", Recorder()),
+        key_store=key_store or Recorder(),
+        installer=installer or FakeInstaller(),
         translator=kwargs.pop("translator", make_translator("en")),
         **kwargs,
     )
@@ -75,7 +114,7 @@ def make_wizard(
 def walk_to(wizard: OnboardingWizard, index: int) -> None:
     """Advance to ``index``, accepting the notice on the way."""
     wizard.accept_box.setChecked(True)
-    if index >= 4:
+    if index >= DELIVERY:
         wizard.channels.set_checked([FIRST_ATTACHMENT])
     while wizard.index < index:
         assert wizard.next_page() is True
@@ -83,19 +122,19 @@ def walk_to(wizard: OnboardingWizard, index: int) -> None:
 
 def test_the_walkthrough_starts_on_the_fair_play_notice(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
-    assert wizard.index == 0
-    assert "Step 1 of 6" in wizard.step_label.text()
+    assert wizard.index == FAIR_PLAY
+    assert "Step 1 of 8" in wizard.step_label.text()
     assert not wizard.back_button.isEnabled()
 
 
 def test_it_will_not_leave_the_first_page_until_the_notice_is_accepted(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
     assert wizard.next_page() is False
-    assert wizard.index == 0
+    assert wizard.index == FAIR_PLAY
     assert "Acknowledge the fair-play notice" in wizard.status.text()
     wizard.accept_box.setChecked(True)
     assert wizard.next_page() is True
-    assert wizard.index == 1
+    assert wizard.index == LANGUAGE
 
 
 def test_the_notice_states_the_position_plainly(app, tmp_path) -> None:
@@ -108,25 +147,74 @@ def test_the_notice_states_the_position_plainly(app, tmp_path) -> None:
 def test_the_fair_play_body_ships_in_both_languages(app, tmp_path) -> None:
     english, _ = make_wizard(tmp_path)
     italian, _ = make_wizard(tmp_path, translator=make_translator("it"))
-    assert "read-only" not in english.status.text()  # the status is empty, not a claim
     assert italian.accept_box.text() != english.accept_box.text()
 
 
-def test_back_and_forward_walk_the_six_pages(app, tmp_path) -> None:
+def test_the_language_page_offers_the_shipped_catalogs(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
-    walk_to(wizard, 5)
-    assert wizard.index == 5
-    assert wizard.next_button.text() == "Finish"
+    walk_to(wizard, LANGUAGE)
+    assert {"en", "it", "de-DE"} <= set(wizard.language_buttons)
+    assert wizard.choose_language("it") == "it"
+    assert wizard.selected_language() == "it"
+    # One button is selected at a time: the grid is a radio, not a set of switches.
+    assert sum(button.isChecked() for button in wizard.language_buttons.values()) == 1
+
+
+def test_the_local_model_is_the_default_and_says_what_it_costs(app, tmp_path) -> None:
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, INFERENCE)
+    assert wizard.inference == "local"
+    assert wizard.local_button.isChecked() is True
+    assert wizard.external_button.isChecked() is False
+    texts = " ".join(label.text() for label in wizard.local_card.findChildren(type(wizard.status)))
+    assert "Two GPUs are recommended" in texts
+    assert "frame drops" in texts
+    assert wizard.local_card.property("selected") == "true"
+
+
+def test_the_local_branch_goes_to_the_download_and_the_external_one_to_the_key(app, tmp_path) -> None:
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, INFERENCE)
+    assert wizard.next_page() is True
+    assert wizard.index == LOCAL_MODEL
     assert wizard.previous_page() is True
-    assert wizard.index == 4
-    assert wizard.previous_page() is True
-    assert wizard.index == 3
+    assert wizard.index == INFERENCE
+    wizard.choose_inference("external")
+    assert wizard.next_page() is True
+    assert wizard.index == PROVIDER
+    # The counter is honest about the branch it is walking.
+    assert "of 7" in wizard.step_label.text()
+
+
+def test_the_model_page_offers_one_download_and_reports_progress(app, tmp_path) -> None:
+    installer = FakeInstaller()
+    wizard, config = make_wizard(tmp_path, installer=installer)
+    walk_to(wizard, LOCAL_MODEL)
+    thread = wizard.download_model()
+    assert thread is not None
+    thread.wait(5000)
+    QApplication.processEvents()
+    assert installer.calls == ["ornith-1.5-9b"]
+    assert "Installed:" in wizard.install_status.text()
+    assert wizard.progress.value() == 100
+
+
+def test_a_failed_download_is_reported_and_keeps_the_walkthrough_usable(app, tmp_path) -> None:
+    wizard, config = make_wizard(tmp_path, installer=FakeInstaller("offline"))
+    walk_to(wizard, LOCAL_MODEL)
+    thread = wizard.download_model()
+    assert thread is not None
+    thread.wait(5000)
+    QApplication.processEvents()
+    assert "offline" in wizard.install_status.text()
+    assert wizard.download_button.isEnabled() is True
+    assert wizard.next_page() is True
 
 
 def test_the_provider_page_lists_the_catalog_and_warns_about_tier_c(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
     assert wizard.provider.count() > 20
-    walk_to(wizard, 1)
+    walk_to(wizard, PROVIDER)
     position = wizard.provider.findData("github-copilot")
     assert position >= 0
     wizard.provider.setCurrentIndex(position)
@@ -137,14 +225,14 @@ def test_the_provider_page_lists_the_catalog_and_warns_about_tier_c(app, tmp_pat
 
 def test_the_key_body_names_the_environment_variable(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
-    walk_to(wizard, 1)
+    walk_to(wizard, PROVIDER)
     wizard.provider.setCurrentIndex(wizard.provider.findData("openai"))
     assert "OPENAI_API_KEY" in wizard.key_body.text()
 
 
 def test_the_key_is_masked_and_can_be_tested(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
-    walk_to(wizard, 2)
+    walk_to(wizard, PROVIDER)
     assert wizard.key.echoMode().name == "Password"
     wizard.key.setText("demo-key-not-real")
     assert "3 model(s)" in wizard.test_connection()
@@ -155,13 +243,13 @@ def test_a_failing_connection_test_is_reported_not_raised(app, tmp_path) -> None
         raise RuntimeError("boom")
 
     wizard, _ = make_wizard(tmp_path, tester=boom)
-    walk_to(wizard, 2)
+    walk_to(wizard, PROVIDER)
     assert "boom" in wizard.test_connection()
 
 
 def test_the_window_page_lists_the_enumerated_windows(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
-    walk_to(wizard, 3)
+    walk_to(wizard, WINDOW)
     assert wizard.windows.count() == 1
     assert "PathOfExileSteam.exe" in wizard.windows.item(0).text()
     assert wizard.selected_target() == GAME
@@ -169,7 +257,7 @@ def test_the_window_page_lists_the_enumerated_windows(app, tmp_path) -> None:
 
 def test_an_enumeration_error_is_a_message_not_a_crash(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path, failure=EnumerationError("no display"))
-    walk_to(wizard, 3)
+    walk_to(wizard, WINDOW)
     assert wizard.windows.count() == 0
     assert "no display" in wizard.window_status.text()
     assert wizard.selected_target() is None
@@ -177,28 +265,21 @@ def test_an_enumeration_error_is_a_message_not_a_crash(app, tmp_path) -> None:
 
 def test_the_delivery_page_requires_one_channel(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
-    walk_to(wizard, 4)
+    walk_to(wizard, DELIVERY)
     wizard.channels.set_checked([])
     assert wizard.next_page() is False
-    assert wizard.index == 4
+    assert wizard.index == DELIVERY
     assert "at least one channel" in wizard.status.text()
 
 
-def test_finishing_writes_the_whole_answer_set(app, tmp_path) -> None:
-    store = Recorder()
-    wizard, config = make_wizard(tmp_path, key_store=store)
-    walk_to(wizard, 1)
-    wizard.provider.setCurrentIndex(wizard.provider.findData("anthropic"))
-    walk_to(wizard, 2)
-    wizard.key.setText("demo-key-anthropic")
-    walk_to(wizard, 5)
+def test_finishing_the_local_branch_needs_no_key_and_writes_the_bundled_model(app, tmp_path) -> None:
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
     wizard.search.setChecked(True)
     assert wizard.finish() is True
     assert wizard.completed is True
 
-    assert config.get("provider.id") == "anthropic"
-    assert config.get("provider.api_key_env") == "ANTHROPIC_API_KEY"
-    assert config.get("provider.api_key_storage") == "keyring"
+    assert config.get("provider.id") == DEFAULT_PROVIDER == "llamacpp-managed"
     assert config.get("capture.target_process") == "PathOfExileSteam.exe"
     assert config.get("capture.target_hwnd") == 4242
     assert config.get("delivery.channels") == [FIRST_ATTACHMENT]
@@ -207,17 +288,24 @@ def test_finishing_writes_the_whole_answer_set(app, tmp_path) -> None:
     assert config.get("mcp.enabled") is False
     assert config.get("app.fair_play_ack") is True
     assert config.get("app.onboarded") is True
+
+
+def test_finishing_the_external_branch_stores_the_key_outside_the_file(app, tmp_path) -> None:
+    store = Recorder()
+    wizard, config = make_wizard(tmp_path, key_store=store)
+    walk_to(wizard, INFERENCE)
+    wizard.choose_inference("external")
+    assert wizard.next_page() is True
+    wizard.provider.setCurrentIndex(wizard.provider.findData("anthropic"))
+    wizard.key.setText("demo-key-anthropic")
+    walk_to(wizard, TOOLS)
+    assert wizard.finish() is True
+
+    assert config.get("provider.id") == "anthropic"
+    assert config.get("provider.api_key_env") == "ANTHROPIC_API_KEY"
+    assert config.get("provider.api_key_storage") == "keyring"
     assert store.saved == [("anthropic", "demo-key-anthropic")]
-
-
-def test_the_key_never_reaches_the_configuration_file(app, tmp_path) -> None:
-    wizard, config = make_wizard(tmp_path)
-    walk_to(wizard, 2)
-    wizard.key.setText("demo-key-stays-out-of-the-file")
-    walk_to(wizard, 5)
-    wizard.finish()
-    dumped = config.to_toml()
-    assert "demo-key-stays-out-of-the-file" not in dumped
+    assert "demo-key-anthropic" not in config.to_toml()
 
 
 def test_a_missing_keyring_is_reported_and_setup_continues(app, tmp_path) -> None:
@@ -225,25 +313,24 @@ def test_a_missing_keyring_is_reported_and_setup_continues(app, tmp_path) -> Non
         raise RuntimeError("no keyring backend")
 
     wizard, config = make_wizard(tmp_path, key_store=locked)
-    walk_to(wizard, 2)
+    walk_to(wizard, INFERENCE)
+    wizard.choose_inference("external")
+    assert wizard.next_page() is True
     wizard.key.setText("demo-key-not-stored")
-    walk_to(wizard, 5)
+    walk_to(wizard, TOOLS)
     assert wizard.finish() is True
     assert "keyring is unavailable" in wizard.status.text()
-    # Nothing was stored, and the key text never reaches the file.
     assert "demo-key-not-stored" not in config.to_toml()
 
 
 def test_safe_mode_leaves_the_optional_subsystems_off(app, tmp_path) -> None:
     wizard, config = make_wizard(tmp_path)
     config.set("app.safe_mode", True)
-    walk_to(wizard, 5)
+    walk_to(wizard, TOOLS)
     wizard.search.setChecked(True)
     wizard.memory.setChecked(True)
     wizard.mcp.setChecked(True)
     wizard.finish()
-    # The walkthrough cannot re-enable what safe mode forces off, and the effective
-    # configuration is what the pipeline reads.
     effective = config.effective()
     assert effective.get("search.enabled") is False
     assert effective.get("memory.enabled") is False
@@ -252,22 +339,16 @@ def test_safe_mode_leaves_the_optional_subsystems_off(app, tmp_path) -> None:
 
 def test_the_language_choice_is_written(app, tmp_path) -> None:
     wizard, config = make_wizard(tmp_path)
-    wizard.language.setCurrentIndex(wizard.language.findData("it"))
-    walk_to(wizard, 5)
+    walk_to(wizard, LANGUAGE)
+    wizard.choose_language("it")
+    walk_to(wizard, TOOLS)
     wizard.finish()
     assert config.get("app.language") == "it"
 
 
-def test_a_fresh_configuration_defaults_to_a_provider_in_the_catalog(app, tmp_path) -> None:
-    wizard, _ = make_wizard(tmp_path)
-    # The default provider is ``echo``, which is not in the catalog: open on a real row.
-    assert wizard.provider.currentData() == DEFAULT_PROVIDER
-
-
 def test_an_invalid_configuration_keeps_the_wizard_open(app, tmp_path) -> None:
     wizard, config = make_wizard(tmp_path)
-    walk_to(wizard, 5)
-    config.data["provider"]["id"] = "echo"  # not in the catalog: require_valid fails
+    walk_to(wizard, TOOLS)
     wizard.apply_to_config = lambda: (_ for _ in ()).throw(
         __import__("coachhud.config", fromlist=["ConfigError"]).ConfigError("boom")
     )

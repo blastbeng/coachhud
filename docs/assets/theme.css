@@ -1,20 +1,20 @@
-/* CoachHUD documentation theme — the same dark "Visual Studio blue" tokens the
-   application ships as coachhud/themes/visual-studio-dark.json. */
+/* CoachHUD documentation theme — the same tokens the application ships as
+   coachhud/themes/coachhud-dark.json: deep slate, teal accent, cool grey text. */
 
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #007acc;
-  --md-primary-fg-color--light: #1177bb;
-  --md-primary-fg-color--dark: #094771;
-  --md-accent-fg-color: #3794ff;
-  --md-typeset-a-color: #3794ff;
+  --md-primary-fg-color: #11161f;
+  --md-primary-fg-color--light: #161d29;
+  --md-primary-fg-color--dark: #0b0e14;
+  --md-accent-fg-color: #5eead4;
+  --md-typeset-a-color: #6ee7f9;
 
-  --md-default-bg-color: #1e1e1e;
-  --md-default-bg-color--light: #252526;
-  --md-default-fg-color: #cccccc;
-  --md-default-fg-color--light: #9d9d9d;
-  --md-default-fg-color--lighter: #9d9d9d;
-  --md-code-bg-color: #252526;
-  --md-code-fg-color: #cccccc;
+  --md-default-bg-color: #0b0e14;
+  --md-default-bg-color--light: #11161f;
+  --md-default-fg-color: #e6edf7;
+  --md-default-fg-color--light: #8b9bb4;
+  --md-default-fg-color--lighter: #8b9bb4;
+  --md-code-bg-color: #161d29;
+  --md-code-fg-color: #e6edf7;
 }
 
 .md-typeset h1,
@@ -24,10 +24,10 @@
 }
 
 .md-typeset .admonition.warning {
-  border-color: #cca700;
+  border-color: #fbbf24;
 }
 
 /* Support link in the footer, kept quiet and advert-free. */
 .md-copyright a {
-  color: #3794ff;
+  color: #6ee7f9;
 }

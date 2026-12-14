@@ -1,0 +1,23 @@
+{
+  "id": "coachhud-dark",
+  "label": "CoachHUD Dark",
+  "tokens": {
+    "background": "#0B0E14",
+    "surface": "#11161F",
+    "elevated": "#161D29",
+    "activity_bar": "#0D121A",
+    "border": "#222C3C",
+    "focus": "#2FBFB4",
+    "accent": "#5EEAD4",
+    "accent_hover": "#8FF5E4",
+    "selection": "#14343A",
+    "text": "#E6EDF7",
+    "text_strong": "#FFFFFF",
+    "text_muted": "#8B9BB4",
+    "link": "#6EE7F9",
+    "error": "#F87171",
+    "warning": "#FBBF24",
+    "success": "#34D399",
+    "shadow": "#00000066"
+  }
+}

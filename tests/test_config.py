@@ -176,6 +176,10 @@ def test_config_error_lists_every_problem() -> None:
 
 
 def test_paths_honour_the_environment(monkeypatch, tmp_path) -> None:
+    # The two explicit overrides win over every platform variable, so they are cleared
+    # here: this test is about the XDG/Windows path the app uses day to day.
+    monkeypatch.delenv("COACHHUD_CONFIG_HOME", raising=False)
+    monkeypatch.delenv("COACHHUD_HOME", raising=False)
     if sys.platform == "win32":
         monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
         monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "data"))
@@ -186,6 +190,13 @@ def test_paths_honour_the_environment(monkeypatch, tmp_path) -> None:
     assert config_dir() == tmp_path / "cfg" / "coachhud"
     assert data_dir() == tmp_path / "data" / "coachhud"
     assert default_config_path() == tmp_path / "explicit.toml"
+
+
+def test_the_explicit_overrides_point_at_the_folders_themselves(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("COACHHUD_CONFIG_HOME", str(tmp_path / "somewhere" / "config"))
+    monkeypatch.setenv("COACHHUD_HOME", str(tmp_path / "somewhere" / "data"))
+    assert config_dir() == tmp_path / "somewhere" / "config"
+    assert data_dir() == tmp_path / "somewhere" / "data"
 
 
 def test_all_paths_covers_every_section() -> None:

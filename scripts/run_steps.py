@@ -16,6 +16,7 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -83,14 +84,24 @@ ORDER = [
 ]
 
 
-def _environment() -> dict[str, str]:
-    """Return the child environment: headless Qt, no bytecode noise."""
+def _environment(home: Path | None = None) -> dict[str, str]:
+    """Return the child environment: headless Qt, throwaway data, no bytecode noise.
+
+    ``QT_QPA_PLATFORM`` is only a *default*: a developer who exports ``xcb`` keeps it, so
+    ``visual-check.py --display`` is not silently rendered offscreen by the chain. The
+    two CoachHUD directories point at a fresh temporary folder for every step, so no
+    gate ever reads or writes the real configuration and data of the machine.
+    """
     env = dict(os.environ)
-    env["QT_QPA_PLATFORM"] = "offscreen"
+    env.setdefault("QT_QPA_PLATFORM", "offscreen")
     # No gate may open a window: a bare ``coachhud`` invocation stays headless here.
     env["COACHHUD_NO_GUI"] = "1"
     env.setdefault("PYTHONIOENCODING", "utf-8")
     env.setdefault("COACHHUD_GATE", "1")
+    if home is not None:
+        env["COACHHUD_HOME"] = str(home / "data")
+        env["COACHHUD_CONFIG_HOME"] = str(home / "config")
+        env.pop("COACHHUD_CONFIG", None)
     return env
 
 
@@ -131,11 +142,15 @@ def main(argv: list[str] | None = None) -> int:
             print("=== deps ===\n  -> skipped on Windows (the venv is the whole dependency)\n")
             continue
         print(f"=== {step} ===", flush=True)
-        for cmd in STEPS[step]:
-            code = _run(cmd, env)
-            if code != 0:
-                print(f"gate failed at step '{step}'", file=sys.stderr)
-                return code
+        # One temporary root per step: a gate that writes a config, a memory database
+        # or a log leaves it behind with the folder, never in the user's home.
+        with tempfile.TemporaryDirectory(prefix=f"coachhud-gate-{step}-") as home:
+            step_env = _environment(Path(home))
+            for cmd in STEPS[step]:
+                code = _run(cmd, step_env)
+                if code != 0:
+                    print(f"gate failed at step '{step}'", file=sys.stderr)
+                    return code
     print("all gates passed" if requested else "nothing to do")
     return 0
 

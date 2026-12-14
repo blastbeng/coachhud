@@ -1,0 +1,84 @@
+"""Test isolation: every test writes into a throwaway directory, never the user's.
+
+The suite must be safe to run on a machine where CoachHUD is installed and in use. Two
+things make that true and both live here:
+
+* ``QT_QPA_PLATFORM`` becomes ``offscreen`` only when the developer has not chosen a
+  platform, so a display run stays possible;
+* ``COACHHUD_HOME`` and ``COACHHUD_CONFIG_HOME`` point at a temporary folder for the whole
+  session, and the real configuration and data folders are snapshotted before the first
+  test and compared at the end. A test that writes a memory database or a log into the
+  user's home fails the suite in :func:`pytest_sessionfinish` instead of going unnoticed.
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+import pytest
+
+# The platform must be decided before any test imports PySide6.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+#: The two folders the app owns on a real machine; the suite must not touch them.
+REAL_DIRS: tuple[Path, ...] = (
+    Path.home() / ".config" / "coachhud",
+    Path.home() / ".local" / "share" / "coachhud",
+)
+
+
+def _snapshot(folders: tuple[Path, ...]) -> dict[str, tuple[tuple[str, int], ...]]:
+    """Return a comparable listing of every file under ``folders``."""
+    seen: dict[str, tuple[tuple[str, int], ...]] = {}
+    for folder in folders:
+        entries: list[tuple[str, int]] = []
+        if folder.exists():
+            for path in sorted(folder.rglob("*")):
+                try:
+                    entries.append((str(path.relative_to(folder)), path.stat().st_size))
+                except OSError:  # a file that vanished mid-listing is not a change
+                    continue
+        seen[str(folder)] = tuple(entries)
+    return seen
+
+
+_SESSION_HOME: tempfile.TemporaryDirectory[str] | None = None
+_BEFORE: dict[str, tuple[tuple[str, int], ...]] = {}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def isolated_app_directories() -> object:
+    """Point both CoachHUD folders at one temporary directory for the whole session."""
+    global _SESSION_HOME, _BEFORE
+    _BEFORE = _snapshot(REAL_DIRS)
+    _SESSION_HOME = tempfile.TemporaryDirectory(prefix="coachhud-tests-")
+    root = Path(_SESSION_HOME.name)
+    previous = {
+        key: os.environ.get(key)
+        for key in ("COACHHUD_HOME", "COACHHUD_CONFIG_HOME", "COACHHUD_CONFIG")
+    }
+    os.environ["COACHHUD_HOME"] = str(root / "data")
+    os.environ["COACHHUD_CONFIG_HOME"] = str(root / "config")
+    os.environ.pop("COACHHUD_CONFIG", None)
+    yield root
+    for key, value in previous.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+    _SESSION_HOME.cleanup()
+    _SESSION_HOME = None
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Fail the run when the suite wrote into the real user directories."""
+    after = _snapshot(REAL_DIRS)
+    changed = [key for key, value in after.items() if _BEFORE.get(key, ()) != value]
+    if changed:
+        print(
+            "tests wrote into the real CoachHUD directories: " + ", ".join(changed),
+            flush=True,
+        )
+        session.exitstatus = 1
