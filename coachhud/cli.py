@@ -277,7 +277,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--llamacpp-from",
         metavar="PATH",
-        help="with --llamacpp install: install this archive (or file:// URL) instead of the pinned build",
+        help=(
+            "with --llamacpp install: install this archive (or file:// URL) instead of the "
+            "pinned release built for this machine"
+        ),
     )
     parser.add_argument(
         "--llamacpp-sha256",
@@ -604,13 +607,18 @@ def _llamacpp_action(config: Config, args: Any) -> int:
             print(f"install failed: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
         if not source:
-            print(
-                f"install: the pinned build is {build.describe()}\n"
-                f"install: pass --llamacpp-from <archive> --llamacpp-sha256 <hex> to install a "
-                f"downloaded build, or fetch {build.url} and check it against the published "
-                f"checksums first"
-            )
-            return EXIT_USAGE
+            # No archive given: fetch the pinned build the release names for this machine.
+            # The digest comes from the release metadata, so the download is verified
+            # without a hand-typed hash.
+            try:
+                installed = binaries.install_from_release(
+                    backend=str(config.get("llamacpp.backend", "auto") or "auto")
+                )
+            except BinaryError as exc:
+                print(f"install failed: {exc}", file=sys.stderr)
+                return EXIT_GATE_FAILED
+            print(f"installed: {installed.describe()}")
+            return EXIT_OK
         digest = str(args.llamacpp_sha256 or "").strip()
         try:
             archive = binaries.fetch(source, binaries.root / build.asset)

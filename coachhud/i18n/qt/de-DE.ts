@@ -265,6 +265,270 @@ Werkzeugstatus: {notes}</translation>
         <translation>Angehängtes Fenster</translation>
     </message>
     <message>
+        <source>local.binary_external</source>
+        <translation>Eigener Build im Einsatz: {path}</translation>
+    </message>
+    <message>
+        <source>local.binary_install</source>
+        <translation>llama-server herunterladen</translation>
+    </message>
+    <message>
+        <source>local.binary_installed</source>
+        <translation>Installiert: {build}</translation>
+    </message>
+    <message>
+        <source>local.binary_lead</source>
+        <translation>Die Engine, die CoachHUD ausführt. Sie wird einmal geladen, ihre Prüfsumme geprüft, und bleibt in deinem Benutzerordner.</translation>
+    </message>
+    <message>
+        <source>local.binary_missing</source>
+        <translation>llama-server ist nicht installiert</translation>
+    </message>
+    <message>
+        <source>local.binary_note</source>
+        <translation>Plattform {platform} · {machine} · Builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_title</source>
+        <translation>1 · llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_update</source>
+        <translation>Update herunterladen</translation>
+    </message>
+    <message>
+        <source>local.coexistence</source>
+        <translation>Eine GPU: Inferenz konkurriert mit dem Spiel um VRAM und Rechenzeit. Rechne mit Bildraten-Einbrüchen, während eine Antwort entsteht. Weniger GPU-Layer, kleinerer Kontext und Entladen bei Leerlauf sind die Gegenmaßnahme.</translation>
+    </message>
+    <message>
+        <source>local.column_model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <source>local.column_quant</source>
+        <translation>Quantisierung</translation>
+    </message>
+    <message>
+        <source>local.column_repository</source>
+        <translation>Repository</translation>
+    </message>
+    <message>
+        <source>local.column_size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>local.column_state</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>local.column_vision</source>
+        <translation>Sehen</translation>
+    </message>
+    <message>
+        <source>local.device_index</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <source>local.devices_none</source>
+        <translation>Keine GPU gefunden: der CPU-Build läuft auch, nur langsamer.</translation>
+    </message>
+    <message>
+        <source>local.devices_unknown</source>
+        <translation>Geräte nicht lesbar: eines über den Index wählen.</translation>
+    </message>
+    <message>
+        <source>local.download</source>
+        <translation>Herunterladen</translation>
+    </message>
+    <message>
+        <source>local.downloaded</source>
+        <translation>{model} geladen und ausgewählt</translation>
+    </message>
+    <message>
+        <source>local.downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>local.failed_generic</source>
+        <translation>Der Vorgang ist fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>local.hardware_lead</source>
+        <translation>Empfohlen sind zwei GPUs: das Spiel auf der einen, das Modell auf der anderen.</translation>
+    </message>
+    <message>
+        <source>local.hardware_title</source>
+        <translation>4 · Hardware</translation>
+    </message>
+    <message>
+        <source>local.headroom</source>
+        <translation>Für das Spiel freigehaltener VRAM</translation>
+    </message>
+    <message>
+        <source>local.inspect</source>
+        <translation>Was würde das laden?</translation>
+    </message>
+    <message>
+        <source>local.inspecting</source>
+        <translation>Dateiliste wird gelesen…</translation>
+    </message>
+    <message>
+        <source>local.license_confirm</source>
+        <translation>in der App gelesen</translation>
+    </message>
+    <message>
+        <source>local.license_tick</source>
+        <translation>Ich habe die Modelllizenz gelesen und akzeptiere sie</translation>
+    </message>
+    <message>
+        <source>local.models_lead</source>
+        <translation>Die Gewichte auf der Festplatte. Sehen braucht eine Projektordatei: ohne sie kann das Modell das Fenster nicht lesen.</translation>
+    </message>
+    <message>
+        <source>local.models_title</source>
+        <translation>2 · Modelle</translation>
+    </message>
+    <message>
+        <source>local.policy</source>
+        <translation>Auf welchem Gerät</translation>
+    </message>
+    <message>
+        <source>local.policy.auto</source>
+        <translation>Automatisch (die freiste GPU)</translation>
+    </message>
+    <message>
+        <source>local.policy.auto_index</source>
+        <translation>automatisch</translation>
+    </message>
+    <message>
+        <source>local.policy.manual</source>
+        <translation>Dieses Gerät</translation>
+    </message>
+    <message>
+        <source>local.policy.split</source>
+        <translation>Auf GPUs aufteilen</translation>
+    </message>
+    <message>
+        <source>local.refresh</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>local.remove</source>
+        <translation>Dateien löschen</translation>
+    </message>
+    <message>
+        <source>local.remove_question</source>
+        <translation>Die Gewichte von {model} von diesem Rechner löschen? Sie lassen sich später erneut laden.</translation>
+    </message>
+    <message>
+        <source>local.removed</source>
+        <translation>{model} gelöscht ({mb} MB frei)</translation>
+    </message>
+    <message>
+        <source>local.search_button</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>local.search_empty</source>
+        <translation>Gib etwas zum Suchen ein</translation>
+    </message>
+    <message>
+        <source>local.search_lead</source>
+        <translation>Hugging Face durchsuchen, sehen was ein Repository kostet, dann laden. Eine große Datei dauert: der Balken ist der Fortschritt.</translation>
+    </message>
+    <message>
+        <source>local.search_none</source>
+        <translation>Nichts gefunden: anderer Name?</translation>
+    </message>
+    <message>
+        <source>local.search_pick</source>
+        <translation>Zuerst ein Repository wählen</translation>
+    </message>
+    <message>
+        <source>local.search_placeholder</source>
+        <translation>Suchen, zum Beispiel Qwen3-VL 8B GGUF</translation>
+    </message>
+    <message>
+        <source>local.search_results</source>
+        <translation>{count} Repositories gefunden</translation>
+    </message>
+    <message>
+        <source>local.search_title</source>
+        <translation>3 · Modell hinzufügen</translation>
+    </message>
+    <message>
+        <source>local.searching</source>
+        <translation>Hugging Face wird gefragt…</translation>
+    </message>
+    <message>
+        <source>local.server_lead</source>
+        <translation>Starten lädt das Modell; Stoppen gibt den Speicher frei. Die App startet ihn selbst, wenn du fragst.</translation>
+    </message>
+    <message>
+        <source>local.server_title</source>
+        <translation>5 · Der Server</translation>
+    </message>
+    <message>
+        <source>local.split</source>
+        <translation>Gewichte aufteilen</translation>
+    </message>
+    <message>
+        <source>local.split_placeholder</source>
+        <translation>zum Beispiel 0,7, 0,3</translation>
+    </message>
+    <message>
+        <source>local.start</source>
+        <translation>Modell starten</translation>
+    </message>
+    <message>
+        <source>local.starting</source>
+        <translation>Startet… das Laden des Modells kann eine Minute dauern</translation>
+    </message>
+    <message>
+        <source>local.state_installed</source>
+        <translation>installiert</translation>
+    </message>
+    <message>
+        <source>local.state_missing</source>
+        <translation>nicht installiert</translation>
+    </message>
+    <message>
+        <source>local.stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <source>local.unit_mb</source>
+        <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.use</source>
+        <translation>Dieses Modell verwenden</translation>
+    </message>
+    <message>
+        <source>local.verdict_detail</source>
+        <translation>Dateien: {files} · {size} · Projektor: {projector}</translation>
+    </message>
+    <message>
+        <source>local.verdict_text</source>
+        <translation>nur Text</translation>
+    </message>
+    <message>
+        <source>local.verdict_vision</source>
+        <translation>sieht den Bildschirm</translation>
+    </message>
+    <message>
+        <source>local.vision_no</source>
+        <translation>nur Text</translation>
+    </message>
+    <message>
+        <source>local.vision_suggestions</source>
+        <translation>Sehende Modelle mit Projektor: {repos}</translation>
+    </message>
+    <message>
+        <source>local.vision_yes</source>
+        <translation>sieht</translation>
+    </message>
+    <message>
         <source>log.clear</source>
         <translation>Leeren</translation>
     </message>
@@ -806,7 +1070,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.failed</source>
-        <translation>Der Download ist fehlgeschlagen: {detail}. Du kannst es unter Einstellungen → Modell erneut versuchen.</translation>
+        <translation>Der Download ist fehlgeschlagen: {detail}. Du kannst es unter Einstellungen → Modell → Lokales Modell erneut versuchen.</translation>
     </message>
     <message>
         <source>onboarding.local_model.installed</source>
@@ -842,7 +1106,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Dieses Modell ist reiner Text: es liest die Frage und den Kontext der App, nicht die Pixel. Füge später ein Bildmodell unter Einstellungen → Modell hinzu, sonst sagt CoachHUD, dass es das Fenster nicht sieht.</translation>
+        <translation>Dieses Modell ist reiner Text: es liest die Frage und den Kontext der App, nicht die Pixel. Füge später ein Bildmodell unter Einstellungen → Modell → Lokales Modell hinzu, sonst sagt CoachHUD, dass es das Fenster nicht sieht.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1393,30 @@ Werkzeugstatus: {notes}</translation>
         <translation>Grenzen und Fähigkeiten</translation>
     </message>
     <message>
+        <source>provider.local_estimate</source>
+        <translation>etwa {mb} MB im Speicher</translation>
+    </message>
+    <message>
+        <source>provider.local_no_key</source>
+        <translation>Kein Schlüssel: CoachHUD startet den Server selbst</translation>
+    </message>
+    <message>
+        <source>provider.local_not_ready</source>
+        <translation>Noch kein lokales Modell installiert</translation>
+    </message>
+    <message>
+        <source>provider.local_open</source>
+        <translation>Bildschirm für das lokale Modell öffnen</translation>
+    </message>
+    <message>
+        <source>provider.local_ready</source>
+        <translation>Installiert: {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>provider.local_unavailable</source>
+        <translation>Der Ordner des lokalen Modells ist nicht lesbar</translation>
+    </message>
+    <message>
         <source>provider.model</source>
         <translation>Modell</translation>
     </message>
@@ -1339,6 +1627,10 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>tab.language</source>
         <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>tab.local_model</source>
+        <translation>Lokales Modell</translation>
     </message>
     <message>
         <source>tab.mcp</source>

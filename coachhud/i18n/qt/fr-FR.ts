@@ -265,6 +265,270 @@
         <translation>Fenêtre attachée</translation>
     </message>
     <message>
+        <source>local.binary_external</source>
+        <translation>Votre propre build est utilisé : {path}</translation>
+    </message>
+    <message>
+        <source>local.binary_install</source>
+        <translation>Télécharger llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_installed</source>
+        <translation>Installé : {build}</translation>
+    </message>
+    <message>
+        <source>local.binary_lead</source>
+        <translation>Le moteur que CoachHUD exécute. Il est téléchargé une fois, son empreinte vérifiée, et reste dans votre dossier utilisateur.</translation>
+    </message>
+    <message>
+        <source>local.binary_missing</source>
+        <translation>llama-server n'est pas installé</translation>
+    </message>
+    <message>
+        <source>local.binary_note</source>
+        <translation>Plateforme {platform} · {machine} · builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_title</source>
+        <translation>1 · llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_update</source>
+        <translation>Télécharger la mise à jour</translation>
+    </message>
+    <message>
+        <source>local.coexistence</source>
+        <translation>Un seul GPU : l'inférence rivalise avec le jeu pour la VRAM et le calcul. Attendez-vous à des chutes d'images pendant qu'une réponse se produit. Moins de couches GPU, un contexte plus petit et le déchargement au repos sont la parade.</translation>
+    </message>
+    <message>
+        <source>local.column_model</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>local.column_quant</source>
+        <translation>Quantification</translation>
+    </message>
+    <message>
+        <source>local.column_repository</source>
+        <translation>Dépôt</translation>
+    </message>
+    <message>
+        <source>local.column_size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>local.column_state</source>
+        <translation>État</translation>
+    </message>
+    <message>
+        <source>local.column_vision</source>
+        <translation>Vision</translation>
+    </message>
+    <message>
+        <source>local.device_index</source>
+        <translation>Périphérique</translation>
+    </message>
+    <message>
+        <source>local.devices_none</source>
+        <translation>Aucun GPU détecté : le build CPU fonctionne aussi, plus lentement.</translation>
+    </message>
+    <message>
+        <source>local.devices_unknown</source>
+        <translation>Périphériques illisibles : choisissez-en un par index.</translation>
+    </message>
+    <message>
+        <source>local.download</source>
+        <translation>Télécharger</translation>
+    </message>
+    <message>
+        <source>local.downloaded</source>
+        <translation>{model} téléchargé et sélectionné</translation>
+    </message>
+    <message>
+        <source>local.downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>local.failed_generic</source>
+        <translation>L'opération a échoué</translation>
+    </message>
+    <message>
+        <source>local.hardware_lead</source>
+        <translation>Deux GPU sont la recommandation : le jeu sur l'une, le modèle sur l'autre.</translation>
+    </message>
+    <message>
+        <source>local.hardware_title</source>
+        <translation>4 · Matériel</translation>
+    </message>
+    <message>
+        <source>local.headroom</source>
+        <translation>VRAM laissée libre pour le jeu</translation>
+    </message>
+    <message>
+        <source>local.inspect</source>
+        <translation>Que téléchargerait ceci ?</translation>
+    </message>
+    <message>
+        <source>local.inspecting</source>
+        <translation>Lecture de la liste des fichiers…</translation>
+    </message>
+    <message>
+        <source>local.license_confirm</source>
+        <translation>lue dans l'app</translation>
+    </message>
+    <message>
+        <source>local.license_tick</source>
+        <translation>J'ai lu la licence du modèle et je l'accepte</translation>
+    </message>
+    <message>
+        <source>local.models_lead</source>
+        <translation>Les poids sur le disque. La vision exige un fichier projecteur : sans lui, le modèle ne voit pas la fenêtre.</translation>
+    </message>
+    <message>
+        <source>local.models_title</source>
+        <translation>2 · Modèles</translation>
+    </message>
+    <message>
+        <source>local.policy</source>
+        <translation>Sur quel périphérique</translation>
+    </message>
+    <message>
+        <source>local.policy.auto</source>
+        <translation>Automatique (le GPU le plus libre)</translation>
+    </message>
+    <message>
+        <source>local.policy.auto_index</source>
+        <translation>automatique</translation>
+    </message>
+    <message>
+        <source>local.policy.manual</source>
+        <translation>Ce périphérique</translation>
+    </message>
+    <message>
+        <source>local.policy.split</source>
+        <translation>Réparti sur les GPU</translation>
+    </message>
+    <message>
+        <source>local.refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>local.remove</source>
+        <translation>Supprimer les fichiers</translation>
+    </message>
+    <message>
+        <source>local.remove_question</source>
+        <translation>Supprimer les poids de {model} de cette machine ? Ils pourront être téléchargés à nouveau.</translation>
+    </message>
+    <message>
+        <source>local.removed</source>
+        <translation>{model} supprimé ({mb} Mo libérés)</translation>
+    </message>
+    <message>
+        <source>local.search_button</source>
+        <translation>Chercher</translation>
+    </message>
+    <message>
+        <source>local.search_empty</source>
+        <translation>Saisissez quelque chose à chercher</translation>
+    </message>
+    <message>
+        <source>local.search_lead</source>
+        <translation>Cherchez sur Hugging Face, lisez ce que coûte un dépôt, puis téléchargez-le. Un gros fichier prend du temps : la barre est la progression.</translation>
+    </message>
+    <message>
+        <source>local.search_none</source>
+        <translation>Aucun résultat : essayez un autre nom</translation>
+    </message>
+    <message>
+        <source>local.search_pick</source>
+        <translation>Choisissez d'abord un dépôt</translation>
+    </message>
+    <message>
+        <source>local.search_placeholder</source>
+        <translation>Chercher, par exemple Qwen3-VL 8B GGUF</translation>
+    </message>
+    <message>
+        <source>local.search_results</source>
+        <translation>{count} dépôts trouvés</translation>
+    </message>
+    <message>
+        <source>local.search_title</source>
+        <translation>3 · Ajouter un modèle</translation>
+    </message>
+    <message>
+        <source>local.searching</source>
+        <translation>Interrogation de Hugging Face…</translation>
+    </message>
+    <message>
+        <source>local.server_lead</source>
+        <translation>Le démarrer charge le modèle ; l'arrêter libère la mémoire. L'app le démarre seule quand vous demandez.</translation>
+    </message>
+    <message>
+        <source>local.server_title</source>
+        <translation>5 · Le serveur</translation>
+    </message>
+    <message>
+        <source>local.split</source>
+        <translation>Répartition des poids</translation>
+    </message>
+    <message>
+        <source>local.split_placeholder</source>
+        <translation>par exemple 0,7, 0,3</translation>
+    </message>
+    <message>
+        <source>local.start</source>
+        <translation>Démarrer le modèle</translation>
+    </message>
+    <message>
+        <source>local.starting</source>
+        <translation>Démarrage… le chargement peut prendre une minute</translation>
+    </message>
+    <message>
+        <source>local.state_installed</source>
+        <translation>installé</translation>
+    </message>
+    <message>
+        <source>local.state_missing</source>
+        <translation>non installé</translation>
+    </message>
+    <message>
+        <source>local.stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>local.unit_mb</source>
+        <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.use</source>
+        <translation>Utiliser ce modèle</translation>
+    </message>
+    <message>
+        <source>local.verdict_detail</source>
+        <translation>Fichiers : {files} · {size} · projecteur : {projector}</translation>
+    </message>
+    <message>
+        <source>local.verdict_text</source>
+        <translation>texte seul</translation>
+    </message>
+    <message>
+        <source>local.verdict_vision</source>
+        <translation>voit l'écran</translation>
+    </message>
+    <message>
+        <source>local.vision_no</source>
+        <translation>texte seul</translation>
+    </message>
+    <message>
+        <source>local.vision_suggestions</source>
+        <translation>Modèles à vision fournissant un projecteur : {repos}</translation>
+    </message>
+    <message>
+        <source>local.vision_yes</source>
+        <translation>voit</translation>
+    </message>
+    <message>
         <source>log.clear</source>
         <translation>Vider</translation>
     </message>
@@ -806,7 +1070,7 @@
     </message>
     <message>
         <source>onboarding.local_model.failed</source>
-        <translation>Le téléchargement a échoué : {detail}. Vous pouvez réessayer dans Paramètres → Modèle.</translation>
+        <translation>Le téléchargement a échoué : {detail}. Vous pouvez réessayer dans Paramètres → Modèle → Modèle local.</translation>
     </message>
     <message>
         <source>onboarding.local_model.installed</source>
@@ -842,7 +1106,7 @@
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Ce modèle est texte seul : il lit la question et le contexte de l'application, pas les pixels. Ajoutez plus tard un modèle de vision dans Paramètres → Modèle, sinon CoachHUD dira qu'il ne voit pas la fenêtre.</translation>
+        <translation>Ce modèle est texte seul : il lit la question et le contexte de l'application, pas les pixels. Ajoutez plus tard un modèle de vision dans Paramètres → Modèle → Modèle local, sinon CoachHUD dira qu'il ne voit pas la fenêtre.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1393,30 @@
         <translation>Limites et capacités</translation>
     </message>
     <message>
+        <source>provider.local_estimate</source>
+        <translation>environ {mb} Mo en mémoire</translation>
+    </message>
+    <message>
+        <source>provider.local_no_key</source>
+        <translation>Aucune clé : CoachHUD lance le serveur lui-même</translation>
+    </message>
+    <message>
+        <source>provider.local_not_ready</source>
+        <translation>Aucun modèle local installé</translation>
+    </message>
+    <message>
+        <source>provider.local_open</source>
+        <translation>Ouvrir l'écran du modèle local</translation>
+    </message>
+    <message>
+        <source>provider.local_ready</source>
+        <translation>Installé : {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>provider.local_unavailable</source>
+        <translation>Le dossier du modèle local est illisible</translation>
+    </message>
+    <message>
         <source>provider.model</source>
         <translation>Modèle</translation>
     </message>
@@ -1339,6 +1627,10 @@
     <message>
         <source>tab.language</source>
         <translation>Langue</translation>
+    </message>
+    <message>
+        <source>tab.local_model</source>
+        <translation>Modèle local</translation>
     </message>
     <message>
         <source>tab.mcp</source>

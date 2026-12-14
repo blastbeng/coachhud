@@ -148,6 +148,7 @@ class Pipeline:
         config: Config,
         *,
         provider: Provider | None = None,
+        provider_factory: Callable[[], Provider] | None = None,
         grabber: Grabber | None = None,
         router: DeliveryRouter | None = None,
         history: HistoryStore | None = None,
@@ -160,6 +161,7 @@ class Pipeline:
     ) -> None:
         self.config = config
         self._provider = provider
+        self._provider_factory = provider_factory
         self._grabber = grabber
         self._router = router
         self._history = history
@@ -176,10 +178,21 @@ class Pipeline:
 
     @property
     def provider(self) -> Provider:
-        """Return the configured provider, built on first use."""
+        """Return the configured provider, built on first use.
+
+        A factory exists for the bundled model only: its endpoint and its ephemeral key
+        belong to a server that starts, stops and restarts, so the provider is resolved
+        per request instead of once per window.
+        """
         if self._provider is None:
-            self._provider = create_provider(self.config)
+            self._provider = (
+                self._provider_factory() if self._provider_factory else create_provider(self.config)
+            )
         return self._provider
+
+    def reset_provider(self) -> None:
+        """Forget the built provider, so the next ask resolves it again."""
+        self._provider = None
 
     @property
     def router(self) -> DeliveryRouter:

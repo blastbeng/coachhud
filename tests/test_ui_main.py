@@ -88,6 +88,7 @@ def test_the_settings_open_on_the_sections_in_order(app, tmp_path) -> None:
         "Theme",
         "Window",
         "Model",
+        "Local model",
         "Prompt",
         "Triggers",
         "Overlay",
@@ -98,7 +99,7 @@ def test_the_settings_open_on_the_sections_in_order(app, tmp_path) -> None:
         "Tools",
         "Advanced",
     )
-    assert len(TAB_KEYS) == 13
+    assert len(TAB_KEYS) == 14
     assert window.settings_dialog.current_key() == "language"
     assert window.open_settings("memory").current_key() == "memory"
 

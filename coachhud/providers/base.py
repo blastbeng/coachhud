@@ -93,8 +93,13 @@ class BaseProvider:
 
     @property
     def needs_key(self) -> bool:
-        """Return True when the provider cannot answer without a credential."""
-        return self.spec.auth not in ("none",)
+        """Return True when the provider cannot answer without a credential.
+
+        The bundled model authenticates with the ephemeral key its own server is started
+        with, so the user is never asked for one: ``managed_loopback`` needs no key from
+        the outside world.
+        """
+        return self.spec.auth not in ("none", "managed_loopback")
 
     @property
     def text_only(self) -> bool:

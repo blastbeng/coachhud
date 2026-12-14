@@ -24,6 +24,7 @@ FAMILY_LABELS = {
 
 AUTH_LABELS = {
     "none": "no key",
+    "managed_loopback": "no key — CoachHUD runs the server",
     "api_key": "API key",
     "azure_api_key": "Azure key + API version",
     "aws_sigv4": "AWS signature + region",

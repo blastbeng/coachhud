@@ -165,6 +165,74 @@ def _signature(image) -> list[int]:
     return list(pil.tobytes())
 
 
+#: The temporary folders the local model surface points its managers at; kept alive for
+#: the whole run so a manifest written under one is still there when the widget redraws.
+_KEEP: list[object] = []
+
+
+def _local_model_surface(config):
+    """Build the local model page over a throwaway data folder with one model in it."""
+    import json
+    import tempfile
+
+    from coachhud.llamacpp.binary import BinaryManager
+    from coachhud.llamacpp.device import Device, DevicesReport
+    from coachhud.llamacpp.models import ModelManager
+    from coachhud.llamacpp.server import ServerManager
+    from coachhud.ui.local_model_page import LocalModelPage
+
+    root = Path(tempfile.mkdtemp(prefix="coachhud-visual-local-"))
+    _KEEP.append(root)
+    models_dir = root / "models"
+    weights = models_dir / "ornith-1.5-9b"
+    weights.mkdir(parents=True)
+    (weights / "Ornith-1.5-9B-Q4_K_M.gguf").write_bytes(b"GGUF")
+    (models_dir / "models.json").write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {
+                        "id": "ornith-1.5-9b",
+                        "repo": "ornith-ai/Ornith-1.5-9B",
+                        "files": [{"path": "Ornith-1.5-9B-Q4_K_M.gguf", "bytes": 5 * 1024**3}],
+                        "projector": "",
+                        "context": 8192,
+                        "quant": "Q4_K_M",
+                        "installed_at": "2026-01-01T00:00:00",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    devices = DevicesReport(
+        devices=(
+            Device(index=0, name="NVIDIA GeForce RTX 4090", total_mb=24564, free_mb=21200),
+            Device(index=1, name="AMD Radeon RX 7900 XTX", total_mb=24560, free_mb=19800),
+        )
+    )
+    page = LocalModelPage(
+        config,
+        model_manager_factory=lambda: ModelManager(config, root=models_dir),
+        binary_manager_factory=lambda: BinaryManager(config, root=root / "llamacpp"),
+        server_manager_factory=lambda: ServerManager(
+            config, binary=BinaryManager(config, root=root / "llamacpp"), root=root / "llamacpp"
+        ),
+        devices_factory=lambda: devices,
+    )
+    # The dialog shows every page inside a scroll area, so the surface is one too: the
+    # rendered size is the window's, not the tallest card's.
+    from PySide6.QtWidgets import QFrame, QScrollArea
+
+    page.refresh()
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setWidget(page)
+    scroll.resize(1040, 900)
+    return scroll
+
+
 def _surfaces(config):
     """Build every surface with fixed sample content; return name -> widget."""
     from coachhud.capture import FakeEnumerator
@@ -207,6 +275,7 @@ def _surfaces(config):
     return {
         "main-window": window,
         "settings": settings,
+        "local-model": _local_model_surface(config),
         "onboarding": onboarding,
         "picker": picker,
         "panel": panel,
@@ -355,7 +424,7 @@ def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
 
 #: Surfaces whose text comes from the catalog. The panel and the toast render an answer,
 #: which is model output and not a translated string, so they are compared elsewhere.
-LOCALISED_SURFACES = ("main-window", "settings", "onboarding", "picker")
+LOCALISED_SURFACES = ("main-window", "settings", "local-model", "onboarding", "picker")
 
 
 def _assert_the_pseudo_locale_reached_the_widgets(

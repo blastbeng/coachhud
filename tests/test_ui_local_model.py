@@ -1,0 +1,461 @@
+"""The Local model page: the four things a user must be able to do without a CLI.
+
+Install the engine, see the weights, download a model from HuggingFace with the licence
+as an explicit tick, and switch provider to what was downloaded. Every manager is faked:
+the page is the subject, and the downloads themselves are tested elsewhere.
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+
+try:
+    from PySide6.QtWidgets import QApplication
+except ImportError as exc:  # a runner without the Qt shared libraries
+    pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
+
+from coachhud.config import Config
+from coachhud.i18n import translator as make_translator
+from coachhud.llamacpp.device import Device, DevicesReport
+from coachhud.llamacpp.models import HfFile, HfModel, ModelEntry, ModelRecord, RepoPlan
+from coachhud.llamacpp.server import ServerState
+from coachhud.ui.local_model_page import LocalModelPage, megabytes, slug_of
+
+
+@pytest.fixture(scope="module")
+def app():
+    existing = QApplication.instance()
+    if existing is None:
+        existing = QApplication([])
+    return existing
+
+
+class FakeBinary:
+    def __init__(self, ready: bool = False, mode: str = "managed") -> None:
+        self.ready = ready
+        self.mode = mode
+        self.calls: list[dict] = []
+
+    def status(self) -> dict:
+        return {
+            "mode": self.mode,
+            "installed": "b13269-linux-vulkan" if self.ready else "",
+            "ready": self.ready,
+            "platform": "linux",
+            "machine": "x86_64",
+            "backends": ["vulkan", "cpu"],
+            "external": "/opt/llama-server",
+        }
+
+    def install_from_release(self, **kwargs):
+        self.calls.append(kwargs)
+        self.ready = True
+
+        class Installed:
+            def describe(self) -> str:
+                return "b13269-linux-vulkan installed"
+
+        return Installed()
+
+
+class FakeModels:
+    def __init__(self, records: tuple[ModelRecord, ...] = (), projector: bool = False) -> None:
+        self._records = list(records)
+        self._projector = projector
+        self.installed: list[ModelEntry] = []
+        self.removed: list[str] = []
+        self.plans: list[str] = []
+
+    def entries(self):
+        return (ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B"),)
+
+    def records(self):
+        return tuple(self._records)
+
+    def entry(self, identifier: str = ""):
+        if identifier and self._records:
+            for item in self._records:
+                if item.id == identifier:
+                    return ModelEntry(id=item.id, repo=item.repo)
+        if self._records:
+            return ModelEntry(id=self._records[0].id, repo=self._records[0].repo)
+        return ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B")
+
+    def model_path(self, entry):
+        from pathlib import Path
+
+        return Path("/models/w.gguf") if self._records else None
+
+    def projector_path(self, entry):
+        from pathlib import Path
+
+        return Path("/models/mmproj.gguf") if self._projector else None
+
+    def vision(self, entry) -> bool:
+        return self._projector
+
+    def info(self, entry):
+        return None
+
+    def plan(self, repo: str, *, prefer: str = ""):
+        self.plans.append(repo)
+        return RepoPlan(
+            repo=repo,
+            shards=(HfFile(path="w-Q4_K_M.gguf", size=4 * 1024 * 1024 * 1024),),
+            projector=HfFile(path="mmproj-f16.gguf", size=600 * 1024 * 1024),
+        )
+
+    def install(self, entry, *, accept_license=False, progress=None, prefer="", plan=None):
+        assert accept_license is True
+        self.installed.append(entry)
+        added = ModelRecord(id=entry.id, repo=entry.repo, files=(("w.gguf", 1024),))
+        self._records.append(added)
+        if progress is not None:
+            progress(50, 100)
+            progress(100, 100)
+        return added
+
+    def remove(self, identifier: str, *, purge: bool = False) -> int:
+        self.removed.append(identifier)
+        self._records = [item for item in self._records if item.id != identifier]
+        return 512
+
+
+class FakeServer:
+    def __init__(self, state: ServerState | None = None) -> None:
+        self._state = state or ServerState()
+        self.starts: list[str] = []
+        self.stops = 0
+
+    def status(self) -> ServerState:
+        return self._state
+
+    def choose_device(self):
+        class Choice:
+            def describe(self) -> str:
+                return "GPU #0"
+
+        return Choice()
+
+    def logs(self, limit: int = 0):
+        return ("ggml_vulkan: found 1 device",)
+
+    def start(self, model: str = "", *, wait: bool = True, entry=None, projector: str = ""):
+        self.starts.append(model)
+        self._state = ServerState(
+            running=True, pid=1, port=9999, base_url="http://127.0.0.1:9999/v1", ready=True
+        )
+        return self._state
+
+    def stop(self) -> None:
+        self.stops += 1
+        self._state = ServerState()
+
+
+class FakeHf:
+    def __init__(self, models: tuple[HfModel, ...] | None = None) -> None:
+        self._models = models or (
+            HfModel(id="Qwen/Qwen3-VL-8B-Instruct-GGUF", downloads=123456),
+            HfModel(id="ornith-ai/Ornith-1.5-9B-GGUF", downloads=1000),
+        )
+        self.queries: list[str] = []
+
+    def search(self, query: str, *, limit: int = 10):
+        self.queries.append(query)
+        return self._models
+
+
+def devices(count: int = 2) -> DevicesReport:
+    found = tuple(
+        Device(index=index, name=f"GPU {index}", total_mb=8192, free_mb=7000 - index * 1000)
+        for index in range(count)
+    )
+    return DevicesReport(devices=found)
+
+
+def make_page(tmp_path, *, records=(), projector=False, binary_ready=False, devices_count=2):
+    config = Config.defaults()
+    config.set("llamacpp.models_dir", str(tmp_path / "models"))
+    binary = FakeBinary(ready=binary_ready)
+    models = FakeModels(records=records, projector=projector)
+    server = FakeServer()
+    page = LocalModelPage(
+        config,
+        translator=make_translator("en"),
+        model_manager_factory=lambda: models,
+        binary_manager_factory=lambda: binary,
+        server_manager_factory=lambda: server,
+        hf_client_factory=lambda: FakeHf(),
+        devices_factory=lambda: devices(devices_count),
+        confirm=lambda _title, _question: True,
+    )
+    return page, config, binary, models, server
+
+
+def record(identifier: str = "ornith-1.5-9b") -> ModelRecord:
+    return ModelRecord(
+        id=identifier, repo="ornith-ai/Ornith-1.5-9B", files=(("w.gguf", 5 * 2**20),)
+    )
+
+
+def pump(ms: int = 3000, condition=None) -> None:
+    """Deliver the queued signals a worker emits, until it has nothing more to say."""
+    import time
+
+    deadline = time.monotonic() + ms / 1000
+    while time.monotonic() < deadline:
+        QApplication.processEvents()
+        if condition is not None and condition():
+            QApplication.processEvents()
+            return
+        time.sleep(0.002)
+
+
+def wait(worker) -> None:
+    assert worker is not None, "the action never started"
+    worker.wait(5000)
+    pump(500)
+
+
+def search_and_inspect(page) -> None:
+    """Search, then wait until the verdict of the automatic inspection is in."""
+    wait(page.search())
+    pump(3000, lambda: page._plan is not None)
+
+
+def test_the_page_says_the_engine_is_missing_and_offers_the_download(app, tmp_path) -> None:
+    page, _config, binary, _models, _server = make_page(tmp_path)
+    assert "not installed" in page.binary_label.text()
+    assert page.install_binary_button.isEnabled() is True
+    worker = page.install_binary()
+    wait(worker)
+    assert binary.calls and binary.calls[0]["backend"] == "auto"
+    assert "b13269-linux-vulkan" in page.binary_label.text()
+    assert page.install_binary_button.isEnabled() is False
+
+
+def test_the_models_table_shows_what_is_on_disk_and_what_is_not(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path, records=(record(),))
+    assert page.models_table.rowCount() == 1
+    assert page.models_table.item(0, 0).text() == "ornith-1.5-9b"
+    assert page.models_table.item(0, 4).text() == "installed"
+    assert page.models_table.item(0, 3).text() == "text only"
+    assert page.vision_note.isHidden() is False
+
+
+def test_a_vision_model_hides_the_text_only_warning(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(
+        tmp_path, records=(record(),), projector=True
+    )
+    assert page.models_table.item(0, 3).text() == "vision"
+    assert page.vision_note.isHidden() is True
+
+
+def test_searching_fills_the_results_and_inspects_the_first_one(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    page.query.setText("qwen3 vl")
+    search_and_inspect(page)
+    assert models.plans == ["Qwen/Qwen3-VL-8B-Instruct-GGUF"]
+    assert page.results.rowCount() == 2
+    assert page.verdict.isHidden() is False
+    assert "sees the screen" in page.verdict_state.text()
+    detail = page.verdict_detail.text()
+    assert "4.6 GB" in detail  # 4 GB of weights plus the 600 MB projector
+    assert "mmproj-f16.gguf" in detail
+
+
+def test_the_download_button_needs_the_licence_tick(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    page.query.setText("qwen")
+    search_and_inspect(page)
+    assert page.download_button.isEnabled() is False
+    assert page.download() is None  # no consent, no download
+    page.license.setChecked(True)
+    assert page.download_button.isEnabled() is True
+    wait(page.download())
+    assert [entry.id for entry in models.installed] == ["qwen3-vl-8b-instruct"]
+
+
+def test_a_download_switches_the_provider_to_the_new_model(app, tmp_path) -> None:
+    page, config, _binary, _models, _server = make_page(tmp_path)
+    page.query.setText("qwen")
+    search_and_inspect(page)
+    page.license.setChecked(True)
+    wait(page.download())
+    assert config.get("provider.id") == "llamacpp-managed"
+    assert config.get("provider.model") == "qwen3-vl-8b-instruct"
+    assert config.get("provider.api_key") == ""
+
+
+def test_use_selected_points_the_app_at_the_row(app, tmp_path) -> None:
+    page, config, _binary, _models, _server = make_page(tmp_path, records=(record(),))
+    page.models_table.selectRow(0)
+    assert page.use_selected() is True
+    assert config.get("provider.model") == "ornith-1.5-9b"
+    assert config.get("provider.base_url") == ""
+
+
+def test_removing_asks_first_and_then_frees_the_space(app, tmp_path) -> None:
+    page, config, _binary, models, _server = make_page(tmp_path, records=(record(),))
+    config.set("provider.model", "ornith-1.5-9b")
+    page.models_table.selectRow(0)
+    assert page.remove_selected() is True
+    assert models.removed == ["ornith-1.5-9b"]
+    assert config.get("provider.model") == ""
+    assert "512" in page.search_status.text()
+
+
+def test_a_refused_confirmation_deletes_nothing(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path, records=(record(),))
+    page._confirm = lambda _title, _question: False
+    page.models_table.selectRow(0)
+    assert page.remove_selected() is False
+    assert models.removed == []
+
+
+def test_the_device_choice_is_written_to_the_configuration(app, tmp_path) -> None:
+    page, config, _binary, _models, _server = make_page(tmp_path)
+    index = page.policy.findData("manual")
+    page.policy.setCurrentIndex(index)
+    page.device_index.setValue(1)
+    page.headroom.setValue(4096)
+    assert config.get("llamacpp.device_policy") == "manual"
+    assert config.get("llamacpp.device_index") == 1
+    assert config.get("llamacpp.vram_headroom_mb") == 4096
+    assert page.device_index.isEnabled() is True
+
+
+def test_auto_mode_ignores_the_index(app, tmp_path) -> None:
+    page, config, _binary, _models, _server = make_page(tmp_path)
+    page.policy.setCurrentIndex(page.policy.findData("manual"))
+    page.device_index.setValue(1)
+    page.policy.setCurrentIndex(page.policy.findData("auto"))
+    assert config.get("llamacpp.device_index") == -1
+
+
+def test_one_gpu_is_mentioned_once_and_never_blocks(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path, devices_count=1)
+    assert page.coexistence_note.isHidden() is False
+    assert "frame drops" in page.coexistence_note.text()
+    assert page.start_button.isEnabled() is True
+
+
+def test_starting_and_stopping_the_server_shows_the_state(app, tmp_path) -> None:
+    page, _config, _binary, _models, server = make_page(tmp_path, records=(record(),))
+    wait(page.start_server())
+    assert server.starts == ["/models/w.gguf"]
+    assert page.stop_button.isEnabled() is True
+    assert "9999" in page.server_state.text()
+    page.stop_server()
+    assert server.stops == 1
+    assert page.start_button.isEnabled() is True
+
+
+def test_the_page_reports_a_failed_download_as_a_sentence(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    page.query.setText("qwen")
+    search_and_inspect(page)
+    page.license.setChecked(True)
+
+    def boom(*_args, **_kwargs):
+        raise OSError("the disk is full")
+
+    models.install = boom
+    wait(page.download())
+    assert "the disk is full" in page.search_status.text()
+
+
+def test_an_external_binary_hides_the_download_button(app, tmp_path) -> None:
+    page, _config, binary, _models, _server = make_page(tmp_path)
+    binary.mode = "external"
+    bin_status = binary.status
+    binary.status = lambda: {**bin_status(), "mode": "external", "ready": True}
+    page.refresh()
+    assert page.install_binary_button.isHidden() is True
+    assert "/opt/llama-server" in page.binary_label.text()
+
+
+def test_the_provider_page_shows_no_key_and_no_endpoint_for_the_bundled_model(
+    app, tmp_path
+) -> None:
+    from coachhud.ui.provider_settings import ProviderSettings
+
+    config = Config.defaults()
+    config.set("provider.id", "llamacpp-managed")
+    page = ProviderSettings(config, translator=make_translator("en"))
+    assert page.local_box.isHidden() is False
+    assert page.key_row.isHidden() is True
+    assert page.endpoint_row.isHidden() is True
+    assert page.problems() == []
+    assert page.test_button.isEnabled() is True
+
+
+def test_switching_to_a_cloud_provider_asks_for_the_key_again(app, tmp_path) -> None:
+    from coachhud.ui.provider_settings import ProviderSettings
+
+    config = Config.defaults()
+    config.set("provider.id", "llamacpp-managed")
+    page = ProviderSettings(config, translator=make_translator("en"))
+    page.picker.select("openai")
+    assert page.local_box.isHidden() is True
+    assert page.key_row.isHidden() is False
+    assert page.endpoint_row.isHidden() is False
+
+
+def test_the_bundled_provider_is_saved_without_clearing_the_chosen_model(app, tmp_path) -> None:
+    from coachhud.ui.provider_settings import ProviderSettings
+
+    config = Config.defaults()
+    config.set("provider.id", "llamacpp-managed")
+    config.set("provider.model", "qwen3-vl-8b-instruct")
+    page = ProviderSettings(config, translator=make_translator("en"))
+    saved = page.apply_to_config(Config.from_dict(config.effective().to_dict()))
+    assert saved.get("provider.model") == "qwen3-vl-8b-instruct"
+    assert saved.get("provider.api_key") == ""
+
+
+def test_the_local_page_is_a_settings_section(app, tmp_path) -> None:
+    from coachhud.config import load
+    from coachhud.ui.main_window import MainWindow
+    from coachhud.ui.settings_dialog import SECTION_KEYS
+
+    window = MainWindow(load(tmp_path / "config.toml"), window_state=lambda: None)
+    assert "local_model" in SECTION_KEYS
+    assert window.tab_titles()[SECTION_KEYS.index("local_model")] == "Local model"
+    assert window.settings_dialog.open_section("local_model") is True
+    assert window.settings_dialog.current_page() is window.local_model_page
+
+
+def test_the_provider_card_opens_the_local_screen(app, tmp_path) -> None:
+    from coachhud.config import load
+    from coachhud.ui.main_window import MainWindow
+
+    window = MainWindow(load(tmp_path / "config.toml"), window_state=lambda: None)
+    window.provider_settings.open_local.emit()
+    assert window.settings_dialog.current_key() == "local_model"
+
+
+def test_the_managed_provider_is_resolved_per_ask_not_cached(app, tmp_path) -> None:
+    from coachhud.config import load
+    from coachhud.ui.main_window import MainWindow
+
+    window = MainWindow(load(tmp_path / "config.toml"), window_state=lambda: None)
+    window.config.set("provider.id", "llamacpp-managed")
+    factory = window._provider_factory()
+    assert callable(factory)
+    window.config.set("provider.id", "openai")
+    assert window._provider_factory() is None
+
+
+def test_sizes_read_as_a_person_writes_them() -> None:
+    assert megabytes(512) == "512 MB"
+    assert megabytes(4096) == "4.0 GB"
+
+
+def test_a_repository_becomes_a_readable_entry_id() -> None:
+    assert slug_of("Qwen/Qwen3-VL-8B-Instruct-GGUF") == "qwen3-vl-8b-instruct"
+    assert slug_of("owner/some model") == "some-model"

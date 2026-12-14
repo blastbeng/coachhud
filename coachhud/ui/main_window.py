@@ -25,6 +25,7 @@ from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryStore
 from coachhud.picker.dialog import PreviewView, WindowPicker
 from coachhud.ui.form import ChannelList, SettingsForm
+from coachhud.ui.local_model_page import LocalModelPage
 from coachhud.ui.log_panel import LogPanel
 from coachhud.ui.mcp_settings import MCPSettings
 from coachhud.ui.memory_settings import MemoryBrowser, MemorySettings
@@ -105,6 +106,9 @@ class MainWindow(QWidget):
         frame_provider: FrameProvider | None = None,
         picker_factory: PickerFactory | None = None,
         memory_store_factory: Callable[[], MemoryStore] | None = None,
+        model_manager_factory: Callable[[], Any] | None = None,
+        binary_manager_factory: Callable[[], Any] | None = None,
+        server_manager_factory: Callable[[], Any] | None = None,
         path: str | Path | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -117,6 +121,9 @@ class MainWindow(QWidget):
         self._frame_provider = frame_provider
         self._picker_factory = picker_factory
         self._memory_store_factory = memory_store_factory
+        self._model_manager_factory = model_manager_factory
+        self._binary_manager_factory = binary_manager_factory
+        self._server_manager_factory = server_manager_factory
         self._thread: AskThread | None = None
         self._pipeline: Any = None
         self._editors: list[Any] = []
@@ -438,6 +445,18 @@ class MainWindow(QWidget):
         self.provider_form = self.provider_settings.form
         self.provider_settings.changed.connect(self.refresh_config_preview)
 
+        # The bundled model has its own screen: the provider card sends the user here.
+        self.local_model_page = LocalModelPage(
+            self.config,
+            translator=self.translator,
+            parent=self,
+            model_manager_factory=self._model_manager_factory,
+            binary_manager_factory=self._binary_manager_factory,
+            server_manager_factory=self._server_manager_factory,
+        )
+        self.provider_settings.open_local.connect(lambda: self.open_settings("local_model"))
+        self.local_model_page.changed.connect(self.refresh_config_preview)
+
         self.language_form = SettingsForm(
             self.config,
             section="app",
@@ -555,6 +574,7 @@ class MainWindow(QWidget):
         self._pages: dict[str, QWidget] = {
             "language": language_page,
             "provider": self.provider_settings,
+            "local_model": self.local_model_page,
             "capture": capture_page,
             "overlay": self._wrapped(self.overlay_form, self.translator.text("page.overlay")),
             "popup": self._wrapped(self.popup_form, self.translator.text("page.popup")),
@@ -571,6 +591,9 @@ class MainWindow(QWidget):
         self._editors = [
             self.language_form,
             self.provider_settings,
+            # After the provider page, so the model the local page selected is the one
+            # that survives a save instead of being cleared by the catalog preset.
+            self.local_model_page,
             self.capture_form,
             self.capture_identity_form,
             self.overlay_form,
@@ -957,11 +980,24 @@ class MainWindow(QWidget):
         }
 
     def _default_ask(self, question: str, **toggles: bool) -> Any:
-        if self._pipeline is None:
-            from coachhud.pipeline import Pipeline
+        from coachhud.pipeline import Pipeline
 
-            self._pipeline = Pipeline(self.config)
+        if self._pipeline is None:
+            self._pipeline = Pipeline(self.config, provider_factory=self._provider_factory())
+        else:
+            # The endpoint of the bundled server changes with every start: resolve it
+            # again instead of keeping a provider pointed at a port that may be gone.
+            self._pipeline.config = self.config
+            self._pipeline.reset_provider()
         return self._pipeline.ask(question, **toggles)
+
+    def _provider_factory(self) -> Callable[[], Any] | None:
+        """Return how to build the provider for the next ask, when it is not the catalog's."""
+        from coachhud.llamacpp.runtime import is_managed, local_provider
+
+        if not is_managed(self.config):
+            return None
+        return lambda: local_provider(self.config)
 
     def ask_now(self) -> AskThread | None:
         """Start one ask on a worker thread; return the thread, or None while busy."""

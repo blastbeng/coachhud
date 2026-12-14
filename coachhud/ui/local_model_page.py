@@ -1,0 +1,886 @@
+"""The Local model page: get ``llama-server``, get weights, pick a GPU, run it.
+
+Everything the bundled model needs lives here, in the order it becomes true: the server
+binary, then the weights, then the device, then the process. The page is a view — it owns
+no state and never guesses — and every long action runs on a worker thread with a real
+progress bar, because a 4 GB download in a frozen window reads as a crash.
+
+The search box asks HuggingFace, the verdict card says what the repository would cost and
+whether it fits, the licence is an explicit tick, and nothing is downloaded before it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from coachhud.config import Config
+from coachhud.i18n import Translator
+from coachhud.i18n import translator as make_translator
+from coachhud.llamacpp.binary import BinaryError, BinaryManager
+from coachhud.llamacpp.device import DevicesReport, enumerate_devices
+from coachhud.llamacpp.models import (
+    DEFAULT_CONTEXT,
+    DEFAULT_MODEL_REPO,
+    HuggingFaceClient,
+    ModelEntry,
+    ModelError,
+    ModelManager,
+    RepoPlan,
+    vision_suggestions,
+)
+from coachhud.llamacpp.runtime import LocalError, LocalRuntime
+from coachhud.llamacpp.server import ServerError, ServerManager
+
+try:  # pragma: no cover - import guard for the headless gates
+    from PySide6.QtCore import Qt, QThread, Signal
+    from PySide6.QtWidgets import (
+        QAbstractItemView,
+        QCheckBox,
+        QComboBox,
+        QFormLayout,
+        QFrame,
+        QHBoxLayout,
+        QHeaderView,
+        QLabel,
+        QLineEdit,
+        QMessageBox,
+        QPlainTextEdit,
+        QProgressBar,
+        QPushButton,
+        QSpinBox,
+        QTableWidget,
+        QTableWidgetItem,
+        QVBoxLayout,
+        QWidget,
+    )
+except ImportError as exc:  # pragma: no cover
+    raise ImportError(
+        "the local model page needs PySide6; install the runtime dependencies"
+    ) from exc
+
+MIB = 1024 * 1024
+COMPLETED = 100
+POLICIES = ("auto", "manual", "split")
+
+
+def slug_of(repo: str) -> str:
+    """Return the entry id a repository installs as: its last path component, casefold."""
+    return repo.rsplit("/", 1)[-1].removesuffix("-GGUF").casefold().replace(" ", "-")
+
+
+def megabytes(value: float) -> str:
+    """Return a size a person reads: GB above a gigabyte, MB below."""
+    if value >= 1024:
+        return f"{value / 1024:.1f} GB"
+    return f"{value:.0f} MB"
+
+
+class Worker(QThread):
+    """Run one blocking job off the interface thread, reporting progress and outcome."""
+
+    advanced = Signal(int, int)
+    done = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, job: Callable[[Callable[[int, int], None]], Any], parent: QWidget) -> None:
+        super().__init__(parent)
+        self._job = job
+
+    def run(self) -> None:  # pragma: no cover - thread body, driven through the page
+        try:
+            outcome = self._job(self.advanced.emit)
+        except (ModelError, BinaryError, ServerError, LocalError, OSError) as exc:
+            self.failed.emit(str(exc))
+            return
+        except Exception as exc:  # a network failure must not take the window down
+            self.failed.emit(f"{type(exc).__name__}: {exc}")
+            return
+        self.done.emit(outcome)
+
+
+class LocalModelPage(QWidget):
+    """The binary, the weights, the hardware and the running server, on one screen."""
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        translator: Translator | None = None,
+        parent: QWidget | None = None,
+        model_manager_factory: Callable[[], ModelManager] | None = None,
+        binary_manager_factory: Callable[[], BinaryManager] | None = None,
+        server_manager_factory: Callable[[], ServerManager] | None = None,
+        hf_client_factory: Callable[[], HuggingFaceClient] | None = None,
+        devices_factory: Callable[[], DevicesReport] | None = None,
+        confirm: Callable[[str, str], bool] | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self._models_factory = model_manager_factory or (lambda: ModelManager(self.config))
+        self._binary_factory = binary_manager_factory or (lambda: BinaryManager(self.config))
+        self._server_factory = server_manager_factory or (
+            lambda: ServerManager(self.config, binary=self._binary_factory())
+        )
+        self._hf_factory = hf_client_factory or (lambda: HuggingFaceClient())
+        self._devices_factory = devices_factory or enumerate_devices
+        self._confirm = confirm or self._ask
+        self._workers: list[Worker] = []
+        self._plan: RepoPlan | None = None
+        self._models: ModelManager | None = None
+        self._binary: BinaryManager | None = None
+        self._server: ServerManager | None = None
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
+        layout.addWidget(self._build_server_card())
+        layout.addWidget(self._build_models_card())
+        layout.addWidget(self._build_search_card())
+        layout.addWidget(self._build_hardware_card())
+        layout.addWidget(self._build_process_card())
+        layout.addStretch(1)
+        self.refresh()
+
+    # ------------------------------------------------------------------ managers
+    def models(self) -> ModelManager:
+        """Return the model manager, created once per page."""
+        if self._models is None:
+            self._models = self._models_factory()
+        return self._models
+
+    def binary(self) -> BinaryManager:
+        """Return the binary manager, created once per page."""
+        if self._binary is None:
+            self._binary = self._binary_factory()
+        return self._binary
+
+    def server(self) -> ServerManager:
+        """Return the server manager, created once per page."""
+        if self._server is None:
+            self._server = self._server_factory()
+        return self._server
+
+    def runtime(self) -> LocalRuntime:
+        """Return a runtime over this page's managers, so the state has one source."""
+        return LocalRuntime(
+            self.config,
+            binary=self.binary(),
+            models=self.models(),
+            server=self.server(),
+            devices=self._devices_factory,
+        )
+
+    # -------------------------------------------------------------------- cards
+    def _card(self, title: str, lead: str = "") -> tuple[QFrame, QVBoxLayout]:
+        card = QFrame(self)
+        card.setObjectName("card")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(8)
+        heading = QLabel(title, card)
+        heading.setObjectName("cardTitle")
+        layout.addWidget(heading)
+        if lead:
+            note = QLabel(lead, card)
+            note.setWordWrap(True)
+            note.setProperty("role", "muted")
+            layout.addWidget(note)
+        return card, layout
+
+    def _build_server_card(self) -> QWidget:
+        card, layout = self._card(
+            self.translator.text("local.binary_title"), self.translator.text("local.binary_lead")
+        )
+        self.binary_label = QLabel(card)
+        self.binary_label.setProperty("role", "strong")
+        self.binary_label.setWordWrap(True)
+        self.binary_note = QLabel(card)
+        self.binary_note.setWordWrap(True)
+        self.binary_note.setProperty("role", "muted")
+        self.install_binary_button = QPushButton(self.translator.text("local.binary_install"), card)
+        self.install_binary_button.setProperty("variant", "primary")
+        self.install_binary_button.clicked.connect(self.install_binary)
+        self.binary_progress = QProgressBar(card)
+        self.binary_progress.setVisible(False)
+        layout.addWidget(self.binary_label)
+        layout.addWidget(self.binary_note)
+        layout.addWidget(self.install_binary_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.binary_progress)
+        return card
+
+    def _build_models_card(self) -> QWidget:
+        card, layout = self._card(
+            self.translator.text("local.models_title"), self.translator.text("local.models_lead")
+        )
+        self.models_table = QTableWidget(card)
+        self.models_table.setColumnCount(5)
+        self.models_table.setHorizontalHeaderLabels(
+            [
+                self.translator.text("local.column_model"),
+                self.translator.text("local.column_quant"),
+                self.translator.text("local.column_size"),
+                self.translator.text("local.column_vision"),
+                self.translator.text("local.column_state"),
+            ]
+        )
+        self.models_table.verticalHeader().setVisible(False)
+        self.models_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.models_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.models_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        header = self.models_table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.models_table.setMinimumHeight(160)
+
+        self.use_model_button = QPushButton(self.translator.text("local.use"), card)
+        self.use_model_button.clicked.connect(self.use_selected)
+        self.remove_model_button = QPushButton(self.translator.text("local.remove"), card)
+        self.remove_model_button.setProperty("variant", "danger")
+        self.remove_model_button.clicked.connect(self.remove_selected)
+        self.refresh_models_button = QPushButton(self.translator.text("local.refresh"), card)
+        self.refresh_models_button.setProperty("variant", "ghost")
+        self.refresh_models_button.clicked.connect(self.refresh)
+
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.use_model_button)
+        buttons.addWidget(self.remove_model_button)
+        buttons.addWidget(self.refresh_models_button)
+        buttons.addStretch(1)
+
+        self.vision_note = QLabel(card)
+        self.vision_note.setWordWrap(True)
+        self.vision_note.setProperty("role", "warning")
+        self.vision_note.setVisible(False)
+        self.suggestions = QLabel(card)
+        self.suggestions.setWordWrap(True)
+        self.suggestions.setProperty("role", "muted")
+        self.suggestions.setVisible(False)
+
+        layout.addWidget(self.models_table)
+        layout.addLayout(buttons)
+        layout.addWidget(self.vision_note)
+        layout.addWidget(self.suggestions)
+        return card
+
+    def _build_search_card(self) -> QWidget:
+        card, layout = self._card(
+            self.translator.text("local.search_title"), self.translator.text("local.search_lead")
+        )
+        self.query = QLineEdit(card)
+        self.query.setPlaceholderText(self.translator.text("local.search_placeholder"))
+        self.query.setClearButtonEnabled(True)
+        self.query.returnPressed.connect(self.search)
+        self.search_button = QPushButton(self.translator.text("local.search_button"), card)
+        self.search_button.clicked.connect(self.search)
+        row = QHBoxLayout()
+        row.addWidget(self.query, 1)
+        row.addWidget(self.search_button)
+
+        self.results = QTableWidget(card)
+        self.results.setColumnCount(2)
+        self.results.setHorizontalHeaderLabels(
+            [
+                self.translator.text("local.column_repository"),
+                self.translator.text("local.downloads"),
+            ]
+        )
+        self.results.verticalHeader().setVisible(False)
+        self.results.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.results.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.results.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.results.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.results.setMinimumHeight(140)
+        self.results.itemSelectionChanged.connect(self._on_result_selected)
+        self.results.itemActivated.connect(lambda _item: self.inspect_selected())
+
+        self.inspect_button = QPushButton(self.translator.text("local.inspect"), card)
+        self.inspect_button.setProperty("variant", "ghost")
+        self.inspect_button.clicked.connect(self.inspect_selected)
+
+        self.verdict = QFrame(card)
+        self.verdict.setObjectName("elevated")
+        verdict_layout = QVBoxLayout(self.verdict)
+        verdict_layout.setContentsMargins(14, 12, 14, 12)
+        verdict_layout.setSpacing(6)
+        self.verdict_title = QLabel(self.verdict)
+        self.verdict_title.setProperty("role", "strong")
+        self.verdict_state = QLabel(self.verdict)
+        self.verdict_state.setProperty("role", "pill")
+        self.verdict_detail = QLabel(self.verdict)
+        self.verdict_detail.setWordWrap(True)
+        self.verdict_detail.setProperty("role", "muted")
+        self.quant = QComboBox(self.verdict)
+        self.quant.setEditable(True)
+        self.license = QCheckBox(self.translator.text("local.license_tick"), self.verdict)
+        self.license.toggled.connect(self._refresh_download_button)
+        self.download_button = QPushButton(self.translator.text("local.download"), self.verdict)
+        self.download_button.setProperty("variant", "primary")
+        self.download_button.setEnabled(False)
+        self.download_button.clicked.connect(self.download)
+        self.download_progress = QProgressBar(self.verdict)
+        self.download_progress.setVisible(False)
+        verdict_layout.addWidget(self.verdict_title)
+        verdict_layout.addWidget(self.verdict_state, 0, Qt.AlignmentFlag.AlignLeft)
+        verdict_layout.addWidget(self.verdict_detail)
+        verdict_layout.addWidget(self.quant)
+        verdict_layout.addWidget(self.license)
+        verdict_layout.addWidget(self.download_button, 0, Qt.AlignmentFlag.AlignLeft)
+        verdict_layout.addWidget(self.download_progress)
+        self.verdict.setVisible(False)
+
+        self.search_status = QLabel(card)
+        self.search_status.setWordWrap(True)
+        self.search_status.setProperty("role", "muted")
+
+        layout.addLayout(row)
+        layout.addWidget(self.results)
+        layout.addWidget(self.inspect_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.verdict)
+        layout.addWidget(self.search_status)
+        return card
+
+    def _build_hardware_card(self) -> QWidget:
+        card, layout = self._card(
+            self.translator.text("local.hardware_title"),
+            self.translator.text("local.hardware_lead"),
+        )
+        self.devices_label = QLabel(card)
+        self.devices_label.setWordWrap(True)
+        self.devices_label.setObjectName("mono")
+
+        self.policy = QComboBox(card)
+        for name in POLICIES:
+            self.policy.addItem(self.translator.text(f"local.policy.{name}"), name)
+        self.policy.currentIndexChanged.connect(self._on_device_changed)
+        self.device_index = QSpinBox(card)
+        self.device_index.setRange(-1, 32)
+        self.device_index.setSpecialValueText(self.translator.text("local.policy.auto_index"))
+        self.device_index.valueChanged.connect(self._on_device_changed)
+        self.split = QLineEdit(card)
+        self.split.setPlaceholderText(self.translator.text("local.split_placeholder"))
+        self.split.editingFinished.connect(self._on_device_changed)
+        self.headroom = QSpinBox(card)
+        self.headroom.setRange(0, 65536)
+        self.headroom.setSingleStep(256)
+        self.headroom.setSuffix(f" {self.translator.text('local.unit_mb')}")
+        self.headroom.valueChanged.connect(self._on_device_changed)
+
+        form = QFormLayout()
+        form.addRow(self.translator.text("local.policy"), self.policy)
+        form.addRow(self.translator.text("local.device_index"), self.device_index)
+        form.addRow(self.translator.text("local.split"), self.split)
+        form.addRow(self.translator.text("local.headroom"), self.headroom)
+
+        self.coexistence_note = QLabel(self.translator.text("local.coexistence"), card)
+        self.coexistence_note.setWordWrap(True)
+        self.coexistence_note.setProperty("role", "warning")
+        self.coexistence_note.setVisible(False)
+
+        layout.addWidget(self.devices_label)
+        layout.addLayout(form)
+        layout.addWidget(self.coexistence_note)
+        return card
+
+    def _build_process_card(self) -> QWidget:
+        card, layout = self._card(
+            self.translator.text("local.server_title"), self.translator.text("local.server_lead")
+        )
+        self.server_state = QLabel(card)
+        self.server_state.setWordWrap(True)
+        self.server_state.setProperty("role", "muted")
+        self.start_button = QPushButton(self.translator.text("local.start"), card)
+        self.start_button.setProperty("variant", "primary")
+        self.start_button.clicked.connect(self.start_server)
+        self.stop_button = QPushButton(self.translator.text("local.stop"), card)
+        self.stop_button.setProperty("variant", "ghost")
+        self.stop_button.clicked.connect(self.stop_server)
+        self.server_log = QPlainTextEdit(card)
+        self.server_log.setObjectName("mono")
+        self.server_log.setReadOnly(True)
+        self.server_log.setMaximumHeight(150)
+        row = QHBoxLayout()
+        row.addWidget(self.start_button)
+        row.addWidget(self.stop_button)
+        row.addStretch(1)
+        layout.addWidget(self.server_state)
+        layout.addLayout(row)
+        layout.addWidget(self.server_log)
+        return card
+
+    # -------------------------------------------------------------------- state
+    def refresh(self) -> None:
+        """Re-read the binary, the models, the devices and the server."""
+        self._refresh_binary()
+        self._refresh_models()
+        self._refresh_devices()
+        self._refresh_server()
+
+    def _refresh_binary(self) -> None:
+        manager = self.binary()
+        status = manager.status()
+        build_id = str(status.get("installed", "") or "")
+        ready = bool(status.get("ready"))
+        mode = str(status.get("mode", "managed"))
+        if mode == "external":
+            external = str(status.get("external", "") or "")
+            self.binary_label.setText(
+                self.translator.text("local.binary_external", path=external or "—")
+            )
+        elif ready:
+            self.binary_label.setText(
+                self.translator.text("local.binary_installed", build=build_id)
+            )
+        else:
+            self.binary_label.setText(self.translator.text("local.binary_missing"))
+        backends = ", ".join(str(item) for item in status.get("backends") or [])
+        self.binary_note.setText(
+            self.translator.text(
+                "local.binary_note",
+                platform=str(status.get("platform", "")),
+                machine=str(status.get("machine", "")),
+                backends=backends or "—",
+            )
+        )
+        self.install_binary_button.setVisible(mode != "external")
+        self.install_binary_button.setEnabled(not ready)
+        self.install_binary_button.setText(
+            self.translator.text("local.binary_update" if ready else "local.binary_install")
+        )
+
+    def _active_id(self) -> str:
+        try:
+            return self.runtime().entry().id
+        except (ModelError, LocalError):  # pragma: no cover - defensive
+            return ""
+
+    def _refresh_models(self) -> None:
+        manager = self.models()
+        active = self._active_id()
+        rows: list[tuple[str, str, str, str, str]] = []
+        installed = {record.id: record for record in manager.records()}
+        seen: set[str] = set()
+        for entry in manager.entries():
+            seen.add(entry.id)
+            record = installed.get(entry.id)
+            rows.append(
+                (
+                    entry.id,
+                    record.quant if record else (entry.filename or "—"),
+                    megabytes(sum(size for _path, size in record.files) / MIB) if record else "—",
+                    self.translator.text("local.vision_yes")
+                    if manager.vision(entry)
+                    else self.translator.text("local.vision_no"),
+                    self.translator.text("local.state_installed")
+                    if record
+                    else self.translator.text("local.state_missing"),
+                )
+            )
+        for identifier, record in installed.items():
+            if identifier in seen:
+                continue
+            rows.append(
+                (
+                    identifier,
+                    record.quant or "—",
+                    megabytes(sum(size for _path, size in record.files) / MIB),
+                    self.translator.text("local.vision_yes")
+                    if record.projector
+                    else self.translator.text("local.vision_no"),
+                    self.translator.text("local.state_installed"),
+                )
+            )
+        self.models_table.setRowCount(len(rows))
+        for index, row in enumerate(rows):
+            for column, text in enumerate(row):
+                item = QTableWidgetItem(text)
+                if row[0] == active:
+                    item.setData(Qt.ItemDataRole.UserRole, True)
+                self.models_table.setItem(index, column, item)
+            if row[0] == active:
+                self.models_table.selectRow(index)
+        self.use_model_button.setEnabled(bool(rows))
+
+        entry = manager.entry(active) if active else None
+        vision = manager.vision(entry) if entry is not None else False
+        self.vision_note.setVisible(not vision)
+        self.suggestions.setVisible(not vision)
+        if not vision:
+            names = ", ".join(item.repo for item in vision_suggestions())
+            self.suggestions.setText(self.translator.text("local.vision_suggestions", repos=names))
+
+    def _refresh_devices(self) -> None:
+        report = self._devices_factory()
+        if not report.known:
+            self.devices_label.setText(self.translator.text("local.devices_unknown"))
+            self.coexistence_note.setVisible(False)
+            return
+        lines = [device.describe() for device in report.devices]
+        self.devices_label.setText("\n".join(lines) or self.translator.text("local.devices_none"))
+        single = len(report.devices) == 1
+        self.coexistence_note.setVisible(single)
+        if single:
+            self.coexistence_note.setText(self.translator.text("local.coexistence"))
+
+    def _refresh_server(self) -> None:
+        state = self.server().status()
+        self.server_state.setText(state.describe())
+        self.start_button.setEnabled(not state.running)
+        self.stop_button.setEnabled(state.running)
+        lines = self.server().logs(limit=8)
+        self.server_log.setPlainText("\n".join(lines))
+
+    # ------------------------------------------------------------------ binary
+    def install_binary(self) -> Worker | None:
+        """Download the pinned build for this machine, verified, on a worker thread."""
+        return self._run(
+            lambda progress: self.binary().install_from_release(
+                backend=str(self.config.get("llamacpp.backend", "auto") or "auto"),
+                progress=progress,
+            ),
+            self.binary_progress,
+            self._on_binary_installed,
+            self.install_binary_button,
+            after=self._refresh_binary,
+        )
+
+    def _on_binary_installed(self, installed: object) -> None:
+        detail = getattr(installed, "describe", None)
+        self.binary_note.setText(str(detail()) if callable(detail) else str(installed))
+        self._refresh_binary()
+        self.changed.emit()
+
+    # ------------------------------------------------------------------ models
+    def _on_result_selected(self) -> None:
+        self.inspect_button.setEnabled(bool(self.selected_repo()))
+
+    def selected_repo(self) -> str:
+        """Return the repository selected in the results table, or an empty string."""
+        rows = self.results.selectionModel().selectedRows() if self.results.selectionModel() else []
+        if not rows:
+            return ""
+        item = self.results.item(rows[0].row(), 0)
+        return item.text() if item is not None else ""
+
+    def search(self) -> Worker | None:
+        """Ask HuggingFace for repositories matching the query."""
+        query = self.query.text().strip()
+        if not query:
+            self.search_status.setText(self.translator.text("local.search_empty"))
+            return None
+        self.search_status.setText(self.translator.text("local.searching"))
+
+        def job(_progress: Callable[[int, int], None]) -> Any:
+            return self._hf_factory().search(query, limit=20)
+
+        return self._run(job, None, self._on_search_done, self.search_button)
+
+    def _on_search_done(self, models: object) -> None:
+        found = list(models or [])
+        self.results.setRowCount(len(found))
+        for index, model in enumerate(found):
+            repo = QTableWidgetItem(str(getattr(model, "id", "")))
+            downloads = QTableWidgetItem(f"{int(getattr(model, 'downloads', 0) or 0):,}")
+            self.results.setItem(index, 0, repo)
+            self.results.setItem(index, 1, downloads)
+        self.search_status.setText(
+            self.translator.text("local.search_results", count=len(found))
+            if found
+            else self.translator.text("local.search_none")
+        )
+        if found:
+            self.results.selectRow(0)
+            self.inspect_selected()
+
+    def inspect_selected(self) -> Worker | None:
+        """Ask what installing the selected repository would download."""
+        repo = self.selected_repo()
+        if not repo:
+            self.search_status.setText(self.translator.text("local.search_pick"))
+            return None
+        self.search_status.setText(self.translator.text("local.inspecting"))
+        self.verdict.setVisible(False)
+
+        def job(_progress: Callable[[int, int], None]) -> Any:
+            manager = self.models()
+            plan = manager.plan(repo)
+            info = None
+            return plan, info
+
+        return self._run(job, None, self._on_plan, self.search_button)
+
+    def _on_plan(self, outcome: object) -> None:
+        plan, _info = outcome  # type: ignore[misc]
+        self._plan = plan
+        self.verdict.setVisible(True)
+        self.verdict_title.setText(str(plan.repo))
+        files = ", ".join(item.name for item in plan.shards)
+        self.verdict_state.setText(
+            self.translator.text("local.verdict_vision" if plan.vision else "local.verdict_text")
+        )
+        self.verdict_state.setProperty("role", "pill")
+        self.verdict_state.setProperty("state", "ok" if plan.vision else "warn")
+        self.verdict_state.style().unpolish(self.verdict_state)
+        self.verdict_state.style().polish(self.verdict_state)
+        self.verdict_detail.setText(
+            self.translator.text(
+                "local.verdict_detail",
+                files=files or "—",
+                size=megabytes(plan.total_bytes / MIB),
+                projector=(plan.projector.name if plan.projector else "—"),
+            )
+        )
+        self.quant.blockSignals(True)
+        self.quant.clear()
+        for item in plan.shards:
+            self.quant.addItem(item.path)
+        self.quant.blockSignals(False)
+        self.license.setChecked(False)
+        self._refresh_download_button()
+        self.search_status.clear()
+
+    def _refresh_download_button(self) -> None:
+        ready = bool(self._plan) and self.license.isChecked()
+        self.download_button.setEnabled(ready)
+
+    def download(self) -> Worker | None:
+        """Install the inspected repository, with the licence tick as the consent."""
+        plan = self._plan
+        if plan is None or not self.license.isChecked():
+            return None
+        entry = ModelEntry(
+            id=slug_of(plan.repo),
+            repo=plan.repo,
+            context=DEFAULT_CONTEXT,
+            license=self.translator.text("local.license_confirm"),
+        )
+        self.download_progress.setVisible(True)
+        self.download_progress.setValue(0)
+        self.download_button.setEnabled(False)
+
+        def job(progress: Callable[[int, int], None]) -> Any:
+            return self.models().install(entry, accept_license=True, progress=progress, plan=plan)
+
+        return self._run(
+            job,
+            self.download_progress,
+            self._on_downloaded,
+            self.search_button,
+            after=self._refresh_models,
+        )
+
+    def _on_downloaded(self, record: object) -> None:
+        identifier = str(getattr(record, "id", ""))
+        self.download_progress.setValue(COMPLETED)
+        self.search_status.setText(self.translator.text("local.downloaded", model=identifier))
+        self.use(identifier)
+        self._refresh_models()
+        self._refresh_server()
+
+    # ------------------------------------------------------------------- use/rm
+    def selected_model(self) -> str:
+        """Return the id of the model selected in the table, or an empty string."""
+        rows = self.models_table.selectionModel().selectedRows() if self.models_table else []
+        if not rows:
+            return ""
+        item = self.models_table.item(rows[0].row(), 0)
+        return item.text() if item is not None else ""
+
+    def use(self, identifier: str = "") -> bool:
+        """Point the app at one installed model and switch the provider to it."""
+        wanted = identifier or self.selected_model()
+        if not wanted:
+            return False
+        self.config.set("provider.id", "llamacpp-managed")
+        self.config.set("provider.model", wanted)
+        self.config.set("provider.api_key", "")
+        self.config.set("provider.base_url", "")
+        self._refresh_models()
+        self.changed.emit()
+        return True
+
+    def use_selected(self) -> bool:
+        """The button: use the highlighted row."""
+        return self.use()
+
+    def remove_selected(self) -> bool:
+        """Delete one model's weights, after a confirmation that names what goes."""
+        identifier = self.selected_model()
+        if not identifier:
+            return False
+        if not self._confirm(
+            self.translator.text("local.remove"),
+            self.translator.text("local.remove_question", model=identifier),
+        ):
+            return False
+        freed = self.models().remove(identifier, purge=True)
+        if str(self.config.get("provider.model", "") or "") == identifier:
+            self.config.set("provider.model", "")  # the weights are gone: nothing to load
+        self.search_status.setText(
+            self.translator.text("local.removed", model=identifier, mb=freed)
+        )
+        self._refresh_models()
+        self.changed.emit()
+        return True
+
+    # ------------------------------------------------------------------ devices
+    def _on_device_changed(self) -> None:
+        policy = str(self.policy.currentData() or "auto")
+        value = self.device_index.value()
+        if policy == "auto":  # the index only means something in manual mode
+            value = -1
+        self.config.set("llamacpp.device_policy", policy)
+        self.config.set("llamacpp.device_index", value)
+        self.config.set("llamacpp.vram_headroom_mb", self.headroom.value())
+        weights = [part.strip() for part in self.split.text().split(",") if part.strip()]
+        self.config.set("llamacpp.tensor_split", weights)
+        self.device_index.setEnabled(policy in ("manual", "split"))
+        self.split.setEnabled(policy == "split")
+        self.changed.emit()
+
+    # ------------------------------------------------------------------ process
+    def start_server(self) -> Worker | None:
+        """Start llama-server on the selected model, with the state reported as it loads."""
+        self.server_state.setText(self.translator.text("local.starting"))
+
+        def job(_progress: Callable[[int, int], None]) -> Any:
+            return self.server().start(self._model_path(), entry=self.runtime().entry())
+
+        return self._run(job, None, lambda _state: self._refresh_server(), self.start_button)
+
+    def _model_path(self) -> str:
+        entry = self.runtime().entry()
+        path = self.models().model_path(entry)
+        return str(path or "")
+
+    def stop_server(self) -> None:
+        """Stop the server and show the state it stopped in."""
+        try:
+            self.server().stop()
+        except ServerError as exc:  # pragma: no cover - the message is the point
+            self.server_state.setText(str(exc))
+        self._refresh_server()
+
+    # ------------------------------------------------------------------- worker
+    def _run(
+        self,
+        job: Callable[[Callable[[int, int], None]], Any],
+        progress_bar: QProgressBar | None,
+        on_done: Callable[[object], None],
+        button: QPushButton,
+        after: Callable[[], None] | None = None,
+    ) -> Worker:
+        worker = Worker(job, self)
+        self._workers.append(worker)
+        button.setEnabled(False)
+        if progress_bar is not None:
+            progress_bar.setVisible(True)
+            progress_bar.setRange(0, 0)
+            worker.advanced.connect(
+                lambda done, total: self._on_progress(progress_bar, done, total)
+            )
+
+        def finished() -> None:
+            button.setEnabled(True)
+            if progress_bar is not None:
+                progress_bar.setRange(0, 100)
+            # The page may have refreshed itself into a state where the button has nothing
+            # left to do (a build that is now installed): let it have the last word.
+            if after is not None:
+                after()
+
+        worker.done.connect(on_done)
+        worker.failed.connect(lambda detail: self._on_failed(detail, progress_bar))
+        worker.finished.connect(finished)
+        worker.finished.connect(
+            lambda: self._workers.remove(worker) if worker in self._workers else None
+        )
+        worker.start()
+        return worker
+
+    def _on_progress(self, bar: QProgressBar, done: int, total: int) -> None:
+        if total <= 0:
+            bar.setRange(0, 0)
+            return
+        bar.setRange(0, 100)
+        bar.setValue(min(COMPLETED, int(done * COMPLETED / total)))
+
+    def _on_failed(self, detail: str, progress_bar: QProgressBar | None) -> None:
+        if progress_bar is not None:
+            progress_bar.setVisible(False)
+        message = detail if detail else self.translator.text("local.failed_generic")
+        if progress_bar is self.binary_progress:
+            self.binary_note.setText(message)
+        else:
+            self.search_status.setText(message)
+
+    @staticmethod
+    def _ask(title: str, question: str) -> bool:
+        answer = QMessageBox.question(
+            None,
+            title,
+            question,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    # ------------------------------------------------------------------- config
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write the device and binary choices into the configuration."""
+        target = config if config is not None else self.config
+        if target is not self.config:
+            for key in (
+                "provider.id",
+                "provider.model",
+                "provider.api_key",
+                "provider.base_url",
+                "llamacpp.device_policy",
+                "llamacpp.device_index",
+                "llamacpp.vram_headroom_mb",
+                "llamacpp.tensor_split",
+            ):
+                value = self.config.get(key, None)
+                if value is not None:
+                    target.set(key, value)
+        return target
+
+    def load_from_config(self) -> None:
+        """Fill the controls from the configuration, without emitting changes."""
+        for widget in (self.policy, self.device_index, self.split, self.headroom):
+            widget.blockSignals(True)
+        index = self.policy.findData(
+            str(self.config.get("llamacpp.device_policy", "auto") or "auto")
+        )
+        self.policy.setCurrentIndex(max(0, index))
+        self.device_index.setValue(int(self.config.get("llamacpp.device_index", -1) or -1))
+        self.split.setText(
+            ",".join(str(item) for item in self.config.get("llamacpp.tensor_split") or [])
+        )
+        self.headroom.setValue(int(self.config.get("llamacpp.vram_headroom_mb", 2048) or 0))
+        for widget in (self.policy, self.device_index, self.split, self.headroom):
+            widget.blockSignals(False)
+        self._on_device_changed()
+
+
+def default_repo() -> str:
+    """Return the repository the first run offers, for the empty-state sentence."""
+    return DEFAULT_MODEL_REPO
+
+
+def plan_summary(plan: Mapping[str, Any] | None) -> str:  # pragma: no cover - debugging aid
+    if not plan:
+        return ""
+    return str(plan)
+
+
+__all__ = [
+    "POLICIES",
+    "LocalModelPage",
+    "Worker",
+    "default_repo",
+    "megabytes",
+    "slug_of",
+]

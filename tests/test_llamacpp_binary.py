@@ -59,7 +59,7 @@ def test_auto_and_an_unknown_backend_end_on_the_cpu_build() -> None:
     assert resolve_build("not-a-backend", "linux", "b1", machine="x86_64").backend == "cpu"
     assert (
         resolve_build("vulkan", "linux", "b1", machine="x86_64").asset
-        == "llama-b1-bin-ubuntu-vulkan-x64.zip"
+        == "llama-b1-bin-ubuntu-vulkan-x64.tar.gz"  # Linux builds are tarballs
     )
 
 
@@ -205,3 +205,46 @@ def test_find_server_prefers_the_top_level(tmp_path: Path) -> None:
     nested.write_text("x", encoding="utf-8")
     assert find_server(tmp_path) == top
     assert find_server(tmp_path / "missing") is None
+
+
+def test_install_from_release_takes_the_asset_the_release_names(tmp_path: Path) -> None:
+    """The digest comes from the release metadata, not from a hash typed by hand."""
+    import json
+
+    fixture = Path(__file__).parent / "fixtures" / "llamacpp_release.json"
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    archive = make_archive(tmp_path / "llama-b13269-bin-win-vulkan-x64.zip", folder="build")
+    digest = sha256_of(archive)
+    for asset in payload["assets"]:
+        if asset["name"] == "llama-b13269-bin-win-vulkan-x64.zip":
+            asset["digest"] = f"sha256:{digest}"
+            asset["browser_download_url"] = f"file://{archive}"
+            asset["size"] = archive.stat().st_size
+    config = Config.defaults()
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="windows")
+
+    installed = manager.install_from_release(
+        backend="vulkan", fetch_json=lambda _url: payload, tag="b13269", machine="x86_64"
+    )
+
+    assert installed.build_id.endswith("windows-vulkan")
+    assert installed.sha256 == digest
+    assert installed.executable.is_file()
+
+
+def test_install_from_release_refuses_a_digest_that_does_not_match(tmp_path: Path) -> None:
+    import json
+
+    fixture = Path(__file__).parent / "fixtures" / "llamacpp_release.json"
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    archive = make_archive(tmp_path / "asset.zip", folder="build")
+    for asset in payload["assets"]:
+        if asset["name"] == "llama-b13269-bin-win-vulkan-x64.zip":
+            asset["browser_download_url"] = f"file://{archive}"
+            asset["size"] = archive.stat().st_size
+    config = Config.defaults()
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="windows")
+    with pytest.raises(BinaryError, match="SHA256"):
+        manager.install_from_release(
+            backend="vulkan", fetch_json=lambda _url: payload, tag="b13269", machine="x86_64"
+        )

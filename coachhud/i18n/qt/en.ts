@@ -265,6 +265,270 @@ Tool state: {notes}</translation>
         <translation>Attached window</translation>
     </message>
     <message>
+        <source>local.binary_external</source>
+        <translation>Using your own build: {path}</translation>
+    </message>
+    <message>
+        <source>local.binary_install</source>
+        <translation>Download llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_installed</source>
+        <translation>Installed: {build}</translation>
+    </message>
+    <message>
+        <source>local.binary_lead</source>
+        <translation>The engine CoachHUD runs. It is downloaded once, its digest is verified, and it stays in your user folder.</translation>
+    </message>
+    <message>
+        <source>local.binary_missing</source>
+        <translation>llama-server is not installed</translation>
+    </message>
+    <message>
+        <source>local.binary_note</source>
+        <translation>Platform {platform} · {machine} · builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_title</source>
+        <translation>1 · llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_update</source>
+        <translation>Download the update</translation>
+    </message>
+    <message>
+        <source>local.coexistence</source>
+        <translation>One GPU: inference competes with the game for VRAM and compute. Expect frame drops while an answer is produced. Fewer GPU layers, a smaller context and idle unload are the mitigation.</translation>
+    </message>
+    <message>
+        <source>local.column_model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>local.column_quant</source>
+        <translation>Quant</translation>
+    </message>
+    <message>
+        <source>local.column_repository</source>
+        <translation>Repository</translation>
+    </message>
+    <message>
+        <source>local.column_size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>local.column_state</source>
+        <translation>State</translation>
+    </message>
+    <message>
+        <source>local.column_vision</source>
+        <translation>Vision</translation>
+    </message>
+    <message>
+        <source>local.device_index</source>
+        <translation>Device</translation>
+    </message>
+    <message>
+        <source>local.devices_none</source>
+        <translation>No GPU detected: the CPU build still works, only slower.</translation>
+    </message>
+    <message>
+        <source>local.devices_unknown</source>
+        <translation>The devices could not be read: pick one by index.</translation>
+    </message>
+    <message>
+        <source>local.download</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <source>local.downloaded</source>
+        <translation>{model} downloaded and selected</translation>
+    </message>
+    <message>
+        <source>local.downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>local.failed_generic</source>
+        <translation>The operation failed</translation>
+    </message>
+    <message>
+        <source>local.hardware_lead</source>
+        <translation>Two GPUs are the recommendation: the game on one, the model on the other.</translation>
+    </message>
+    <message>
+        <source>local.hardware_title</source>
+        <translation>4 · Hardware</translation>
+    </message>
+    <message>
+        <source>local.headroom</source>
+        <translation>VRAM kept free for the game</translation>
+    </message>
+    <message>
+        <source>local.inspect</source>
+        <translation>What would this download?</translation>
+    </message>
+    <message>
+        <source>local.inspecting</source>
+        <translation>Reading the file list…</translation>
+    </message>
+    <message>
+        <source>local.license_confirm</source>
+        <translation>read in the app</translation>
+    </message>
+    <message>
+        <source>local.license_tick</source>
+        <translation>I read the model licence and accept it</translation>
+    </message>
+    <message>
+        <source>local.models_lead</source>
+        <translation>The weights on disk. Vision needs a projector file: without one the model cannot see the window.</translation>
+    </message>
+    <message>
+        <source>local.models_title</source>
+        <translation>2 · Models</translation>
+    </message>
+    <message>
+        <source>local.policy</source>
+        <translation>Which device</translation>
+    </message>
+    <message>
+        <source>local.policy.auto</source>
+        <translation>Automatic (the freest GPU)</translation>
+    </message>
+    <message>
+        <source>local.policy.auto_index</source>
+        <translation>automatic</translation>
+    </message>
+    <message>
+        <source>local.policy.manual</source>
+        <translation>This device</translation>
+    </message>
+    <message>
+        <source>local.policy.split</source>
+        <translation>Split across GPUs</translation>
+    </message>
+    <message>
+        <source>local.refresh</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <source>local.remove</source>
+        <translation>Delete the files</translation>
+    </message>
+    <message>
+        <source>local.remove_question</source>
+        <translation>Delete the weights of {model} from this machine? They can be downloaded again later.</translation>
+    </message>
+    <message>
+        <source>local.removed</source>
+        <translation>{model} deleted ({mb} MB freed)</translation>
+    </message>
+    <message>
+        <source>local.search_button</source>
+        <translation>Search</translation>
+    </message>
+    <message>
+        <source>local.search_empty</source>
+        <translation>Type something to search for</translation>
+    </message>
+    <message>
+        <source>local.search_lead</source>
+        <translation>Search Hugging Face, read what a repository costs, then download it. A large file takes a while: the bar is the progress.</translation>
+    </message>
+    <message>
+        <source>local.search_none</source>
+        <translation>Nothing found: try a different name</translation>
+    </message>
+    <message>
+        <source>local.search_pick</source>
+        <translation>Pick a repository first</translation>
+    </message>
+    <message>
+        <source>local.search_placeholder</source>
+        <translation>Search, for example Qwen3-VL 8B GGUF</translation>
+    </message>
+    <message>
+        <source>local.search_results</source>
+        <translation>{count} repositories found</translation>
+    </message>
+    <message>
+        <source>local.search_title</source>
+        <translation>3 · Add a model</translation>
+    </message>
+    <message>
+        <source>local.searching</source>
+        <translation>Asking Hugging Face…</translation>
+    </message>
+    <message>
+        <source>local.server_lead</source>
+        <translation>Starting it loads the model; stopping it frees the memory. The app starts it by itself when you ask.</translation>
+    </message>
+    <message>
+        <source>local.server_title</source>
+        <translation>5 · The server</translation>
+    </message>
+    <message>
+        <source>local.split</source>
+        <translation>Split weights</translation>
+    </message>
+    <message>
+        <source>local.split_placeholder</source>
+        <translation>for example 0.7, 0.3</translation>
+    </message>
+    <message>
+        <source>local.start</source>
+        <translation>Start the model</translation>
+    </message>
+    <message>
+        <source>local.starting</source>
+        <translation>Starting… loading the model can take a minute</translation>
+    </message>
+    <message>
+        <source>local.state_installed</source>
+        <translation>installed</translation>
+    </message>
+    <message>
+        <source>local.state_missing</source>
+        <translation>not installed</translation>
+    </message>
+    <message>
+        <source>local.stop</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>local.unit_mb</source>
+        <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.use</source>
+        <translation>Use this model</translation>
+    </message>
+    <message>
+        <source>local.verdict_detail</source>
+        <translation>Files: {files} · {size} · projector: {projector}</translation>
+    </message>
+    <message>
+        <source>local.verdict_text</source>
+        <translation>text only</translation>
+    </message>
+    <message>
+        <source>local.verdict_vision</source>
+        <translation>sees the screen</translation>
+    </message>
+    <message>
+        <source>local.vision_no</source>
+        <translation>text only</translation>
+    </message>
+    <message>
+        <source>local.vision_suggestions</source>
+        <translation>Vision models that ship a projector: {repos}</translation>
+    </message>
+    <message>
+        <source>local.vision_yes</source>
+        <translation>vision</translation>
+    </message>
+    <message>
         <source>log.clear</source>
         <translation>Clear</translation>
     </message>
@@ -806,7 +1070,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.failed</source>
-        <translation>The download failed: {detail}. You can retry from Settings → Model.</translation>
+        <translation>The download failed: {detail}. You can retry from Settings → Model → Local model.</translation>
     </message>
     <message>
         <source>onboarding.local_model.installed</source>
@@ -842,7 +1106,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>This model is text-only: it reads the question and the app's context, not the pixels. Add a vision model later from Settings → Model, or CoachHUD will tell you it cannot see the window.</translation>
+        <translation>This model is text-only: it reads the question and the app's context, not the pixels. Add a vision model later from Settings → Model → Local model, or CoachHUD will tell you it cannot see the window.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1393,30 @@ Tool state: {notes}</translation>
         <translation>Limits and capabilities</translation>
     </message>
     <message>
+        <source>provider.local_estimate</source>
+        <translation>about {mb} MB in memory</translation>
+    </message>
+    <message>
+        <source>provider.local_no_key</source>
+        <translation>No key: CoachHUD starts the server itself</translation>
+    </message>
+    <message>
+        <source>provider.local_not_ready</source>
+        <translation>No local model installed yet</translation>
+    </message>
+    <message>
+        <source>provider.local_open</source>
+        <translation>Open the local model screen</translation>
+    </message>
+    <message>
+        <source>provider.local_ready</source>
+        <translation>Installed: {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>provider.local_unavailable</source>
+        <translation>The local model folder cannot be read</translation>
+    </message>
+    <message>
         <source>provider.model</source>
         <translation>Model</translation>
     </message>
@@ -1339,6 +1627,10 @@ Tool state: {notes}</translation>
     <message>
         <source>tab.language</source>
         <translation>Language</translation>
+    </message>
+    <message>
+        <source>tab.local_model</source>
+        <translation>Local model</translation>
     </message>
     <message>
         <source>tab.mcp</source>

@@ -16,6 +16,7 @@ the window's Save button is pressed.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 
 from coachhud.catalog import ProviderSpec
 from coachhud.config import Config
@@ -48,6 +49,8 @@ LIMIT_FIELDS = ("max_tokens", "temperature", "timeout_s", "retries", "vision")
 KEY_STORAGES = ("keyring", "env", "plaintext")
 #: The bundled llama.cpp provider, the one whose cost is the user own hardware.
 MANAGED_PROVIDER = "llamacpp-managed"
+#: The auth value that means "this app runs the server": no key, no endpoint to type.
+MANAGED_AUTH = "managed_loopback"
 
 
 def endpoint_of(config: Config, spec: ProviderSpec | None) -> str:
@@ -76,16 +79,25 @@ class ProbeThread(QThread):
     succeeded = Signal(list)
     failed = Signal(str)
 
-    def __init__(self, config: Config, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        config: Config,
+        parent: QWidget | None = None,
+        *,
+        job: Callable[[], list[str]] | None = None,
+    ) -> None:
         super().__init__(parent)
         self._config = config
+        self._job = job
 
     def run(self) -> None:  # pragma: no cover - thread body, exercised through the UI
         from coachhud.providers import registry
 
         try:
-            provider = registry.create(self._config)
-            models = list(provider.list_models())
+            if self._job is not None:
+                models = list(self._job())
+            else:
+                models = list(registry.create(self._config).list_models())
         except Exception as exc:  # the real error is what the user needs to read
             self.failed.emit(f"{type(exc).__name__}: {exc}")
             return
@@ -96,6 +108,9 @@ class ProviderSettings(QWidget):
     """The catalog picker plus the connection card for the selected provider."""
 
     changed = Signal()
+    #: The bundled model has its own screen: the card sends the user there instead of
+    #: duplicating a download button in two places.
+    open_local = Signal()
 
     def __init__(
         self,
@@ -174,6 +189,28 @@ class ProviderSettings(QWidget):
         self.local_note.setText(self.translator.text("onboarding.inference.local_note"))
         self.local_note.setVisible(False)
 
+        # The bundled model needs no endpoint and no key: those two fields are the
+        # server's, and the server is ours. This block says what is installed instead,
+        # and is the only thing the card shows in that mode.
+        self.local_box = QFrame(card)
+        self.local_box.setObjectName("elevated")
+        local_layout = QVBoxLayout(self.local_box)
+        local_layout.setContentsMargins(14, 12, 14, 12)
+        local_layout.setSpacing(6)
+        self.local_state = QLabel(self.local_box)
+        self.local_state.setWordWrap(True)
+        self.local_state.setProperty("role", "strong")
+        self.local_detail = QLabel(self.local_box)
+        self.local_detail.setWordWrap(True)
+        self.local_detail.setProperty("role", "muted")
+        self.local_button = QPushButton(self.translator.text("provider.local_open"), self.local_box)
+        self.local_button.setProperty("variant", "primary")
+        self.local_button.clicked.connect(self.open_local.emit)
+        local_layout.addWidget(self.local_state)
+        local_layout.addWidget(self.local_detail)
+        local_layout.addWidget(self.local_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self.local_box.setVisible(False)
+
         self.endpoint = QLineEdit(card)
         self.endpoint.setClearButtonEnabled(True)
         self.endpoint.setPlaceholderText(self.translator.text("provider.endpoint_placeholder"))
@@ -237,6 +274,7 @@ class ProviderSettings(QWidget):
         layout.addWidget(self.badge)
         layout.addWidget(self.notes)
         layout.addWidget(self.local_note)
+        layout.addWidget(self.local_box)
         layout.addLayout(form)
         layout.addLayout(actions)
         layout.addStretch(1)
@@ -271,14 +309,22 @@ class ProviderSettings(QWidget):
         self.model.setEditText(current)
         self.model.blockSignals(False)
 
+        managed = spec.auth == MANAGED_AUTH
         self.key.blockSignals(True)
         self.key.setText(str(self.config.get("provider.api_key", "") or ""))
-        self.key.setEnabled(spec.auth != "none")
+        self.key.setEnabled(spec.auth not in ("none", MANAGED_AUTH))
         self.key.blockSignals(False)
         self.storage.blockSignals(True)
         self.storage.setCurrentText(str(self.config.get("provider.api_key_storage", "keyring")))
         self.storage.blockSignals(False)
-        self._form.setRowVisible(self.key_row, spec.auth != "none")
+        self._form.setRowVisible(self.key_row, not managed and spec.auth != "none")
+        # The managed row has no endpoint to type and no key to paste: both are the
+        # server's, and the card shows what is installed instead of an empty box.
+        self._form.setRowVisible(self.endpoint_row, not managed)
+        self._form.setRowVisible(self.endpoint_hint, not managed)
+        self.local_box.setVisible(managed)
+        if managed:
+            self._load_managed()
         self.region.setText(str(self.config.get("provider.region", "") or spec.region))
         self._form.setRowVisible(self.region, spec.region != "" or spec.family == "bedrock")
         self.api_version.setText(
@@ -290,13 +336,52 @@ class ProviderSettings(QWidget):
         self._refresh_hints()
         self._validate()
 
+    def _load_managed(self) -> None:
+        """Describe the bundled model in the card: installed, missing, or which one runs."""
+        from coachhud.llamacpp.runtime import LocalRuntime
+
+        try:
+            state = LocalRuntime(self.config).readiness()
+        except Exception as exc:  # a broken data folder is a sentence, not a crash
+            self.local_state.setText(self.translator.text("provider.local_unavailable"))
+            self.local_detail.setText(str(exc))
+            return
+        if state.ready:
+            self.local_state.setText(
+                self.translator.text(
+                    "provider.local_ready",
+                    model=state.model_id,
+                    vision=self.translator.text(
+                        "local.vision_yes" if state.vision else "local.vision_no"
+                    ),
+                )
+            )
+        else:
+            self.local_state.setText(self.translator.text("provider.local_not_ready"))
+        detail = state.reason or state.device or ""
+        if state.estimate_mb:
+            detail = "; ".join(
+                part
+                for part in (
+                    self.translator.text("provider.local_estimate", mb=state.estimate_mb),
+                    detail,
+                )
+                if part
+            )
+        self.local_detail.setText(detail)
+
     def _on_provider_changed(self, _provider_id: str) -> None:
         """The catalog selection changed: show that provider's endpoint and model."""
         spec = self.spec()
         if spec is None:
             return
         self.config.set("provider.id", spec.id)
-        if str(self.config.get("provider.model", "") or "") not in spec.model_ids():
+        if (
+            spec.auth != MANAGED_AUTH
+            and str(self.config.get("provider.model", "") or "") not in spec.model_ids()
+        ):
+            # The bundled model's name is a downloaded entry, not a catalog preset: the
+            # preset list knows nothing about it, so it must survive the selection.
             self.config.set("provider.model", "")
         if spec.api_key_env:
             self.config.set("provider.api_key_env", spec.api_key_env)
@@ -306,7 +391,14 @@ class ProviderSettings(QWidget):
 
     def _refresh_hints(self) -> None:
         spec = self.spec()
+        managed = spec is not None and spec.auth == MANAGED_AUTH
         self.local_note.setVisible(spec is not None and spec.id == MANAGED_PROVIDER)
+        self.local_box.setVisible(managed)
+        if managed:
+            if spec.auth != "none":
+                self.key.setPlaceholderText(self.translator.text("provider.local_no_key"))
+            self.test_button.setEnabled(True)
+            return
         default = spec.base_url.rstrip("/") if spec and spec.base_url else ""
         if default:
             self.endpoint_hint.setText(self.translator.text("provider.endpoint_hint", url=default))
@@ -345,6 +437,12 @@ class ProviderSettings(QWidget):
 
     def _validate(self) -> bool:
         """Show the reason the endpoint is unusable, and gate the test button."""
+        spec = self.spec()
+        if spec is not None and spec.auth == MANAGED_AUTH:
+            # Nothing to type: the endpoint is resolved from the server we start.
+            self.endpoint.setProperty("invalid", False)
+            self.test_button.setEnabled(True)
+            return True
         reason = validate_endpoint(self.endpoint.text(), self.spec())
         if reason:
             self.endpoint.setProperty("invalid", True)
@@ -379,7 +477,16 @@ class ProviderSettings(QWidget):
         self.test_status.setProperty("role", "muted")
         self.test_status.setText(self.translator.text("provider.testing"))
         self.test_button.setEnabled(False)
-        self._probe = ProbeThread(config, self)
+        spec = self.spec()
+        if spec is not None and spec.auth == MANAGED_AUTH:
+            # The probe of the bundled model starts it: there is no server to ask before.
+            from coachhud.llamacpp.runtime import LocalRuntime
+
+            self._probe = ProbeThread(
+                config, self, job=lambda: LocalRuntime(config).provider().list_models()
+            )
+        else:
+            self._probe = ProbeThread(config, self)
         self._probe.succeeded.connect(self._on_probe_ok)
         self._probe.failed.connect(self._on_probe_failed)
         self._probe.finished.connect(lambda: self.test_button.setEnabled(True))
@@ -416,6 +523,10 @@ class ProviderSettings(QWidget):
         """Return the reasons the page cannot be saved, translated for the user."""
         spec = self.spec()
         reasons: list[str] = []
+        if spec is not None and spec.auth == MANAGED_AUTH:
+            # The bundled model is saved without an endpoint and without a key; what it
+            # needs is a downloaded model, and that is the local page's business.
+            return reasons
         reason = validate_endpoint(self.endpoint.text(), spec)
         if reason:
             reasons.append(self.translator.text(reason))
@@ -434,9 +545,14 @@ class ProviderSettings(QWidget):
             default = spec.base_url.rstrip("/")
             target.set("provider.base_url", "" if text == default else text)
             model = self.model.currentText().strip()
-            target.set("provider.model", "" if model == spec.default_model else model)
+            if spec.auth == MANAGED_AUTH:
+                # The model is an entry id the local page owns: a catalog preset here
+                # would overwrite the one the user downloaded and selected.
+                target.set("provider.api_key", "")
+            else:
+                target.set("provider.model", "" if model == spec.default_model else model)
             target.set("provider.api_key_storage", str(self.storage.currentText()))
-            if spec.auth != "none":
+            if spec.auth not in ("none", MANAGED_AUTH):
                 target.set("provider.api_key_env", spec.api_key_env or "COACH_API_KEY")
             if self.region.isVisible():
                 target.set("provider.region", self.region.text().strip())
@@ -450,8 +566,8 @@ class ProviderSettings(QWidget):
     def _apply_key(self, spec: ProviderSpec, target: Config) -> None:
         """Store a freshly typed key where the user asked for it to live."""
         typed = self.key.text().strip()
-        if spec.auth == "none" or not typed:
-            return
+        if spec.auth in ("none", MANAGED_AUTH) or not typed:
+            return  # nothing to store: no credential exists for a server we start
         storage = str(self.storage.currentText())
         if storage == "plaintext":
             target.set("provider.api_key", typed)

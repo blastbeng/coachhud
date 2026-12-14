@@ -96,7 +96,7 @@ def test_the_settings_dialog_lists_every_section_once(app, tmp_path) -> None:
     dialog = window.settings_dialog
     assert isinstance(dialog, SettingsDialog)
     labels = window.tab_titles()
-    assert len(labels) == len(SECTION_KEYS) == 13
+    assert len(labels) == len(SECTION_KEYS) == 14
     assert dialog.stack.count() == len(SECTION_KEYS)
     assert dialog.open_section("mcp") is True
     assert dialog.current_key() == "mcp"

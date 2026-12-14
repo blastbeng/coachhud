@@ -36,7 +36,7 @@ from coachhud.config.paths import data_dir
 #: The llama.cpp release this build knows how to fetch. Bumping it is a deliberate
 #: change: the asset names below are the ones that release publishes, and every
 #: download is checked against the checksums that come with it.
-PINNED_RELEASE = "b6000"
+PINNED_RELEASE = "b13269"
 
 #: Where the releases live. The tag is substituted into the asset name, never guessed.
 RELEASE_URL = "https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{asset}"
@@ -82,17 +82,17 @@ def platform_key(system: str | None = None) -> str:
 #: asset names per platform, following the naming scheme of the published releases.
 _ASSETS: dict[str, dict[str, str]] = {
     "windows": {
-        "cuda": "llama-{tag}-bin-win-cuda-x64.zip",
+        "cuda": "llama-{tag}-bin-win-cuda-13.5-x64.zip",
         "vulkan": "llama-{tag}-bin-win-vulkan-x64.zip",
         "cpu": "llama-{tag}-bin-win-cpu-x64.zip",
     },
     "linux": {
-        "vulkan": "llama-{tag}-bin-ubuntu-vulkan-x64.zip",
-        "rocm": "llama-{tag}-bin-ubuntu-rocm-x64.zip",
-        "cpu": "llama-{tag}-bin-ubuntu-x64.zip",
+        "vulkan": "llama-{tag}-bin-ubuntu-vulkan-x64.tar.gz",
+        "rocm": "llama-{tag}-bin-ubuntu-rocm-10.0-x64.tar.gz",
+        "cpu": "llama-{tag}-bin-ubuntu-x64.tar.gz",
     },
     "macos": {
-        "metal": "llama-{tag}-bin-macos-arm64.zip",
+        "metal": "llama-{tag}-bin-macos-arm64.tar.gz",
     },
 }
 
@@ -382,26 +382,84 @@ class BinaryManager:
         return removed
 
     # --------------------------------------------------------------- download
-    def fetch(self, url: str, destination: Path) -> Path:
-        """Download ``url`` into ``destination``; a ``file://`` source is copied."""
+    def fetch(
+        self,
+        url: str,
+        destination: Path,
+        *,
+        progress: Callable[[int, int], None] | None = None,
+    ) -> Path:
+        """Download ``url`` into ``destination``; a ``file://`` source is copied.
+
+        ``progress`` receives ``(bytes_written, total_bytes)`` while the body arrives, so
+        the interface can show a bar instead of a frozen window: the server archive is
+        hundreds of megabytes and a silent wait reads as a hang.
+        """
         destination = Path(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
         if self._fetcher is not None:
             self._fetcher(url, destination)
+            if progress is not None:
+                size = destination.stat().st_size
+                progress(size, size)
             return destination
         if url.startswith("file://"):
             shutil.copyfile(Path(url.removeprefix("file://")), destination)
+            if progress is not None:
+                size = destination.stat().st_size
+                progress(size, size)
             return destination
         import httpx
 
         part = destination.with_suffix(destination.suffix + ".part")
+        written = 0
         with httpx.stream("GET", url, follow_redirects=True, timeout=60) as response:
             response.raise_for_status()
+            total = int(response.headers.get("content-length", 0) or 0)
             with part.open("wb") as handle:
                 for chunk in response.iter_bytes():
                     handle.write(chunk)
+                    written += len(chunk)
+                    if progress is not None:
+                        progress(written, total)
         part.replace(destination)
         return destination
+
+    def install_from_release(
+        self,
+        *,
+        backend: str = "auto",
+        progress: Callable[[int, int], None] | None = None,
+        tag: str = "",
+        fetch_json: Callable[[str], Mapping[str, object]] | None = None,
+        machine: str = "",
+        keep_archive: bool = False,
+    ) -> Installed:
+        """Download the pinned build for this machine, verify it and switch to it.
+
+        The asset name and its SHA256 come from the release metadata, never from a name
+        this code guesses, and the digest is checked before anything is extracted.
+        """
+        from coachhud.llamacpp.releases import ReleaseError, choice_for, list_assets
+
+        wanted_tag = (tag or PINNED_RELEASE).strip()
+        try:
+            build = resolve_build(backend, self._system, tag=wanted_tag, machine=machine or None)
+            assets = list_assets(wanted_tag, fetch=fetch_json)
+            asset = choice_for(
+                assets,
+                platform=build.platform,
+                backend=backend,
+                machine=machine or None,
+                system=self._system,
+            )
+        except ReleaseError as exc:
+            raise BinaryError(str(exc)) from exc
+        archive = self.fetch(asset.url, self.root / asset.name, progress=progress)
+        installed = self.install(archive, build=build, expected_sha256=asset.sha256)
+        if not keep_archive:
+            archive.unlink(missing_ok=True)
+        return installed
 
     # ----------------------------------------------------------------- status
     def status(self) -> dict[str, object]:

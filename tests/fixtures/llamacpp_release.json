@@ -1,0 +1,77 @@
+{
+  "tag_name": "b13269",
+  "assets": [
+    {
+      "name": "llama-b13269-bin-win-cpu-x64.zip",
+      "size": 27236400,
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "browser_download_url": "https://example.invalid/llama-b13269-bin-win-cpu-x64.zip"
+    },
+    {
+      "name": "llama-b13269-bin-win-vulkan-x64.zip",
+      "size": 30464111,
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "browser_download_url": "https://example.invalid/llama-b13269-bin-win-vulkan-x64.zip"
+    },
+    {
+      "name": "llama-b13269-bin-win-cuda-13.5-x64.zip",
+      "size": 249168114,
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "browser_download_url": "https://example.invalid/llama-b13269-bin-win-cuda-13.5-x64.zip"
+    },
+    {
+      "name": "cudart-llama-b13269-bin-win-cuda-13.5-x64.zip",
+      "size": 426314199,
+      "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "browser_download_url": "https://example.invalid/cudart.zip"
+    },
+    {
+      "name": "llama-b13269-bin-ubuntu-x64.tar.gz",
+      "size": 24235618,
+      "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "browser_download_url": "https://example.invalid/llama-b13269-bin-ubuntu-x64.tar.gz"
+    },
+    {
+      "name": "llama-b13269-bin-ubuntu-vulkan-x64.tar.gz",
+      "size": 28712795,
+      "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "browser_download_url": "https://example.invalid/llama-b13269-bin-ubuntu-vulkan-x64.tar.gz"
+    },
+    {
+      "name": "llama-b13269-bin-ubuntu-rocm-10.0-x64.tar.gz",
+      "size": 422066218,
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "browser_download_url": "https://example.invalid/rocm.tar.gz"
+    },
+    {
+      "name": "llama-b13269-bin-macos-arm64.tar.gz",
+      "size": 17542085,
+      "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "browser_download_url": "https://example.invalid/mac.tar.gz"
+    },
+    {
+      "name": "llama-b13269-ui.tar.gz",
+      "size": 2758236,
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "browser_download_url": "https://example.invalid/ui.tar.gz"
+    },
+    {
+      "name": "llama-b13269-xcframework.zip",
+      "size": 79115049,
+      "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "browser_download_url": "https://example.invalid/xcframework.zip"
+    },
+    {
+      "name": "nightly-tag.txt",
+      "size": 7,
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "browser_download_url": "https://example.invalid/nightly-tag.txt"
+    },
+    {
+      "name": "llama-b13269-bin-win-cpu-x64.zip.old",
+      "size": 1,
+      "digest": "",
+      "browser_download_url": "https://example.invalid/x"
+    }
+  ]
+}

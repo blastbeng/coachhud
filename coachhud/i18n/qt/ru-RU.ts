@@ -265,6 +265,270 @@
         <translation>Присоединённое окно</translation>
     </message>
     <message>
+        <source>local.binary_external</source>
+        <translation>Используется ваша сборка: {path}</translation>
+    </message>
+    <message>
+        <source>local.binary_install</source>
+        <translation>Скачать llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_installed</source>
+        <translation>Установлено: {build}</translation>
+    </message>
+    <message>
+        <source>local.binary_lead</source>
+        <translation>Движок, который запускает CoachHUD. Он скачивается один раз, его хеш проверяется, и он остаётся в вашей папке пользователя.</translation>
+    </message>
+    <message>
+        <source>local.binary_missing</source>
+        <translation>llama-server не установлен</translation>
+    </message>
+    <message>
+        <source>local.binary_note</source>
+        <translation>Платформа {platform} · {machine} · сборки {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_title</source>
+        <translation>1 · llama-server</translation>
+    </message>
+    <message>
+        <source>local.binary_update</source>
+        <translation>Скачать обновление</translation>
+    </message>
+    <message>
+        <source>local.coexistence</source>
+        <translation>Одна GPU: вывод конкурирует с игрой за VRAM и вычисления. Ожидайте просадки кадров, пока формируется ответ. Меньше слоёв на GPU, меньший контекст и выгрузка при простое — это смягчение.</translation>
+    </message>
+    <message>
+        <source>local.column_model</source>
+        <translation>Модель</translation>
+    </message>
+    <message>
+        <source>local.column_quant</source>
+        <translation>Квантование</translation>
+    </message>
+    <message>
+        <source>local.column_repository</source>
+        <translation>Репозиторий</translation>
+    </message>
+    <message>
+        <source>local.column_size</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
+        <source>local.column_state</source>
+        <translation>Состояние</translation>
+    </message>
+    <message>
+        <source>local.column_vision</source>
+        <translation>Зрение</translation>
+    </message>
+    <message>
+        <source>local.device_index</source>
+        <translation>Устройство</translation>
+    </message>
+    <message>
+        <source>local.devices_none</source>
+        <translation>GPU не найдена: сборка для CPU тоже работает, только медленнее.</translation>
+    </message>
+    <message>
+        <source>local.devices_unknown</source>
+        <translation>Устройства не читаются: выберите по индексу.</translation>
+    </message>
+    <message>
+        <source>local.download</source>
+        <translation>Скачать</translation>
+    </message>
+    <message>
+        <source>local.downloaded</source>
+        <translation>{model} скачана и выбрана</translation>
+    </message>
+    <message>
+        <source>local.downloads</source>
+        <translation>Загрузки</translation>
+    </message>
+    <message>
+        <source>local.failed_generic</source>
+        <translation>Операция не удалась</translation>
+    </message>
+    <message>
+        <source>local.hardware_lead</source>
+        <translation>Рекомендация — две GPU: игра на одной, модель на другой.</translation>
+    </message>
+    <message>
+        <source>local.hardware_title</source>
+        <translation>4 · Оборудование</translation>
+    </message>
+    <message>
+        <source>local.headroom</source>
+        <translation>VRAM, оставленная игре</translation>
+    </message>
+    <message>
+        <source>local.inspect</source>
+        <translation>Сколько это займёт?</translation>
+    </message>
+    <message>
+        <source>local.inspecting</source>
+        <translation>Чтение списка файлов…</translation>
+    </message>
+    <message>
+        <source>local.license_confirm</source>
+        <translation>прочитана в приложении</translation>
+    </message>
+    <message>
+        <source>local.license_tick</source>
+        <translation>Я прочитал лицензию модели и принимаю её</translation>
+    </message>
+    <message>
+        <source>local.models_lead</source>
+        <translation>Веса на диске. Зрению нужен файл проектора: без него модель не видит окно.</translation>
+    </message>
+    <message>
+        <source>local.models_title</source>
+        <translation>2 · Модели</translation>
+    </message>
+    <message>
+        <source>local.policy</source>
+        <translation>На каком устройстве</translation>
+    </message>
+    <message>
+        <source>local.policy.auto</source>
+        <translation>Автоматически (самая свободная GPU)</translation>
+    </message>
+    <message>
+        <source>local.policy.auto_index</source>
+        <translation>автоматически</translation>
+    </message>
+    <message>
+        <source>local.policy.manual</source>
+        <translation>Это устройство</translation>
+    </message>
+    <message>
+        <source>local.policy.split</source>
+        <translation>Разделить между GPU</translation>
+    </message>
+    <message>
+        <source>local.refresh</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>local.remove</source>
+        <translation>Удалить файлы</translation>
+    </message>
+    <message>
+        <source>local.remove_question</source>
+        <translation>Удалить веса {model} с этого компьютера? Их можно скачать снова.</translation>
+    </message>
+    <message>
+        <source>local.removed</source>
+        <translation>{model} удалена (освобождено {mb} МБ)</translation>
+    </message>
+    <message>
+        <source>local.search_button</source>
+        <translation>Найти</translation>
+    </message>
+    <message>
+        <source>local.search_empty</source>
+        <translation>Введите запрос</translation>
+    </message>
+    <message>
+        <source>local.search_lead</source>
+        <translation>Найдите на Hugging Face, посмотрите, сколько займёт репозиторий, затем скачайте. Большой файл идёт долго: полоса показывает прогресс.</translation>
+    </message>
+    <message>
+        <source>local.search_none</source>
+        <translation>Ничего не найдено: попробуйте другое имя</translation>
+    </message>
+    <message>
+        <source>local.search_pick</source>
+        <translation>Сначала выберите репозиторий</translation>
+    </message>
+    <message>
+        <source>local.search_placeholder</source>
+        <translation>Поиск, например Qwen3-VL 8B GGUF</translation>
+    </message>
+    <message>
+        <source>local.search_results</source>
+        <translation>найдено репозиториев: {count}</translation>
+    </message>
+    <message>
+        <source>local.search_title</source>
+        <translation>3 · Добавить модель</translation>
+    </message>
+    <message>
+        <source>local.searching</source>
+        <translation>Запрос к Hugging Face…</translation>
+    </message>
+    <message>
+        <source>local.server_lead</source>
+        <translation>Запуск загружает модель; остановка освобождает память. Приложение запускает его само, когда вы спрашиваете.</translation>
+    </message>
+    <message>
+        <source>local.server_title</source>
+        <translation>5 · Сервер</translation>
+    </message>
+    <message>
+        <source>local.split</source>
+        <translation>Разделение весов</translation>
+    </message>
+    <message>
+        <source>local.split_placeholder</source>
+        <translation>например 0,7, 0,3</translation>
+    </message>
+    <message>
+        <source>local.start</source>
+        <translation>Запустить модель</translation>
+    </message>
+    <message>
+        <source>local.starting</source>
+        <translation>Запуск… загрузка модели может занять минуту</translation>
+    </message>
+    <message>
+        <source>local.state_installed</source>
+        <translation>установлена</translation>
+    </message>
+    <message>
+        <source>local.state_missing</source>
+        <translation>не установлена</translation>
+    </message>
+    <message>
+        <source>local.stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>local.unit_mb</source>
+        <translation>МБ</translation>
+    </message>
+    <message>
+        <source>local.use</source>
+        <translation>Использовать эту модель</translation>
+    </message>
+    <message>
+        <source>local.verdict_detail</source>
+        <translation>Файлы: {files} · {size} · проектор: {projector}</translation>
+    </message>
+    <message>
+        <source>local.verdict_text</source>
+        <translation>только текст</translation>
+    </message>
+    <message>
+        <source>local.verdict_vision</source>
+        <translation>видит экран</translation>
+    </message>
+    <message>
+        <source>local.vision_no</source>
+        <translation>только текст</translation>
+    </message>
+    <message>
+        <source>local.vision_suggestions</source>
+        <translation>Модели со зрением и проектором: {repos}</translation>
+    </message>
+    <message>
+        <source>local.vision_yes</source>
+        <translation>видит</translation>
+    </message>
+    <message>
         <source>log.clear</source>
         <translation>Очистить</translation>
     </message>
@@ -806,7 +1070,7 @@
     </message>
     <message>
         <source>onboarding.local_model.failed</source>
-        <translation>Загрузка не удалась: {detail}. Повторить можно в разделе Настройки → Модель.</translation>
+        <translation>Загрузка не удалась: {detail}. Повторить можно в разделе Настройки → Модель → Локальная модель.</translation>
     </message>
     <message>
         <source>onboarding.local_model.installed</source>
@@ -842,7 +1106,7 @@
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Эта модель работает только с текстом: она читает вопрос и контекст приложения, но не пиксели. Добавьте позже модель зрения в разделе Настройки → Модель, иначе CoachHUD сообщит, что не видит окно.</translation>
+        <translation>Эта модель работает только с текстом: она читает вопрос и контекст приложения, но не пиксели. Добавьте позже модель зрения в разделе Настройки → Модель → Локальная модель, иначе CoachHUD сообщит, что не видит окно.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1129,6 +1393,30 @@
         <translation>Ограничения и возможности</translation>
     </message>
     <message>
+        <source>provider.local_estimate</source>
+        <translation>около {mb} МБ в памяти</translation>
+    </message>
+    <message>
+        <source>provider.local_no_key</source>
+        <translation>Ключ не нужен: сервер запускает сам CoachHUD</translation>
+    </message>
+    <message>
+        <source>provider.local_not_ready</source>
+        <translation>Локальная модель ещё не установлена</translation>
+    </message>
+    <message>
+        <source>provider.local_open</source>
+        <translation>Открыть экран локальной модели</translation>
+    </message>
+    <message>
+        <source>provider.local_ready</source>
+        <translation>Установлено: {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>provider.local_unavailable</source>
+        <translation>Папку локальной модели нельзя прочитать</translation>
+    </message>
+    <message>
         <source>provider.model</source>
         <translation>Модель</translation>
     </message>
@@ -1339,6 +1627,10 @@
     <message>
         <source>tab.language</source>
         <translation>Язык</translation>
+    </message>
+    <message>
+        <source>tab.local_model</source>
+        <translation>Локальная модель</translation>
     </message>
     <message>
         <source>tab.mcp</source>
