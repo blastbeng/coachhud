@@ -2,7 +2,7 @@
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
 PY ?= ./.venv/bin/python
 
-.PHONY: help env deps check i18n lint test selftest doctor gendocs docs hygiene visual format run clean
+.PHONY: help env deps check i18n lint test selftest doctor gendocs docs hygiene visual format run clean release-check
 
 help: ## Show the available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -52,6 +52,9 @@ format: ## Apply formatting and import sorting
 
 run: ## Run the app from the environment
 	$(PY) -m coachhud
+
+release-check: ## Is a release due? (0 due, 3 not due, 1 error; never part of check)
+	$(PY) scripts/release-check.py
 
 clean: ## Remove local build and cache artefacts (never .venv)
 	rm -rf build dist site .pytest_cache .ruff_cache .coverage htmlcov

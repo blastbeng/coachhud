@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the release decision is a script, not a judgement call
+
+- `scripts/release-check.py` answers one question and prints the answer: the last version tag, the
+  commits since it classified by Conventional Commit type, the version the next release would carry
+  and whether a release is due. Offline, deterministic, and following the project's exit codes —
+  `0` due, `3` not due with the reason on stderr, `1` error. Before 1.0.0 the version is computed:
+  any `feat:` bumps the minor, anything else the patch, a `!` the major; `--finalize X.Y.Z` is the
+  only explicit exception and refuses a version that is not newer than the last tag.
+- Two guards live in the same place: a tag that is not an ancestor of `HEAD` is an error instead of
+  a silent "nothing to release", and a due release on a dirty tree exits `1`, because a release
+  commit has to be cut from a clean checkout.
+- `make release-check` runs it; it is deliberately **not** part of `make check`, which stays the
+  gate chain and nothing else.
+
 ### Fixed — the ephemeral llama-server key can no longer read as a flag
 
 - The managed server generated its one-shot `--api-key` with `secrets.token_urlsafe`, which can
