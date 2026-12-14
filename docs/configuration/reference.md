@@ -26,7 +26,7 @@ Language, theme and the safety switch that disables every optional subsystem.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `app.language` | enum (`en`, `it`, `en-XA`) | `"en"` | UI language; a catalog is required for every value, and en-XA is the pseudo-locale the visual gate renders. |
+| `app.language` | enum (`en`, `de-DE`, `es-ES`, `fr-FR`, `it`, `pt-BR`, `ru-RU`, `en-XA`) | `"en"` | UI language; a catalog is required for every value, and en-XA is the pseudo-locale the visual gate renders. |
 | `app.answer_language` | string | `""` | Answer language; empty follows the UI language. |
 | `app.theme` | string | `"visual-studio-dark"` | Theme id from coachhud/themes. |
 | `app.onboarded` | boolean | `false` | The first-run walkthrough was completed; the window opens without it. |

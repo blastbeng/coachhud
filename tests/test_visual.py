@@ -17,8 +17,20 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "visual-check.py"
 ARTIFACTS = ROOT / "artifacts" / "visual" / "offscreen"
 SURFACES = ("main-window", "picker", "panel", "toast")
-#: The gate renders every shipped locale plus the pseudo-locale, one folder each.
-LOCALES = ("en", "it", "en-XA")
+
+
+def _locales() -> tuple[str, ...]:
+    """Return the locales the gate renders: every shipped one, then the pseudo-locale.
+
+    Read from the package rather than written here, so shipping a translation adds it to
+    the visual matrix without a second edit nobody remembers to make.
+    """
+    from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+    return (*available_languages(), PSEUDO_LOCALE)
+
+
+LOCALES = _locales()
 
 pytest.importorskip("PySide6")
 

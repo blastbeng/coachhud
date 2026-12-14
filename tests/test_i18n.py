@@ -1,8 +1,8 @@
-"""Both catalogs, English as the fallback, and a translator that never throws.
+"""Every shipped catalog, English as the fallback, and a translator that never throws.
 
-The interface strings are data. These tests are the gate that keeps the two files in
-step: same keys, same placeholders, no empty string, and a missing key that degrades to
-English instead of turning a window into a traceback.
+The interface strings are data. These tests are the gate that keeps every shipped file in
+step with English: same keys, same placeholders, no empty string, and a missing key that
+degrades to English instead of turning a window into a traceback.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from coachhud.i18n import (
     CATALOG_DIR,
     DEFAULT_LANGUAGE,
     LANGUAGE_LABELS,
+    TIER_1,
     I18nError,
     Translator,
     available_languages,
@@ -25,7 +26,10 @@ from coachhud.i18n import (
     use,
 )
 
-CATALOGS = ("en", "it")
+#: Every catalogue that ships, English first. A new language is held to the same rules
+#: the moment its JSON file exists — that is what makes adding one a data change.
+CATALOGS = available_languages()
+TRANSLATED = tuple(code for code in CATALOGS if code != DEFAULT_LANGUAGE)
 
 
 def placeholders(template: str) -> set[str]:
@@ -40,23 +44,25 @@ def restore_default_translator() -> object:
     use(DEFAULT_LANGUAGE)
 
 
-def test_english_and_italian_ship() -> None:
-    assert available_languages()[:2] == ("en", "it")
+def test_the_tier_one_locales_ship() -> None:
+    assert set(TIER_1) <= set(CATALOGS)
     assert set(LANGUAGE_LABELS) >= set(CATALOGS)
 
 
-def test_the_catalogs_have_the_same_keys() -> None:
-    english = load_catalog("en")
-    italian = load_catalog("it")
-    assert sorted(set(english) - set(italian)) == []
-    assert sorted(set(italian) - set(english)) == []
+@pytest.mark.parametrize("code", TRANSLATED)
+def test_the_catalogs_have_the_same_keys(code: str) -> None:
+    english = load_catalog(DEFAULT_LANGUAGE)
+    other = load_catalog(code)
+    assert sorted(set(english) - set(other)) == []
+    assert sorted(set(other) - set(english)) == []
 
 
-def test_placeholders_match_between_languages() -> None:
-    english = load_catalog("en")
-    italian = load_catalog("it")
+@pytest.mark.parametrize("code", TRANSLATED)
+def test_placeholders_match_between_languages(code: str) -> None:
+    english = load_catalog(DEFAULT_LANGUAGE)
+    other = load_catalog(code)
     for key, template in english.items():
-        assert placeholders(template) == placeholders(italian[key]), key
+        assert placeholders(template) == placeholders(other[key]), key
 
 
 def test_no_string_is_empty_and_files_are_utf8() -> None:
@@ -66,12 +72,14 @@ def test_no_string_is_empty_and_files_are_utf8() -> None:
         assert all(value.strip() for value in payload.values()), code
 
 
-def test_the_italian_catalog_is_actually_translated() -> None:
-    english = load_catalog("en")
-    italian = load_catalog("it")
-    identical = [key for key in english if english[key] == italian[key]]
-    # A handful of strings are deliberately the same (the product name, "MCP", "Search").
-    assert len(identical) < len(english) // 4
+@pytest.mark.parametrize("code", TRANSLATED)
+def test_every_catalog_is_actually_translated(code: str) -> None:
+    english = load_catalog(DEFAULT_LANGUAGE)
+    other = load_catalog(code)
+    identical = [key for key in english if english[key] == other[key]]
+    # A handful of strings are deliberately the same (the product name, "MCP", a label
+    # that happens to spell the same in that language), but not a quarter of the file.
+    assert len(identical) < len(english) // 4, identical
 
 
 def test_the_translator_formats_a_value() -> None:

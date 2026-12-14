@@ -352,6 +352,10 @@
         <translation>Attach</translation>
     </message>
     <message>
+        <source>picker.cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
         <source>picker.cannot_list</source>
         <translation>Cannot list windows: {reason}</translation>
     </message>
@@ -376,12 +380,28 @@
         <translation>Filter by title, process or class…</translation>
     </message>
     <message>
+        <source>picker.nothing_selected</source>
+        <translation>nothing selected</translation>
+    </message>
+    <message>
         <source>picker.preview_empty</source>
         <translation>Select a window to see its live preview.</translation>
     </message>
     <message>
+        <source>picker.preview_failed</source>
+        <translation>Preview unavailable: {detail}</translation>
+    </message>
+    <message>
         <source>picker.refresh</source>
         <translation>Refresh list</translation>
+    </message>
+    <message>
+        <source>picker.selected</source>
+        <translation>selected: {label}</translation>
+    </message>
+    <message>
+        <source>picker.summary</source>
+        <translation>{visible} of {total} window(s), {state}</translation>
     </message>
     <message>
         <source>picker.title</source>

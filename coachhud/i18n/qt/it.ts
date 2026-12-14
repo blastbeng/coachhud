@@ -352,6 +352,10 @@
         <translation>Aggancia</translation>
     </message>
     <message>
+        <source>picker.cancel</source>
+        <translation>Annulla</translation>
+    </message>
+    <message>
         <source>picker.cannot_list</source>
         <translation>Impossibile elencare le finestre: {reason}</translation>
     </message>
@@ -376,12 +380,28 @@
         <translation>Filtra per titolo, processo o classe…</translation>
     </message>
     <message>
+        <source>picker.nothing_selected</source>
+        <translation>nessuna selezione</translation>
+    </message>
+    <message>
         <source>picker.preview_empty</source>
         <translation>Seleziona una finestra per vederne l'anteprima dal vivo.</translation>
     </message>
     <message>
+        <source>picker.preview_failed</source>
+        <translation>Anteprima non disponibile: {detail}</translation>
+    </message>
+    <message>
         <source>picker.refresh</source>
         <translation>Aggiorna elenco</translation>
+    </message>
+    <message>
+        <source>picker.selected</source>
+        <translation>selezionato: {label}</translation>
+    </message>
+    <message>
+        <source>picker.summary</source>
+        <translation>{visible} di {total} finestre, {state}</translation>
     </message>
     <message>
         <source>picker.title</source>
