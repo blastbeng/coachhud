@@ -22,10 +22,11 @@ from coachhud.capture import CaptureError, Frame, Identity, Target, is_portal_ta
 from coachhud.config import Config, ConfigError
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
+from coachhud.memory import MemoryStore
 from coachhud.picker.dialog import PreviewView, WindowPicker
 from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.mcp_settings import MCPSettings
-from coachhud.ui.memory_settings import MemorySettings
+from coachhud.ui.memory_settings import MemoryBrowser, MemorySettings
 from coachhud.ui.prompt_editor import PromptEditor
 from coachhud.ui.provider_settings import ProviderSettings
 from coachhud.ui.search_settings import SearchSettings
@@ -114,6 +115,7 @@ class MainWindow(QWidget):
         window_state: StateProvider | None = None,
         frame_provider: FrameProvider | None = None,
         picker_factory: PickerFactory | None = None,
+        memory_store_factory: Callable[[], MemoryStore] | None = None,
         path: str | Path | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -125,6 +127,7 @@ class MainWindow(QWidget):
         self._window_state = window_state
         self._frame_provider = frame_provider
         self._picker_factory = picker_factory
+        self._memory_store_factory = memory_store_factory
         self._thread: AskThread | None = None
         self._pipeline: Any = None
         self._editors: list[Any] = []
@@ -425,9 +428,14 @@ class MainWindow(QWidget):
             self.config, section="delivery", prefix="tts_", translator=self.translator, parent=self
         )
 
-        self.search_settings = SearchSettings(self.config, parent=self)
-        self.memory_settings = MemorySettings(self.config, parent=self)
-        self.mcp_settings = MCPSettings(self.config, parent=self)
+        self.search_settings = SearchSettings(self.config, translator=self.translator, parent=self)
+        self.memory_settings = MemorySettings(self.config, translator=self.translator, parent=self)
+        self.memory_browser = MemoryBrowser(
+            store_factory=self._memory_store_factory or (lambda: MemoryStore(self.config)),
+            translator=self.translator,
+            parent=self,
+        )
+        self.mcp_settings = MCPSettings(self.config, translator=self.translator, parent=self)
 
         self.prompt_editor = PromptEditor(
             self.config, translator=self.translator, path=self.path, parent=self
@@ -488,6 +496,15 @@ class MainWindow(QWidget):
         advanced_layout.addWidget(self.refresh_config_button)
         advanced_layout.addStretch(1)
 
+        # The Memory tab is two screens in one: the switches above, and what was actually
+        # stored below. The browser reads its store only when the tab is opened, so a window
+        # that is never asked about memory never touches the database.
+        self._memory_tab = QWidget(self)
+        memory_layout = QVBoxLayout(self._memory_tab)
+        memory_layout.setContentsMargins(0, 0, 0, 0)
+        memory_layout.addWidget(self.memory_settings)
+        memory_layout.addWidget(self.memory_browser, 1)
+
         tabs: dict[str, QWidget] = {
             "ask": self._build_ask_page(),
             "provider": provider_tab,
@@ -496,7 +513,7 @@ class MainWindow(QWidget):
             "popup": self._wrapped(self.popup_form, self.translator.text("page.popup")),
             "voice": self._wrapped(self.voice_form, self.translator.text("page.voice")),
             "search": self.search_settings,
-            "memory": self.memory_settings,
+            "memory": self._memory_tab,
             "mcp": self.mcp_settings,
             "prompt": self.prompt_editor,
             "triggers": triggers_tab,
@@ -505,9 +522,12 @@ class MainWindow(QWidget):
         }
         for key in TAB_KEYS:
             page = tabs[key]
-            if key != "provider":  # the provider page owns its scroll area
+            if key not in ("provider", "memory"):
+                # The provider page and the memory tab own their scrolling: a table inside a
+                # scroll area would nest two scroll bars and hide the entries behind it.
                 page = self._scrollable(page)
             self.tabs.addTab(page, self.translator.text(f"tab.{key}"))
+        self.tabs.currentChanged.connect(self._on_tab_changed)
 
         self._editors = [
             self.provider_settings,
@@ -527,6 +547,12 @@ class MainWindow(QWidget):
             self.app_form,
         ]
         self.refresh_config_preview()
+
+    def _on_tab_changed(self, index: int) -> None:
+        """Load what was stored the moment the Memory tab is opened, not before."""
+        if index < 0 or self.tabs.widget(index) is not self._memory_tab:
+            return
+        self.memory_browser.refresh()
 
     def _wrapped(self, form: QWidget, title: str) -> QWidget:
         """Put one form on a card, on a page that scrolls instead of growing the window."""
@@ -802,6 +828,8 @@ class MainWindow(QWidget):
             return None
         self.status.setText(self.translator.text("save.saved", path=str(saved)))
         self.refresh_config_preview()
+        # The database path may have changed with the save: the next visit re-reads it.
+        self.memory_browser.reset_store()
         # The tabs just changed the defaults: the ask switches follow them instead of
         # keeping a state that no longer matches what the app will do.
         self.sync_toggles()

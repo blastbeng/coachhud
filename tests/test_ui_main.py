@@ -386,3 +386,26 @@ def test_cancelling_the_probe_dialog_captures_nothing(app, tmp_path, monkeypatch
     )
     assert window.probe_capture() is None
     assert called == []
+
+
+def test_the_memory_tab_shows_what_was_stored(app, tmp_path) -> None:
+    """The browser is a screen now, not only an exported class: opening the tab reads the store."""
+    from coachhud.memory import MemoryStore
+
+    config = load(tmp_path / "config.toml")
+    config.set("memory.db_path", str(tmp_path / "memory.db"))
+    store = MemoryStore(config, clock=lambda: 1_700_000_000.0)
+    store.remember("the alpha opener comes from the north", collection="global")
+    window = MainWindow(
+        config,
+        asker=lambda question, **toggles: Outcome(),
+        window_state=lambda: None,
+        memory_store_factory=lambda: store,
+        path=tmp_path / "config.toml",
+    )
+    # Nothing is read while the tab is closed; opening it loads the entries.
+    assert window.memory_browser.table.rowCount() == 0
+    window.tabs.setCurrentIndex(TAB_KEYS.index("memory"))
+    assert window.memory_browser.table.rowCount() == 1
+    assert "alpha opener" in window.memory_browser.table.item(0, 2).text()
+    assert "1 shown" in window.memory_browser.status.text()

@@ -32,6 +32,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `docs/i18n` page states what each gate catches: the visual matrix finds layout and truncation,
   the source gate finds literals, and neither replaces the other.
 
+### Added — the memory browser is on the Memory tab
+
+- `MemoryBrowser` was written, tested and exported but unreachable from the window: the Memory tab
+  only showed the switches. The tab now holds the settings above and what was actually stored below,
+  in one page that owns its scrolling instead of nesting a table inside a scroll area.
+- The store is read when the tab is opened, not when the window is built, so a session that never
+  looks at memory never opens the database; `Save` drops the cached store so a changed
+  `memory.db_path` is honoured on the next visit. The export/import dialogs, `Delete selected`,
+  `Delete all` and the `1 shown; …` status line were already covered by `tests/test_memory_ui.py`
+  and are now reachable with the mouse.
+
 ### Added — the whole Tier 1 interface ships: seven languages, no gaps
 
 - `de-DE`, `fr-FR`, `es-ES`, `pt-BR` and `ru-RU` catalogues join `en` and `it`: 163 strings each,
