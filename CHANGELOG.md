@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-14
+
+### Fixed
+
+- `coachhud --capture-probe` exits `3` when the probe is PENDING (no candidate window, no
+  consent, exclusive fullscreen, a denied portal), which is what `docs/capture/live-probe` already
+  documented and what every other skippable check does. It used to exit `0`, so an automated run
+  could not tell a skipped probe from a validated one.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added — the local model has a screen, and it actually runs
@@ -1154,7 +1163,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.4.1
 [1.3.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.3.0
 [1.2.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.2.1
 [1.2.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.2.0
