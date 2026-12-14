@@ -169,9 +169,9 @@ copy_up() {
     scp $SSH_OPTS "$1" "$HOST:$2"
 }
 
-copy_down() {
+copy_down_recursive() {
     # shellcheck disable=SC2086
-    scp $SSH_OPTS "$HOST:$1" "$2"
+    scp -r $SSH_OPTS "$HOST:$1" "$2"
 }
 
 if ! remote "echo ok" >/dev/null 2>&1; then
@@ -247,11 +247,19 @@ if [ "$rc" != "0" ]; then
     pending "dump failed (exit $rc)"
 fi
 
-mkdir -p "$OUT"
+# The remote scp is sftp-backed: a wildcard is not expanded for us, so the folder travels
+# whole and is moved into place here. Staging keeps a half-copied run out of $OUT.
 KEEP_DUMP=1
-if ! copy_down "$DIR_SCP/visual-remote/*" "$OUT/" >/dev/null 2>&1; then
+STAGE="$OUT.stage"
+rm -rf "$STAGE"
+mkdir -p "$STAGE" "$(dirname "$OUT")"
+if ! copy_down_recursive "$DIR_SCP/visual-remote" "$STAGE/" >/dev/null 2>&1; then
+    rm -rf "$STAGE"
     pending "dump failed (artifacts could not be copied back)"
 fi
+rm -rf "$OUT"
+mv "$STAGE/visual-remote" "$OUT"
+rmdir "$STAGE" 2>/dev/null || rm -rf "$STAGE"
 
 pngs=$(find "$OUT" -name '*.png' -type f | wc -l | tr -d ' ')
 if [ "$pngs" -eq 0 ]; then
