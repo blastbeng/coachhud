@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.2.1](https://github.com/blastbeng/coachhud/releases/tag/v1.2.1) | Cronologia release | La riga di v1.2.0, la procedura che la nomina, e nient'altro |
 | [1.2.0](https://github.com/blastbeng/coachhud/releases/tag/v1.2.0) | Livello visivo 3, davvero | `scripts/visual-remote-win.sh` e `-linux.sh` disegnano le superfici dentro la sessione dell'utente su ogni sistema, così il controllo visivo più forte viene eseguito invece che promesso; `scripts/release-check.py` rende deterministica la decisione di rilasciare |
 | [1.1.0](https://github.com/blastbeng/coachhud/releases/tag/v1.1.0) | Irrobustimento release | Workflow Build, version-guard e Dependabot; script di build locale e remota; l'intero set di documentazione EN+IT |
 | [1.0.0](https://github.com/blastbeng/coachhud/releases/tag/v1.0.0) | Tool MCP e GUI | Client MCP stdio/HTTP con policy engine dei tool, finestra a dodici schede, sistema di temi e walkthrough |

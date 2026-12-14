@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
+### Fixed — the release history lists what the CHANGELOG released
+
+- The v1.2.0 tag went out with `docs/release-history.md` still ending at 1.1.0, so the gate that
+  asserts every CHANGELOG version has its tag linked there failed on `main` right after publishing.
+  The row exists now in both languages, and the "how a release is cut" steps start from
+  `scripts/release-check.py` and name that row, so the next release does not rediscover it through
+  a red gate.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added — visual level 3 runs on the real Linux session too, and it is documented
@@ -1063,7 +1073,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.2.1
 [1.2.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.2.0
 [1.1.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.1.0
 [1.0.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.0.0

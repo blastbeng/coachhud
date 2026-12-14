@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.2.1](https://github.com/blastbeng/coachhud/releases/tag/v1.2.1) | Release history | The v1.2.0 row, the procedure that names it, and nothing else |
 | [1.2.0](https://github.com/blastbeng/coachhud/releases/tag/v1.2.0) | Visual level 3, for real | `scripts/visual-remote-win.sh` and `-linux.sh` render the surfaces inside the logged-in session on each OS, so the strongest visual check is executed instead of promised; `scripts/release-check.py` makes the release decision deterministic |
 | [1.1.0](https://github.com/blastbeng/coachhud/releases/tag/v1.1.0) | Release hardening | Build, version-guard and Dependabot workflows; local and remote build scripts; the full EN+IT documentation set |
 | [1.0.0](https://github.com/blastbeng/coachhud/releases/tag/v1.0.0) | MCP tools and the GUI | stdio/HTTP MCP client with the tool policy engine, the twelve-tab window, theme system and walkthrough |
