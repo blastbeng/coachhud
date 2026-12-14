@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from coachhud.capture import Frame, Identity, Target, is_portal_target
+from coachhud.capture import CaptureError, Frame, Identity, Target, is_portal_target
 from coachhud.config import Config, ConfigError
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
@@ -37,6 +37,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QCheckBox,
         QFrame,
         QHBoxLayout,
+        QInputDialog,
         QLabel,
         QLineEdit,
         QPlainTextEdit,
@@ -350,9 +351,13 @@ class MainWindow(QWidget):
         self.choose_button.clicked.connect(self.choose_window)
         self.detach_button = QPushButton(self.translator.text("capture.clear"), attach_card)
         self.detach_button.clicked.connect(self.detach_window)
+        self.probe_button = QPushButton(self.translator.text("capture.probe"), attach_card)
+        self.probe_button.setToolTip(self.translator.text("capture.probe_hint"))
+        self.probe_button.clicked.connect(self.probe_capture)
         attach_actions = QHBoxLayout()
         attach_actions.addWidget(self.choose_button)
         attach_actions.addWidget(self.detach_button)
+        attach_actions.addWidget(self.probe_button)
         attach_actions.addStretch(1)
         attach_body = QVBoxLayout(attach_card)
         attach_body.setContentsMargins(16, 14, 16, 14)
@@ -654,6 +659,49 @@ class MainWindow(QWidget):
         self.capture_status.setText(identity.describe())
         self.refresh_state()
         return identity
+
+    def probe_capture(self) -> Any:
+        """Read one frame of a window the user confirms, and keep nothing.
+
+        The probe is opportunistic: it never runs by itself, it never launches or
+        foregrounds a window, and the list it offers comes from windows that are
+        already on screen. The choice made here *is* the consent.
+        """
+        from coachhud.capture import enumerate_windows
+        from coachhud.capture.probe import candidates_of, run_probe
+
+        try:
+            candidates, _ = candidates_of(enumerate_windows(self.config))
+        except CaptureError as exc:
+            self.capture_status.setText(
+                self.translator.text("capture.unavailable", detail=str(exc))
+            )
+            return None
+        if not candidates:
+            self.capture_status.setText(self.translator.text("capture.probe_none"))
+            return None
+        labels = [candidate.describe() for candidate in candidates]
+        choice, accepted = QInputDialog.getItem(
+            self,
+            self.translator.text("capture.probe_title"),
+            self.translator.text("capture.probe_ask"),
+            labels,
+            0,
+            False,
+        )
+        if not accepted or choice not in labels:
+            return None
+        target = candidates[labels.index(choice)].target
+        result = run_probe(
+            self.config,
+            targets=[candidate.target for candidate in candidates],
+            window=target.handle,
+            consented=True,
+        )
+        self.config.set("capture.probe_consent", True)
+        self.capture_status.setText(result.line())
+        self.refresh_state()
+        return result
 
     def detach_window(self) -> Config:
         """Forget the attached window; nothing is captured until another is picked."""

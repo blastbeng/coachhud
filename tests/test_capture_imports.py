@@ -27,6 +27,7 @@ ALLOWED_ROOTS = {
     "ctypes",
     "dataclasses",
     "io",
+    "logging",
     "os",
     "pathlib",
     "re",

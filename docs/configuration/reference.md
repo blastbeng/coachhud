@@ -72,6 +72,8 @@ Which backend reads the attached window and how much it downsizes.
 | `capture.client_area_only` | boolean | `true` | Never capture window borders and title bar. |
 | `capture.max_width` | integer — min 320, max 7680 | `1280` | Downscale to this width. |
 | `capture.jpeg_quality` | integer — min 30, max 100 | `80` | JPEG quality for images sent to the model. |
+| `capture.probe_allowlist` | list of strings | `[]` | Process names or title substrings the live capture probe may offer; empty offers every ordinary application window. |
+| `capture.probe_consent` | boolean | `false` | A live capture probe was confirmed on this machine; each run still asks. |
 
 ## `delivery` — Delivery
 

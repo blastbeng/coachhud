@@ -20,6 +20,8 @@ backend userebbe e perché, e `--capture` cattura esattamente un frame con quell
 - [Windows](windows.md) — Graphics Capture, fallback `mss`, fullscreen esclusivo.
 - [X11](x11.md) — `mss`, riconoscimento di Xwayland, geometria multi-monitor.
 - [Wayland](wayland.md) — il portale desktop, il consenso, la regione, i limiti dell'anteprima.
+- [Prova dal vivo e consenso](live-probe.md) — leggere una finestra vera per dimostrare il
+  percorso, e nient'altro.
 
 ## Cosa hanno in comune tutti i backend
 
@@ -31,8 +33,8 @@ backend userebbe e perché, e `--capture` cattura esattamente un frame con quell
   bordi.
 - Il frame viene ridotto a `capture.max_width` (1280 per default) e codificato in JPEG alla
   qualità `capture.jpeg_quality` — mai ingrandito.
-- Nulla viene scritto su disco. Nessuna immagine viene salvata se non passi
-  `--capture-save`; su Wayland il file che il portale ha creato per la richiesta viene
-  rimosso appena letto.
+- Nulla viene scritto su disco. Nessuna immagine viene salvata se non passi `--capture-save`,
+  oppure `--debug-capture` con la prova dal vivo; su Wayland il file che il portale ha creato
+  per la richiesta viene rimosso appena letto.
 - Un frame lascia la macchina solo come immagine di una richiesta al provider che hai scelto.
   Non viene mai inviato a un motore di ricerca o a un tool MCP.

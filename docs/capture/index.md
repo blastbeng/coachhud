@@ -20,6 +20,8 @@ would use and why, and `--capture` grabs exactly one frame with it.
 - [Windows](windows.md) — Graphics Capture, `mss` fallback, exclusive fullscreen.
 - [X11](x11.md) — `mss`, Xwayland detection, multi-monitor geometry.
 - [Wayland](wayland.md) — the desktop portal, consent, region targeting, live-preview limits.
+- [Live probe and consent](live-probe.md) — reading one real window to prove the path, and
+  nothing else.
 
 ## What every backend has in common
 
@@ -29,7 +31,8 @@ would use and why, and `--capture` grabs exactly one frame with it.
 - Only the client area of the attached window is captured, never the title bar or borders.
 - The frame is downscaled to `capture.max_width` (1280 by default) and encoded as JPEG at
   `capture.jpeg_quality` — never upscaled.
-- Nothing is written to disk. No image is saved unless you pass `--capture-save`; on Wayland
-  the file the portal created for the request is removed as soon as it has been read.
+- Nothing is written to disk. No image is saved unless you pass `--capture-save`, or
+  `--debug-capture` with the live probe; on Wayland the file the portal created for the request
+  is removed as soon as it has been read.
 - A frame leaves the machine only as the image of a request to the provider you selected.
   It is never sent to a search engine or to an MCP tool.

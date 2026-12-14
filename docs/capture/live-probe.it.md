@@ -1,0 +1,104 @@
+# Prova di cattura dal vivo e consenso
+
+I gate non toccano mai il tuo schermo: ogni verifica automatica usa il backend `fake` e frame di
+fixture, così la CI è deterministica e nessun test dipende da un gioco aperto. La prova dal vivo
+è l'altra metà della promessa — l'unico modo per dimostrare che una finestra **vera**, su un
+desktop **vero**, passa davvero dal percorso di cattura, senza trasformare quella prova in un
+blocco.
+
+È opportunistica per progetto. Quando non può girare dice perché e non succede altro: non è mai
+rossa, non viene ritentata in loop e non è mai il motivo per cui una build fallisce.
+
+## Senza la tua scelta non si cattura nulla
+
+Una prova lanciata senza una finestra esplicita non cattura niente:
+
+- da riga di comando, `--capture-probe` elenca le finestre che potrebbe leggere e si ferma;
+- con `--probe-window <sottostringa>` sei tu a nominare la finestra — un handle nativo, oppure
+  una sottostringa del titolo, del processo o della classe;
+- nella pagina Finestra, **Prova la cattura…** ti chiede di sceglierne una dallo stesso elenco.
+
+Scegliere la finestra *è* il consenso. Niente viene selezionato in automatico, e l'app non
+ripiega mai su "tutto lo schermo" quando il nome non corrisponde.
+
+## L'elenco dei candidati
+
+Non ogni finestra sul desktop è un candidato. L'elenco tiene le finestre visibili e non
+minimizzate, e scarta:
+
+- desktop, pannelli, dock e helper della shell (`explorer`, `gnome-shell`, `plasmashell`,
+  `kwin_*`, `xfce4-panel`, `waybar`, …);
+- le finestre di CoachHUD stesso, per nome del processo e per titolo;
+- le finestre di un processo noto di **anti-cheat a livello kernel** (`EasyAntiCheat.exe`,
+  `BEService.exe`, `vgc.exe`, `GameMon64.des`, `xhunter1.sys`, `FACEIT`, `ESEA`, `PunkBuster`,
+  `mhyprot`, …) — scartate con una sola riga di log, perché una prova non deve mai essere il
+  motivo per cui qualcuno si ritrova a discutere un ban.
+
+`capture.probe_allowlist` restringe ulteriormente: metti nomi di processo o sottostringhe di
+titolo e vengono offerte solo le finestre corrispondenti. Lasciandola vuota vengono offerte
+tutte le finestre applicative ordinarie che hanno passato i filtri qui sopra, e la scelta resta
+tua.
+
+Limite onesto: la prova vede il proprietario di una finestra, non un driver caricato. Un gioco
+che non mostra mai un processo di anti-cheat non è distinguibile a questo livello da un gioco
+che non ne ha, quindi le regole del fair play valgono comunque per te: prova un gioco
+single-player, e leggi [Fair play](../fair-play.md).
+
+## Cosa fa la prova
+
+1. Elenca le finestre e costruisce l'elenco dei candidati descritto sopra.
+2. Legge esattamente un frame della finestra che hai nominato, con il backend della sessione —
+   `windows_capture` su Windows, `mss` su X11, il portale del desktop su Wayland.
+3. Verifica quel frame:
+   - non è vuoto (un colore piatto significa una finestra esclusiva a schermo intero, protetta
+     da DRM o bloccata, e il referto lo dice);
+   - la larghezza rispetta `capture.max_width`;
+   - corrisponde all'area client della finestra, per larghezza e proporzioni.
+4. Spinge il frame nella pipeline vera con il provider **`echo`**, su una copia della
+   configurazione con consegna, ricerca, memoria e MCP spenti. Il frame arriva al livello del
+   modello, la risposta è generata in locale e niente lascia la macchina.
+5. Butta il frame.
+
+Nessun avvio, nessun passaggio in primo piano, nessuna attivazione di finestra: la prova si
+aggancia solo a una finestra che c'è già. Nell'app non esiste codice di avvio, e il gate di
+hygiene fa fallire la build se ne compare uno.
+
+## Dove finisce il frame, e come viene cancellato
+
+Di norma da nessuna parte. Il frame vive in memoria per la durata della prova e viene scartato.
+L'unica modalità che scrive un'immagine è `--debug-capture`, che la tiene in
+`artifacts/capture-probe/` — ignorata da git, svuotata all'inizio di ogni prova, mai allegata a
+una release:
+
+```sh
+coachhud --capture-probe --probe-window Arena --debug-capture
+```
+
+## Il referto
+
+Una riga, sempre della stessa forma:
+
+```
+capture-probe: PASS (window: game.exe)
+capture-probe: PENDING (no candidate window (nothing visible matches; see --list-windows))
+capture-probe: PENDING (no window confirmed — pass --probe-window <title-substring> or use the probe button in the Window page; nothing was captured)
+capture-probe: PENDING (blank frame: the window-capture API returned one flat colour …)
+capture-probe: PENDING (no candidate matches 'Arena' (candidates: …))
+```
+
+`PASS` significa che un frame vero è stato letto da una finestra vera, corrispondeva alla
+finestra che dichiara e ha attraversato la pipeline locale. `PENDING` porta il motivo esatto,
+che è la parte utile di una segnalazione.
+
+## Attivala una volta
+
+La prima esecuzione stampa un avviso di un paragrafo, perché leggere una finestra è un'azione
+reale. Registra che l'hai letto con:
+
+```sh
+coachhud --set capture.probe_consent=true
+```
+
+La pagina Finestra salva lo stesso flag quando confermi lì una prova. È una presa d'atto, non
+una licenza a catturare da sola: ogni esecuzione richiede comunque una finestra che hai
+nominato.

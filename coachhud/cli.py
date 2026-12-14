@@ -57,6 +57,9 @@ examples:
   coachhud --prompt-diff               diff your prompt against the shipped default
   coachhud --capture                   capture one frame of the attached window
   coachhud --capture --capture-save frame.png
+  coachhud --capture-probe             list the windows a probe could read
+  coachhud --capture-probe --probe-window Arena
+                                       read that window once, assert, keep nothing
   coachhud --doctor                    check environment, config, provider, capture
   coachhud --self-test                 deterministic offline checks
   coachhud --dump-config               print the effective configuration
@@ -199,6 +202,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--capture-save",
         metavar="PATH",
         help="with --capture: also write the frame to PATH as PNG (explicit save)",
+    )
+    parser.add_argument(
+        "--capture-probe",
+        action="store_true",
+        help="read one frame of a window you name, assert on it, keep nothing (never a gate)",
+    )
+    parser.add_argument(
+        "--probe-window",
+        metavar="SUBSTRING",
+        help="with --capture-probe: the window to read, by native handle or a title, "
+        "process or class substring; without it nothing is captured",
+    )
+    parser.add_argument(
+        "--debug-capture",
+        action="store_true",
+        help="with --capture-probe: keep the frame in artifacts/capture-probe/ (the only "
+        "mode that writes an image to disk)",
     )
     parser.add_argument(
         "--doctor",
@@ -361,6 +381,53 @@ def _capture_once(config: Config, save_path: str | None) -> int:
             print(f"cannot write {save_path}: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
         print(f"saved: {save_path}")
+    return EXIT_OK
+
+
+def _capture_probe(config: Config, args: argparse.Namespace) -> int:
+    """Read one frame of a window the user named, assert on it, keep nothing."""
+    from pathlib import Path
+
+    from coachhud.capture.probe import candidates_of, run_probe
+
+    debug_dir = Path.cwd() / "artifacts" / "capture-probe" if args.debug_capture else None
+    if not bool(config.get("capture.probe_consent", False)):
+        print(
+            "note: a live probe reads one frame of a window that is already on screen; "
+            "it launches and foregrounds nothing and sends the frame nowhere. Record the "
+            "acknowledgement with --set capture.probe_consent=true."
+        )
+
+    targets = None
+    if args.probe_window is None:
+        try:
+            targets = enumerate_windows(config)
+        except CaptureError as exc:
+            print(f"note: {exc}")
+        else:
+            candidates, excluded = candidates_of(
+                targets, allowlist=config.get("capture.probe_allowlist") or ()
+            )
+            for note in excluded:
+                print(f"note: {note}")
+            if candidates:
+                print("candidates (choose one with --probe-window <substring>):")
+                for candidate in candidates:
+                    print(f"  {candidate.target.handle}  {candidate.describe()}")
+
+    result = run_probe(
+        config,
+        targets=targets,
+        window=args.probe_window or "",
+        consented=args.probe_window is not None,
+        debug_dir=debug_dir,
+    )
+    for note in result.notes:
+        if not note.startswith("skipped"):
+            print(f"note: {note}")
+    for check in result.checks:
+        print(f"  {check}")
+    print(result.line())
     return EXIT_OK
 
 
@@ -603,6 +670,14 @@ def main(argv: list[str] | None = None) -> int:
         print("--capture-save only applies with --capture", file=sys.stderr)
         return EXIT_USAGE
 
+    if args.probe_window and not args.capture_probe:
+        print("--probe-window only applies with --capture-probe", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.debug_capture and not args.capture_probe:
+        print("--debug-capture only applies with --capture-probe", file=sys.stderr)
+        return EXIT_USAGE
+
     if args.ask is None and (
         args.ask_no_frame
         or args.ask_clipboard
@@ -668,6 +743,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.capture:
         return _capture_once(effective, args.capture_save)
+
+    if args.capture_probe:
+        return _capture_probe(effective, args)
 
     if args.doctor:
         return doctor_module.run(

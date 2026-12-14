@@ -323,3 +323,57 @@ def test_create_window_wires_the_live_state(app, tmp_path) -> None:
     config = load(tmp_path / "config.toml")
     window = create_window(config, window_state=lambda: GAME, path=tmp_path / "config.toml")
     assert "Attached:" in window.state.text()
+
+
+def test_the_probe_button_says_why_there_is_nothing_to_probe(app, tmp_path, monkeypatch) -> None:
+    from coachhud.capture import CaptureUnavailable
+
+    window = make_window(tmp_path)
+    assert window.probe_button.text() == "Probe capture…"
+
+    def refuse(config=None, backend=None, **kwargs):
+        raise CaptureUnavailable("no display on this session")
+
+    monkeypatch.setattr("coachhud.capture.enumerate_windows", refuse)
+    assert window.probe_capture() is None
+    assert "no display on this session" in window.capture_status.text()
+
+
+def test_probing_a_window_the_user_confirmed_reports_the_line(app, tmp_path, monkeypatch) -> None:
+    from coachhud.capture.probe import ProbeResult
+
+    window = make_window(tmp_path)
+    seen: dict[str, object] = {}
+
+    def fake_run(config, **kwargs):
+        seen.update(kwargs)
+        return ProbeResult(status="PASS", window="PathOfExileSteam.exe")
+
+    monkeypatch.setattr("coachhud.capture.enumerate_windows", lambda *a, **k: [GAME])
+    monkeypatch.setattr("coachhud.capture.probe.run_probe", fake_run)
+    monkeypatch.setattr(
+        "coachhud.ui.main_window.QInputDialog.getItem",
+        lambda *args, **kwargs: (args[3][0], True),
+    )
+    result = window.probe_capture()
+    assert result is not None and result.passed is True
+    assert seen["consented"] is True
+    assert seen["window"] == GAME.handle
+    assert window.capture_status.text() == "capture-probe: PASS (window: PathOfExileSteam.exe)"
+    assert window.config.get("capture.probe_consent") is True
+
+
+def test_cancelling_the_probe_dialog_captures_nothing(app, tmp_path, monkeypatch) -> None:
+    window = make_window(tmp_path)
+    called: list[str] = []
+    monkeypatch.setattr("coachhud.capture.enumerate_windows", lambda *a, **k: [GAME])
+    monkeypatch.setattr(
+        "coachhud.capture.probe.run_probe",
+        lambda *a, **k: called.append("run"),
+    )
+    monkeypatch.setattr(
+        "coachhud.ui.main_window.QInputDialog.getItem",
+        lambda *args, **kwargs: ("", False),
+    )
+    assert window.probe_capture() is None
+    assert called == []

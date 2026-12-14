@@ -138,5 +138,10 @@
   "page.voice": "Spoken answers",
   "capture.region_hint": "On Wayland the portal returns the whole output: write the crop the coach should see as x,y,width,height, and leave it empty to send everything.",
   "capture.portal_preview": "The desktop portal hands one screenshot per request, so there is no live preview here: ask and the model receives a fresh frame.",
-  "capture.portal_region": "Wayland: the list shows the screen source. The region the coach should see is in the frame settings above."
+  "capture.portal_region": "Wayland: the list shows the screen source. The region the coach should see is in the frame settings above.",
+  "capture.probe": "Probe capture…",
+  "capture.probe_hint": "Reads one frame of a window that is already on screen, checks it and keeps nothing. It launches and foregrounds nothing, and the frame never leaves the machine.",
+  "capture.probe_title": "Probe live capture",
+  "capture.probe_ask": "Which window should the probe read once?",
+  "capture.probe_none": "No window to probe: open an application window on this desktop first."
 }

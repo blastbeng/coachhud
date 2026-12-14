@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the live capture probe, and the flag privacy already promised
+
+- `coachhud --capture-probe` (plus `--probe-window <substring>` and `--debug-capture`) is the
+  opportunistic proof that a **real** window goes through the **real** capture path: it lists
+  the windows it could read, reads exactly one frame of the window you named — the name you
+  typed *is* the consent — asserts that the frame is not blank, respects `capture.max_width` and
+  matches the window's client rectangle, pushes it through the local pipeline with the `echo`
+  provider on a copy of the config with delivery, search, memory and MCP off, and throws it
+  away. Windows owned by a known kernel anti-cheat are dropped from the list with one log line;
+  the desktop, panels and CoachHUD's own windows never appear. The Window page gets **Probe
+  capture…**, with the same confirmation. Outcome is one line and never red:
+  `capture-probe: PASS (window: game.exe)` or `PENDING (<exact reason>)`.
+- The probe never launches, resumes or foregrounds anything; the flags mirror the contract's
+  "gate ≠ probe" split, so the gates keep running on the `fake` backend while a real desktop can
+  be proven on demand. `capture.probe_allowlist` narrows the offered windows and
+  `capture.probe_consent` records the one-time acknowledgement — a run with neither captures
+  nothing.
+- `--debug-capture` is now a real flag, which is what `docs/privacy` and
+  `docs/troubleshooting` had been promising: it is the only mode that writes a frame, and it
+  writes it inside `artifacts/capture-probe/`, purged at the start of every run.
+- Tests (`tests/test_probe.py`, 16 cases) stay offline: fake enumerator, fake grabber, blank
+  frame, cap and aspect violations, allowlist, anti-cheat filtering, consent refusal, the debug
+  directory purge and the echo-only request. Documentation: `docs/capture/live-probe.md`, EN and
+  IT, in the nav.
+
 ### Added — the visual gate the contract asked for
 
 - `scripts/visual-check.py` renders the **real widgets** offscreen — the main window with the

@@ -194,6 +194,19 @@ SECTIONS: tuple[Section, ...] = (
                 minimum=30,
                 maximum=100,
             ),
+            Field(
+                "probe_allowlist",
+                "list_str",
+                [],
+                "Process names or title substrings the live capture probe may offer; empty "
+                "offers every ordinary application window.",
+            ),
+            Field(
+                "probe_consent",
+                "bool",
+                False,
+                "A live capture probe was confirmed on this machine; each run still asks.",
+            ),
         ),
     ),
     Section(

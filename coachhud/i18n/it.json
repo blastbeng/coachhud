@@ -138,5 +138,10 @@
   "page.voice": "Risposte parlate",
   "capture.region_hint": "Su Wayland il portale restituisce l'intera uscita: scrivi il ritaglio che il coach deve vedere come x,y,larghezza,altezza, e lascialo vuoto per inviare tutto.",
   "capture.portal_preview": "Il portale del desktop fornisce uno screenshot per richiesta, quindi qui non c'è anteprima dal vivo: chiedi e il modello riceve un frame nuovo.",
-  "capture.portal_region": "Wayland: l'elenco mostra la sorgente schermo. La regione che il coach deve vedere è nelle impostazioni del frame qui sopra."
+  "capture.portal_region": "Wayland: l'elenco mostra la sorgente schermo. La regione che il coach deve vedere è nelle impostazioni del frame qui sopra.",
+  "capture.probe": "Prova la cattura…",
+  "capture.probe_hint": "Legge un frame di una finestra già sullo schermo, lo verifica e non conserva nulla. Non avvia né porta in primo piano niente, e il frame non lascia la macchina.",
+  "capture.probe_title": "Prova di cattura dal vivo",
+  "capture.probe_ask": "Quale finestra deve leggere la prova, una volta sola?",
+  "capture.probe_none": "Nessuna finestra da provare: apri prima una finestra applicativa su questo desktop."
 }

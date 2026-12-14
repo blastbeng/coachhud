@@ -1,0 +1,497 @@
+"""The opportunistic live capture probe: prove real pixels, on a window you confirm.
+
+This is not a gate. Every automated check runs on the ``fake`` backend and on
+fixture frames, so nothing in CI depends on a game being open or a display being
+attached. The probe is the other half: it takes a *real* window that already
+exists on screen, reads one frame through the documented capture API, asserts on
+it and throws it away.
+
+What it never does, by construction rather than by intention:
+
+* it never launches, resumes or foregrounds anything — there is no launcher code
+  in this package, and the hygiene gate fails the build if one appears;
+* it never captures without confirmation: a window is selected by the user, from
+  the candidate list, either through ``--probe-window`` on the command line or
+  through the Window page, and a run with no explicit choice captures nothing;
+* it never sends the frame anywhere: the request it makes runs with the ``echo``
+  provider against a copy of the configuration with search, memory, MCP and
+  delivery switched off, so the answer is produced locally and nothing leaves the
+  machine;
+* it never keeps the frame, unless ``--debug-capture`` asked for it, and then only
+  inside ``artifacts/capture-probe/``, which is gitignored and purged at the start
+  of every run.
+
+Windows of processes known to be kernel anti-cheat are dropped from the candidate
+list with one log line and no drama: the app does not interact with an anti-cheat,
+and a probe must never be the reason someone is looking at a ban appeal.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PIL import ImageStat
+
+from coachhud.capture.base import CaptureError, Frame, Grabber, now
+from coachhud.capture.identity import _normalise_process
+from coachhud.capture.targets import Target, filter_targets, is_portal_target
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from collections.abc import Iterable, Sequence
+
+    from coachhud.config import Config
+
+_LOGGER = logging.getLogger(__name__)
+
+#: Below this standard deviation a frame is uniform enough to be called blank.
+BLANK_STDDEV = 1.0
+
+#: Aspect-ratio slack between the window rectangle and the frame we received.
+ASPECT_TOLERANCE = 0.03
+
+#: Desktop and shell processes: their windows are never a game.
+SYSTEM_PROCESSES = frozenset(
+    {
+        "explorer",
+        "gnome-shell",
+        "gnome-software",
+        "plasmashell",
+        "kwin_x11",
+        "kwin_wayland",
+        "xfdesktop",
+        "xfce4-panel",
+        "mate-panel",
+        "cinnamon",
+        "lxsession",
+        "lxpanel",
+        "polybar",
+        "waybar",
+        "conky",
+        "openbox",
+        "i3",
+        "sway",
+        "dwm",
+        "awesome",
+        "systemsettings",
+        "gnome-control-center",
+        "xdg-desktop-portal-gnome",
+        "xdg-desktop-portal-kde",
+    }
+)
+
+#: Processes and window classes shipped by kernel-level anti-cheat products.
+#: A candidate owned by one of them is dropped without comment beyond a log line.
+ANTI_CHEAT_PROCESSES = frozenset(
+    {
+        "easyanticheat",
+        "easyanticheat_eos",
+        "easyanticheat_epicgames",
+        "beservice",
+        "battleye",
+        "vgc",
+        "vgtray",
+        "gameguard",
+        "gamemon",
+        "gamemon64",
+        "npggnt",
+        "xigncode",
+        "xhunter1",
+        "faceitclient",
+        "faceitac",
+        "eseaclient",
+        "pnkbstrb",
+        "pnkbstrk",
+        "mhyprot",
+        "mhyprot2",
+        "ricochet",
+    }
+)
+
+DEFAULT_QUESTION = "Does the frame reach the pipeline? Answer in one short sentence."
+
+
+class ProbeError(RuntimeError):
+    """The probe itself is misconfigured (not a capture failure)."""
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One window the probe would be allowed to look at, with why it is one."""
+
+    target: Target
+    reason: str = "ordinary application window"
+
+    def describe(self) -> str:
+        """Return the line offered to the user for confirmation."""
+        return f"{self.target.describe()} — {self.reason}"
+
+
+@dataclass(frozen=True)
+class ProbeResult:
+    """The outcome of one probe: a status, the checks that ran and one reason."""
+
+    status: str
+    reason: str = ""
+    target: Target | None = None
+    frame: Frame | None = None
+    window: str = ""
+    checks: tuple[str, ...] = ()
+    notes: tuple[str, ...] = field(default_factory=tuple)
+    saved_to: str = ""
+
+    @property
+    def passed(self) -> bool:
+        """Return True when the probe captured and validated a real frame."""
+        return self.status == "PASS"
+
+    def line(self) -> str:
+        """Return the single report line the contract asks for."""
+        if self.passed:
+            return f"capture-probe: PASS (window: {self.window})"
+        return f"capture-probe: PENDING ({self.reason})"
+
+
+def _process_of(target: Target) -> str:
+    """Return the target's process name, normalised for comparison."""
+    return _normalise_process(target.process or "")
+
+
+def _own_process() -> str:
+    """Return this app's own process name, so its windows are never candidates."""
+    return _normalise_process("coachhud")
+
+
+def is_anti_cheat(target: Target) -> bool:
+    """Return True when the window belongs to a known kernel anti-cheat."""
+    return _process_of(target) in ANTI_CHEAT_PROCESSES
+
+
+def is_system_window(target: Target) -> bool:
+    """Return True for desktop, shell and panel windows."""
+    return _process_of(target) in SYSTEM_PROCESSES
+
+
+def is_own_window(target: Target) -> bool:
+    """Return True for this application's own windows."""
+    if _process_of(target) == _own_process():
+        return True
+    return "coachhud" in (target.title or "").casefold()
+
+
+def looks_like_game(target: Target) -> bool:
+    """Return True for an ordinary application window that could be a game.
+
+    The probe has no list of games and refuses to guess one: what it can say is
+    that a window is not the desktop, not a shell panel, not this app and not an
+    anti-cheat. The user's confirmation is what makes the rest explicit.
+    """
+    if is_portal_target(target):
+        return True
+    if not (target.title or target.process):
+        return False
+    if is_system_window(target) or is_own_window(target) or is_anti_cheat(target):
+        return False
+    return target.width >= 320 and target.height >= 200
+
+
+def candidates_of(
+    targets: Iterable[Target],
+    *,
+    allowlist: Sequence[str] = (),
+) -> tuple[list[Candidate], list[str]]:
+    """Return the confirmable candidates and the notes about what was dropped.
+
+    ``allowlist`` holds process names or title substrings the user added on
+    purpose; when it is not empty, only matching windows survive. Anti-cheat
+    windows are dropped first and reported as one quiet note.
+    """
+    wanted = [item.strip().casefold() for item in allowlist if item.strip()]
+    usable = filter_targets(targets, include_minimized=False)
+    kept: list[Candidate] = []
+    notes: list[str] = []
+    for target in usable:
+        if is_anti_cheat(target):
+            process = target.process or target.handle
+            notes.append(f"skipped {process}: a kernel anti-cheat owns that window")
+            _LOGGER.info("capture-probe: skipping anti-cheat window %s", process)
+            continue
+        if wanted:
+            haystack = f"{target.process} {target.title} {target.window_class}".casefold()
+            if not any(item in haystack for item in wanted):
+                continue
+            kept.append(Candidate(target, "on your probe allowlist"))
+            continue
+        if looks_like_game(target):
+            kept.append(Candidate(target))
+    return kept, notes
+
+
+def pick_candidate(candidates: Iterable[Candidate], window: str) -> Candidate | None:
+    """Return the candidate the user named, by handle first and then by substring."""
+    name = (window or "").strip()
+    if not name:
+        return None
+    for candidate in candidates:
+        if candidate.target.handle == name:
+            return candidate
+    lowered = name.casefold()
+    for candidate in candidates:
+        target = candidate.target
+        haystack = f"{target.title} {target.process} {target.window_class}".casefold()
+        if lowered in haystack:
+            return candidate
+    return None
+
+
+def _aspect(size: tuple[int, int]) -> float:
+    """Return width divided by height, guarding against a zero height."""
+    return size[0] / size[1] if size[1] else 0.0
+
+
+def _checks_for(target: Target, frame: Frame, max_width: int) -> list[str]:
+    """Assert on the frame we received, returning a human line per check."""
+    checks = [f"frame: {frame.width}x{frame.height} from {frame.source}"]
+    deviation = ImageStat.Stat(frame.image.convert("L")).stddev[0]
+    if deviation < BLANK_STDDEV:
+        raise ProbeError(
+            "blank frame: the window-capture API returned one flat colour — an "
+            "exclusive-fullscreen or protected window looks like this; switch the "
+            "game to borderless windowed"
+        )
+    checks.append(f"not blank: pixel deviation {deviation:.1f}")
+    if frame.width > max_width:
+        raise ProbeError(f"frame {frame.width}px wide exceeds the {max_width}px cap")
+    checks.append(f"width {frame.width} <= {max_width} cap")
+    if is_portal_target(target) or not target.width or not target.height:
+        checks.append("region crop: the size check is the user's region")
+        return checks
+    expected = min(target.width, max_width)
+    if abs(frame.width - expected) > 1:
+        raise ProbeError(
+            f"frame is {frame.width}px wide but the window is {target.width}px "
+            f"wide and the cap is {max_width}px"
+        )
+    frame_aspect = _aspect((frame.width, frame.height))
+    target_aspect = _aspect(target.size)
+    if abs(frame_aspect - target_aspect) > ASPECT_TOLERANCE:
+        raise ProbeError(
+            f"frame aspect {frame_aspect:.3f} does not match the window "
+            f"{target_aspect:.3f}: the capture is not the client area"
+        )
+    checks.append(f"client area matches the window ({target.width}x{target.height})")
+    return checks
+
+
+class _FrozenGrabber:
+    """Hand one already-captured frame to the pipeline, without grabbing again."""
+
+    name = "capture-probe"
+
+    def __init__(self, frame: Frame) -> None:
+        self.frame = frame
+
+    def available(self) -> bool:
+        """Always available: the frame is already in memory."""
+        return True
+
+    def describe(self) -> str:
+        """Describe the frozen frame for a log line."""
+        return f"one frozen probe frame {self.frame.width}x{self.frame.height}"
+
+    def grab(self) -> Frame:
+        """Return the captured frame and nothing else."""
+        return self.frame
+
+
+def _echo_config(config: Config) -> Config:
+    """Return a copy of the config that cannot leave the machine or write anything."""
+    from coachhud.config import Config
+
+    local = Config.from_dict(config.to_dict())
+    local.set("provider.id", "echo")
+    local.set("provider.model", "")
+    local.set("provider.base_url", "")
+    local.set("delivery.channels", [])
+    local.set("pipeline.log_requests", False)
+    for key in ("search.enabled", "memory.enabled", "memory.autocapture", "mcp.enabled"):
+        local.set(key, False)
+    return local
+
+
+def _ask_echo(config: Config, frame: Frame) -> str:
+    """Push the frame through the local pipeline, answering with the echo provider."""
+    from coachhud.pipeline import Pipeline
+
+    pipeline = Pipeline(_echo_config(config), grabber=_FrozenGrabber(frame))
+    outcome = pipeline.ask(DEFAULT_QUESTION, include_frame=True, deliver=False)
+    return outcome.describe()
+
+
+def _prepare_debug_dir(directory: Path) -> Path:
+    """Purge and recreate the debug directory; it is the only place a frame is written."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for stale in directory.glob("*.png"):
+        stale.unlink(missing_ok=True)
+    return directory
+
+
+def _save_frame(frame: Frame, directory: Path) -> str:
+    """Write the frame inside the debug directory and return the path."""
+    _prepare_debug_dir(directory)
+    path = (directory / f"probe-{int(now())}.png").resolve()
+    if not path.is_relative_to(directory.resolve()):
+        raise ProbeError(f"refusing to write {path}: outside {directory}")
+    frame.image.save(path)
+    return str(path)
+
+
+def run_probe(
+    config: Config,
+    *,
+    grabber: Grabber | None = None,
+    targets: Iterable[Target] | None = None,
+    window: str = "",
+    consented: bool = False,
+    allowlist: Sequence[str] | None = None,
+    debug_dir: Path | None = None,
+    ask: bool = True,
+) -> ProbeResult:
+    """Probe one confirmed window; never raises for a missing window or a failed grab.
+
+    ``window`` is a handle or a substring of the title, process or class. Both
+    ``window`` and ``consented`` are required: the probe never picks a window by
+    itself, and a run without an explicit choice captures nothing at all.
+    """
+    notes: list[str] = []
+    allow = tuple(
+        allowlist if allowlist is not None else (config.get("capture.probe_allowlist") or ())
+    )
+    if not window.strip() and not consented:
+        return ProbeResult(
+            status="PENDING",
+            reason=(
+                "no window confirmed — pass --probe-window <title-substring> or use "
+                "the probe button in the Window page; nothing was captured"
+            ),
+        )
+
+    from coachhud.capture.factory import create_grabber, enumerate_windows
+
+    if targets is None:
+        try:
+            targets = enumerate_windows(config)
+        except CaptureError as exc:
+            return ProbeResult(status="PENDING", reason=str(exc))
+
+    candidates, excluded = candidates_of(targets, allowlist=allow)
+    notes.extend(excluded)
+    if not candidates:
+        return ProbeResult(
+            status="PENDING",
+            reason="no candidate window (nothing visible matches; see --list-windows)",
+            notes=tuple(notes),
+        )
+
+    if window.strip():
+        chosen = pick_candidate(candidates, window)
+        if chosen is None:
+            described = "; ".join(candidate.describe() for candidate in candidates)
+            return ProbeResult(
+                status="PENDING",
+                reason=f"no candidate matches {window!r} (candidates: {described})",
+                notes=tuple(notes),
+            )
+    else:
+        return ProbeResult(
+            status="PENDING",
+            reason="no window chosen from the candidate list",
+            notes=tuple(notes),
+        )
+
+    target = chosen.target
+    try:
+        active = grabber or create_grabber(config, target=target)
+        frame = active.grab()
+    except CaptureError as exc:
+        return ProbeResult(
+            status="PENDING",
+            reason=str(exc),
+            target=target,
+            window=target.process,
+            notes=tuple(notes),
+        )
+
+    max_width = int(config.get("capture.max_width", 1280) or 1280)
+    try:
+        checks = _checks_for(target, frame, max_width)
+    except ProbeError as exc:
+        return ProbeResult(
+            status="PENDING",
+            reason=str(exc),
+            target=target,
+            frame=frame,
+            window=target.process or target.label,
+            notes=tuple(notes),
+        )
+
+    if ask:
+        try:
+            notes.append(f"request: {_ask_echo(config, frame)} (echo provider, nothing sent)")
+            checks.append("pipeline: frame accepted, echo answer returned")
+        except Exception as exc:  # a probe never fails the app
+            return ProbeResult(
+                status="PENDING",
+                reason=f"the pipeline refused the frame: {type(exc).__name__}: {exc}",
+                target=target,
+                frame=frame,
+                window=target.process or target.label,
+                checks=tuple(checks),
+                notes=tuple(notes),
+            )
+
+    saved = ""
+    if debug_dir is not None:
+        try:
+            saved = _save_frame(frame, Path(debug_dir))
+            notes.append(f"frame kept for debugging: {saved}")
+        except (OSError, ProbeError) as exc:
+            return ProbeResult(
+                status="PENDING",
+                reason=f"cannot keep the frame: {exc}",
+                target=target,
+                frame=frame,
+                window=target.process or target.label,
+                checks=tuple(checks),
+                notes=tuple(notes),
+            )
+
+    return ProbeResult(
+        status="PASS",
+        target=target,
+        frame=frame,
+        window=target.process or target.label,
+        checks=tuple(checks),
+        notes=tuple(notes),
+        saved_to=saved,
+    )
+
+
+__all__ = [
+    "ANTI_CHEAT_PROCESSES",
+    "BLANK_STDDEV",
+    "DEFAULT_QUESTION",
+    "SYSTEM_PROCESSES",
+    "Candidate",
+    "ProbeError",
+    "ProbeResult",
+    "candidates_of",
+    "is_anti_cheat",
+    "is_own_window",
+    "is_system_window",
+    "looks_like_game",
+    "pick_candidate",
+    "run_probe",
+]

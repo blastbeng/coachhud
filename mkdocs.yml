@@ -83,6 +83,7 @@ nav:
       - Windows: capture/windows.md
       - X11: capture/x11.md
       - Wayland: capture/wayland.md
+      - Live probe and consent: capture/live-probe.md
   - Delivery: delivery/index.md
   - Triggers: triggers.md
   - Ask pipeline: pipeline.md
