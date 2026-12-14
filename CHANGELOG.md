@@ -14,8 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   toast with sample text — saves one PNG per surface under `artifacts/visual/offscreen/`,
   asserts each surface is non-blank and has a plausible size, and compares a coarse signature
   against `tests/visual/baseline/` (tolerance for font antialiasing; `--update-baseline` writes
-  the baselines and must be justified in the commit message). The baselines for Linux ship in
-  the repository, `run_steps.py` runs the check before `mkdocs --strict`, `make visual` runs it
+  the baselines and must be justified in the commit message). Baselines are tagged with the
+  platform and machine they were rendered on, because fonts and Qt builds differ; the first
+  set ships in the repository, `run_steps.py` runs the check before `mkdocs --strict`, `make visual` runs it
   alone, and CI uploads the artefacts.
 - The render immediately paid for itself: menu-less widgets were captured before their layouts
   ran, and the preview kept a 320-pixel minimum inside a 300-pixel card, so its first line of

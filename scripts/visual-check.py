@@ -9,7 +9,7 @@ This is the visual gate, not a screenshot gallery. In offscreen mode it:
 * asserts each surface is non-blank (pixel variance above a threshold) and has the size the
   layout promises, so a stylesheet change that paints nothing fails here;
 * compares a coarse signature against ``tests/visual/baseline/`` when a baseline for this
-  platform exists, with a tolerance that absorbs font antialiasing. ``--update-baseline``
+  platform and machine exists, with a tolerance that absorbs font antialiasing. ``--update-baseline``
   writes those baselines, and doing so must be justified in the commit message.
 
 A missing display or missing Qt is a report, not a crash: the step fails with the reason,
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import platform as platform_module
 import sys
 from pathlib import Path
 
@@ -152,7 +153,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.display:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
-    platform_tag = sys.platform
+    # Fonts and Qt builds differ between architectures, so a baseline is only compared on
+    # the platform and machine it was rendered on. Elsewhere the intrinsic checks still run.
+    platform_tag = f"{sys.platform}-{platform_module.machine()}"
 
     application = _app()
     # The window and the overlays are styled by the application stylesheet.
