@@ -26,7 +26,10 @@ make deps                   # Linux: install the system libraries the first gate
 
 On Windows use `pwsh scripts/check.ps1`: it calls the same `scripts/run_steps.py`, so local and CI
 cannot drift. A red gate is fixed at the cause; `xfail` and skipped tests to make CI pass are not
-accepted.
+accepted. Redirecting its output is supported — `powershell -File scripts\check.ps1 *> out.log` and
+`& .\scripts\check.ps1 | Tee-Object -FilePath check.log` end in the same verdict as a console run,
+because the chain's own stderr (the Qt font note, mkdocs INFO) is folded into text instead of being
+turned into a PowerShell error.
 
 `make check` covers the offscreen visual gate (level 1). The two display levels are separate and
 need a real machine: `scripts/visual-check.py --display` locally, and

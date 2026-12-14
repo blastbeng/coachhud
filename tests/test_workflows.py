@@ -18,6 +18,7 @@ BUILD = WORKFLOWS / "build.yml"
 VERSION_GUARD = WORKFLOWS / "version-guard.yml"
 DEPENDABOT = ROOT / ".github" / "dependabot.yml"
 BUILD_LOCAL = ROOT / "scripts" / "build-local.sh"
+CHECK_PS1 = ROOT / "scripts" / "check.ps1"
 BUILD_REMOTE = ROOT / "scripts" / "build-remote.sh"
 BUILD_REMOTE_PS1 = ROOT / "scripts" / "build-remote.ps1"
 MKDOCS = ROOT / "mkdocs.yml"
@@ -156,6 +157,22 @@ def test_build_scripts_stay_inside_the_project_environment() -> None:
     assert 'Join-Path $env:TEMP "coachhud-build"' in ps1
     assert "--self-test" in ps1
     assert "--doctor" in ps1
+
+
+def test_check_ps1_survives_the_chain_progress_output_when_redirected() -> None:
+    # Windows PowerShell 5.1 raises NativeCommandError for every stderr line of a native
+    # program, and `run_steps.py` writes real progress there (Qt's QFontDatabase note,
+    # mkdocs INFO). With a fatal preference `check.ps1 *> out.log` died at the visual step
+    # and reported a red gate that did not exist. The chain call folds both streams itself,
+    # with a non-fatal preference, and leaves the exit code as the only verdict.
+    lines = _text(CHECK_PS1).splitlines()
+    call = next(i for i, line in enumerate(lines) if line.lstrip().startswith("& $Python"))
+    assert "2>&1" in lines[call], lines[call]
+    assert 'ForEach-Object { "$_" }' in lines[call], lines[call]
+    assert lines[call - 1].strip() == '$ErrorActionPreference = "Continue"'
+    assert lines[call + 1].strip() == "$Code = $LASTEXITCODE"
+    assert lines[call + 2].strip() == '$ErrorActionPreference = "Stop"'
+    assert lines[call + 3].strip() == "exit $Code"
 
 
 def test_build_remote_docs_keep_the_host_out_of_the_repository() -> None:

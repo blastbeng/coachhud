@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/check.ps1` survives its own chain's progress output when the caller redirects it.
+  Windows PowerShell 5.1 turns every stderr line of a native program into an `ErrorRecord`, and
+  `run_steps.py` writes real output there (Qt's `QFontDatabase` note, mkdocs INFO); with a fatal
+  preference `powershell -File scripts\check.ps1 *> out.log` and `& .\scripts\check.ps1 | Tee-Object`
+  died at the `visual` step and reported a red gate that did not exist. The call now folds both
+  streams into plain text with a non-fatal preference, so a redirected run ends where a console run
+  ends and the exit code is the only verdict — verified on the Windows host with PowerShell 5.1,
+  identical chain output and exit `0`.
+
 ## [1.4.2] - 2026-12-14
 
 ### Fixed

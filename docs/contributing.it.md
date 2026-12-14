@@ -27,7 +27,10 @@ make deps                   # Linux: installa le librerie di sistema del primo g
 
 Su Windows usa `pwsh scripts/check.ps1`: chiama lo stesso `scripts/run_steps.py`, così locale e CI
 non possono divergere. Un gate rosso si corregge alla causa; `xfail` e test saltati per far passare
-la CI non sono accettati.
+la CI non sono accettati. Redirigerne l'output è supportato — `powershell -File scripts\check.ps1 *>
+out.log` e `& .\scripts\check.ps1 | Tee-Object -FilePath check.log` finiscono con lo stesso verdetto
+di un'esecuzione su console, perché lo stderr della catena (la nota sui font di Qt, gli INFO di
+mkdocs) viene convertito in testo invece di diventare un errore di PowerShell.
 
 `make check` copre il gate visivo offscreen (livello 1). I due livelli su display sono separati e
 richiedono una macchina vera: `scripts/visual-check.py --display` in locale, e
