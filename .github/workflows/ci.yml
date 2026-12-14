@@ -39,6 +39,25 @@ jobs:
       - name: Ruff format --check and ruff check
         run: .venv/bin/python scripts/run_steps.py lint
 
+  i18n:
+    name: i18n (coverage + Qt catalogues)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install the project and its dev extras
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet --upgrade pip
+          .venv/bin/python -m pip install --quiet -e ".[dev,packaging]"
+      - name: Coverage gate and lrelease from the venv
+        run: .venv/bin/python scripts/run_steps.py i18n
+
   test:
     name: test (${{ matrix.os }}, ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
@@ -208,7 +227,7 @@ jobs:
   all-green:
     name: all-green
     if: always()
-    needs: [quality, test, test-x11, app, docs, hygiene, deps-drift, security]
+    needs: [quality, i18n, test, test-x11, app, docs, hygiene, deps-drift, security]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

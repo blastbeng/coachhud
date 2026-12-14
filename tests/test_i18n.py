@@ -143,3 +143,99 @@ def test_describe_counts_the_strings() -> None:
     assert "it (Italiano)" in detail
     assert "0 missing" not in detail
     assert "missing" not in detail
+
+
+# ------------------------------------------------------- compile, coverage, pseudo
+def test_the_pseudo_locale_is_about_a_third_longer_than_english() -> None:
+    from coachhud.i18n import PSEUDO_GROWTH, pseudo_text
+
+    source = "Wait for the heal to come back, then re-engage"
+    inflated = pseudo_text(source)
+
+    assert len(inflated) >= len(source) * (1 + PSEUDO_GROWTH)
+    assert inflated != source
+
+
+def test_the_pseudo_locale_leaves_placeholders_alone() -> None:
+    from coachhud.i18n import pseudo_text
+
+    inflated = pseudo_text("Ask now ({seconds}s)")
+    assert "{seconds}" in inflated
+    # Formatting still works, which is the whole reason the placeholder is untouched.
+    assert "5" in inflated.format(seconds=5)
+
+
+def test_the_pseudo_locale_translates_every_key() -> None:
+    from coachhud.i18n import PSEUDO_LOCALE
+
+    pseudo = translator(PSEUDO_LOCALE)
+
+    assert pseudo.code == PSEUDO_LOCALE
+    assert not pseudo.missing()
+    assert pseudo("ask.now") != load_catalog("en")["ask.now"]
+
+
+def test_a_locale_code_is_normalised_to_the_catalog_spelling() -> None:
+    assert translator("it-IT").code == "it"
+    assert translator("EN").code == "en"
+    from coachhud.i18n import PSEUDO_LOCALE
+
+    assert translator("en-xa").code == PSEUDO_LOCALE
+
+
+def test_coverage_counts_what_is_missing(tmp_path: Path) -> None:
+    from coachhud.i18n import coverage
+
+    (tmp_path / "en.json").write_text(json.dumps({"a": "A", "b": "B", "c": "C"}), encoding="utf-8")
+    (tmp_path / "it.json").write_text(json.dumps({"a": "A"}), encoding="utf-8")
+
+    report = coverage("it", tmp_path)
+
+    assert (report.total, report.translated) == (3, 1)
+    assert report.missing == ("b", "c")
+    assert not report.passes
+    assert "below the 100% target" in report.describe()
+
+
+def test_an_absent_locale_reports_zero_coverage(tmp_path: Path) -> None:
+    from coachhud.i18n import coverage
+
+    (tmp_path / "en.json").write_text(json.dumps({"a": "A"}), encoding="utf-8")
+
+    report = coverage("de-DE", tmp_path)
+
+    assert report.ratio == 0.0
+    assert report.tier == 1
+    assert report.target == 1.0
+
+
+def test_the_tiers_are_the_ones_the_brief_asks_for() -> None:
+    from coachhud.i18n import TIER_1, TIER_2, TIER_3, tier_of
+
+    assert TIER_1 == ("en", "it", "de-DE", "fr-FR", "es-ES", "pt-BR", "ru-RU")
+    assert TIER_2 == ("ja-JP", "ko-KR", "th-TH", "zh-CN")
+    assert TIER_3 == ("pl-PL", "tr-TR")
+    assert tier_of("de-DE") == 1
+    assert tier_of("ja-JP") == 2
+    assert tier_of("pl-PL") == 3
+
+
+def test_the_compiled_catalogue_is_what_the_interface_reads() -> None:
+    pytest.importorskip("PySide6.QtCore")
+    from coachhud.i18n import qt_catalog_path
+
+    assert qt_catalog_path("it").is_file(), "run python scripts/gen-ts.py"
+    compiled = translator("it")
+
+    assert compiled.compiled_by_qt
+    assert compiled("ask.now") == load_catalog("it")["ask.now"]
+
+
+def test_a_catalog_without_a_compiled_twin_falls_back_to_json(tmp_path: Path) -> None:
+    (tmp_path / "en.json").write_text(json.dumps({"a": "A"}), encoding="utf-8")
+    (tmp_path / "it.json").write_text(json.dumps({"a": "A it"}), encoding="utf-8")
+
+    vocabulary = translator("it", tmp_path)
+
+    assert not vocabulary.compiled_by_qt
+    assert vocabulary("a") == "A it"

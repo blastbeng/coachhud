@@ -5,25 +5,127 @@ a data file and not a branch in the code. A missing key falls back to English an
 key missing everywhere is returned verbatim: the UI never crashes over a typo, and
 ``Translator.missing`` makes the gap visible in the tests.
 
-The catalogs live next to this module (``en.json``, ``it.json``) and are shipped as
-package data. Answer language is a separate decision — ``app.answer_language`` — so a
-player can keep an English interface and Italian answers.
+Two shapes of the same data live here. The JSON catalogues (``en.json``, ``it.json``)
+are what a translator edits and what the headless paths read. ``scripts/gen-ts.py``
+turns them into Qt ``.ts`` catalogues and compiles each one with ``pyside6-lrelease``
+into ``i18n/qt/<code>.qm``; the translator loads the compiled catalog when it is there,
+so the graphical shell goes through Qt (which owns the per-language plural rules) and a
+command that never imports Qt still works. A compiled catalogue is never authoritative
+on its own: ``gen-ts.py --check`` is a gate, so a ``.qm`` that no longer matches its
+JSON fails the build instead of shipping stale strings.
+
+Answer language is a separate decision — ``app.answer_language`` — so a player can keep
+an English interface and Italian answers.
+
+The pseudo-locale ``en-XA`` is generated from English at load time: every string grows
+by about 30% and gets accented characters, which is how the visual gate finds the
+labels that only fit because English is short. Placeholders are left untouched so a
+pseudo-rendered string still formats.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 DEFAULT_LANGUAGE = "en"
 CATALOG_DIR = Path(__file__).parent
-LANGUAGE_LABELS: dict[str, str] = {"en": "English", "it": "Italiano"}
+#: Where the compiled Qt catalogues live, relative to the JSON ones.
+QT_DIR_NAME = "qt"
+#: The Qt context every message is written under; Qt requires one and we only need one.
+QT_CONTEXT = "coachhud"
+#: The pseudo-locale: not a language, a layout test.
+PSEUDO_LOCALE = "en-XA"
+LANGUAGE_LABELS: dict[str, str] = {
+    "en": "English",
+    "it": "Italiano",
+    "de-DE": "Deutsch",
+    "fr-FR": "Français",
+    "es-ES": "Español",
+    "pt-BR": "Português (Brasil)",
+    "ru-RU": "Русский",
+    "ja-JP": "日本語",
+    "ko-KR": "한국어",
+    "th-TH": "ไทย",
+    "zh-CN": "简体中文",
+    "pl-PL": "Polski",
+    "tr-TR": "Türkçe",
+    PSEUDO_LOCALE: "Pseudo-locale (en-XA)",
+}
+
+#: The shipped tiers, with the coverage each one has to reach before a release.
+TIER_1: tuple[str, ...] = ("en", "it", "de-DE", "fr-FR", "es-ES", "pt-BR", "ru-RU")
+TIER_2: tuple[str, ...] = ("ja-JP", "ko-KR", "th-TH", "zh-CN")
+TIER_3: tuple[str, ...] = ("pl-PL", "tr-TR")
+TIER_TARGETS: dict[int, float] = {1: 1.0, 2: 0.95, 3: 0.0}
+
+
+def tier_of(code: str) -> int:
+    """Return the release tier a locale belongs to (3 for anything unlisted)."""
+    if code in TIER_1:
+        return 1
+    if code in TIER_2:
+        return 2
+    return 3
+
+
+#: Accents for the pseudo-locale, chosen to be wider than the Latin originals.
+_PSEUDO_ACCENTS = str.maketrans(
+    {
+        "a": "á",
+        "e": "ë",
+        "i": "î",
+        "o": "ô",
+        "u": "û",
+        "c": "ç",
+        "n": "ñ",
+        "s": "š",
+        "y": "ý",
+        "A": "Á",
+        "E": "Ë",
+        "I": "Î",
+        "O": "Ô",
+        "U": "Û",
+        "C": "Ç",
+        "N": "Ñ",
+        "S": "Š",
+        "Y": "Ý",
+    }
+)
+_PLACEHOLDER = re.compile(r"\{[^{}]*\}")
+#: How much longer the pseudo-locale is than English. The brief asks for +30%.
+PSEUDO_GROWTH = 0.30
 
 
 class I18nError(ValueError):
     """A catalog is missing, unreadable or not a flat object of strings."""
+
+
+def pseudo_text(text: str) -> str:
+    """Return ``text`` inflated by ~30% with accents, placeholders untouched."""
+    pieces: list[str] = []
+    last = 0
+    for match in _PLACEHOLDER.finditer(text):
+        pieces.append(_inflate(text[last : match.start()]))
+        pieces.append(match.group(0))
+        last = match.end()
+    pieces.append(_inflate(text[last:]))
+    return "".join(pieces)
+
+
+def _inflate(chunk: str) -> str:
+    if not chunk.strip():
+        return chunk
+    padding = "·" * max(1, round(len(chunk) * PSEUDO_GROWTH))
+    return f"⟦{chunk.translate(_PSEUDO_ACCENTS)}{padding}⟧"
+
+
+def pseudo_catalog(strings: dict[str, str]) -> dict[str, str]:
+    """Return the pseudo-locale version of a whole catalog."""
+    return {key: pseudo_text(value) for key, value in strings.items()}
 
 
 def catalog_path(code: str, directory: Path | None = None) -> Path:
@@ -39,6 +141,86 @@ def available_languages(directory: Path | None = None) -> tuple[str, ...]:
         return (DEFAULT_LANGUAGE,)
     codes = sorted(path.stem for path in base.glob("*.json"))
     return tuple(sorted(codes, key=lambda code: (code != DEFAULT_LANGUAGE, code)))
+
+
+def qt_catalog_path(code: str, directory: Path | None = None) -> Path:
+    """Return the compiled Qt catalogue for a language."""
+    base = directory or CATALOG_DIR
+    return base / QT_DIR_NAME / f"{code}.qm"
+
+
+def load_qt_catalog(code: str, directory: Path | None = None) -> dict[str, str] | None:
+    """Load a compiled ``.qm`` into a flat dictionary, or None when unusable.
+
+    Qt is imported lazily: a command that never builds a window does not need it, and
+    falling back to the JSON catalogue keeps the CLI working on a bare interpreter.
+    """
+    path = qt_catalog_path(code, directory)
+    if not path.is_file():
+        return None
+    try:
+        from PySide6.QtCore import QTranslator
+    except ImportError:
+        return None
+    compiled = QTranslator()
+    if not compiled.load(str(path)):
+        return None
+    try:
+        english = load_catalog(DEFAULT_LANGUAGE, directory)
+    except I18nError:
+        return None
+    found = {key: text for key in english if (text := compiled.translate(QT_CONTEXT, key, "", -1))}
+    return found or None
+
+
+@dataclass(frozen=True)
+class Coverage:
+    """How complete one locale is, against the English catalog."""
+
+    code: str
+    total: int = 0
+    translated: int = 0
+    missing: tuple[str, ...] = ()
+
+    @property
+    def ratio(self) -> float:
+        return self.translated / self.total if self.total else 1.0
+
+    @property
+    def tier(self) -> int:
+        return tier_of(self.code)
+
+    @property
+    def target(self) -> float:
+        return TIER_TARGETS[self.tier]
+
+    @property
+    def passes(self) -> bool:
+        return self.ratio >= self.target
+
+    def describe(self) -> str:
+        percent = f"{self.ratio * 100:.0f}%"
+        target = f"{self.target * 100:.0f}%"
+        detail = f"{self.code} (tier {self.tier}): {self.translated}/{self.total} = {percent}"
+        if not self.passes:
+            detail += f", below the {target} target"
+        if self.missing:
+            detail += f", {len(self.missing)} missing ({', '.join(self.missing[:3])}"
+            detail += ", …)" if len(self.missing) > 3 else ")"
+        return detail
+
+
+def coverage(code: str, directory: Path | None = None) -> Coverage:
+    """Return the coverage of one locale against English."""
+    english = load_catalog(DEFAULT_LANGUAGE, directory)
+    if code == DEFAULT_LANGUAGE:
+        return Coverage(code, len(english), len(english))
+    try:
+        strings = load_catalog(code, directory)
+    except I18nError:
+        return Coverage(code, len(english), 0, tuple(sorted(english)))
+    missing = tuple(sorted(set(english) - set(strings)))
+    return Coverage(code, len(english), len(english) - len(missing), missing)
 
 
 def load_catalog(code: str, directory: Path | None = None) -> dict[str, str]:
@@ -59,6 +241,26 @@ def load_catalog(code: str, directory: Path | None = None) -> dict[str, str]:
     return {str(key): str(value) for key, value in payload.items()}
 
 
+def _normalise(code: str | None) -> str:
+    """Return the locale code a user asked for, in the spelling the catalogs use.
+
+    ``de`` and ``de-de`` both mean ``de-DE``: the file name is canonical, the input is
+    whatever the setting or ``--locale`` held.
+    """
+    wanted = (code or DEFAULT_LANGUAGE).strip() or DEFAULT_LANGUAGE
+    if wanted.casefold() == PSEUDO_LOCALE.casefold():
+        return PSEUDO_LOCALE
+    if "-" in wanted:
+        language, _, region = wanted.partition("-")
+        wanted = f"{language.lower()}-{region.upper()}"
+    else:
+        wanted = wanted.lower()
+    for known in LANGUAGE_LABELS:
+        if known.casefold() == wanted.casefold():
+            return known
+    return wanted
+
+
 @dataclass(frozen=True)
 class Translator:
     """One language, with the English catalog behind it for anything missing."""
@@ -67,6 +269,8 @@ class Translator:
     strings: dict[str, str] = field(default_factory=dict)
     fallback: dict[str, str] = field(default_factory=dict)
     warning: str = ""
+    #: True when the strings came from the compiled ``.qm`` rather than the JSON file.
+    compiled_by_qt: bool = False
 
     @property
     def label(self) -> str:
@@ -94,22 +298,53 @@ class Translator:
     def describe(self) -> str:
         """Return a one-line status for the doctor and the CLI."""
         detail = f"{self.code} ({self.label}), {len(self.strings)} strings"
+        detail += ", compiled Qt catalogue" if self.compiled_by_qt else ", JSON catalogue"
         if self.missing():
             detail += f", {len(self.missing())} missing"
         return detail + (f", {self.warning}" if self.warning else "")
 
 
+def _candidates(requested: str) -> tuple[str, ...]:
+    """Return the codes to try, in order: the exact one, then its base language.
+
+    ``de-AT`` with no Austrian catalog is German with Austrian strings missing, not
+    English: the base language is the honest fallback before the default one.
+    """
+    if "-" in requested:
+        base = requested.split("-", 1)[0]
+        if base != requested:
+            return (requested, base)
+    return (requested,)
+
+
 def translator(code: str | None = None, directory: Path | None = None) -> Translator:
-    """Return the translator for ``code``, falling back to English with a reason."""
+    """Return the translator for ``code``, falling back to English with a reason.
+
+    The compiled Qt catalogue wins when it exists (that is the artifact the release
+    ships); the JSON file is the authoring form and the fallback for a headless run.
+    """
     fallback = load_catalog(DEFAULT_LANGUAGE, directory)
-    requested = (code or DEFAULT_LANGUAGE).strip().lower() or DEFAULT_LANGUAGE
+    requested = _normalise(code)
+    if requested == PSEUDO_LOCALE:
+        return Translator(PSEUDO_LOCALE, pseudo_catalog(fallback), dict(fallback))
     if requested == DEFAULT_LANGUAGE:
         return Translator(DEFAULT_LANGUAGE, dict(fallback), dict(fallback))
-    try:
-        strings = load_catalog(requested, directory)
-    except I18nError as exc:
-        return Translator(DEFAULT_LANGUAGE, dict(fallback), dict(fallback), str(exc))
-    return Translator(requested, strings, dict(fallback))
+    for candidate in _candidates(requested):
+        compiled = load_qt_catalog(candidate, directory)
+        if compiled is not None:
+            return Translator(candidate, compiled, dict(fallback), compiled_by_qt=True)
+        try:
+            strings = load_catalog(candidate, directory)
+        except I18nError:
+            continue
+        return Translator(candidate, strings, dict(fallback))
+    available = ", ".join(available_languages(directory)) or "none"
+    return Translator(
+        DEFAULT_LANGUAGE,
+        dict(fallback),
+        dict(fallback),
+        f"unknown language {requested!r} (available: {available})",
+    )
 
 
 _CURRENT: Translator = translator(DEFAULT_LANGUAGE)
@@ -136,12 +371,27 @@ __all__ = [
     "CATALOG_DIR",
     "DEFAULT_LANGUAGE",
     "LANGUAGE_LABELS",
+    "PSEUDO_GROWTH",
+    "PSEUDO_LOCALE",
+    "QT_CONTEXT",
+    "QT_DIR_NAME",
+    "TIER_1",
+    "TIER_2",
+    "TIER_3",
+    "TIER_TARGETS",
+    "Coverage",
     "I18nError",
     "Translator",
     "available_languages",
     "catalog_path",
+    "coverage",
     "current",
     "load_catalog",
+    "load_qt_catalog",
+    "pseudo_catalog",
+    "pseudo_text",
+    "qt_catalog_path",
+    "tier_of",
     "tr",
     "translator",
     "use",

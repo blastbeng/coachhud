@@ -10,6 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
+from coachhud.i18n import available_languages
+
 SCHEMA_VERSION = 1
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
@@ -48,7 +51,14 @@ SECTIONS: tuple[Section, ...] = (
         "Application",
         "Language, theme and the safety switch that disables every optional subsystem.",
         (
-            Field("language", "enum", "en", "UI language.", choices=("en", "it")),
+            Field(
+                "language",
+                "enum",
+                "en",
+                "UI language; a catalog is required for every value, and en-XA is the "
+                "pseudo-locale the visual gate renders.",
+                choices=(*available_languages(), _PSEUDO_LOCALE),
+            ),
             Field("answer_language", "str", "", "Answer language; empty follows the UI language."),
             Field("theme", "str", "visual-studio-dark", "Theme id from coachhud/themes."),
             Field(

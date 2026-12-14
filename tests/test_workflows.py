@@ -40,7 +40,9 @@ def test_ci_runs_the_app_job_and_gates_merge_on_all_green() -> None:
     text = _text(CI)
     assert "name: app (--self-test, --doctor, config round-trip)" in text
     assert "run_steps.py selftest doctor config" in text
-    assert "needs: [quality, test, test-x11, app, docs, hygiene, deps-drift, security]" in text
+    assert (
+        "needs: [quality, i18n, test, test-x11, app, docs, hygiene, deps-drift, security]" in text
+    )
     assert "cancel-in-progress: true" in text
 
 

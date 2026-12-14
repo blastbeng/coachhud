@@ -10,7 +10,10 @@ This is the visual gate, not a screenshot gallery. In offscreen mode it:
   layout promises, so a stylesheet change that paints nothing fails here;
 * compares a coarse signature against ``tests/visual/baseline/`` when a baseline for this
   platform and machine exists, with a tolerance that absorbs font antialiasing. ``--update-baseline``
-  writes those baselines, and doing so must be justified in the commit message.
+  writes those baselines, and doing so must be justified in the commit message;
+* repeats the whole render once per shipped locale and once for the pseudo-locale
+  ``en-XA``, whose strings are 30% longer: a label that only fits because English is
+  short is a bug found here and not by a user in Tokyo.
 
 A missing display or missing Qt is a report, not a crash: the step fails with the reason,
 because a gate that silently skips is worse than one that says it could not run.
@@ -133,6 +136,26 @@ def _size_mismatch_message(
     return f"{message}; rerun with --update-baseline if intended"
 
 
+#: The pseudo-locale check compares at this resolution: a 16x9 signature cannot see a
+#: label getting longer, and a label getting longer is the whole point.
+PSEUDO_SIGNATURE = (160, 90)
+#: Below this mean absolute difference, two renders of the same surface are the same.
+PSEUDO_MIN_DIFF = 0.05
+
+
+def _difference(image, other, size: tuple[int, int]) -> float:
+    """Return the mean absolute difference between two renders, downsampled."""
+    from PIL import Image
+
+    levels = []
+    for item in (image, other):
+        rgba = _rgba(item)
+        pil = Image.frombytes("RGBA", (item.width(), item.height()), rgba).convert("L")
+        levels.append(pil.resize(size, Image.Resampling.BOX).tobytes())
+    first, second = levels
+    return sum(abs(a - b) for a, b in zip(first, second, strict=False)) / max(len(first), 1)
+
+
 def _signature(image) -> list[int]:
     from PIL import Image
 
@@ -205,22 +228,12 @@ def main(argv: list[str] | None = None) -> int:
         BASELINES.mkdir(parents=True, exist_ok=True)
 
     failures: list[str] = []
-    rendered: dict[str, object] = {}
-    for name, widget in _surfaces(config).items():
-        image = _grab(widget)
-        rendered[name] = image
-        path = ARTIFACTS / f"{name}.png"
-        image.save(str(path))
-        spread = _stddev(image)
-        print(
-            f"{name}: {image.width()}x{image.height()} saved to {path.relative_to(ROOT)}, stddev {spread:.1f}"
-        )
-        if spread < MIN_STDDEV:
-            failures.append(f"{name}: the surface is blank (stddev {spread:.1f} < {MIN_STDDEV})")
-        if image.width() < 200 or image.height() < 100:
-            failures.append(f"{name}: unexpected size {image.width()}x{image.height()}")
-        widget.deleteLater()
+    per_locale: dict[str, dict[str, object]] = {}
+    for code in _locales():
+        per_locale[code] = _render_locale(config, code, failures)
+    _assert_the_pseudo_locale_reached_the_widgets(per_locale, failures)
 
+    rendered = per_locale.get("en") or {}
     baseline_dir = BASELINES
     screen = _screen_size()
     for name, image in rendered.items():
@@ -259,6 +272,80 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print("visual-check: OK")
     return 0
+
+
+def _locales() -> list[str]:
+    """Return every locale the gate renders: the shipped ones, then the pseudo-locale."""
+    from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+    return [*available_languages(), PSEUDO_LOCALE]
+
+
+def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
+    """Render every surface in one locale and run the intrinsic checks on it."""
+    from coachhud import i18n
+
+    i18n.use(code)
+    config.set("app.language", code)
+    folder = ARTIFACTS / code
+    folder.mkdir(parents=True, exist_ok=True)
+    images: dict[str, object] = {}
+    for name, widget in _surfaces(config).items():
+        image = _grab(widget)
+        images[name] = image
+        path = folder / f"{name}.png"
+        image.save(str(path))
+        spread = _stddev(image)
+        print(
+            f"{code}/{name}: {image.width()}x{image.height()} saved to "
+            f"{path.relative_to(ROOT)}, stddev {spread:.1f}"
+        )
+        if spread < MIN_STDDEV:
+            failures.append(
+                f"{code}/{name}: the surface is blank (stddev {spread:.1f} < {MIN_STDDEV})"
+            )
+        if image.width() < 200 or image.height() < 100:
+            failures.append(f"{code}/{name}: unexpected size {image.width()}x{image.height()}")
+        widget.deleteLater()
+    i18n.use("en")
+    config.set("app.language", "en")
+    return images
+
+
+#: Surfaces whose text comes from the catalog. The panel and the toast render an answer,
+#: which is model output and not a translated string, so they are compared elsewhere.
+LOCALISED_SURFACES = ("main-window", "picker")
+
+
+def _assert_the_pseudo_locale_reached_the_widgets(
+    per_locale: dict[str, dict[str, object]], failures: list[str]
+) -> None:
+    """A pseudo render identical to English means the translator never reached the UI."""
+    english = per_locale.get("en") or {}
+    pseudo = per_locale.get("en-XA") or {}
+    if not english or not pseudo:
+        failures.append("the pseudo-locale did not render, so the layout test proved nothing")
+        return
+    for name in LOCALISED_SURFACES:
+        image = english.get(name)
+        if image is None:
+            failures.append(f"en/{name}: missing from the render")
+            continue
+        other = pseudo.get(name)
+        if other is None:
+            failures.append(f"en-XA/{name}: missing")
+            continue
+        if (image.width(), image.height()) != (other.width(), other.height()):
+            failures.append(f"en-XA/{name}: rendered at a different size than en")
+            continue
+        difference = _difference(image, other, PSEUDO_SIGNATURE)
+        if difference < PSEUDO_MIN_DIFF:
+            failures.append(
+                f"en-XA/{name}: identical to English (difference {difference:.2f}), so the "
+                "pseudo strings never reached the widgets"
+            )
+        else:
+            print(f"en-XA/{name}: differs from English by {difference:.2f}, as it must")
 
 
 def _signature_from_file(path: Path) -> list[int]:

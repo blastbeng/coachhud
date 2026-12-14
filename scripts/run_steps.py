@@ -4,7 +4,7 @@
 ``make check``, ``scripts/check.ps1`` and CI all call this script, so local and CI
 cannot drift. Steps run in a fixed order and the first failure stops the chain:
 
-    require-venv -> system packages -> lint -> test -> self-test -> doctor
+    require-venv -> system packages -> i18n -> lint -> test -> self-test -> doctor
     -> config round-trip -> generated docs -> hygiene -> visual check -> docs
 
 Local and CI use this same script, so the two cannot drift.
@@ -32,6 +32,10 @@ STEPS: dict[str, list[list[str]]] = {
     "deps": [
         # Never installs: it reports what the Linux runtime is missing and exits 1.
         [SHELL, SYSTEM_DEPS, "--check"],
+    ],
+    "i18n": [
+        [PY, str(ROOT / "scripts" / "i18n-status.py"), "--check"],
+        [PY, str(ROOT / "scripts" / "gen-ts.py"), "--check"],
     ],
     "lint": [
         [PY, "-m", "ruff", "format", "--check", "."],
@@ -66,6 +70,7 @@ STEPS: dict[str, list[list[str]]] = {
 
 ORDER = [
     "deps",
+    "i18n",
     "lint",
     "test",
     "selftest",

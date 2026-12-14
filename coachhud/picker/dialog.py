@@ -45,16 +45,30 @@ PREVIEW_INTERVAL_MS = 600
 class PreviewView(QLabel):
     """Preview of the attached window, with a focus-coloured border."""
 
-    def __init__(self, parent: QWidget | None = None, theme: Theme | None = None) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        theme: Theme | None = None,
+        translator: Any = None,
+    ) -> None:
         super().__init__(parent)
         self.theme = theme or load_theme()
+        self._pixmap: QPixmap | None = None
         # The Ask page lives in a card narrower than 320px: a hard minimum there made the
         # preview spill over the labels below it. The layout decides the size.
         self.setMinimumSize(160, 90)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setWordWrap(True)
-        self.setText("Select a window to see its live preview.")
-        self._pixmap: QPixmap | None = None
+        self.set_translator(translator)
+
+    def set_translator(self, translator: Any = None) -> None:
+        """Install the vocabulary and show its idle message."""
+        from coachhud.i18n import translator as make_translator
+
+        self.translator = translator or make_translator()
+        self._idle = self.translator.text("picker.preview_empty")
+        if self._pixmap is None:
+            self.setText(self._idle)
 
     def set_frame(self, frame: Frame) -> None:
         """Show a captured frame, scaled to the widget while keeping the ratio."""
@@ -160,9 +174,12 @@ class WindowPicker(QDialog):
         from coachhud.capture.factory import create_enumerator, create_grabber
         from coachhud.config import Config
 
-        self.setWindowTitle("Choose the window to attach")
-        self.resize(900, 560)
         self._config = config if config is not None else Config.defaults()
+        from coachhud.i18n import translator as make_translator
+
+        self.translator = make_translator(str(self._config.get("app.language", "en") or "en"))
+        self.setWindowTitle(self.translator.text("picker.title"))
+        self.resize(900, 560)
         self._enumerator = enumerator
         self._model = model if model is not None else PickerModel()
         self._theme, self._theme_warning = resolve_theme(
@@ -171,26 +188,35 @@ class WindowPicker(QDialog):
         self._highlighter = ScreenHighlighter(theme=self._theme)
 
         self.filter = QLineEdit(self)
-        self.filter.setPlaceholderText("Filter by title, process or class…")
+        self.filter.setPlaceholderText(self.translator.text("picker.filter"))
         self.filter.setClearButtonEnabled(True)
         self.filter.textChanged.connect(self._apply_filter)
 
         self.tree = QTreeWidget(self)
         self.tree.setColumnCount(4)
-        self.tree.setHeaderLabels(["Window", "Process", "Class", "Size"])
+        self.tree.setHeaderLabels(
+            [
+                self.translator.text("picker.columns.window"),
+                self.translator.text("picker.columns.process"),
+                self.translator.text("picker.columns.class"),
+                self.translator.text("picker.columns.size"),
+            ]
+        )
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tree.setRootIsDecorated(False)
         self.tree.setUniformRowHeights(True)
         self.tree.itemSelectionChanged.connect(self._on_selection_changed)
 
-        self.preview = PreviewView(self, theme=self._theme)
+        self.preview = PreviewView(self, theme=self._theme, translator=self.translator)
         self.status = QLabel(self)
         self.status.setWordWrap(True)
 
-        refresh = QPushButton("Refresh list", self)
+        refresh = QPushButton(self.translator.text("picker.refresh"), self)
         refresh.clicked.connect(self.refresh)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, self)
-        self.attach_button = buttons.addButton("Attach", QDialogButtonBox.ButtonRole.AcceptRole)
+        self.attach_button = buttons.addButton(
+            self.translator.text("picker.attach"), QDialogButtonBox.ButtonRole.AcceptRole
+        )
         self.attach_button.setEnabled(False)
         buttons.accepted.connect(self._on_attach)
         buttons.rejected.connect(self.reject)
@@ -237,7 +263,7 @@ class WindowPicker(QDialog):
         try:
             targets = self._enumerator.list()
         except CaptureError as exc:
-            self.status.setText(f"Cannot list windows: {exc}")
+            self.status.setText(self.translator.text("picker.cannot_list", reason=exc))
             self._model.set_targets([])
             self._populate()
             return

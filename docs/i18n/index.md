@@ -1,0 +1,79 @@
+# Languages
+
+Two decisions are independent and the interface never conflates them:
+
+- **`app.language`** is the language of the interface. A catalogue has to exist for a
+  value to be accepted, so the picker cannot offer a language that would fall back to
+  English halfway through a window.
+- **`app.answer_language`** is the language the model writes advice in. It is a free
+  field — a player can keep an English interface and get Italian answers.
+
+## What ships today
+
+| Locale | Tier | Coverage | State |
+| --- | --- | --- | --- |
+| `en` | 1 | 100% | shipped, the fallback for everything |
+| `it` | 1 | 100% | shipped |
+| `en-XA` | — | generated | the pseudo-locale, for layout tests only |
+
+The other Tier 1 locales (`de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), the Tier 2
+CJK/Thai batch and the Tier 3 pair are **pending**: `--i18n-status` lists them on every
+run, and `--doctor`/the release notes repeat the exact coverage. They are missing
+translations, not broken ones — the app says so instead of offering a half-translated
+window.
+
+## How a catalogue works
+
+The JSON files in `coachhud/i18n/` are what a translator edits. They hold one flat
+object of full sentences with named placeholders:
+
+```json
+{ "picker.cannot_list": "Cannot list windows: {reason}" }
+```
+
+Two rules come with that shape: no string is built by concatenating fragments (a
+sentence has to be translatable as a sentence), and every placeholder is named, so a
+translation can move it.
+
+`scripts/gen-ts.py` turns each JSON file into a Qt `.ts` catalogue — one `<message>` per
+key, the key as its `<source>`, the translation as its `<translation>` — and compiles it
+with `pyside6-lrelease` from the wheel inside `.venv` into `coachhud/i18n/qt/<code>.qm`.
+Qt's own tools are never installed system-wide. At runtime the compiled catalogue is
+what the interface reads, which is what lets Qt own the per-language plural rules; a
+command that never imports Qt falls back to the JSON file and works the same.
+
+Both artifacts are committed and both are gated:
+
+```sh
+python scripts/gen-ts.py          # regenerate .ts and .qm
+python scripts/gen-ts.py --check  # fail when the tree is stale
+python scripts/i18n-status.py --check  # fail when a shipped locale is below its tier
+```
+
+`make check` runs both before the tests, and CI has an `i18n` job that runs the same
+script, so a translation that is committed but not compiled cannot pass.
+
+## The pseudo-locale
+
+`en-XA` is generated from English at load time: every string grows by about 30% and
+gets accented characters, while `{placeholders}` are left intact so formatting still
+works. `--locale en-XA` renders it in a real window, and the visual gate renders the
+main window and the picker in English, in every shipped locale and in `en-XA`, then
+asserts that the pseudo render actually differs from English — a translator that never
+reaches a widget fails the gate instead of silently passing it.
+
+What that catches is exactly the class of bug a translation review misses: a label that
+only fits because English is short, a fixed width, a button whose text is hardcoded
+instead of translated.
+
+## Adding a language
+
+1. Copy `coachhud/i18n/en.json` to `<locale>.json` and translate the values, keeping
+   every `{placeholder}`.
+2. `python scripts/gen-ts.py` — the `.ts` and `.qm` appear next to the others.
+3. `python scripts/i18n-status.py` — the coverage has to reach the locale's tier
+   (Tier 1 100%, Tier 2 ≥95%), otherwise the gate fails.
+4. `make check` — the visual matrix renders the new locale automatically, because the
+   list of locales is read from the catalogues.
+5. Add the language to the README table and to the release notes with its exact
+   coverage.

@@ -1,0 +1,108 @@
+"""The generated Qt catalogues and the coverage gate: both are build artifacts.
+
+``scripts/gen-ts.py`` compiles the JSON catalogue into ``i18n/qt/<code>.qm`` and
+``scripts/i18n-status.py`` is the coverage gate. Neither may drift from what is
+committed, so both are run here exactly as the gate runs them.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+GEN_TS = ROOT / "scripts" / "gen-ts.py"
+STATUS = ROOT / "scripts" / "i18n-status.py"
+QT_DIR = ROOT / "coachhud" / "i18n" / "qt"
+
+
+@pytest.fixture(scope="module")
+def generator():
+    spec = importlib.util.spec_from_file_location("gen_ts", GEN_TS)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _run(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(script), *arguments],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_the_compiled_catalogues_are_committed() -> None:
+    for code in ("en", "it"):
+        assert (QT_DIR / f"{code}.ts").is_file(), "run python scripts/gen-ts.py"
+        assert (QT_DIR / f"{code}.qm").is_file(), "run python scripts/gen-ts.py"
+
+
+def test_generated_catalogues_are_current() -> None:
+    completed = _run(GEN_TS, "--check")
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+
+
+def test_every_english_key_becomes_one_message(generator) -> None:
+    from coachhud.i18n import load_catalog
+
+    source = load_catalog("en")
+    text = generator.render("it", source, load_catalog("it"))
+
+    for key in source:
+        assert f"<source>{key}</source>" in text
+    assert text.count("<message>") == len(source)
+    assert 'type="unfinished"' not in text
+
+
+def test_an_untranslated_key_is_marked_unfinished(generator) -> None:
+    text = generator.render("it", {"a": "A", "b": "B"}, {"a": "A it"})
+
+    assert '<translation type="unfinished"></translation>' in text
+
+
+def test_the_coverage_gate_is_green() -> None:
+    completed = _run(STATUS, "--check")
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "0 below target" in completed.stdout
+
+
+def test_the_coverage_gate_names_the_locales_that_do_not_ship_yet() -> None:
+    completed = _run(STATUS)
+
+    assert "PENDING" in completed.stdout
+    assert "de-DE" in completed.stdout
+
+
+def test_a_short_locale_fails_the_gate(tmp_path: Path, monkeypatch) -> None:
+    # The script reads the package catalogues, so the check is exercised through its own
+    # module rather than by editing the shipped files.
+    import json
+
+    spec = importlib.util.spec_from_file_location("i18n_status", STATUS)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    english = tmp_path / "en.json"
+    italian = tmp_path / "it.json"
+    english.write_text(json.dumps({"a": "A", "b": "B"}), encoding="utf-8")
+    italian.write_text(json.dumps({"a": "A"}), encoding="utf-8")
+    monkeypatch.setattr(module, "coverage", module.coverage)
+    from coachhud.i18n import coverage as real_coverage
+
+    monkeypatch.setattr(
+        module, "coverage", lambda code, directory=None: real_coverage(code, tmp_path)
+    )
+    monkeypatch.setattr(module, "available_languages", lambda directory=None: ("en", "it"))
+
+    assert module.main(["--check"]) == 1

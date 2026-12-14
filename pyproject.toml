@@ -68,7 +68,13 @@ include-package-data = true
 include = ["coachhud*"]
 
 [tool.setuptools.package-data]
-coachhud = ["catalog/**/*.toml", "themes/*.json", "prompts/*.md", "i18n/*.json"]
+coachhud = [
+    "catalog/**/*.toml",
+    "themes/*.json",
+    "prompts/*.md",
+    "i18n/*.json",
+    "i18n/qt/*.qm",
+]
 
 [tool.ruff]
 line-length = 100

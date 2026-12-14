@@ -27,6 +27,7 @@ from coachhud.capture import (
 )
 from coachhud.catalog import ProviderSpec, specs
 from coachhud.config import Config, ConfigError, load
+from coachhud.i18n import available_languages
 from coachhud.providers.registry import available_ids
 
 EXIT_OK = 0
@@ -312,6 +313,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--llamacpp-purge",
         action="store_true",
         help="with --llamacpp rm: also delete the weights from the data directory",
+    )
+    parser.add_argument(
+        "--locale",
+        metavar="CODE",
+        help="override the interface language for this run (en-XA renders the pseudo-locale)",
+    )
+    parser.add_argument(
+        "--i18n-status",
+        action="store_true",
+        help="print translation coverage per locale and exit 1 when a shipped one is short",
     )
     parser.add_argument(
         "--self-test", action="store_true", help="run deterministic, headless checks"
@@ -931,6 +942,40 @@ def _print_theme(config: Config) -> int:
     return EXIT_OK
 
 
+def _normalised_locale(code: str) -> str:
+    """Return the catalog spelling of a locale given on the command line."""
+    from coachhud.i18n import PSEUDO_LOCALE
+
+    wanted = code.strip()
+    if wanted.casefold() == PSEUDO_LOCALE.casefold():
+        return PSEUDO_LOCALE
+    if wanted.casefold() in {item.casefold() for item in available_languages()}:
+        return next(item for item in available_languages() if item.casefold() == wanted.casefold())
+    raise ConfigError(
+        f"unknown locale {code!r} (available: {', '.join(available_languages())}, {PSEUDO_LOCALE})"
+    )
+
+
+def _print_i18n_status() -> int:
+    """Print the coverage of every shipped locale, and the ones still pending."""
+    from coachhud.i18n import PSEUDO_LOCALE, TIER_1, TIER_2, TIER_3, coverage, tier_of
+
+    shipped = [code for code in available_languages() if code != PSEUDO_LOCALE]
+    shipped.sort(key=lambda code: (tier_of(code), code != "en", code))
+    failing = 0
+    for code in shipped:
+        report = coverage(code)
+        print(f"{'ok' if report.passes else 'SHORT':<5} {report.describe()}")
+        failing += 0 if report.passes else 1
+    pending = [code for code in (*TIER_1, *TIER_2, *TIER_3) if code not in shipped]
+    if pending:
+        print(
+            f"PENDING {len(pending)} locale(s) from the brief do not ship yet: {', '.join(pending)}"
+        )
+    print(f"i18n-status: {len(shipped)} shipped, {len(pending)} pending, {failing} below target")
+    return EXIT_GATE_FAILED if failing else EXIT_OK
+
+
 def _launch_gui(config: Config, *, execute: bool = True) -> tuple[bool, str]:
     """Start the graphical shell as ``(started, detail)``; Qt is imported only here."""
     if os.environ.get("COACHHUD_NO_GUI"):
@@ -959,6 +1004,9 @@ def main(argv: list[str] | None = None) -> int:
         _print_providers()
         return EXIT_OK
 
+    if args.i18n_status:
+        return _print_i18n_status()
+
     try:
         config = load(args.config, args.profile)
     except ConfigError as exc:
@@ -981,7 +1029,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"configuration written to {saved}")
         return EXIT_OK
 
+    if args.locale:
+        # The interface language for this run only: nothing is written back, which is
+        # what makes it usable to look at a translation without changing the config.
+        try:
+            config.data.setdefault("app", {})["language"] = _normalised_locale(args.locale)
+            config.require_valid()
+        except ConfigError as exc:
+            print(str(exc), file=sys.stderr)
+            return EXIT_USAGE
+
     effective = config.effective()
+    from coachhud.i18n import use as install_language
+
+    install_language(str(effective.get("app.language", "en") or "en"))
 
     if args.dump_config:
         print(effective.to_toml(), end="")

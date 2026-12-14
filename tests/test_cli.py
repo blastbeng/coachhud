@@ -208,3 +208,33 @@ def test_providers_prints_the_capability_matrix(capsys: pytest.CaptureFixture[st
     assert "openai" in output
     assert "deepseek" in output
     assert "github-copilot" in output
+
+
+def test_i18n_status_prints_the_coverage(capsys) -> None:
+    from coachhud.cli import main
+
+    assert main(["--i18n-status"]) == 0
+    output = capsys.readouterr().out
+    assert "en (tier 1): 158/158 = 100%" in output
+    assert "PENDING" in output
+
+
+def test_locale_overrides_the_interface_language_for_one_run(capsys) -> None:
+    from coachhud.cli import main
+
+    assert main(["--locale", "it", "--dump-config"]) == 0
+    assert 'language = "it"' in capsys.readouterr().out
+
+
+def test_the_pseudo_locale_is_accepted_on_the_command_line(capsys) -> None:
+    from coachhud.cli import main
+
+    assert main(["--locale", "en-XA", "--dump-config"]) == 0
+    assert 'language = "en-XA"' in capsys.readouterr().out
+
+
+def test_an_unknown_locale_is_a_usage_error(capsys) -> None:
+    from coachhud.cli import EXIT_USAGE, main
+
+    assert main(["--locale", "xx-YY", "--dump-config"]) == EXIT_USAGE
+    assert "unknown locale" in capsys.readouterr().err

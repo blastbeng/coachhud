@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the interface speaks Qt, the layout is tested in every language
+
+- `scripts/gen-ts.py` turns each JSON catalogue into a Qt `.ts` file — one `<message>` per key,
+  the key as its `<source>` — and compiles it with `pyside6-lrelease` from the wheel inside
+  `.venv` into `coachhud/i18n/qt/<code>.qm`. The interface reads the compiled catalogue, so Qt
+  owns the per-language plural rules; a command that never imports Qt still reads the JSON and
+  works headless. `--check` fails when either artifact is stale, and CI has an `i18n` job.
+- `scripts/i18n-status.py` is the coverage gate: Tier 1 at 100%, Tier 2 at 95%, and the locales
+  the brief lists but that do not ship yet are printed as `PENDING` instead of silently
+  disappearing. Also reachable as `coachhud --i18n-status`.
+- The pseudo-locale `en-XA` is generated from English at load time: every string grows by ~30%
+  with accented characters and keeps its `{placeholders}`, so formatting still works.
+  `--locale <code>` renders it (or any shipped locale) in the real window without touching the
+  configuration file.
+- The visual gate now renders the main window, the picker, the panel and the toast once per
+  shipped locale and once for `en-XA`, saving them under `artifacts/visual/offscreen/<locale>/`,
+  and asserts that the pseudo render differs from English — a translator that never reaches a
+  widget fails instead of passing quietly.
+- `app.language` accepts exactly the locales that have a catalogue (plus `en-XA`), so the picker
+  cannot offer a language that would fall back to English halfway through a window.
+- The picker is translated: its title, filter placeholder, column headers, buttons, idle preview
+  text and the "cannot list windows" message were hardcoded English, which is what the pseudo
+  locale was built to find.
+
 ### Added — the model manager: what a GGUF is, what it costs, how it gets here
 
 - `coachhud/llamacpp/models.py`: the GGUF header is parsed before a model is offered —

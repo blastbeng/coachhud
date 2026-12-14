@@ -69,7 +69,11 @@ process.
 - **No installer and no auto-update.** You download an archive, extract it and run the binary.
 - **No telemetry and no crash reporting.** Diagnostics are what `--doctor`, the logs and an issue
   report contain.
-- **The interface ships in English and Italian.** Answer language can be set independently.
+- **The interface ships in English and Italian, and those two are complete.** The other
+  Tier 1 locales (`de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), the Tier 2 CJK/Thai batch
+  and the Tier 3 pair do not ship yet: `--i18n-status` lists them as pending on every run
+  and the release notes repeat the exact coverage. Answer language can be set
+  independently, and does not need a translated interface.
 
 ## Fair play
 
