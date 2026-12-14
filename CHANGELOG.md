@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — visual level 3 runs on the real Linux session too, and it is documented
+
+- `scripts/visual-remote-linux.sh` is the Linux half of the mechanism: it resolves the remote
+  `$HOME` on the host, asks logind for the user's graphical session (`Active`, `Type`,
+  `Display`, `WaylandDisplay`, so Wayland and X11 are whatever the session actually is), and
+  runs the renderer through `systemd-run --user --scope` with `XDG_RUNTIME_DIR` and
+  `DBUS_SESSION_BUS_ADDRESS` set for that user. Payloads travel as two small shell scripts
+  rather than as nested quoting, and are removed with the temporary folder on every exit path.
+  Same exit codes, same enumerated PENDING reasons, plus `portal denied`. It has not been run
+  on a live Linux session yet: the dual-boot host is on Windows this session, so the real run
+  is PENDING (`other-os: down`).
+- `docs/development/remote-visual-test.md` (EN + IT) explains why an SSH invocation renders
+  nothing on either OS, what each script does step by step, which reasons may be PENDING, and
+  why level 3 is a report while level 1 stays the gate.
+
 ### Added — visual level 3 runs on the real Windows desktop, from the dev machine
 
 - `scripts/visual-remote-win.sh` renders the same surfaces the offscreen gate renders, but inside

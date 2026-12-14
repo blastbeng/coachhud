@@ -1,0 +1,94 @@
+# Remote visual test (level 3)
+
+The offscreen visual gate renders the widgets in CI, and that is the level that blocks a
+merge. It is not the same thing as *seeing the application on a real desktop*: the
+compositor, the DPI scaling, the installed fonts and the font hinting are the machine's,
+not the code's. Level 3 is the only check that exercises them, so it runs on a real
+machine, in the logged-in session, with the same renderer the gate uses.
+
+This page describes how it is done. It is part of the job: a PENDING report has to name
+one of the reasons listed below, and "I could not reach a display over SSH" is not one of
+them.
+
+## Why a plain SSH invocation renders nothing
+
+- **Windows.** `sshd` starts its children in session 0. Session 0 has no interactive
+  window station, so a Qt process there creates windows nobody can see and grabs an empty
+  surface. The application is not broken; it is simply in the wrong session.
+- **Linux.** An SSH login has no `DBUS_SESSION_BUS_ADDRESS`, no `XDG_RUNTIME_DIR` and no
+  `DISPLAY`/`WAYLAND_DISPLAY`. Qt cannot connect to the compositor, and without the session
+  bus the desktop portals answer nothing.
+
+Both are solved by *entering the logged-in session*, never by declaring the OS unsupported.
+
+## Windows: a one-shot interactive task
+
+`scripts/visual-remote-win.sh` runs from the development machine:
+
+1. reads the host from `--host`, `BUILD_HOST_WIN` (or `BUILD_HOST`), `./.build.env` or
+   `~/.config/coachhud/build.env` — all gitignored, so no host ever enters the repository;
+2. checks that the checkout and its `.venv` exist in the build directory;
+3. checks that a desktop is actually logged in (an `explorer.exe` outside session 0);
+4. copies a `.cmd` payload into the build directory and schedules it with
+   `schtasks /create /tn <name> /tr <cmd> /sc once /st 23:59 /it /f`, then `schtasks /run`;
+5. polls the exit code the payload wrote to disk — `schtasks`'s own message is localized, the
+   exit code is not;
+6. deletes the task, the payload and the temporary files on every exit path, and pulls the
+   PNGs back into `artifacts/visual/remote-win-<timestamp>/` (gitignored).
+
+```console
+$ BUILD_HOST_WIN=<user>@<windows-host> scripts/visual-remote-win.sh
+main-window: baseline difference 1.55 (tolerance 8.0)
+toast: baseline difference 13.67 (tolerance 8.0)
+toast: toast: differs from the baseline by 13.67 (a real display, reported not failed)
+visual-remote-win: 32 PNGs in artifacts/visual/remote-win-20261214-201121
+visual-remote-win: PASS
+```
+
+## Linux: the user's own scope
+
+`scripts/visual-remote-linux.sh` does the same job with the mechanism that Linux has:
+
+1. reads the host the same way, from `BUILD_HOST_LINUX` or the same files;
+2. resolves the remote `$HOME` on the host itself instead of guessing a path;
+3. asks logind for the user's graphical session (`loginctl list-sessions`,
+   `loginctl show-session … -p Active -p Type -p Display -p WaylandDisplay`), so Wayland and
+   X11 are both handled by what the session actually is;
+4. runs the renderer through `systemd-run --user --scope` with `XDG_RUNTIME_DIR` and
+   `DBUS_SESSION_BUS_ADDRESS` set for that user, which is what makes the compositor
+   reachable from SSH;
+5. copies the folder back into `artifacts/visual/remote-linux-<timestamp>/` and removes the
+   payload and the temporary folder on the host.
+
+## What is a gate and what is a report
+
+The baseline PNGs are rendered **offscreen**. On a real desktop the panel is taller, the
+toast differs, and the numbers move: that is the machine's fonts and DPI, and it is why
+level 3 is a report and never a gate. `scripts/visual-check.py --display` therefore prints
+a size mismatch and a pixel difference as *reported, not failed*, and keeps failing only on
+the intrinsic checks — a blank surface, an impossible size, a glyph the font does not have.
+
+Only level 1 (offscreen, in CI) can block a merge.
+
+## Exit codes and PENDING reasons
+
+Both scripts follow the project convention: `0` PASS, `3` PENDING, `1` a setup error.
+
+PENDING is allowed only for these reasons, printed verbatim:
+
+| Reason | What it means |
+| --- | --- |
+| `other-os: down` | Dual boot: that OS is not the one running on the host right now |
+| `no interactive session` | Nobody is logged in, the session is locked, or the task would not start in it |
+| `no venv at BUILD_DIR` | The checkout is there but not installed: run the remote build first |
+| `portal denied` | The compositor refused the session, so the renderer could not run |
+| `dump failed` | The renderer ran and failed: the last 20 log lines are printed on stderr |
+
+A missing host, a failed copy or a checkout that will not fast-forward is a setup error
+(`1`), never a PENDING.
+
+## What the scripts never do
+
+They never install anything, never change DPI or resolution, never lock or unlock the
+session, never launch or foreground a game, and never leave a task, a payload or a window
+behind. The desktop is left exactly as it was found.

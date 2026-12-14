@@ -103,6 +103,7 @@ nav:
   - Building the binaries: building.md
   - Development:
       - System dependencies: development/system-dependencies.md
+      - Remote visual test: development/remote-visual-test.md
   - Troubleshooting: troubleshooting.md
   - Limitations: limitations.md
   - Privacy: privacy.md

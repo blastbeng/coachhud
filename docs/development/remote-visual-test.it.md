@@ -1,0 +1,88 @@
+# Test visivo remoto (livello 3)
+
+Il gate visivo offscreen disegna i widget in CI, ed è quello che blocca un merge. Non è la
+stessa cosa che *vedere l'applicazione su un desktop vero*: compositore, scala DPI, font
+installati e hinting sono della macchina, non del codice. Il livello 3 è l'unico controllo
+che li esercita, quindi gira su una macchina reale, nella sessione dell'utente, con lo
+stesso renderer del gate.
+
+Questa pagina descrive come si fa. Fa parte del lavoro: un referto PENDING deve indicare uno
+dei motivi elencati sotto, e "non riuscivo a raggiungere un display via SSH" non è uno di
+questi.
+
+## Perché un semplice SSH non disegna niente
+
+- **Windows.** `sshd` avvia i figli nella sessione 0, che non ha una window station
+  interattiva: un processo Qt lì crea finestre che nessuno vede e cattura una superficie
+  vuota. Non è l'applicazione a essere rotta, è la sessione a essere sbagliata.
+- **Linux.** Un login SSH non ha `DBUS_SESSION_BUS_ADDRESS`, né `XDG_RUNTIME_DIR`, né
+  `DISPLAY`/`WAYLAND_DISPLAY`. Qt non raggiunge il compositore e senza il bus di sessione i
+  portali del desktop non rispondono.
+
+In entrambi i casi si risolve **entrando nella sessione dell'utente**, mai dichiarando il
+sistema non supportato.
+
+## Windows: un task interattivo una tantum
+
+`scripts/visual-remote-win.sh` si lancia dalla macchina di sviluppo:
+
+1. legge l'host da `--host`, `BUILD_HOST_WIN` (o `BUILD_HOST`), `./.build.env` o
+   `~/.config/coachhud/build.env` — tutti in `.gitignore`, così nessun host entra nel repo;
+2. verifica che il checkout e il suo `.venv` esistano nella build directory;
+3. verifica che un desktop sia davvero connesso (un `explorer.exe` fuori dalla sessione 0);
+4. copia un payload `.cmd` nella build directory e lo pianifica con
+   `schtasks /create /tn <name> /tr <cmd> /sc once /st 23:59 /it /f`, poi `schtasks /run`;
+5. attende il codice di uscita che il payload ha scritto su disco — il messaggio di
+   `schtasks` è localizzato, il codice no;
+6. cancella task, payload e file temporanei a ogni uscita, e riporta i PNG in
+   `artifacts/visual/remote-win-<timestamp>/` (in `.gitignore`).
+
+## Linux: lo scope dell'utente
+
+`scripts/visual-remote-linux.sh` fa lo stesso con il meccanismo che Linux ha:
+
+1. legge l'host come sopra, da `BUILD_HOST_LINUX` o dagli stessi file;
+2. risolve `$HOME` remoto **sull'host**, invece di indovinare un percorso;
+3. chiede a logind la sessione grafica dell'utente (`loginctl list-sessions`,
+   `loginctl show-session … -p Active -p Type -p Display -p WaylandDisplay`), così Wayland e
+   X11 sono gestiti per quello che la sessione è davvero;
+4. esegue il renderer con `systemd-run --user --scope`, con `XDG_RUNTIME_DIR` e
+   `DBUS_SESSION_BUS_ADDRESS` impostati per quell'utente: è questo che rende raggiungibile il
+   compositore da SSH;
+5. riporta la cartella in `artifacts/visual/remote-linux-<timestamp>/` e rimuove payload e
+   cartella temporanea sull'host.
+
+## Cosa è un gate e cosa è un referto
+
+I PNG di baseline sono disegnati **offscreen**. Su un desktop reale il pannello è più alto,
+il toast differisce, i numeri si muovono: sono i font e il DPI della macchina, ed è per
+questo che il livello 3 è un referto e mai un gate. `scripts/visual-check.py --display`
+stampa quindi una differenza di dimensione e una differenza di pixel come *riportata, non
+fallita*, e continua a fallire solo sui controlli intrinseci: superficie vuota, dimensione
+impossibile, glifo assente dal font.
+
+Solo il livello 1 (offscreen, in CI) può bloccare un merge.
+
+## Codici di uscita e motivi PENDING
+
+Entrambi gli script seguono la convenzione del progetto: `0` PASS, `3` PENDING, `1` errore
+di setup.
+
+PENDING è ammesso solo per questi motivi, stampati alla lettera:
+
+| Motivo | Significato |
+| --- | --- |
+| `other-os: down` | Dual boot: su quell'host non è in esecuzione questo sistema |
+| `no interactive session` | Nessuno è connesso, la sessione è bloccata, o il task non parte |
+| `no venv at BUILD_DIR` | Il checkout c'è ma non è installato: prima la build remota |
+| `portal denied` | Il compositore ha negato la sessione, il renderer non è partito |
+| `dump failed` | Il renderer è partito e ha fallito: le ultime 20 righe su stderr |
+
+Un host mancante, una copia fallita o un checkout che non si aggiorna sono errori di setup
+(`1`), mai PENDING.
+
+## Cosa gli script non fanno mai
+
+Non installano niente, non cambiano DPI o risoluzione, non bloccano né sbloccano la
+sessione, non avviano né portano in primo piano un gioco, e non lasciano dietro task,
+payload o finestre. Il desktop resta esattamente come è stato trovato.
