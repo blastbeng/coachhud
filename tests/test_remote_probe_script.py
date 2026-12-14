@@ -9,10 +9,21 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "probe-remote-win.sh"
+
+# The helper is a POSIX shell script: it is run from the Linux box that drives the
+# Windows host, where `sh` exists. On a Windows machine there is no /usr/bin to run it
+# from, and the payload assertions would be about the shell rather than the script.
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="scripts/probe-remote-win.sh is a POSIX shell script",
+)
 PRIVATE_IPV4 = re.compile(
     r"\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b"
 )
