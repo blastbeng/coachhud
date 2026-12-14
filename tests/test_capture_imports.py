@@ -21,6 +21,7 @@ PACKAGES = (ROOT / "coachhud" / "capture", ROOT / "coachhud" / "picker")
 
 ALLOWED_ROOTS = {
     "__future__",
+    "asyncio",
     "collections",
     "contextlib",
     "ctypes",
@@ -30,13 +31,17 @@ ALLOWED_ROOTS = {
     "pathlib",
     "re",
     "sys",
+    "tempfile",
+    "urllib",
     "threading",
     "time",
     "typing",
     "PIL",
     "PySide6",
     "coachhud",
-    # Real capture backends, imported lazily and only where they can exist.
+    # Real capture backends, imported lazily and only where they can exist. ``dbus_next``
+    # is the Wayland portal transport, imported inside the call that needs it.
+    "dbus_next",
     "mss",
     "windows_capture",
 }
@@ -68,7 +73,8 @@ def test_packages_import_without_platform_or_qt_backends() -> None:
         "import sys\n"
         "import coachhud.capture\n"
         "import coachhud.picker\n"
-        "loaded = [name for name in ('mss', 'windows_capture', 'PySide6') if name in sys.modules]\n"
+        "loaded = [name for name in ('mss', 'windows_capture', 'PySide6', 'dbus_next')"
+        " if name in sys.modules]\n"
         "print(','.join(loaded))\n"
     )
     completed = subprocess.run(

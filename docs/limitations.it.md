@@ -14,7 +14,11 @@ mai il processo di un gioco.
 
 - Il **fullscreen esclusivo** non è supportato: cattura e overlay richiedono un gioco in finestra
   senza bordi o in finestra. L'app lo dice invece di fingere che abbia funzionato.
-- **Wayland non è supportato.** Cattura e overlay su Linux richiedono una sessione X11.
+- **Su Wayland la cattura passa dal portale desktop.** Il compositor non consente a un
+  client ordinario di leggere la finestra di un'altra applicazione, quindi un frame è una
+  richiesta al portale `Screenshot` — con la finestra di permesso del desktop — e il bersaglio
+  è una regione dell'uscita. Su quella sessione non c'è anteprima dal vivo, e la posizione
+  dell'overlay dipende dal compositor. Vedi [Wayland](capture/wayland.md).
 - Viene catturata **solo l'area client** della finestra agganciata. Launcher, barre del titolo e
   altre finestre non fanno parte dello screenshot.
 - **Un solo bersaglio alla volta.** Non c'è mosaico multi-finestra o multi-monitor: agganci una

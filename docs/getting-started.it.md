@@ -35,7 +35,7 @@ acceleratore, mai un requisito.
 
 ## La pagina Modello: endpoint, modello, chiave
 
-![La pagina Modello: l'elenco del catalogo e la scheda di connessione con endpoint, modello e chiave](assets/screenshots/app-model-tab.png)
+![La pagina Modello: l'elenco del catalogo e la scheda di connessione con endpoint e modello](assets/screenshots/app-model-tab.png)
 
 La pagina **Modello** è da dove arriva la risposta. Scegli un provider a sinistra; la scheda a
 destra mostra tutto ciò che quel provider richiede:
@@ -59,8 +59,8 @@ timeout e tentativi.
 
 ## Requisiti
 
-- Windows 10/11, oppure Linux con sessione X11 (Wayland non è supportato per la
-  cattura e l'app lo dirà chiaramente).
+- Windows 10/11, oppure Linux con sessione X11 o una sessione Wayland che espone il
+  portale desktop (vedi [Cattura](capture/index.md)).
 - Python 3.12 o superiore quando esegui dai sorgenti. La build pacchettizzata
   include il proprio interprete.
 
@@ -73,16 +73,20 @@ scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
 ```
 
 `dev-env.sh` crea **un solo** ambiente virtuale in `.venv` e vi installa il
-progetto con le dipendenze di sviluppo. Niente viene installato globalmente, mai.
+progetto con le dipendenze di sviluppo. Nessun pacchetto Python viene installato globalmente, mai.
 Usa l'ambiente tramite `make` o direttamente:
 
 ```sh
-make check                    # tutti i gate: lint, test, self-test, doctor, docs
+make deps                     # Linux: le librerie di sistema in scripts/system-deps.txt
+make check                    # lint, test, self-test, doctor, round-trip config, docs, hygiene
 .venv/bin/python -m coachhud --version
 .venv/bin/python -m coachhud --self-test
 ```
 
-Su Windows la stessa catena è `pwsh scripts/check.ps1`.
+Su Windows la stessa catena è `pwsh scripts/check.ps1`, e il venv è l'intera dipendenza.
+`make deps` installa esattamente i pacchetti elencati in `scripts/system-deps.txt` — niente
+aggiornato, rimosso o installato globalmente, e nessun pacchetto Python — così il primo passo del
+gate è un controllo che riporta cosa manca. Vedi [dipendenze di sistema](development/system-dependencies.md).
 
 Per produrre l'albero autosufficiente invece di eseguire dai sorgenti, vedi
 [compilare i binari](building.md): `scripts/build-linux.sh` e `scripts/build-exe.ps1` lo
@@ -97,7 +101,7 @@ coachhud --doctor
 Output tipico su un checkout Linux pulito, prima che esista una configurazione:
 
 ```text
-CoachHUD 1.0.0 doctor
+CoachHUD 1.1.0 doctor
 PASS python: 3.13.5 on Linux x86_64
 PASS runtime: source checkout in .../.venv
 WARN config: no file at ~/.config/coachhud/config.toml: built-in defaults are in use
@@ -105,13 +109,15 @@ PASS config dir: ~/.config/coachhud
 PASS data dir: ~/.local/share/coachhud
 WARN keyring: no OS keyring backend available; keys fall back to the environment variable
 PASS provider: echo/echo-1 — offline, no key required
-SKIP capture: mss unavailable: no X11 display (DISPLAY is unset): headless session
+SKIP capture: mss region, no window attached, downscaled to 1280px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
-PASS delivery: channels: panel
-SKIP search: disabled
-SKIP memory: disabled
-SKIP mcp: disabled
-doctor: 6 PASS, 2 WARN, 0 FAIL, 5 SKIP
+PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
+PASS delivery: channels: panel; theme: visual-studio-dark; panel top-right at 1456,24
+PASS prompt: shipped default (1.1.0)
+SKIP search: disabled (opt-in)
+SKIP memory: disabled (opt-in)
+SKIP mcp: disabled (opt-in, and safe mode forces it off)
+doctor: 8 PASS, 2 WARN, 0 FAIL, 5 SKIP
 ```
 
 Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzabile,
@@ -185,10 +191,10 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 | Primo avvio | procedura in sei passi con l'informativa fair play | — |
 | Temi | `visual-studio-dark` e `high-contrast`, editor dei token con anteprima | — |
 | Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |
-| Provider | oltre 30 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring | — |
-| Cattura, consegna, trigger | backend reale e sintetico, quattro canali, protezioni | — |
+| Provider | 44 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring, endpoint modificabili | — |
+| Cattura, consegna, trigger | backend reale e sintetico, cinque canali, protezioni | — |
 | Ricerca, memoria, MCP | opt-in, ognuna con la sua scheda e test offline | — |
-| Packaging | `python -m coachhud` dal venv | installer firmati (M12) |
+| Packaging | archivi onedir per Windows e Linux, verificati con `--self-test` | installer firmati |
 
 Niente qui è dichiarato funzionante prima di funzionare: ogni pagina dice la stessa verità di
 `--doctor`.

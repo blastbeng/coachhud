@@ -77,6 +77,11 @@ nav:
   - Home: index.md
   - Getting started: getting-started.md
   - Window targeting: window-targeting.md
+  - Capture:
+      - Overview: capture/index.md
+      - Windows: capture/windows.md
+      - X11: capture/x11.md
+      - Wayland: capture/wayland.md
   - Delivery: delivery/index.md
   - Triggers: triggers.md
   - Ask pipeline: pipeline.md

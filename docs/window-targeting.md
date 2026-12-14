@@ -67,8 +67,9 @@ It fails with an actionable message when nothing is attached.
 
 - **Exclusive fullscreen** can prevent both capture and overlay. The app says so instead of
   returning black frames: switch the game to borderless window.
-- **Wayland** is not supported for capture. The app refuses with an explanation and points
-  here; use an X11 session.
+- **Wayland** captures through the desktop portal, with the desktop's permission dialog and
+  a region of the output as the target; there is no live preview on that session. See
+  [Wayland](capture/wayland.md).
 - **Xwayland** (an X11 server inside a Wayland session) is detected through its server
   extension and reported the same way: the window list works, the pixels do not, because the
   server only reads back its own windows. `--capture` says "Xwayland display" instead of

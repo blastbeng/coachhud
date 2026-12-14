@@ -31,7 +31,7 @@ the last answer as the landing page. Twelve settings pages sit behind it — **M
 
 ## The Model page: endpoint, model, key
 
-![The Model page: the catalog list and the connection card with the endpoint, the model and the key](assets/screenshots/app-model-tab.png)
+![The Model page: the catalog list and the connection card with the endpoint and the model](assets/screenshots/app-model-tab.png)
 
 The **Model** page is where the answer comes from. Pick a provider on the left; the card on the
 right shows everything that provider needs:
@@ -55,8 +55,8 @@ timeout and retries.
 
 ## Requirements
 
-- Windows 10/11, or Linux with an X11 session (Wayland is not supported for
-  capture and the app will say so).
+- Windows 10/11, or Linux with an X11 session or a Wayland session that exposes the
+  desktop portal (see [Capture](capture/index.md)).
 - Python 3.12 or newer when running from source. The packaged build bundles its
   own interpreter.
 
@@ -69,16 +69,20 @@ scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
 ```
 
 `dev-env.sh` creates **one** virtual environment at `.venv` and installs the
-project plus the dev extras into it. Nothing is installed globally, ever. Use the
+project plus the dev extras into it. No Python package is installed globally, ever. Use the
 environment through `make` or directly:
 
 ```sh
-make check                    # every gate: lint, tests, self-test, doctor, docs
+make deps                     # Linux: the system libraries in scripts/system-deps.txt
+make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
 .venv/bin/python -m coachhud --version
 .venv/bin/python -m coachhud --self-test
 ```
 
-On Windows the same chain is `pwsh scripts/check.ps1`.
+On Windows the same chain is `pwsh scripts/check.ps1`, and the venv is the whole dependency.
+`make deps` installs exactly the packages `scripts/system-deps.txt` names — nothing upgraded,
+removed or installed globally, and no Python package — so the first step of the gate is a check
+that reports what is missing. See [system dependencies](development/system-dependencies.md).
 
 To produce the self-contained tree instead of running from source, see
 [building the binaries](building.md): `scripts/build-linux.sh` and `scripts/build-exe.ps1` build
@@ -93,7 +97,7 @@ coachhud --doctor
 Typical output on a fresh Linux checkout, before any configuration exists:
 
 ```text
-CoachHUD 1.0.0 doctor
+CoachHUD 1.1.0 doctor
 PASS python: 3.13.5 on Linux x86_64
 PASS runtime: source checkout in .../.venv
 WARN config: no file at ~/.config/coachhud/config.toml: built-in defaults are in use
@@ -101,13 +105,15 @@ PASS config dir: ~/.config/coachhud
 PASS data dir: ~/.local/share/coachhud
 WARN keyring: no OS keyring backend available; keys fall back to the environment variable
 PASS provider: echo/echo-1 — offline, no key required
-SKIP capture: mss unavailable: no X11 display (DISPLAY is unset): headless session
+SKIP capture: mss region, no window attached, downscaled to 1280px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
-PASS delivery: channels: panel
-SKIP search: disabled
-SKIP memory: disabled
-SKIP mcp: disabled
-doctor: 6 PASS, 2 WARN, 0 FAIL, 5 SKIP
+PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
+PASS delivery: channels: panel; theme: visual-studio-dark; panel top-right at 1456,24
+PASS prompt: shipped default (1.1.0)
+SKIP search: disabled (opt-in)
+SKIP memory: disabled (opt-in)
+SKIP mcp: disabled (opt-in, and safe mode forces it off)
+doctor: 8 PASS, 2 WARN, 0 FAIL, 5 SKIP
 ```
 
 Read it as a promise: `PASS` is observed, `WARN` is degraded but usable, `SKIP`
@@ -179,10 +185,10 @@ stay green while still telling the truth.
 | First run | six-step walkthrough with the fair-play notice | — |
 | Themes | `visual-studio-dark` and `high-contrast`, token editor with preview | — |
 | Prompt | editable per profile or globally, preview, diff, reset | — |
-| Providers | 30+ catalog entries, four request families, keyring keys | — |
-| Capture, delivery, triggers | real and synthetic backends, four channels, guards | — |
+| Providers | 44 catalog entries, four request families, keyring keys, editable endpoints | — |
+| Capture, delivery, triggers | real and synthetic backends, five channels, guards | — |
 | Search, memory, MCP | opt-in, each with its own tab and offline tests | — |
-| Packaging | `python -m coachhud` from the venv | signed installers (M12) |
+| Packaging | onedir archives for Windows and Linux, smoke-tested with `--self-test` | signed installers |
 
 Nothing here is claimed as working before it works: every page states the same truth as
 `--doctor`.

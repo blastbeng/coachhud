@@ -16,8 +16,9 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
 - Aggancia la finestra esplicitamente dal selettore: CoachHUD non indovina mai il bersaglio.
 - Il **fullscreen esclusivo** nasconde la finestra alla cattura e all'overlay. Metti il gioco in
   modalità finestra senza bordi o finestra; l'app rileva il caso e lo dice, non finge.
-- Su Linux è supportato solo **X11**. Sotto Wayland la cattura non è disponibile: accedi con una
-  sessione X11 (`echo $XDG_SESSION_TYPE` dice quale hai).
+- Su Linux, **X11 usa `mss`** e **Wayland usa il portale desktop**: sotto Wayland va accettata
+  la finestra di permesso del portale, e non c'è anteprima dal vivo. `coachhud --doctor` ha una
+  riga `portal` con il motivo esatto quando non è disponibile.
 - Windows 10 1903 o successivo è richiesto per Windows Graphics Capture. `--doctor` riporta il
   backend e il motivo quando la cattura non è disponibile.
 

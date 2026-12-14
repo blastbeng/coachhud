@@ -73,8 +73,9 @@ def xwayland_reason() -> str | None:
     """Return why an Xwayland display cannot be captured, or None for a real X11 server.
 
     Xwayland only reads back the windows it owns: a root ``XGetImage`` fails with a
-    protocol error. Detecting the ``XWAYLAND`` extension turns that into the same
-    honest "log in with X11" report the Wayland path gives, instead of an X error.
+    protocol error. Detecting the ``XWAYLAND`` extension turns that into an actionable
+    "use the portal" report instead of an X error, because on a Wayland session the
+    ``wayland_portal`` backend is the supported path.
     """
     if not sys.platform.startswith("linux") or not os.environ.get("DISPLAY"):
         return None
@@ -101,8 +102,9 @@ def xwayland_reason() -> str | None:
     if not present:
         return None
     return (
-        "Xwayland display: window capture needs an X11 session, not Wayland; "
-        "log in with X11 (see docs/window-targeting.md)"
+        "Xwayland display: the X server only reads back its own windows, so mss cannot "
+        "capture another application here; use the wayland_portal backend, which asks the "
+        "desktop portal (see docs/capture/wayland.md)"
     )
 
 

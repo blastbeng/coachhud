@@ -166,6 +166,23 @@ def _check_capture(config: Config) -> Result:
     return Result(PASS, "capture", grabber.describe())
 
 
+def _check_portal(config: Config) -> Result:
+    """Report the Wayland screenshot portal: present, or why not, without asking for a frame."""
+    if sys.platform != "linux":
+        return Result(SKIP, "portal", "not a Linux session")
+    from coachhud.capture.portal import PortalScreenshotClient
+
+    client = PortalScreenshotClient(timeout=float(config.get("capture.portal_timeout", 20) or 20))
+    if client.available():
+        return Result(PASS, "portal", client.describe())
+    return Result(
+        WARN,
+        "portal",
+        f"{client.describe()} — Wayland capture uses this portal; on a session without it "
+        "use the X11 backend or the fake backend",
+    )
+
+
 def _check_windows(config: Config) -> Result:
     enumerator = create_enumerator(config)
     if not enumerator.available():
@@ -519,6 +536,7 @@ def run(
         _check_keyring(effective),
         _check_provider(effective),
         _check_capture(effective),
+        _check_portal(effective),
         _check_windows(effective),
         _check_triggers(effective),
         _check_delivery(effective),

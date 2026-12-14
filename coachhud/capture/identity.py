@@ -88,11 +88,12 @@ class Identity:
     def from_config(cls, config: Config) -> Identity:
         """Build the identity stored in ``capture.target_*``."""
         hwnd = int(config.get("capture.target_hwnd", 0) or 0)
+        stored = str(config.get("capture.target_handle", "") or "")
         return cls(
             process=str(config.get("capture.target_process", "") or ""),
             title_regex=str(config.get("capture.target_title_regex", "") or ""),
             window_class=str(config.get("capture.target_class", "") or ""),
-            handle=f"hwnd:{hwnd}" if hwnd else "",
+            handle=stored or (f"hwnd:{hwnd}" if hwnd else ""),
         )
 
     @classmethod
@@ -123,6 +124,7 @@ def store_target(config: Config, target: Target) -> Identity:
     handle = target.handle
     native = int(handle.split(":", 1)[1]) if handle.startswith(_HANDLE_PREFIX) else 0
     config.set("capture.target_hwnd", native)
+    config.set("capture.target_handle", handle)
     return identity
 
 

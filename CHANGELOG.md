@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Wayland capture through the desktop portal
+
+- The `wayland_portal` backend closes the last platform gap: on a Wayland session the app now
+  asks `org.freedesktop.portal.Screenshot` on the session bus (pure Python, `dbus-next`) and
+  reads the file the desktop writes, with a typed error for every outcome — no portal, a
+  desktop without the interface, a denied request, an unanswered dialog. It never bypasses the
+  permission dialog, and it deletes the portal's temporary file as soon as the frame has been
+  read, so "no image is saved" still holds. D-Bus calls are sent as raw messages because
+  current portal releases expose property names that `dbus-next`'s strict introspection parser
+  rejects.
+- `capture.backend = "auto"` resolves to the portal on Wayland, `capture.region = "x,y,w,h"`
+  is the crop that becomes the target (the compositor does not expose other applications'
+  windows to an ordinary client), and the Window page edits it next to the frame settings.
+  The picker shows the screen source and says the region lives there; the live preview stays
+  off on that session, because every frame would be a new permission request.
+- `--doctor` gains a `portal` line that names the exact reason when the portal is missing, the
+  Xwayland message now points at the portal instead of sending you back to X11, and the
+  native handle is stored for every backend (`capture.target_handle`), so an attached screen
+  source is found again.
+- Tests run offline: `tests/test_portal.py` pins the request path, the `handle_token`, the
+  `Response` mapping, denial, timeout, the region crop and the temporary-file cleanup against
+  an injected stand-in bus, plus a fake portal client for the grabber. Documentation:
+  [docs/capture](docs/capture/index.md) with a page per backend, EN and IT.
+
 ### Added — a Provider page that lets you set the endpoint, and a simpler window
 
 - The **Model** page replaces the flat provider form. The endpoint is always visible, editable and

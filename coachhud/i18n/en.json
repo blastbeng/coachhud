@@ -135,5 +135,8 @@
   "capture.identity_hint": "Written by the picker and used to find the same window again. Edit only if the title changes between launches.",
   "page.overlay": "The in-game panel: where it sits, how it looks",
   "page.popup": "Popups: corner, duration, how many at once",
-  "page.voice": "Spoken answers"
+  "page.voice": "Spoken answers",
+  "capture.region_hint": "On Wayland the portal returns the whole output: write the crop the coach should see as x,y,width,height, and leave it empty to send everything.",
+  "capture.portal_preview": "The desktop portal hands one screenshot per request, so there is no live preview here: ask and the model receives a fresh frame.",
+  "capture.portal_region": "Wayland: the list shows the screen source. The region the coach should see is in the frame settings above."
 }

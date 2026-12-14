@@ -216,8 +216,14 @@ class WindowPicker(QDialog):
         self._enumerator = self._enumerator or create_enumerator(self._config)
         # The preview must use the backend that produced the list: a synthetic list
         # is previewed with synthetic frames, never a real screenshot of something
-        # that happens to match by name.
-        self._preview_backend = "fake" if self._enumerator.name == "fake" else None
+        # that happens to match by name. The Wayland portal is a third case: every
+        # preview frame would be a new permission request, so the preview stays off.
+        if self._enumerator.name == "fake":
+            self._preview_backend = "fake"
+        elif self._enumerator.name == "wayland_portal":
+            self._preview_backend = "wayland_portal"
+        else:
+            self._preview_backend = None
         self._grabber_factory = lambda target: create_grabber(
             self._config, backend=self._preview_backend, target=target
         )
@@ -305,11 +311,16 @@ class WindowPicker(QDialog):
             return
         self._highlighter.highlight(target)
         self._tick_preview()
-        self._timer.start()
+        if self._preview_backend != "wayland_portal":
+            self._timer.start()
 
     def _tick_preview(self) -> None:
         target = self._model.selected()
         if target is None:
+            return
+        if self._preview_backend == "wayland_portal":
+            self.preview.show_message(self._portal_hint())
+            self._timer.stop()
             return
         try:
             frame = self._grabber_factory(target).grab()
@@ -319,6 +330,13 @@ class WindowPicker(QDialog):
             return
         self.preview.set_frame(frame)
         self.status.setText(f"{self._model.summary()} · {frame.describe()}")
+
+    def _portal_hint(self) -> str:
+        """Explain the Wayland screen source in the picker's own words."""
+        from coachhud.i18n import translator as make_translator
+
+        vocabulary = make_translator(str(self._config.get("app.language", "en") or "en"))
+        return vocabulary.text("capture.portal_region")
 
     def _on_attach(self) -> None:
         if self._model.selected() is None:

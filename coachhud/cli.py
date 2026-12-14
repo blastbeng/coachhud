@@ -334,8 +334,15 @@ def _capture_once(config: Config, save_path: str | None) -> int:
     identity = Identity.from_config(config)
     try:
         candidates = enumerate_windows(config)
-        if backend == "fake" and identity.empty:
+        if backend in ("fake", "wayland_portal") and identity.empty:
+            # On Wayland the screen source is the only thing there is; say so instead of
+            # refusing, because nothing is being guessed.
             target = candidates[0] if candidates else None
+            if backend == "wayland_portal":
+                print(
+                    "note: no screen source attached yet; capturing the whole output. "
+                    "Choose the region in the Window page to send less to the model."
+                )
         else:
             target = attach(config, candidates)
         grabber = create_grabber(config, target=target)

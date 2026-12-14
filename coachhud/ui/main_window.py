@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from coachhud.capture import Frame, Identity, Target
+from coachhud.capture import Frame, Identity, Target, is_portal_target
 from coachhud.config import Config, ConfigError
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
@@ -314,6 +314,15 @@ class MainWindow(QWidget):
             translator=self.translator,
             parent=self,
         )
+        # The Wayland screen source has no window geometry to read: the region is the crop
+        # the user chose, so it belongs with the frame settings.
+        self.capture_region_form = SettingsForm(
+            self.config,
+            section="capture",
+            only=("region", "portal_timeout"),
+            translator=self.translator,
+            parent=self,
+        )
         self.capture_identity_form = SettingsForm(
             self.config,
             section="capture",
@@ -363,6 +372,12 @@ class MainWindow(QWidget):
         quality_body.addWidget(quality_title)
         self.capture_form.setMaximumWidth(640)
         quality_body.addWidget(self.capture_form)
+        region_hint = QLabel(self.translator.text("capture.region_hint"), quality_card)
+        region_hint.setWordWrap(True)
+        region_hint.setProperty("role", "muted")
+        quality_body.addWidget(region_hint)
+        self.capture_region_form.setMaximumWidth(640)
+        quality_body.addWidget(self.capture_region_form)
 
         identity_card = QFrame(capture_tab)
         identity_card.setObjectName("card")
@@ -579,12 +594,16 @@ class MainWindow(QWidget):
         if frame is not None:
             self.preview.set_frame(frame)
         else:
-            self.preview.show_message(
-                self.translator.text("window.no_frame")
-                if target is not None
-                else self.translator.text("capture.none")
-            )
+            self.preview.show_message(self._preview_message(target))
         return text
+
+    def _preview_message(self, target: Any) -> str:
+        """Explain the empty preview instead of showing a generic one."""
+        if target is None:
+            return self.translator.text("capture.none")
+        if is_portal_target(target):
+            return self.translator.text("capture.portal_preview")
+        return self.translator.text("window.no_frame")
 
     def _model_summary(self) -> str:
         """Return the one line that says which model answers."""
@@ -642,6 +661,7 @@ class MainWindow(QWidget):
             self.config.set(key, "")
         self.config.set("capture.target_title_regex", "")
         self.config.set("capture.target_hwnd", 0)
+        self.config.set("capture.target_handle", "")
         self.capture_form.load_from_config(self.config)
         self.capture_identity_form.load_from_config(self.config)
         self.capture_status.setText(self.translator.text("capture.detached"))

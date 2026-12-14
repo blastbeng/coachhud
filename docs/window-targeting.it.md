@@ -68,8 +68,9 @@ configurata. Fallisce con un messaggio utile quando nulla è allegato.
 
 - **Fullscreen esclusivo** può impedire sia la cattura sia l'overlay. L'app lo dice invece di
   restituire frame neri: passa il gioco a finestra senza bordi.
-- **Wayland** non è supportato per la cattura. L'app rifiuta con una spiegazione e rimanda qui;
-  usa una sessione X11.
+- **Wayland** cattura tramite il portale desktop, con la finestra di permesso del desktop e
+  una regione dell'uscita come bersaglio; su quella sessione non c'è anteprima dal vivo. Vedi
+  [Wayland](capture/wayland.md).
 - **Xwayland** (un server X11 dentro una sessione Wayland) viene riconosciuto dalla sua
   estensione e segnalato allo stesso modo: l'elenco delle finestre funziona, i pixel no, perché
   il server rilegge solo le proprie finestre. `--capture` dice "Xwayland display" invece di

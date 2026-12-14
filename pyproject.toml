@@ -34,6 +34,8 @@ dependencies = [
   "mcp>=1.9",
   "sqlite-vec>=0.1.6",
   "mss>=9.0",
+  # Wayland capture goes through the desktop portals on the session bus.
+  "dbus-next>=0.2.3",
   "windows-capture>=2.0; sys_platform == 'win32'",
 ]
 

@@ -14,7 +14,11 @@ process.
 
 - **Exclusive fullscreen** is not supported: capture and overlay need a borderless-window or
   windowed game. The app says so instead of pretending it worked.
-- **Wayland is not supported.** Linux capture and overlays require an X11 session.
+- **Wayland capture goes through the desktop portal.** The compositor does not let an
+  ordinary client read another application's window, so a frame is one `Screenshot` portal
+  request — with the desktop's permission dialog — and the target is a region of the output.
+  There is no live preview on that session, and overlay placement is up to the compositor.
+  See [Wayland](capture/wayland.md).
 - **Only the client area** of the attached window is captured. Launchers, title bars and other
   windows are not part of the screenshot.
 - **One target at a time.** There is no multi-window, multi-monitor mosaic: you attach one window

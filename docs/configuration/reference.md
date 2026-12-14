@@ -61,11 +61,14 @@ Which backend reads the attached window and how much it downsizes.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `capture.backend` | enum (`auto`, `windows_capture`, `mss`, `fake`) | `"auto"` | Capture backend: auto, windows_capture, mss or fake. |
+| `capture.backend` | enum (`auto`, `windows_capture`, `mss`, `wayland_portal`, `fake`) | `"auto"` | Capture backend: auto, windows_capture, mss, wayland_portal or fake. |
 | `capture.target_process` | string | `""` | Process name of the attached window. |
 | `capture.target_title_regex` | regular expression | `""` | Title pattern of the attached window. |
 | `capture.target_class` | string | `""` | Window class of the attached window. |
 | `capture.target_hwnd` | integer — min 0 | `0` | Native window handle, used as a cache. |
+| `capture.target_handle` | string | `""` | Native handle of the attached window or screen source, as a cache. |
+| `capture.region` | string | `""` | Crop of the output on a full-screen capture: 'x,y,width,height'; empty is the whole output. |
+| `capture.portal_timeout` | integer — min 1, max 120 | `20` | Seconds to wait for the desktop portal to answer one screenshot request. |
 | `capture.client_area_only` | boolean | `true` | Never capture window borders and title bar. |
 | `capture.max_width` | integer — min 320, max 7680 | `1280` | Downscale to this width. |
 | `capture.jpeg_quality` | integer — min 30, max 100 | `80` | JPEG quality for images sent to the model. |

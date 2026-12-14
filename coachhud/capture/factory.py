@@ -1,13 +1,15 @@
 """Capture backends and the factories that pick one from the configuration.
 
-``auto`` means Windows Graphics Capture on Windows and ``mss`` elsewhere; the
-``fake`` backend stays available everywhere for tests, CI and ``--self-test``.
-Platform code (``_win32``, ``_x11``) is imported lazily, so the package imports on
-any machine.
+``auto`` means Windows Graphics Capture on Windows, the desktop portal on a Wayland
+session (the compositor does not let a client read another window) and ``mss`` on X11;
+the ``fake`` backend stays available everywhere for tests, CI and ``--self-test``.
+Platform code (``_win32``, ``_x11``, ``portal``) is imported lazily, so the package
+imports on any machine.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 
 from coachhud.capture.base import (
@@ -19,23 +21,37 @@ from coachhud.capture.base import (
 )
 from coachhud.capture.fake import FakeGrabber
 from coachhud.capture.grabbers import RegionGrabber, WindowsCaptureGrabber, display_available
+from coachhud.capture.portal import PortalError, Region, WaylandPortalGrabber
 from coachhud.capture.targets import (
     EnumerationError,
     FakeEnumerator,
+    PortalEnumerator,
     Target,
     WindowEnumerator,
     filter_targets,
 )
 from coachhud.config import Config
 
-BACKENDS = ("auto", "windows_capture", "mss", "fake")
+BACKENDS = ("auto", "windows_capture", "mss", "wayland_portal", "fake")
 
 _FAKE_WIDTH = 640
 
 
+def is_wayland_session() -> bool:
+    """Return True when this is a Wayland session, where only the portal can capture."""
+    return (
+        bool(os.environ.get("WAYLAND_DISPLAY"))
+        or os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
+    )
+
+
 def platform_backend() -> str:
     """Return the backend ``auto`` means on this platform."""
-    return "windows_capture" if sys.platform == "win32" else "mss"
+    if sys.platform == "win32":
+        return "windows_capture"
+    if sys.platform.startswith("linux") and is_wayland_session():
+        return "wayland_portal"
+    return "mss"
 
 
 def resolve_backend(name: str) -> str:
@@ -49,10 +65,20 @@ def resolve_backend(name: str) -> str:
 
 def _settings(config: Config | None, backend: str | None) -> tuple[str, int, int]:
     config = config or Config.defaults()
-    chosen = resolve_backend(backend or str(config.get("capture.backend", "auto")))
+    requested = backend or str(config.get("capture.backend", "auto"))
+    chosen = resolve_backend(requested)
     max_width = int(config.get("capture.max_width", 1280))
     quality = int(config.get("capture.jpeg_quality", 80))
     return chosen, max_width, quality
+
+
+def _region(config: Config) -> Region | None:
+    """Return the configured crop of the output, if any."""
+    return Region.parse(str(config.get("capture.region", "") or ""))
+
+
+def _portal_timeout(config: Config) -> float:
+    return float(config.get("capture.portal_timeout", 20) or 20)
 
 
 def create_grabber(
@@ -71,6 +97,14 @@ def create_grabber(
     if chosen == "mss":
         return RegionGrabber(target, max_width=max_width)
 
+    if chosen == "wayland_portal":
+        return WaylandPortalGrabber(
+            target,
+            max_width=max_width,
+            region=_region(config or Config.defaults()),
+            timeout=_portal_timeout(config or Config.defaults()),
+        )
+
     if sys.platform != "win32":
         raise CaptureUnavailable(
             "the windows_capture backend needs Windows; use 'mss' or 'fake' instead"
@@ -87,6 +121,8 @@ def create_enumerator(config: Config | None = None, backend: str | None = None) 
     chosen, _, _ = _settings(config, backend)
     if chosen == "fake":
         return FakeEnumerator()
+    if chosen == "wayland_portal":
+        return PortalEnumerator(region=_region(config or Config.defaults()))
     if sys.platform == "win32":
         from coachhud.capture._win32 import Win32Enumerator
 
@@ -127,6 +163,8 @@ __all__ = [
     "FakeEnumerator",
     "Frame",
     "Grabber",
+    "PortalEnumerator",
+    "PortalError",
     "RegionGrabber",
     "Target",
     "TargetNotAttached",
@@ -136,6 +174,7 @@ __all__ = [
     "create_grabber",
     "display_available",
     "enumerate_windows",
+    "is_wayland_session",
     "platform_backend",
     "resolve_backend",
 ]

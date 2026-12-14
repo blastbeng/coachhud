@@ -135,5 +135,8 @@
   "capture.identity_hint": "Scritta dal selettore e usata per ritrovare la stessa finestra. Modificala solo se il titolo cambia tra un avvio e l'altro.",
   "page.overlay": "Il pannello in gioco: dove sta e come appare",
   "page.popup": "Popup: angolo, durata, quanti insieme",
-  "page.voice": "Risposte parlate"
+  "page.voice": "Risposte parlate",
+  "capture.region_hint": "Su Wayland il portale restituisce l'intera uscita: scrivi il ritaglio che il coach deve vedere come x,y,larghezza,altezza, e lascialo vuoto per inviare tutto.",
+  "capture.portal_preview": "Il portale del desktop fornisce uno screenshot per richiesta, quindi qui non c'è anteprima dal vivo: chiedi e il modello riceve un frame nuovo.",
+  "capture.portal_region": "Wayland: l'elenco mostra la sorgente schermo. La regione che il coach deve vedere è nelle impostazioni del frame qui sopra."
 }

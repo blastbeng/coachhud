@@ -36,8 +36,9 @@ synthetic placeholder window.*
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
   uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the
   capture library is missing. No elevation.
-- **44 providers, one data file each.** Official APIs, gateways and self-hosted servers, with a
-  generated [capability matrix](providers/index.md) — see [Providers](providers/index.md).
+- **44 providers, one data file each.** Official APIs, gateways and self-hosted servers, each one
+  a TOML file with its capabilities — the generated [capability matrix](providers/index.md) lists
+  them all.
 - **An endpoint you can actually set.** Self-hosted providers only work with *your* address, so the
   endpoint is always visible and editable, prefilled with the catalog default, with **Use default**,
   inline URL validation and **Test connection** that asks the server for its real model list.
@@ -121,20 +122,23 @@ fair-play position before anything else is chosen; every later start opens the a
 
 === "From source"
 
-    Requirements: Python 3.12 or newer, a display, and one local virtual environment — nothing is
-    installed globally.
+    Requirements: Python 3.12 or newer, a display, and one local virtual environment — no Python
+    package is installed globally. On Linux, `make deps` installs the system libraries the gate
+    checks for.
 
     ```sh
     git clone https://github.com/blastbeng/coachhud
     cd coachhud
     scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
+    make deps                     # Linux: the system libraries in scripts/system-deps.txt
     make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
     .venv/bin/coachhud            # the application window
     ```
 
-Capture needs Windows or an **X11** Linux session. On Wayland (including an Xwayland display) the
-app names the limitation and points to the docs instead of returning black frames — see
-[window targeting](window-targeting.md) and [building the binaries](building.md).
+Capture uses Windows Graphics Capture on Windows, `mss` on X11 and the desktop portal on
+Wayland, where the target is the region of the output you crop — see
+[capture](capture/index.md), [window targeting](window-targeting.md) and
+[building the binaries](building.md).
 
 ## Documentation
 

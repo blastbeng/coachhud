@@ -38,8 +38,9 @@ destra, sopra la stessa finestra segnaposto sintetica.*
   viene letta solo l'area client della finestra che agganci, tramite le stesse API user-mode che usa
   un programma di registrazione — Windows Graphics Capture su Windows, `mss` su X11, e `mss` come
   ripiego quando la libreria di cattura manca. Nessuna elevazione.
-- **44 provider, un file di dati ciascuno.** API ufficiali, gateway e server self-hosted, con una
-  [matrice delle capacità](providers/index.md) generata — vedi [Provider](providers/index.md).
+- **44 provider, un file di dati ciascuno.** API ufficiali, gateway e server self-hosted, ognuno
+  un file TOML con le sue capacità — la [matrice delle capacità](providers/index.md) generata li
+  elenca tutti.
 - **Un endpoint che puoi davvero impostare.** I provider self-hosted funzionano solo con il *tuo*
   indirizzo, quindi l'endpoint è sempre visibile e modificabile, precompilato con il default del
   catalogo, con **Usa predefinito**, validazione inline dell'URL e **Prova connessione** che chiede
@@ -130,20 +131,23 @@ compresa.
 
 === "Dai sorgenti"
 
-    Requisiti: Python 3.12 o più recente, un display e un solo ambiente virtuale locale — niente
-    viene installato globalmente.
+    Requisiti: Python 3.12 o più recente, un display e un solo ambiente virtuale locale — nessun
+    pacchetto Python viene installato globalmente. Su Linux, `make deps` installa le librerie di
+    sistema che il gate controlla.
 
     ```sh
     git clone https://github.com/blastbeng/coachhud
     cd coachhud
     scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
+    make deps                     # Linux: le librerie di sistema in scripts/system-deps.txt
     make check                    # lint, test, self-test, doctor, round-trip config, docs, hygiene
     .venv/bin/coachhud            # la finestra dell'applicazione
     ```
 
-La cattura richiede Windows o una sessione Linux **X11**. Su Wayland (compreso un display
-Xwayland) l'app dichiara il limite e rimanda ai documenti invece di restituire fotogrammi neri —
-vedi [aggancio della finestra](window-targeting.md) e [compilare i binari](building.md).
+La cattura usa Windows Graphics Capture su Windows, `mss` su X11 e il portale desktop su
+Wayland, dove il bersaglio è la regione dell'uscita che ritagli — vedi
+[cattura](capture/index.md), [aggancio della finestra](window-targeting.md) e
+[compilare i binari](building.md).
 
 ## Documentazione
 

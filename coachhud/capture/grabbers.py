@@ -33,11 +33,12 @@ DEFAULT_MAX_WIDTH = 1280
 
 
 def display_available() -> tuple[bool, str]:
-    """Return whether a capturable display exists, and why not when it does not.
+    """Return whether ``mss`` can read a display here, and why not when it cannot.
 
-    Wayland is deliberately reported as unsupported: the compositor does not let
-    an ordinary client read another window's pixels, and pretending otherwise
-    would produce black frames.
+    This answers for the ``mss`` backend only. A Wayland compositor does not let an
+    ordinary client read another window's pixels, so the answer there is "no, use the
+    portal": the ``wayland_portal`` backend is the supported path on that session, and
+    ``docs/capture/wayland.md`` explains it.
     """
     if sys.platform == "win32":
         return (True, "windows session")
@@ -46,8 +47,9 @@ def display_available() -> tuple[bool, str]:
         if session == "wayland" and os.environ.get("WAYLAND_DISPLAY"):
             return (
                 False,
-                "Wayland session: window capture is not supported; log in with an X11 "
-                "session (see docs/window-targeting.md)",
+                "Wayland session: mss cannot read another application's window; use the "
+                "wayland_portal backend, which asks the desktop portal (see "
+                "docs/capture/wayland.md)",
             )
         display = os.environ.get("DISPLAY", "")
         if not display:

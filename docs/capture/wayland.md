@@ -1,0 +1,89 @@
+# Wayland
+
+Wayland is the default session on current GNOME, KDE and wlroots desktops, and it is a
+**supported target**: CoachHUD captures through the desktop portal, the same documented
+interface a screen recorder uses. What it cannot do is read another application's window
+directly — no compositor lets an ordinary client do that, and trying would mean hacking the
+compositor. So the path is different, not weaker.
+
+## How a frame is taken
+
+1. `capture.backend = "auto"` resolves to `wayland_portal` when the session has a Wayland
+   display (`WAYLAND_DISPLAY`, or `XDG_SESSION_TYPE=wayland`).
+2. On "Ask now" the app calls `org.freedesktop.portal.Screenshot` on the session bus with
+   `interactive = false` and a `handle_token`, waits for the portal's `Response` signal
+   (up to `capture.portal_timeout`, 20 seconds by default) and reads the file it names.
+3. The desktop may show a **permission dialog**. CoachHUD explains it in the UI and never
+   bypasses it: a denial is a typed, readable error, not a crash. Once allowed, the desktop
+   remembers the permission for the app.
+4. The file is read, the configured region is cropped, the frame is downscaled, and the
+   portal's file is deleted when it lives in the runtime or temporary directory. A desktop
+   that saves into your Pictures folder keeps its own copy — CoachHUD does not delete your
+   files, and it writes nothing itself.
+
+## The region is the target
+
+A compositor does not tell an ordinary client which window is where, so on Wayland the
+picker shows **one source: the screen**. You choose what the model should see with a crop:
+
+```toml
+[capture]
+backend = "wayland_portal"
+region = "640,360,1280,720"   # x,y,width,height in output pixels; empty means the whole output
+portal_timeout = 20
+```
+
+The Window page has the same field next to the frame settings, with the hint that explains
+the form. Composites that expose window sources through the portal can be added later
+without changing this contract; until then the crop is the documented, honest way to
+target a game on Wayland, and `--doctor` says exactly that.
+
+## What is different from X11, and why
+
+- **No live preview.** Every preview frame would be a new portal request — a permission
+  prompt and a round trip every couple of seconds. The Ask page says so instead of showing
+  a frozen or blank image; the model still receives a fresh frame for every ask.
+- **One frame per request.** This is the `Screenshot` portal, not a stream. The preferred
+  `ScreenCast` path needs a PipeWire decoder (`[fast-capture]`, GStreamer/PyGObject) and is
+  used only when that optional extra is importable; the pure-Python screenshot path is the
+  fallback the product guarantees.
+- **Overlay placement is up to the compositor.** Without `wlr-layer-shell` the panel is a
+  normal frameless, no-activate, click-through window, and the compositor decides where it
+  lands. See [delivery](../delivery/index.md) and [limitations](../limitations.md).
+- **Global hotkeys** exist only through the GlobalShortcuts portal. The GUI and continuous
+  mode are always available, so no feature needs a hotkey.
+
+## When it does not work
+
+`--doctor` has a `portal` line that names the exact reason:
+
+```console
+$ coachhud --doctor | grep portal
+WARN portal: Wayland screenshot portal unavailable: no session bus (DBUS_SESSION_BUS_ADDRESS is unset)
+$ coachhud --doctor | grep portal
+WARN portal: Wayland screenshot portal unavailable: this desktop exposes no
+  org.freedesktop.portal.Screenshot: install the portal backend of your desktop
+```
+
+- **A bare SSH login** has no session bus: run the app from the graphical session.
+- **A desktop without a portal backend** needs one package
+  (`xdg-desktop-portal-gnome`, `xdg-desktop-portal-kde`, `xdg-desktop-portal-wlr`, …). The
+  service itself is in the [system dependencies](../development/system-dependencies.md).
+- **A denied or unanswered dialog** is reported as `PortalDenied` / `PortalTimeout` with
+  the action to take, and the rest of the app keeps working.
+
+## Xwayland
+
+On a Wayland session with Xwayland you also have `DISPLAY` set, and the window list works —
+but `mss` can only read back Xwayland's own windows, so the pixels come back black or fail.
+CoachHUD detects the `XWAYLAND` extension and says so, pointing here, instead of surfacing
+a raw X protocol error. Pin `capture.backend = "wayland_portal"` if the detection is not
+what you want.
+
+## Tests
+
+The whole path is tested offline: `tests/test_portal.py` covers the request path, the
+`handle_token`, the `Response` mapping, the denial and timeout errors, the region crop and
+the temporary-file cleanup against an injected stand-in bus, and a fake portal client
+returns a fixed frame so the grabber runs on a machine with no session bus at all. The
+`xvfb` CI job keeps the X11 path from rotting meanwhile.
