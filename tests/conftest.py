@@ -68,8 +68,22 @@ def isolated_app_directories() -> object:
             os.environ.pop(key, None)
         else:
             os.environ[key] = value
+    _close_the_app_log()
     _SESSION_HOME.cleanup()
     _SESSION_HOME = None
+
+
+def _close_the_app_log() -> None:
+    """Release the log file before the temporary folder is deleted.
+
+    Windows refuses to remove a file another handle still owns, and the rotating handler the
+    app installed holds ``coachhud.log`` open: without this the teardown fails with WinError 32.
+    """
+    try:
+        from coachhud import applog
+    except Exception:  # pragma: no cover - a broken import cannot hold a handler
+        return
+    applog.shutdown()
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

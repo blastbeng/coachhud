@@ -21,11 +21,13 @@ try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
     from PySide6.QtWidgets import (
         QDialog,
+        QFrame,
         QHBoxLayout,
         QLabel,
         QListWidget,
         QListWidgetItem,
         QPushButton,
+        QScrollArea,
         QStackedWidget,
         QVBoxLayout,
         QWidget,
@@ -84,7 +86,11 @@ class SettingsDialog(QDialog):
         self.nav.setFixedWidth(232)
         self.nav.setFrameShape(QListWidget.Shape.NoFrame)
 
+        # Every page scrolls inside the stack. Without it the dialog's minimum height is the
+        # tallest page it holds — which on a 1366x768 laptop is taller than the screen — and
+        # the window ends up clamped by the platform instead of fitting.
         self.stack = QStackedWidget(self)
+        self._scrolls: dict[str, QScrollArea] = {}
         for label_key, keys in SECTION_GROUPS:
             header = QListWidgetItem(self.translator.text(label_key))
             header.setFlags(Qt.ItemFlag.NoItemFlags)
@@ -96,7 +102,12 @@ class SettingsDialog(QDialog):
                 item = QListWidgetItem(self.translator.text(f"tab.{key}"))
                 item.setData(ROLE, key)
                 self.nav.addItem(item)
-                self.stack.addWidget(page)
+                scroll = QScrollArea(self)
+                scroll.setWidgetResizable(True)
+                scroll.setFrameShape(QFrame.Shape.NoFrame)
+                scroll.setWidget(page)
+                self._scrolls[key] = scroll
+                self.stack.addWidget(scroll)
         self.nav.currentItemChanged.connect(self._on_current_changed)
 
         self.status = QLabel(self)
@@ -158,10 +169,15 @@ class SettingsDialog(QDialog):
         if current is None or not current.data(ROLE):
             return
         key = str(current.data(ROLE))
-        page = self.pages.get(key)
-        if page is not None:
-            self.stack.setCurrentWidget(page)
+        scroll = self._scrolls.get(key)
+        if scroll is not None:
+            self.stack.setCurrentWidget(scroll)
         self.sectionChanged.emit(key)
+
+    def current_page(self) -> QWidget | None:
+        """Return the configured page the dialog is showing, not its scroll wrapper."""
+        key = self.current_key()
+        return self.pages.get(key)
 
     # ----------------------------------------------------------------- action
     def save(self) -> object:

@@ -96,3 +96,16 @@ def test_clear_empties_the_buffer_only() -> None:
     applog.clear()
     assert applog.recent() == []
     assert applog.log_file().is_file()
+
+
+def test_shutdown_releases_the_log_file_and_install_works_again() -> None:
+    path = applog.install()
+    assert path is not None
+    applog.logger(__name__).warning("before the shutdown")
+    applog.shutdown()
+    assert logging.getLogger(applog.ROOT_NAME).handlers == []
+    # The file is closed, so it can be removed: on Windows an open handle would refuse.
+    path.unlink()
+    assert applog.install() is not None
+    applog.logger(__name__).warning("after the shutdown")
+    assert "after the shutdown" in path.read_text(encoding="utf-8")

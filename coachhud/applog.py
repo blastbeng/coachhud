@@ -21,6 +21,7 @@ redacted. It is a copy, so a reader can never hold the buffer's lock.
 from __future__ import annotations
 
 import collections
+import contextlib
 import logging
 import logging.handlers
 import os
@@ -178,6 +179,26 @@ def recent(limit: int = CAPACITY, minimum: str = "DEBUG") -> list[str]:
     return lines[-limit:] if limit else lines
 
 
+def shutdown() -> None:
+    """Flush and close every handler, so the file is no longer held open.
+
+    Windows locks an open file: a test that removes its temporary folder, or a build that
+    swaps the data directory, trips over the handler the app still owns. Closing here makes
+    the release deterministic, and a later :func:`install` configures the logger again.
+    """
+    global _INSTALLED
+    with _INSTALL_LOCK:
+        logger_ = logging.getLogger(ROOT_NAME)
+        for handler in list(logger_.handlers):
+            # A broken handler must still be removed, so both calls are best effort.
+            with contextlib.suppress(Exception):
+                handler.flush()
+            with contextlib.suppress(Exception):
+                handler.close()
+            logger_.removeHandler(handler)
+        _INSTALLED = False
+
+
 def clear() -> None:
     """Drop the in-memory buffer; the file keeps what was already written."""
     RING.clear()
@@ -208,4 +229,5 @@ __all__ = [
     "log_file",
     "logger",
     "recent",
+    "shutdown",
 ]

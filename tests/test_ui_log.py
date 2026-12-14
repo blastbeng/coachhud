@@ -129,3 +129,16 @@ def test_opening_a_section_loads_the_memory_browser_only_then(app, tmp_path) -> 
     assert window.memory_browser.table.rowCount() == 0
     window.settings_dialog.open_section("memory")
     assert window.memory_browser.table.rowCount() == 1
+
+
+def test_the_settings_dialog_fits_on_a_laptop_screen(app, tmp_path) -> None:
+    """The dialog must honour its own size, not be clamped by the tallest page it holds."""
+    window = make_window(tmp_path)
+    dialog = window.settings_dialog
+    dialog.resize(1040, 760)
+    dialog.show()
+    try:
+        assert dialog.height() == 760
+        assert dialog.minimumSizeHint().height() < 800
+    finally:
+        dialog.close()
