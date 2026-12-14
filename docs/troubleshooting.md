@@ -68,6 +68,11 @@ subsystem, and most entries below are that line explained.
   capability fewer, not a broken app.
 - `off` is different: the configuration, the active profile or safe mode switched the tool off,
   and nothing is missing.
+- Memory is checked by opening its database read-only, not just by looking at the folder: a file
+  that is corrupted, written by a newer build or not readable reports `needs setup` with the file
+  in the tooltip, and `--doctor` fails the memory line instead of showing zero entries. Delete the
+  file (or export first, if it still opens) to start a new store; an absent file is normal and is
+  created on the first write.
 
 ## Search returns nothing
 

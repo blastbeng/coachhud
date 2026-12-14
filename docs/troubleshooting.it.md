@@ -71,6 +71,11 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
   questo stato è una capacità in meno, non un'app rotta.
 - `spento` è diverso: la configurazione, il profilo attivo o la modalità sicura hanno disattivato
   lo strumento, e non manca nulla.
+- La memoria viene controllata aprendo il suo database in sola lettura, non solo guardando la
+  cartella: un file corrotto, scritto da una versione più nuova o non leggibile riporta
+  `da configurare` con il file nel tooltip, e `--doctor` fa fallire la riga memory invece di
+  mostrare zero voci. Elimina il file (o esporta prima, se si apre ancora) per ripartire da uno
+  store nuovo; un file assente è normale e viene creato al primo salvataggio.
 
 ## La ricerca non restituisce nulla
 

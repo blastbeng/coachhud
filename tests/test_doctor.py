@@ -148,9 +148,25 @@ def test_enabled_memory_reports_its_store(tmp_path) -> None:
     assert code == 0
     line = next(line for line in output if line.startswith("PASS memory"))
     assert "backend sqlite" in line
+    # The path is printed so a user can find or delete the file; a home path is redacted.
+    assert "memory.db" in line
     assert "0 entries" in line
     assert "local hashing" in line
     assert not (tmp_path / "memory.db").exists(), "the offline doctor created a database"
+
+
+def test_a_corrupt_memory_database_fails_the_doctor(tmp_path) -> None:
+    database = tmp_path / "memory.db"
+    database.write_bytes(b"\x00 this is not a database")
+    config = Config.defaults()
+    config.data["memory"]["enabled"] = True
+    config.data["memory"]["db_path"] = str(database)
+    config.require_valid()
+    code, output = _lines(config)
+    assert code == 1
+    line = next(line for line in output if line.startswith("FAIL memory"))
+    assert "memory.db" in line
+    assert "cannot read" in line
 
 
 def test_memory_with_provider_embeddings_and_echo_fails(tmp_path) -> None:

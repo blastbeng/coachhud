@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The memory badge and `--doctor` tell a broken database from an empty one. `read_stats()` caught
+  every sqlite error and answered `{"entries": 0}`, so a corrupted file, a schema from a newer
+  build or a file the user cannot read all resolved to `Memory · on`, and the ask failed later
+  inside `recall()`. `read_stats()` now raises `MemoryError` naming the file for an existing
+  database it cannot read, while an absent file and a zero-byte file stay empty (the schema is
+  created on the first write, absence is not corruption). The new `probe_readable()` is the same
+  check without the `COUNT`, used by the availability resolver on every badge repaint, so the
+  badge says `needs setup` with the redacted path in the tooltip and `--doctor` fails the memory
+  line instead of reporting zero entries.
+
+### Changed
+
+- `--doctor`'s memory line names the database it reads (`backend sqlite at <path>`), so the file
+  the app will write to is explicit and a broken store can be found and replaced.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added

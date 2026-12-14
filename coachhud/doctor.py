@@ -315,6 +315,7 @@ def _check_search_live(config: Config) -> Result:
 
 def _check_memory(config: Config) -> Result:
     from coachhud.memory import MemoryError, build_embedder, memory_enabled, read_stats
+    from coachhud.security.redaction import redact
 
     if not memory_enabled(config):
         return Result(SKIP, "memory", "disabled in the config (memory.enabled = false)")
@@ -340,15 +341,13 @@ def _check_memory(config: Config) -> Result:
     try:
         stats = read_stats(path)
     except MemoryError as exc:
-        from coachhud.security.redaction import redact
-
         return Result(FAIL, "memory", redact(str(exc)))
     stale, size = stats["entries"], stats["size_bytes"]
     error = _write_probe(path.parent)
     if error:
         return Result(WARN, "memory", f"the data folder is not writable: {error}")
     detail = (
-        f"backend sqlite, {stale} entries, {size / 1024:.1f} KB, "
+        f"backend sqlite at {redact(str(path))}, {stale} entries, {size / 1024:.1f} KB, "
         f"top {int(config.get('memory.top_k', 5))} at >= "
         f"{float(config.get('memory.min_similarity', 0.2)):.2f}, {embedder.identify()}"
     )
