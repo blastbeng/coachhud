@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
 ### Added
 
 - The top-bar badges show what a tool can actually do: `Search · needs setup` instead of a
@@ -1194,7 +1196,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.5.0
 [1.4.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.4.2
 [1.4.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.4.1
 [1.3.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.3.0
