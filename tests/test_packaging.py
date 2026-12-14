@@ -168,3 +168,24 @@ def test_the_compiled_translations_ship_with_the_package() -> None:
     assert "i18n/qt/*.qm" in patterns
     spec = (ROOT / "packaging" / "coachhud.spec").read_text(encoding="utf-8")
     assert 'collect_data_files("coachhud")' in spec
+
+
+def test_the_translation_sources_stay_out_of_the_build() -> None:
+    """The `.ts` catalogues are what a translator edits; only the compiled `.qm` ships."""
+    spec = (ROOT / "packaging" / "coachhud.spec").read_text(encoding="utf-8")
+    assert "_is_runtime_data" in spec
+    assert '.endswith(".ts")' in spec and "/i18n/qt/" in spec
+
+
+def test_the_source_filter_keeps_the_compiled_catalogue() -> None:
+    """Exercise the filter itself, not just its presence in the spec text."""
+
+    spec_path = ROOT / "packaging" / "coachhud.spec"
+    source = spec_path.read_text(encoding="utf-8")
+    definition = source[source.index("def _is_runtime_data(") : source.index("datas = [")]
+    namespace: dict[str, object] = {}
+    exec(definition, namespace)
+    keep = namespace["_is_runtime_data"]
+    assert keep(("coachhud/i18n/qt/de-DE.qm", "coachhud/i18n/qt")) is True  # type: ignore[operator]
+    assert keep(("coachhud/i18n/qt/de-DE.ts", "coachhud/i18n/qt")) is False  # type: ignore[operator]
+    assert keep(("coachhud/i18n/de-DE.json", "coachhud/i18n")) is True  # type: ignore[operator]

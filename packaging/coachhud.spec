@@ -109,7 +109,22 @@ def _windows_private_dlls() -> list[tuple[str, str]]:
     return found
 
 
-datas = collect_data_files("coachhud") + collect_data_files("sqlite_vec")
+def _is_runtime_data(entry: tuple[str, str]) -> bool:
+    """Return False for a file that is a source, not something the app reads at run time.
+
+    The Qt catalogues exist twice: ``<code>.ts`` is the translation source a translator
+    edits, ``<code>.qm`` is what the interface loads. Only the compiled one belongs in a
+    build, exactly as `pyproject.toml` already declares for the wheel.
+    """
+    source = entry[0].replace("\\", "/")
+    return not (source.endswith(".ts") and "/i18n/qt/" in source)
+
+
+datas = [
+    entry
+    for entry in collect_data_files("coachhud") + collect_data_files("sqlite_vec")
+    if _is_runtime_data(entry)
+]
 hiddenimports = (
     collect_submodules("coachhud")
     + collect_submodules("sqlite_vec")
