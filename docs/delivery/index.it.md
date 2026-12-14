@@ -7,8 +7,8 @@ né intercetta un click destinato a lui.
 
 ![Pannello in alto a destra e toast in basso a destra sopra una finestra segnaposto sintetica](../assets/screenshots/overlay-panel.png)
 
-*Il pannello e un toast della build pubblicata, catturati su un display headless. La finestra
-dietro è un segnaposto sintetico, non un gioco.*
+*Il pannello e un toast della build pubblicata, sopra una finestra segnaposto sintetica — non un
+gioco.*
 
 ## Canali
 
@@ -147,6 +147,6 @@ coachhud --doctor       # stampa canali, tema e posizione del pannello
 
 `--self-test` fa passare una risposta attraverso canali finti (pannello, toast, voce, cronologia,
 appunti), verifica che il testo non fidato sia stato appiattito, che l'ancora in basso a sinistra
-sia finita dove deve e che un target non allegato non mostri nulla. La pipeline che produce le
-risposte vere collega questi canali al prossimo milestone; qui non viene presentato nulla di più
-di quello che è.
+sia finita dove deve e che un target non allegato non mostri nulla. La pipeline della domanda fa
+passare ogni risposta reale attraverso i canali abilitati in `delivery.channels`, ognuno con il
+proprio template.

@@ -7,8 +7,9 @@ hex literal, so this stays true.
 
 ![The Theme tab: the picker, the token editor with swatches and the live preview](../assets/screenshots/app-theme-tab.png)
 
-*The Theme tab of the current build, rendered on a headless display: the picker, one editor and one
-swatch per token, the preview painted from the same tokens, and the two actions.*
+*The Theme page of the current build: the picker, one editor and one swatch per token, and the
+preview painted from the same tokens. The Reset and Apply actions sit under the token list, one
+scroll below what the picture shows.*
 
 ## The two shipped themes
 

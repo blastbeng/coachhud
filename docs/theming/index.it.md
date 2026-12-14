@@ -7,7 +7,9 @@ su un letterale esadecimale, così resta vero.
 
 ![La scheda Tema: selettore, editor dei token con campioni e anteprima dal vivo](../assets/screenshots/app-theme-tab.png)
 
-*La scheda Tema della build attuale, renderizzata su un display headless: selettore, un editor e un campione per token, l'anteprima dipinta dagli stessi token e le due azioni.*
+*La pagina Tema della build attuale: selettore, un editor e un campione per token e l'anteprima
+dipinta dagli stessi token. Le azioni di reset e applicazione stanno sotto l'elenco dei token,
+una scorsa più in basso di quanto mostri l'immagine.*
 
 ## I due temi distribuiti
 

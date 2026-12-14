@@ -7,8 +7,8 @@ a click meant for it.
 
 ![Panel top-right and toast bottom-right over a synthetic placeholder window](../assets/screenshots/overlay-panel.png)
 
-*The panel and one toast from the shipped build, captured on a headless display. The window
-behind them is a synthetic placeholder, not a game.*
+*The panel and one toast from the shipped build, over a synthetic placeholder window — not a
+game.*
 
 ## Channels
 
@@ -146,6 +146,5 @@ coachhud --doctor       # prints channels, theme and the panel position
 
 `--self-test` routes one answer through fake panel, toast, voice, history and clipboard
 channels, asserts that untrusted text was flattened, that the bottom-left anchor landed where
-it should, and that a detached target shows nothing at all. The pipeline that produces real
-answers wires these channels at the next milestone; nothing here is presented as more than it
-is.
+it should, and that a detached target shows nothing at all. The ask pipeline routes every real
+answer through the channels enabled in `delivery.channels`, each with its own template.
