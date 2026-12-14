@@ -5,7 +5,7 @@
 cannot drift. Steps run in a fixed order and the first failure stops the chain:
 
     require-venv -> system packages -> lint -> test -> self-test -> doctor
-    -> config round-trip -> generated docs -> hygiene -> docs
+    -> config round-trip -> generated docs -> hygiene -> visual check -> docs
 
 Local and CI use this same script, so the two cannot drift.
 """
@@ -56,12 +56,26 @@ STEPS: dict[str, list[list[str]]] = {
     "hygiene": [
         [PY, str(ROOT / "scripts" / "check-hygiene.py")],
     ],
+    "visual": [
+        [PY, str(ROOT / "scripts" / "visual-check.py")],
+    ],
     "docs": [
         [PY, "-m", "mkdocs", "build", "--strict"],
     ],
 }
 
-ORDER = ["deps", "lint", "test", "selftest", "doctor", "config", "gendocs", "hygiene", "docs"]
+ORDER = [
+    "deps",
+    "lint",
+    "test",
+    "selftest",
+    "doctor",
+    "config",
+    "gendocs",
+    "hygiene",
+    "visual",
+    "docs",
+]
 
 
 def _environment() -> dict[str, str]:

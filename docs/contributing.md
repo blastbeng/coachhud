@@ -18,8 +18,10 @@ Every command goes through the project interpreter. `make check` exports `PY=./.
 and runs the same chain as CI:
 
 ```sh
-make check                  # lint → test → self-test → doctor → config round-trip
-                            # → generated docs → hygiene → mkdocs --strict
+make check                  # system packages → lint → test → self-test → doctor
+                            # → config round-trip → generated docs → hygiene
+                            # → visual check → mkdocs --strict
+make deps                   # Linux: install the system libraries the first gate checks
 ```
 
 On Windows use `pwsh scripts/check.ps1`: it calls the same `scripts/run_steps.py`, so local and CI

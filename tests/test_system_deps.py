@@ -261,7 +261,8 @@ def test_unknown_mode_is_rejected(tmp_path: Path) -> None:
 def test_the_gate_chain_starts_with_the_system_packages() -> None:
     steps = (ROOT / "scripts" / "run_steps.py").read_text(encoding="utf-8")
     assert '"deps": [' in steps
-    assert steps.index('ORDER = ["deps"') > 0
+    order = steps.split("ORDER = ", 1)[1]
+    assert order.lstrip("[").startswith('\n    "deps"') or order.lstrip().startswith('["deps"')
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert "deps: ##" in makefile
     assert "system-deps.sh --install" in makefile

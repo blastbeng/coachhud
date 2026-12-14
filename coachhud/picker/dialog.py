@@ -48,7 +48,9 @@ class PreviewView(QLabel):
     def __init__(self, parent: QWidget | None = None, theme: Theme | None = None) -> None:
         super().__init__(parent)
         self.theme = theme or load_theme()
-        self.setMinimumSize(320, 180)
+        # The Ask page lives in a card narrower than 320px: a hard minimum there made the
+        # preview spill over the labels below it. The layout decides the size.
+        self.setMinimumSize(160, 90)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setWordWrap(True)
         self.setText("Select a window to see its live preview.")

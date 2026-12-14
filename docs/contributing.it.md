@@ -19,8 +19,10 @@ Ogni comando passa dall'interprete del progetto. `make check` esporta `PY=./.ven
 esegue la stessa catena della CI:
 
 ```sh
-make check                  # lint → test → self-test → doctor → round-trip config
-                            # → doc generate → igiene → mkdocs --strict
+make check                  # pacchetti di sistema → lint → test → self-test → doctor
+                            # → round-trip config → doc generate → igiene
+                            # → controllo visivo → mkdocs --strict
+make deps                   # Linux: installa le librerie di sistema del primo gate
 ```
 
 Su Windows usa `pwsh scripts/check.ps1`: chiama lo stesso `scripts/run_steps.py`, così locale e CI

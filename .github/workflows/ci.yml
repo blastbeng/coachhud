@@ -172,6 +172,16 @@ jobs:
           .venv/bin/python -m pip install --quiet -e .
       - name: --self-test, --doctor and the config round-trip, with no network
         run: .venv/bin/python scripts/run_steps.py selftest doctor config
+      - name: Visual check (offscreen render, non-blank, baseline diff)
+        run: .venv/bin/python scripts/run_steps.py visual
+      - name: Upload visual artefacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-offscreen
+          path: artifacts/visual/offscreen
+          retention-days: 7
+          if-no-files-found: ignore
 
   security:
     name: security (CodeQL)
