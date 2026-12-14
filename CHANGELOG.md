@@ -25,6 +25,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inputs, rounded lists, slimmer scrollbars and a focus ring, still entirely token-driven: nothing
   hardcodes a colour. `tests/test_provider_settings.py` (10 tests) pins the endpoint contract.
 
+### Changed — readable Window, Overlay, Popup and Voice pages
+
+- The Window page leads with the one action that matters — **Choose a window…** — on a card of its
+  own, keeps the frame settings together and demotes the target identity fields to a separate card,
+  since the picker writes them. Overlay, Popup and Voice share that card layout, forms inside cards
+  are width-limited so a 1280-pixel window no longer stretches a spin box across the screen, and a
+  connection probe result is cleared as soon as the endpoint changes, because it belonged to the URL
+  that was tested.
+
+### Changed — a README and a documentation site for a shipped project
+
+- `README.md` is now the project's front page instead of a build log: the milestone table is gone,
+  the badges include CI, and the page covers features, what the app is and is not, install on
+  Windows and Linux (release assets and from source), a four-step quickstart, the CLI equivalents,
+  the provider tiers, the security model, the documentation map, contributing, support and licence.
+- The documentation home page (English and Italian) mirrors it: no "packaging is the last
+  milestone" status section, the 44-provider catalog, the five delivery channels, the Model page
+  with its editable endpoint, and the same install tabs and quickstart as the README, with a map of
+  the pages. The getting-started page and the delivery and theming captions were corrected at the
+  same time: the current `--doctor` sample, the real gate list, 44 catalog entries, five channels,
+  onedir packaging, and a pipeline that already routes every answer through the configured
+  channels. The install tabs render as tabs now: `mkdocs.yml` was missing `pymdownx.tabbed`, so
+  the `=== "Windows 10/11"` blocks were printed verbatim.
+- All four screenshots were regenerated on a real X11 display with the reworked window, so the
+  README, the documentation home page, and the getting-started, delivery and theming pages show the
+  application as it ships: the Ask page with the live preview and the model line, the Model page
+  with Ollama's endpoint filled in, the Theme page, and the panel and toast composited over the
+  synthetic placeholder scene.
+
 ### Fixed — the overlay surfaces the real desktop showed missing
 
 - The panel and the toast now paint the surface, border and radius their stylesheet

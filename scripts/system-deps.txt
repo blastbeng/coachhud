@@ -1,0 +1,36 @@
+# System packages CoachHUD needs on Linux, one per line: `name  # reason, >=minimum`.
+#
+# These are the Qt/X11/portal libraries the GUI and the capture backends load at
+# runtime, plus the headless X server the gates use. Python dependencies never come
+# from here: they live in .venv and are installed by scripts/dev-env.sh.
+#
+# Checked (never installed) by `scripts/system-deps.sh --check`, which is the first
+# gate of every chain; installed once, explicitly, with `make deps`. Equivalents for
+# Fedora and Arch are in docs/development/system-dependencies.md.
+
+# --- Qt runtime: the window cannot start without these ---
+libgl1                 # OpenGL entry point Qt links against, >=1.6
+libegl1                # EGL surfaces for Qt Quick and the overlay, >=1.6
+libfontconfig1         # font discovery for every label and overlay, >=2.13
+libdbus-1-3            # session bus: keyring, xdg portals, >=1.12
+libxkbcommon-x11-0     # keyboard mapping in the xcb platform plugin, >=1.3
+
+# --- X11: Qt's xcb platform plugin and the mss capture backend ---
+libxcb-cursor0         # Qt >= 6.5 xcb plugin hard requirement, >=0.1.2
+libxcb-icccm4          # window-manager hints in the xcb plugin, >=0.4.1
+libxcb-image0          # shared-memory image transport for the xcb plugin, >=0.4.0
+libxcb-keysyms1        # key translation in the xcb plugin, >=0.4.0
+libxcb-randr0          # monitor and mode enumeration for anchors, >=1.13
+libxcb-render-util0    # render utilities used by the xcb plugin, >=0.3.9
+libxcb-shape0          # click-through and shaped overlay windows, >=1.13
+libxcb-xinerama0       # multi-monitor geometry for panel placement, >=1.13
+libxcb-xkb1            # XKB support in the xcb plugin, >=1.13
+libx11-6               # XGetImage through mss, the X11 capture path, >=1.6
+libx11-xcb1            # Xlib/XCB bridge used by Qt, >=1.6
+libxext6               # X extensions mss relies on, >=1.3
+
+# --- Wayland: the desktop portals the capture path talks to ---
+xdg-desktop-portal     # org.freedesktop.portal.Screenshot over D-Bus, >=1.16
+
+# --- Gates and tests ---
+xvfb                   # headless X11 server for the capture and visual checks, >=21.1

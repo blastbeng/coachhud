@@ -3,95 +3,148 @@
 **A read-only desktop gaming coach.** Pick a window with the mouse, ask a vision model a
 question, and read the answer on the channel you chose — without leaving the game.
 
-CoachHUD is generic and multi-game: any window, any provider, your own prompt. It captures only
-the client area of the window you attached, sends those pixels to the language model you
-configured, and delivers advice through an overlay panel, a toast, speech or the history. It
-never generates input, never inspects game memory and never touches anti-cheat software.
+CoachHUD is a Windows and Linux desktop application. You choose with the mouse the window the
+model is allowed to look at; the app reads only those pixels and delivers the answer to an overlay
+panel, a toast, a spoken message or the history — never taking focus away from the game. It is
+game-agnostic and provider-agnostic: any window, any supported model, your own prompt.
 
-![The CoachHUD Ask page: attached window with live preview, question box, Ask now and the answer](assets/screenshots/app-window.png)
+![The CoachHUD Ask page: attached window with live preview, the question box, Ask now and the answer](assets/screenshots/app-window.png)
 
-*The application window of the current build, rendered on a headless display with a synthetic
-placeholder frame in the preview: the attached window and its state, one question box, one
-`Ask now` button, the three per-request switches, the last answer, and twelve settings pages
-behind it. No
-game was running and no model was asked.*
+*The Ask page: the attached window with its live preview and state, one question box, one
+**Ask now** button, the three switches that apply to the next ask, the answer, and the model that
+answered. The preview shows a synthetic placeholder frame — no game was running.*
+
+![The Model page: the catalog on the left, the connection card with endpoint, model and Test connection on the right](assets/screenshots/app-model-tab.png)
+
+*The Model page with a self-hosted provider selected: the endpoint is prefilled from the catalog
+and editable, the model list comes from the presets, and **Test connection** asks the server for its
+real models.*
 
 ![The overlay panel with a coaching answer, and a toast, over a sample window](assets/screenshots/overlay-panel.png)
 
-*The delivery side of the same build: the answer panel anchored top-right and a toast
-bottom-right, over the same synthetic placeholder window.*
+*Delivery without focus stealing: the answer panel top-right, a toast bottom-right, over the same
+synthetic placeholder window.*
 
 !!! warning "Fair play first"
     CoachHUD stays in the category of *a second monitor with a language model behind it*.
     Read [Fair play](fair-play.md) before using it in a game you care about: the residual risks
     are yours and the terms of service of the game always come first.
 
-## Status
+## Features
 
-This documentation site ships with the **interface** build: the application window with its
-twelve settings pages, the first-run walkthrough with the fair-play notice, the theme system,
-and behind it
-everything already shipped — the validated configuration, the full provider catalog, window
-targeting with a real capture backend plus a synthetic one for tests, the delivery subsystem
-(overlay panel, toasts, voice, history, clipboard, each with its own template and brevity limit),
-the triggers (*Ask now*, the optional hotkey, continuous mode with its guards), the ask pipeline
-with the editable system prompt, web search, shared memory and MCP tools. Packaging is the last
-milestone; every page states what is available today instead of claiming features that do not
-exist yet.
+- **Window capture, nothing else.** An OBS-style picker with live preview and border; only the
+  client area of the window you attach is read, through the same user-mode APIs a screen recorder
+  uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the
+  capture library is missing. No elevation.
+- **44 providers, one data file each.** Official APIs, gateways and self-hosted servers, with a
+  generated [capability matrix](providers/index.md) — see [Providers](providers/index.md).
+- **An endpoint you can actually set.** Self-hosted providers only work with *your* address, so the
+  endpoint is always visible and editable, prefilled with the catalog default, with **Use default**,
+  inline URL validation and **Test connection** that asks the server for its real model list.
+- **Five delivery channels.** Overlay panel (anchors, monitor, opacity, font, max lines), toast
+  queue, text-to-speech, an append-only history with JSON/Markdown export, and a clipboard copy
+  that only writes the answer you just asked for. None of them takes focus or intercepts a click
+  meant for the game.
+- **Opt-in web search.** SearXNG first (JSON, then HTML), optional keyed engines, a disk cache, and
+  results injected as untrusted blocks with plain-text citations.
+- **Opt-in local memory.** `sqlite-vec` on your machine (or Chroma over HTTP), a global collection
+  plus one per game profile, dedupe, eviction, export/import, and runtime redaction before anything
+  is stored.
+- **MCP tools, client side only.** stdio and streamable HTTP, per-tool policy `auto` / `ask` /
+  `deny`, allowlists, output caps, iteration and rate guards, and a hard denylist for anything that
+  looks like input synthesis or process access.
+- **An editable system prompt.** Versioned default in the package, full override in the app with a
+  variable legend, live preview, diff against the default and a one-click reset.
+- **A theme system that is real.** Seventeen colour tokens, `visual-studio-dark` by default and
+  `high-contrast` alongside, a token editor with live preview, and an overlay that can be themed
+  apart from the window.
+- **English and Italian** interface, with the answer language chosen independently.
+- **Offline-first gates.** The whole surface is tested headless: fake capture backend, fake search
+  fixtures, deterministic embeddings, an in-repo fake MCP server, and `--doctor --live` as the only
+  network check.
 
 ## What it is
 
 | | |
 | --- | --- |
 | **Read-only** | Screenshots of your window, plus clipboard text you copied yourself on explicit request. No input synthesis of any kind. |
-| **Multi-provider** | 30+ providers as data files: official APIs, gateways, self-hosted servers. Vision and embeddings are declared per provider, never assumed. |
+| **Multi-provider** | 44 providers as data files: official APIs, gateways, self-hosted servers. Vision and embeddings are declared per provider, never assumed. |
 | **Local-first** | API keys in the OS keyring, memory in a local database, logs on disk. No telemetry, no account, no ads. |
 | **Honest** | If the answer is not visible on screen, the coach says "not visible" instead of guessing. |
 
 ## What it is not
 
-- Not an aimbot, macro tool, autopilot or any form of input automation.
-- Not an anti-cheat bypass, and it makes no "undetectable" claim.
-- Not a memory reader, packet sniffer, injector or hooking tool.
-- Not a way to see what you cannot see: no fog-of-war, off-screen or hidden-state inference.
+- Not an aimbot, macro tool, autopilot or any kind of input automation, and not a "continuous play"
+  mode that replaces your hands.
+- Not an anti-cheat bypass, and it makes no "undetectable" or "ban-safe" claim of any kind. Read
+  [fair play](fair-play.md) before you use it online.
+- Not a memory reader, packet sniffer, DLL injector or process hook. It never touches game files,
+  logs, caches or memory.
+- Not a way to see what you cannot see: no fog-of-war, off-screen entities or hidden cooldowns.
+- Not a cloud service: no sign-up, no subscription, no analytics, no ads.
 - Not a plugin platform for arbitrary in-process code.
 
 ## Quickstart
 
-1. **Provider** — choose one, paste the API key (stored in the OS keyring), run the connection
-   test.
-2. **Window** — pick the game window from the OBS-style picker; only its client area is read,
-   and only after explicit attachment.
-3. **Delivery** — overlay panel, toast, voice or history, each with its own position, contrast
-   and brevity limit.
-4. **Ask** — click *Ask now*; the optional hotkey is only an accelerator, never a requirement.
+Run `coachhud` with no arguments. The first start is a six-step walkthrough that states the
+fair-play position before anything else is chosen; every later start opens the application window.
+
+1. **Model** — choose a provider, paste the API key (masked, stored in the OS keyring), point the
+   endpoint at your own server if you run one, and press **Test connection**.
+2. **Window** — press **Choose a window…**, pick the game from the OBS-style picker; only that
+   window's client area is read, and only because you attached it.
+3. **Overlay / Popup / Voice** — choose where the advice appears and how brief it must be.
+4. **Ask** — type a question, press **Ask now**, read the answer. Then ask again whenever you
+   want; the optional hotkey is an accelerator, never a requirement.
+
+[Getting started](getting-started.md) walks the same path in detail, including the Model page.
 
 ## Install
 
 === "Windows 10/11"
 
     Download `coachhud-win64.zip` from
-    [releases](https://github.com/blastbeng/coachhud/releases), extract it outside
-    `Program Files`, and run `CoachHUD.exe`. There is no installer and no elevation prompt.
+    [the latest release](https://github.com/blastbeng/coachhud/releases) and extract it anywhere
+    outside `Program Files`; the archive holds the onedir tree with `CoachHUD.exe` at its root.
+    No installer, no elevation prompt, no registry writes.
 
-=== "Linux (X11)"
+=== "Linux"
+
+    Download `coachhud-linux-x64.tar.gz` from
+    [the latest release](https://github.com/blastbeng/coachhud/releases), or build it locally:
 
     ```sh
-    tar -xf coachhud-linux-x64.tar.gz
+    scripts/build-linux.sh        # -> dist/coachhud-linux-x64.tar.gz
+    tar -xf dist/coachhud-linux-x64.tar.gz
     ./coachhud/coachhud
     ```
 
-    Wayland sessions are not supported for capture: the app reports it clearly instead of
-    pretending.
-
 === "From source"
+
+    Requirements: Python 3.12 or newer, a display, and one local virtual environment — nothing is
+    installed globally.
 
     ```sh
     git clone https://github.com/blastbeng/coachhud
     cd coachhud
-    scripts/dev-env.sh          # Windows: pwsh scripts/dev-env.ps1
-    .venv/bin/python scripts/run_steps.py all
+    scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
+    make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
+    .venv/bin/coachhud            # the application window
     ```
+
+Capture needs Windows or an **X11** Linux session. On Wayland (including an Xwayland display) the
+app names the limitation and points to the docs instead of returning black frames — see
+[window targeting](window-targeting.md) and [building the binaries](building.md).
+
+## Documentation
+
+- [Getting started](getting-started.md) — install, first run, the Model page.
+- [Window targeting](window-targeting.md) — what is captured, and the honest limits.
+- [Delivery](delivery/index.md) — the five channels and their settings.
+- [Ask pipeline](pipeline.md) and [Prompt](prompt/index.md) — how an answer is built, and the prompt you can rewrite.
+- [Configuration reference](configuration/reference.md) — every key, generated from the schema.
+- [Providers](providers/index.md) — the generated capability matrix.
+- [Privacy](privacy.md), [limitations](limitations.md) and [troubleshooting](troubleshooting.md).
 
 ## Support this project
 

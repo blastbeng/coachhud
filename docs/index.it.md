@@ -3,98 +3,157 @@
 **Un coach da scrivania in sola lettura.** Scegli una finestra con il mouse, fai una domanda a un
 modello vision e leggi la risposta sul canale che hai scelto — senza uscire dal gioco.
 
-CoachHUD è generico e multi-gioco: qualsiasi finestra, qualsiasi provider, il tuo prompt. Cattura
-solo l'area client della finestra che hai agganciato, invia quei pixel al modello linguistico che
-hai configurato e consegna i consigli tramite pannello in overlay, toast, voce o cronologia. Non
-genera mai input, non ispeziona la memoria del gioco e non interagisce con gli anti-cheat.
+CoachHUD è un'applicazione desktop per Windows e Linux. Scegli con il mouse la finestra che il
+modello può guardare; l'app legge solo quei pixel e consegna la risposta a un pannello in overlay,
+a un toast, a un messaggio parlato o alla cronologia — senza mai togliere il focus al gioco. È
+generica rispetto al gioco e al provider: qualsiasi finestra, qualsiasi modello supportato, il tuo
+prompt.
 
-![La pagina Chiedi di CoachHUD: finestra agganciata con anteprima dal vivo, domanda, Chiedi ora e la risposta](assets/screenshots/app-window.png)
+![La pagina Chiedi di CoachHUD: finestra agganciata con anteprima dal vivo, la casella della domanda, Chiedi ora e la risposta](assets/screenshots/app-window.png)
 
-*La finestra dell'applicazione della build attuale, renderizzata su un display headless con un
-fotogramma segnaposto sintetico nell'anteprima: la finestra agganciata e il suo stato, una casella
-per la domanda, un pulsante `Ask now`, i tre interruttori per la singola richiesta, l'ultima
-risposta e dodici pagine di impostazioni dietro. Nessun gioco era in esecuzione e nessun modello è stato
-interrogato.*
+*La pagina Chiedi: la finestra agganciata con anteprima dal vivo e stato, una casella per la
+domanda, un pulsante **Chiedi ora**, i tre interruttori validi per la prossima richiesta, la
+risposta e il modello che ha risposto. L'anteprima mostra un fotogramma segnaposto sintetico —
+nessun gioco era in esecuzione.*
+
+![La pagina Modello: l'elenco del catalogo a sinistra, la scheda di connessione con endpoint, modello e Prova connessione a destra](assets/screenshots/app-model-tab.png)
+
+*La pagina Modello con un provider self-hosted selezionato: l'endpoint è precompilato dal catalogo
+e modificabile, l'elenco dei modelli viene dai preset e **Prova connessione** chiede al server i
+suoi modelli reali.*
 
 ![Il pannello overlay con un consiglio e un toast sopra una finestra di esempio](assets/screenshots/overlay-panel.png)
 
-*Il lato della consegna della stessa build: il pannello ancorato in alto a destra e un toast in
-basso a destra, sopra la stessa finestra segnaposto sintetica.*
+*Consegna senza rubare il focus: il pannello delle risposte in alto a destra, un toast in basso a
+destra, sopra la stessa finestra segnaposto sintetica.*
 
 !!! warning "Prima il fair play"
     CoachHUD resta nella categoria di *un secondo monitor con un modello linguistico dietro*.
     Leggi [Fair play](fair-play.md) prima di usarlo in un gioco che ti interessa: i rischi
     residui sono tuoi e i termini di servizio del gioco vengono sempre prima.
 
-## Stato
+## Funzioni
 
-Questo sito accompagna la build **interfaccia**: la finestra dell'applicazione con le sue dodici
-pagine
-schede, la procedura guidata al primo avvio con l'informativa fair play, il sistema di temi, e
-dietro tutto ciò che era già distribuito — configurazione validata, catalogo completo dei provider,
-aggancio della finestra con un backend di cattura reale più uno sintetico per i test, sottosistema
-di consegna (pannello overlay, toast, voce, cronologia, appunti, ognuno con il proprio template e
-limite di brevità), trigger (*Chiedi ora*, hotkey opzionale, modalità continua con le sue
-protezioni), pipeline della domanda con prompt di sistema modificabile, ricerca web, memoria
-condivisa e strumenti MCP. Il packaging è l'ultima milestone; ogni pagina dice cosa è disponibile
-oggi invece di promettere funzioni che non esistono.
+- **Cattura della finestra, nient'altro.** Selettore in stile OBS con anteprima dal vivo e bordo;
+  viene letta solo l'area client della finestra che agganci, tramite le stesse API user-mode che usa
+  un programma di registrazione — Windows Graphics Capture su Windows, `mss` su X11, e `mss` come
+  ripiego quando la libreria di cattura manca. Nessuna elevazione.
+- **44 provider, un file di dati ciascuno.** API ufficiali, gateway e server self-hosted, con una
+  [matrice delle capacità](providers/index.md) generata — vedi [Provider](providers/index.md).
+- **Un endpoint che puoi davvero impostare.** I provider self-hosted funzionano solo con il *tuo*
+  indirizzo, quindi l'endpoint è sempre visibile e modificabile, precompilato con il default del
+  catalogo, con **Usa predefinito**, validazione inline dell'URL e **Prova connessione** che chiede
+  al server il suo elenco reale di modelli.
+- **Cinque canali di consegna.** Pannello in overlay (ancore, monitor, opacità, font, righe
+  massime), coda di toast, sintesi vocale, cronologia append-only con export JSON/Markdown e copia
+  negli appunti che scrive solo la risposta appena chiesta. Nessuno di loro toglie il focus o
+  intercetta un click destinato al gioco.
+- **Ricerca web opzionale.** Prima SearXNG (JSON, poi HTML), motori con chiave opzionali, cache su
+  disco e risultati iniettati come blocchi non fidati con citazioni in testo semplice.
+- **Memoria locale opzionale.** `sqlite-vec` sulla tua macchina (o Chroma via HTTP), una collezione
+  globale più una per profilo di gioco, deduplica, espulsione, export/import e redazione a runtime
+  prima che qualsiasi cosa venga salvata.
+- **Strumenti MCP, solo lato client.** stdio e streamable HTTP, policy per strumento `auto` / `ask`
+  / `deny`, allowlist, limiti di output, protezioni su iterazioni e frequenza, e una denylist rigida
+  per tutto ciò che somiglia a sintesi di input o accesso ai processi.
+- **Un prompt di sistema modificabile.** Default versionato nel pacchetto, override completo
+  nell'app con legenda delle variabili, anteprima dal vivo, diff rispetto al default e reset in un
+  click.
+- **Un sistema di temi che è reale.** Diciassette token di colore, `visual-studio-dark` come
+  predefinito e `high-contrast` accanto, un editor dei token con anteprima dal vivo e un overlay
+  tematizzabile separatamente dalla finestra.
+- **Interfaccia in inglese e italiano**, con la lingua della risposta scelta in modo indipendente.
+- **Gate offline-first.** Tutta la superficie è testata headless: backend di cattura finto,
+  fixture di ricerca finte, embeddings deterministici, un server MCP finto nel repository e
+  `--doctor --live` come unico controllo di rete.
 
 ## Che cos'è
 
 | | |
 | --- | --- |
 | **Sola lettura** | Screenshot della tua finestra e, su richiesta esplicita, il testo che hai copiato tu negli appunti. Nessuna sintesi di input di alcun tipo. |
-| **Multi-provider** | Oltre 30 provider come file di dati: API ufficiali, gateway, server self-hosted. Vision ed embeddings sono dichiarati per provider, mai presunti. |
+| **Multi-provider** | 44 provider come file di dati: API ufficiali, gateway, server self-hosted. Vision ed embeddings sono dichiarati per provider, mai presunti. |
 | **Local-first** | Chiavi API nel keyring di sistema, memoria in un database locale, log su disco. Nessuna telemetria, nessun account, nessuna pubblicità. |
 | **Onesto** | Se la risposta non è visibile sullo schermo, il coach dice "non visibile" invece di inventare. |
 
 ## Che cosa non è
 
 - Non è un aimbot, uno strumento di macro, un autopilota o una qualsiasi forma di automazione
-  dell'input.
-- Non è un bypass degli anti-cheat e non avanza alcuna pretesa di "non rilevabilità".
+  dell'input, e non è una modalità "gioco continuo" che sostituisce le tue mani.
+- Non è un bypass degli anti-cheat e non avanza alcuna pretesa di "non rilevabilità" o
+  "sicurezza dal ban". Leggi [fair play](fair-play.md) prima di usarlo online.
 - Non legge la memoria dei processi, non analizza pacchetti, non inietta DLL, non installa hook.
+  Non tocca mai file, log, cache o memoria del gioco.
 - Non mostra ciò che non puoi vedere: nessuna inferenza su fog of war, entità fuori schermo o
-  stati nascosti.
+  cooldown nascosti.
+- Non è un servizio cloud: nessuna registrazione, nessun abbonamento, nessuna analitica, nessuna
+  pubblicità.
 - Non è una piattaforma di plugin per codice arbitrario nel processo.
 
 ## Avvio rapido
 
-1. **Provider** — scegline uno, incolla la chiave API (salvata nel keyring di sistema), esegui il
-   test di connessione.
-2. **Finestra** — scegli la finestra di gioco dal selettore in stile OBS; viene letta solo l'area
-   client, e solo dopo un aggancio esplicito.
-3. **Consegna** — pannello overlay, toast, voce o cronologia, ognuno con posizione, contrasto e
-   limite di brevità propri.
-4. **Chiedi** — clicca *Chiedi ora*; la hotkey opzionale è solo un acceleratore, mai un obbligo.
+Esegui `coachhud` senza argomenti. Il primo avvio è una procedura guidata di sei passi che dichiara
+la posizione fair play prima di qualsiasi altra scelta; ogni avvio successivo apre la finestra
+dell'applicazione.
+
+1. **Modello** — scegli un provider, incolla la chiave API (mascherata, salvata nel keyring di
+   sistema), punta l'endpoint al tuo server se ne hai uno e premi **Prova connessione**.
+2. **Finestra** — premi **Scegli una finestra…**, scegli il gioco dal selettore in stile OBS; viene
+   letta solo l'area client di quella finestra, e solo perché l'hai agganciata.
+3. **Overlay / Popup / Voce** — scegli dove appare il consiglio e quanto deve essere breve.
+4. **Chiedi** — scrivi una domanda, premi **Chiedi ora**, leggi la risposta. Poi chiedi di nuovo
+   quando vuoi; la hotkey opzionale è un acceleratore, mai un obbligo.
+
+[Per iniziare](getting-started.md) ripercorre lo stesso cammino in dettaglio, pagina Modello
+compresa.
 
 ## Installazione
 
 === "Windows 10/11"
 
-    Scarica `coachhud-win64.zip` dalle
-    [release](https://github.com/blastbeng/coachhud/releases), estrailo fuori da
-    `Program Files` ed esegui `CoachHUD.exe`. Nessun installer, nessuna richiesta di
-    elevazione.
+    Scarica `coachhud-win64.zip` dalla
+    [release più recente](https://github.com/blastbeng/coachhud/releases) ed estrailo fuori da
+    `Program Files`; l'archivio contiene l'albero onedir con `CoachHUD.exe` nella radice. Nessun
+    installer, nessuna richiesta di elevazione, nessuna scrittura nel registro.
 
-=== "Linux (X11)"
+=== "Linux"
+
+    Scarica `coachhud-linux-x64.tar.gz` dalla
+    [release più recente](https://github.com/blastbeng/coachhud/releases), oppure compilalo in
+    locale:
 
     ```sh
-    tar -xf coachhud-linux-x64.tar.gz
+    scripts/build-linux.sh        # -> dist/coachhud-linux-x64.tar.gz
+    tar -xf dist/coachhud-linux-x64.tar.gz
     ./coachhud/coachhud
     ```
 
-    Le sessioni Wayland non sono supportate per la cattura: l'app lo dice chiaramente invece di
-    fingere.
-
 === "Dai sorgenti"
+
+    Requisiti: Python 3.12 o più recente, un display e un solo ambiente virtuale locale — niente
+    viene installato globalmente.
 
     ```sh
     git clone https://github.com/blastbeng/coachhud
     cd coachhud
-    scripts/dev-env.sh          # Windows: pwsh scripts/dev-env.ps1
-    .venv/bin/python scripts/run_steps.py all
+    scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
+    make check                    # lint, test, self-test, doctor, round-trip config, docs, hygiene
+    .venv/bin/coachhud            # la finestra dell'applicazione
     ```
+
+La cattura richiede Windows o una sessione Linux **X11**. Su Wayland (compreso un display
+Xwayland) l'app dichiara il limite e rimanda ai documenti invece di restituire fotogrammi neri —
+vedi [aggancio della finestra](window-targeting.md) e [compilare i binari](building.md).
+
+## Documentazione
+
+- [Per iniziare](getting-started.md) — installazione, primo avvio, pagina Modello.
+- [Aggancio della finestra](window-targeting.md) — cosa viene catturato e i limiti dichiarati.
+- [Consegna](delivery/index.md) — i cinque canali e le loro impostazioni.
+- [Pipeline della domanda](pipeline.md) e [Prompt](prompt/index.md) — come nasce una risposta e il prompt che puoi riscrivere.
+- [Riferimento della configurazione](configuration/reference.md) — ogni chiave, generata dallo schema.
+- [Provider](providers/index.md) — la matrice delle capacità generata.
+- [Privacy](privacy.md), [limiti](limitations.md) e [risoluzione dei problemi](troubleshooting.md).
 
 ## Sostieni il progetto
 

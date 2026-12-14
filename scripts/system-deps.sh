@@ -1,0 +1,192 @@
+#!/bin/sh
+# System packages, in one place: check, list or install what scripts/system-deps.txt names.
+#
+#   scripts/system-deps.sh --check     report what is missing, exit 1 (the gate; never installs)
+#   scripts/system-deps.sh --list      print every package with its resolved version
+#   scripts/system-deps.sh --install   install the missing ones (local machine, needs sudo)
+#
+# Three rules this script follows: it never upgrades, removes or purges anything; it never
+# touches Python packages (those live in .venv); and it never waits for a password. When
+# `sudo -n true` fails the missing packages are printed and the caller marks the affected
+# checks PENDING instead of hanging.
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+MANIFEST=${SYSTEM_DEPS_MANIFEST:-$SCRIPT_DIR/system-deps.txt}
+TAB=$(printf '\t')
+
+usage() {
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+mode=check
+case "${1:---check}" in
+    --check) mode=check ;;
+    --install) mode=install ;;
+    --list) mode=list ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        echo "system-deps: unknown mode '$1' (use --check, --list or --install)" >&2
+        exit 2
+        ;;
+esac
+
+if [ ! -f "$MANIFEST" ]; then
+    echo "system-deps: manifest not found: $MANIFEST" >&2
+    exit 2
+fi
+
+# The manifest is Linux-only by nature: elsewhere this is a no-op report, not a failure.
+if [ "$(uname -s)" != "Linux" ]; then
+    echo "system packages: not applicable on $(uname -s)"
+    exit 0
+fi
+if ! command -v dpkg-query >/dev/null 2>&1 || ! command -v dpkg >/dev/null 2>&1; then
+    echo "system packages: no dpkg on this distribution; see docs/development/system-dependencies.md"
+    exit 0
+fi
+
+listing=$(mktemp)
+trap 'rm -f "$listing"' EXIT INT TERM
+
+# name <TAB> minimum-version <TAB> reason, from `name  # reason, >=minimum`.
+awk -F'#' '
+    /^[[:space:]]*$/ { next }
+    /^[[:space:]]*#/ { next }
+    {
+        name = $1
+        gsub(/[[:space:]]/, "", name)
+        comment = $2
+        minimum = ""
+        if (match(comment, />=[^,[:space:]]+/)) {
+            minimum = substr(comment, RSTART + 2, RLENGTH - 2)
+        }
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", comment)
+        print name "\t" minimum "\t" comment
+    }
+' "$MANIFEST" >"$listing"
+
+if [ ! -s "$listing" ]; then
+    echo "system-deps: the manifest names no package" >&2
+    exit 2
+fi
+
+installed_version() {
+    dpkg-query -W -f='${Version}' "$1" 2>/dev/null || true
+}
+
+present() {
+    dpkg -s "$1" >/dev/null 2>&1
+}
+
+version_ok() {
+    # $1 resolved version, $2 minimum from the manifest (empty means "any version")
+    if [ -z "$2" ]; then
+        return 0
+    fi
+    dpkg --compare-versions "$1" ge "$2"
+}
+
+missing_names=""
+
+collect() {
+    # Fill the global list with "name|needs >=x|reason" for everything unusable.
+    while IFS=$TAB read -r name minimum reason; do
+        if ! present "$name"; then
+            missing_names="$missing_names $name"
+            printf '%s\t%s\t%s\tmissing\n' "$name" "$minimum" "$reason"
+            continue
+        fi
+        version=$(installed_version "$name")
+        if ! version_ok "$version" "$minimum"; then
+            missing_names="$missing_names $name"
+            printf '%s\t%s\t%s\toutdated %s\n' "$name" "$minimum" "$reason" "$version"
+        fi
+    done <"$listing"
+}
+
+if [ "$mode" = list ]; then
+    printf '%-22s %-26s %s\n' PACKAGE VERSION REASON
+    while IFS=$TAB read -r name minimum reason; do
+        version=$(installed_version "$name")
+        if ! present "$name"; then
+            version="(not installed)"
+        fi
+        printf '%-22s %-26s %s\n' "$name" "$version" "$reason"
+    done <"$listing"
+    exit 0
+fi
+
+problems=$(collect)
+if [ -z "$problems" ]; then
+    echo "system packages: all $(wc -l <"$listing" | tr -d ' ') present"
+    exit 0
+fi
+
+if [ "$mode" = check ]; then
+    printf '%s\n' "$problems" | while IFS=$TAB read -r name minimum reason state; do
+        if [ "$state" = "missing" ]; then
+            suffix=""
+            [ -n "$minimum" ] && suffix=" (needs >=$minimum)"
+            echo "missing: $name$suffix — $reason"
+        else
+            echo "outdated: $name $state — $reason"
+        fi
+    done
+    echo "system-deps: $# missing package(s); run 'make deps' once to install them" >&2
+    echo "system-deps: run 'make deps' (scripts/system-deps.sh --install)" >&2
+    exit 1
+fi
+
+# --- install: explicit, idempotent, never interactive -------------------------
+if ! sudo -n true 2>/dev/null; then
+    echo "system-deps: sudo needs a password in this session, so nothing is installed." >&2
+    echo "system-deps: the gate marks these PENDING; install them yourself when convenient:" >&2
+    printf '%s\n' "$problems" | while IFS=$TAB read -r name minimum reason state; do
+        printf '    %-22s %s\n' "$name" "$reason" >&2
+    done
+    echo "PENDING: system packages not installed (non-interactive sudo unavailable)" >&2
+    exit 1
+fi
+
+cache=/var/cache/apt/pkgcache.bin
+refresh=1
+if [ -f "$cache" ]; then
+    age=$(($(date +%s) - $(stat -c %Y "$cache")))
+    if [ "$age" -lt 86400 ]; then
+        refresh=0
+    fi
+fi
+if [ "$refresh" -eq 1 ]; then
+    echo "system-deps: refreshing the apt cache (older than 24h)"
+    sudo -n apt-get update -qq
+fi
+
+echo "system-deps: installing$missing_names"
+# shellcheck disable=SC2086 # the package list is whitespace-separated on purpose
+sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    $missing_names
+
+# Verify, and fail loudly: an install that silently did nothing is worse than none.
+failed=0
+for name in $missing_names; do
+    minimum=$(awk -F"$TAB" -v want="$name" '$1 == want { print $2 }' "$listing")
+    version=$(installed_version "$name")
+    if ! present "$name"; then
+        echo "system-deps: $name is still missing after the install" >&2
+        failed=1
+    elif ! version_ok "$version" "$minimum"; then
+        echo "system-deps: $name is $version, older than the required >=$minimum" >&2
+        failed=1
+    else
+        echo "system-deps: installed $name $version"
+    fi
+done
+
+if [ "$failed" -ne 0 ]; then
+    exit 1
+fi
+echo "system-deps: done"

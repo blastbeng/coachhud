@@ -1,0 +1,104 @@
+# System dependencies
+
+CoachHUD is a Python application: everything it *imports* comes from the project's
+virtual environment. What the virtual environment cannot provide are the C libraries Qt
+and the capture backends load at runtime — on a minimal Linux install the GUI simply
+does not start without them. This page lists them, says why each one is needed, and
+describes the one supported way to install them.
+
+## The rule
+
+- Python packages live in `.venv` and only there (see
+  [Contributing](../contributing.md)); nothing on this page is a Python package.
+- System libraries come from **one manifest**, `scripts/system-deps.txt`.
+- `scripts/system-deps.sh --check` **reports** what is missing and exits 1: it is the
+  first step of every gate chain and it never installs anything.
+- `make deps` (`scripts/system-deps.sh --install`) is the explicit, once-per-session
+  action that installs the missing packages locally.
+- Nothing here is installed on Windows: the venv is the whole dependency there.
+
+```console
+$ scripts/system-deps.sh --check
+system packages: all 20 present
+$ scripts/system-deps.sh --list
+PACKAGE                VERSION                    REASON
+libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links against, >=1.6
+...
+```
+
+## What the manifest names, and why
+
+| Package | Why it is needed |
+| --- | --- |
+| `libgl1`, `libegl1` | Qt's GL and EGL surfaces: the window, the overlay and the live preview. |
+| `libfontconfig1` | Font discovery for every label, including the overlay. |
+| `libdbus-1-3` | The session bus the keyring and the desktop portals live on. |
+| `libxkbcommon-x11-0` | Keyboard mapping in Qt's `xcb` platform plugin. |
+| `libxcb-cursor0` | A hard requirement of the `xcb` plugin since Qt 6.5. |
+| `libxcb-icccm4`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-xkb1` | The rest of the `xcb` plugin's link-time dependencies. |
+| `libxcb-randr0`, `libxcb-xinerama0` | Monitor geometry, used to place the panel on the right screen. |
+| `libxcb-shape0` | Shaped and click-through overlay windows. |
+| `libx11-6`, `libx11-xcb1`, `libxext6` | `XGetImage` through `mss`, the X11 capture path, and the Xlib/XCB bridge. |
+| `xdg-desktop-portal` | `org.freedesktop.portal.Screenshot` over D-Bus, the Wayland capture path. |
+| `xvfb`, `x11-utils` | Gates only: a headless X server and `xmessage`, a real client the capture check attaches to. |
+
+The desktop's own portal *backend* (`xdg-desktop-portal-gnome`,
+`xdg-desktop-portal-kde`, `xdg-desktop-portal-wlr`, …) is installed by your desktop and
+is deliberately not in the manifest: naming one backend would be wrong on every other
+desktop. If `--doctor` reports that the portal is not reachable, install the backend that
+matches your session.
+
+## Installing
+
+```console
+$ make deps
+system-deps: refreshing the apt cache (older than 24h)
+system-deps: installing libxcb-cursor0
+system-deps: installed libxcb-cursor0 0.1.5-1
+system-deps: done
+```
+
+The install path is intentionally narrow:
+
+- `sudo -n true` is probed first. If sudo would ask for a password, the script prints the
+  missing packages, prints `PENDING`, and exits 1 — it never waits for input and never
+  asks you for a password.
+- `apt-get update` runs only when the local cache is older than 24 hours.
+- Packages already present, at a new enough version, are skipped.
+- It runs `apt-get install -y --no-install-recommends` for exactly the missing packages,
+  then verifies each one and fails loudly if anything is still missing.
+- It never runs `upgrade`, `dist-upgrade`, `autoremove`, `purge` or `remove`, never adds a
+  PPA, never installs a Python package and never touches `/usr/lib/python3*`.
+
+## If a package cannot be installed
+
+Mark the affected checks PENDING rather than pretending: the gates report
+`system-deps: N package(s) missing or too old`, and `--doctor` names the specific
+subsystem that cannot start. The application still runs with the parts that do not need
+the missing library — for example the capture path degrades to `fake` while the GUI is
+unavailable over a plain SSH session.
+
+## Fedora and Arch (untested guidance)
+
+The manifest is written for Debian and Ubuntu, the distributions the project is developed
+and tested on. The equivalents, from the same library names:
+
+| Debian/Ubuntu | Fedora | Arch |
+| --- | --- | --- |
+| `libgl1`, `libegl1` | `mesa-libGL`, `mesa-libEGL` | `mesa` |
+| `libfontconfig1` | `fontconfig` | `fontconfig` |
+| `libdbus-1-3` | `dbus-libs` | `dbus` |
+| `libxkbcommon-x11-0` | `libxkbcommon-x11` | `libxkbcommon-x11` |
+| `libxcb-cursor0` | `xcb-util-cursor` | `xcb-util-cursor` |
+| `libxcb-icccm4` | `xcb-util-wm` | `xcb-util-wm` |
+| `libxcb-image0` | `xcb-util-image` | `xcb-util-image` |
+| `libxcb-keysyms1` | `xcb-util-keysyms` | `xcb-util-keysyms` |
+| `libxcb-randr0` | `libxcb` | `libxcb` |
+| `libxcb-render-util0` | `xcb-util-renderutil` | `xcb-util-renderutil` |
+| `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1` | `libxcb` | `libxcb` |
+| `libx11-6`, `libx11-xcb1`, `libxext6` | `libX11`, `libXext` | `libx11`, `libxext` |
+| `xdg-desktop-portal` | `xdg-desktop-portal` | `xdg-desktop-portal` |
+| `xvfb`, `x11-utils` | `xorg-x11-server-Xvfb`, `xorg-x11-utils` | `xorg-server-xvfb`, `xorg-x11-utils` |
+
+`scripts/system-deps.sh` exits 0 with a report on a machine without `dpkg`, so the gate
+stays meaningful instead of failing for the distribution's package manager.
