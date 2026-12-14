@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reports: asking for `CARDINAL` made `_NET_WM_NAME` (a `UTF8_STRING`) come back empty, so titles
   and the owning pid were silently missing. A 32-bit property is re-read as little-endian words
   instead of being truth-tested as a ctypes pointer.
+- Window lists are built from the window manager's `_NET_CLIENT_LIST` (falling back to
+  `XQueryTree`, descending from a decoration frame to the client). Walking the root's children
+  surfaced the decoration frames of a reparenting window manager, so a real desktop listed
+  `mutter-x11-fram` as the process of both Discord and Teams. The client's origin is translated to
+  root coordinates with `XTranslateCoordinates` and the grabbed region is kept inside the screen.
 - A rootless **Xwayland** display is now detected through the `XWAYLAND` server extension and
   reported as "log in with X11" by `display_available()`, instead of letting `mss` raise a raw
   X protocol error on the first grab. Documented in `docs/window-targeting.md` (EN and IT).

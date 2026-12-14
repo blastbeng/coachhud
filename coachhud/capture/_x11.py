@@ -164,6 +164,23 @@ def _library() -> ctypes.CDLL:
         ctypes.POINTER(ctypes.c_int),
     ]
     lib.XQueryExtension.restype = ctypes.c_int
+    lib.XTranslateCoordinates.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_ulong,
+        ctypes.c_ulong,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_ulong),
+    ]
+    lib.XTranslateCoordinates.restype = ctypes.c_int
+    lib.XDefaultScreen.argtypes = [ctypes.c_void_p]
+    lib.XDefaultScreen.restype = ctypes.c_int
+    lib.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.XDisplayWidth.restype = ctypes.c_int
+    lib.XDisplayHeight.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.XDisplayHeight.restype = ctypes.c_int
     return lib
 
 
@@ -252,6 +269,52 @@ def _window_pid(lib: ctypes.CDLL, display: int, window: int) -> int:
     return int.from_bytes(raw[:4], "little")
 
 
+def _cardinals(raw: bytes) -> list[int]:
+    """Decode a 32-bit X property into the list of its values."""
+    return [int.from_bytes(raw[index : index + 4], "little") for index in range(0, len(raw) - 3, 4)]
+
+
+def _client_list(lib: ctypes.CDLL, display: int, root: int) -> list[int]:
+    """Return ``_NET_CLIENT_LIST``: the clients a reparenting window manager owns.
+
+    Asking the window manager beats walking ``XQueryTree``: on a desktop whose
+    windows are reparented into decoration frames the root's children are the
+    frames, and their class and pid belong to the window manager, not the game.
+    """
+    actual_format, raw = _property(lib, display, root, "_NET_CLIENT_LIST")
+    if actual_format != 32:
+        return []
+    return _cardinals(raw)
+
+
+def _client_window(lib: ctypes.CDLL, display: int, window: int) -> int:
+    """Return ``window`` or, when it is a frame, its first child that has a class."""
+    if _window_class(lib, display, window):
+        return window
+    for child in _children(lib, display, window):
+        if _window_class(lib, display, child):
+            return child
+    return window
+
+
+def _absolute_origin(lib: ctypes.CDLL, display: int, window: int, root: int) -> tuple[int, int]:
+    """Translate a client's top-left corner into root coordinates."""
+    x = ctypes.c_int()
+    y = ctypes.c_int()
+    child = ctypes.c_ulong()
+    if not lib.XTranslateCoordinates(
+        display, window, root, 0, 0, ctypes.byref(x), ctypes.byref(y), ctypes.byref(child)
+    ):
+        return (0, 0)
+    return (int(x.value), int(y.value))
+
+
+def _screen_size(lib: ctypes.CDLL, display: int) -> tuple[int, int]:
+    """Return the pixel size of the default screen."""
+    screen = lib.XDefaultScreen(display)
+    return (int(lib.XDisplayWidth(display, screen)), int(lib.XDisplayHeight(display, screen)))
+
+
 def _process_name(pid: int) -> str:
     """Name the executable behind a pid, reading only ``/proc/<pid>/comm``."""
     if pid <= 0:
@@ -267,20 +330,24 @@ def _children(lib: ctypes.CDLL, display: int, root: int) -> list[int]:
     parent_return = ctypes.c_ulong()
     children = ctypes.POINTER(ctypes.c_ulong)()
     count = ctypes.c_uint()
-    if not lib.XQueryTree(
+    status = lib.XQueryTree(
         display,
         root,
         ctypes.byref(root_return),
         ctypes.byref(parent_return),
         ctypes.byref(children),
         ctypes.byref(count),
-    ):
+    )
+    if not status:
         raise CaptureUnavailable("XQueryTree failed: the X11 server did not answer")
+    address = ctypes.cast(children, ctypes.c_void_p).value
+    if not address:
+        return []
     try:
-        return [int(children[index]) for index in range(count.value)]
+        values = ctypes.cast(ctypes.c_void_p(address), ctypes.POINTER(ctypes.c_ulong))
+        return [int(values[index]) for index in range(count.value)]
     finally:
-        if children:
-            lib.XFree(children)
+        lib.XFree(ctypes.c_void_p(address))
 
 
 class X11Enumerator:
@@ -318,8 +385,14 @@ class X11Enumerator:
             raise CaptureUnavailable(f"cannot open X11 display {os.environ.get('DISPLAY')!r}")
         try:
             root = lib.XDefaultRootWindow(display)
+            screen_width, screen_height = _screen_size(lib, display)
+            candidates = _client_list(lib, display, root)
+            if not candidates:
+                candidates = [
+                    _client_window(lib, display, w) for w in _children(lib, display, root)
+                ]
             targets: list[Target] = []
-            for window in _children(lib, display, root):
+            for window in candidates:
                 attributes = _XWindowAttributes()
                 if not lib.XGetWindowAttributes(display, window, ctypes.byref(attributes)):
                     continue
@@ -331,6 +404,15 @@ class X11Enumerator:
                 window_class = _window_class(lib, display, window)
                 if not title and not window_class:
                     continue
+                # Client coordinates are relative to the decoration frame: translate
+                # them to the root, then keep the grab inside the screen.
+                origin_x, origin_y = _absolute_origin(lib, display, window, root)
+                left = max(0, min(origin_x, screen_width - 1))
+                top = max(0, min(origin_y, screen_height - 1))
+                width = min(int(attributes.width), screen_width - left)
+                height = min(int(attributes.height), screen_height - top)
+                if width < MIN_WIDTH or height < MIN_HEIGHT:
+                    continue
                 pid = _window_pid(lib, display, window)
                 targets.append(
                     Target(
@@ -338,10 +420,10 @@ class X11Enumerator:
                         title=title,
                         process=_process_name(pid),
                         window_class=window_class,
-                        left=int(attributes.x),
-                        top=int(attributes.y),
-                        width=int(attributes.width),
-                        height=int(attributes.height),
+                        left=left,
+                        top=top,
+                        width=width,
+                        height=height,
                     )
                 )
             return targets

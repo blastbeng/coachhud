@@ -29,12 +29,22 @@ class _FakeX11:
         self.net_wm_name = b""
         self.pid = 4242
         self.requested_type: int | None = None
-        self._buffers: list[ctypes.Array[ctypes.c_char]] = []
+        self._buffers: list[ctypes.Array] = []
+        self._atoms: dict[bytes, int] = {}
+        self._atom_names: dict[int, bytes] = {}
+        self.client_list: list[int] = []
+        self.children: list[int] = []
+        self.class_windows: set[int] | None = None  # None: every window has a class
 
     def XInternAtom(self, display, name, only_if_exists):
-        return 1  # every atom the helpers ask for exists
+        if name not in self._atoms:
+            self._atoms[name] = len(self._atoms) + 1
+            self._atom_names[self._atoms[name]] = name
+        return self._atoms[name]
 
     def XGetClassHint(self, display, window, hint_ref):
+        if self.class_windows is not None and window not in self.class_windows:
+            return 0
         hint = hint_ref._obj
         name = ctypes.create_string_buffer(self.class_hint[0])
         klass = ctypes.create_string_buffer(self.class_hint[1])
@@ -69,6 +79,17 @@ class _FakeX11:
         data,
     ):
         self.requested_type = req_type
+        name = self._atom_names.get(atom)
+        if name == b"_NET_CLIENT_LIST":
+            if not self.client_list:
+                return 0
+            clients = (ctypes.c_ulong * len(self.client_list))(*self.client_list)
+            self._buffers.append(clients)
+            actual_type._obj.value = 33  # WINDOW
+            actual_format._obj.value = 32
+            count._obj.value = len(self.client_list)
+            _store_pointer(data, ctypes.addressof(clients))
+            return 0
         if self.net_wm_name:
             buffer = ctypes.create_string_buffer(self.net_wm_name)
             self._buffers.append(buffer)
@@ -84,6 +105,15 @@ class _FakeX11:
         count._obj.value = 1
         _store_pointer(data, ctypes.addressof(values))
         return 0
+
+    def XQueryTree(self, display, window, root_ref, parent_ref, children_ref, count_ref):
+        children = (ctypes.c_ulong * len(self.children))(*self.children)
+        self._buffers.append(children)
+        _store_pointer(children_ref, ctypes.addressof(children))
+        count_ref._obj.value = len(self.children)
+        root_ref._obj.value = 1
+        parent_ref._obj.value = 0
+        return 1
 
     def XFree(self, pointer):
         self.freed.append(ctypes.cast(pointer, ctypes.c_void_p).value)
@@ -185,3 +215,33 @@ def test_wayland_reason_flags_a_wayland_session(monkeypatch) -> None:
 
     monkeypatch.delenv("WAYLAND_DISPLAY")
     assert _x11.wayland_reason() is None
+
+
+def test_cardinals_decode_little_endian_words() -> None:
+    raw = b"\x07\x00\x00\x00\xef\xbe\xad\xde"
+    assert _x11._cardinals(raw) == [7, 0xDEADBEEF]
+
+
+def test_client_list_reads_the_window_manager_list() -> None:
+    lib = _FakeX11()
+    lib.client_list = [0x60000B, 0x1800003]
+    assert _x11._client_list(lib, 1, 2) == [0x60000B, 0x1800003]
+
+
+def test_client_list_is_empty_without_the_property() -> None:
+    assert _x11._client_list(_FakeX11(), 1, 2) == []
+
+
+def test_children_are_read_and_freed() -> None:
+    lib = _FakeX11()
+    lib.children = [11, 12]
+    assert _x11._children(lib, 1, 2) == [11, 12]
+    assert ctypes.addressof(lib._buffers[-1]) in lib.freed
+
+
+def test_client_window_descends_from_a_frame_to_the_client() -> None:
+    lib = _FakeX11()
+    lib.class_windows = {2}
+    lib.children = [2, 3]
+    assert _x11._client_window(lib, 1, 1) == 2
+    assert _x11._client_window(lib, 1, 2) == 2
