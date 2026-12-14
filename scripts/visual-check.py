@@ -187,7 +187,9 @@ def _surfaces(config):
     panel.resize(420, 160)
     panel.show_text(SAMPLE_ANSWER)
 
-    toast = Toast(config, theme, on_closed=lambda: None)
+    # The toast hands itself to the callback when it closes: a zero-argument lambda raises
+    # inside closeEvent, which Qt reports as an override error on stderr.
+    toast = Toast(config, theme, on_closed=lambda _toast: None)
     toast.show_text(SAMPLE_ANSWER)
     toast.resize(380, 140)
 

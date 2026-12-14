@@ -49,6 +49,9 @@ def test_the_visual_check_renders_every_surface() -> None:
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "visual-check: OK" in completed.stdout
+    # A callback with the wrong signature raises inside Qt's own dispatch and is printed as
+    # an override error: the render is still green, so nothing else would notice.
+    assert "Error calling Python override" not in completed.stderr + completed.stdout
 
     from PIL import Image, ImageStat
 
