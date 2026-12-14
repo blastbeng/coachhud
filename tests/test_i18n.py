@@ -247,3 +247,114 @@ def test_a_catalog_without_a_compiled_twin_falls_back_to_json(tmp_path: Path) ->
 
     assert not vocabulary.compiled_by_qt
     assert vocabulary("a") == "A it"
+
+
+# ------------------------------------------------- the source-level gate for literals
+#: Calls whose argument is shown to the user. A literal here is a string the pseudo-locale
+#: cannot catch: "Refresh" and its pseudo twin both render as words when the translator was
+#: never asked, so only the source text can prove the gap.
+TEXT_CALLS = frozenset(
+    {
+        "setText",
+        "setPlaceholderText",
+        "setToolTip",
+        "setWindowTitle",
+        "setSuffix",
+        "setPrefix",
+        "setHorizontalHeaderLabels",
+        "setHeaderLabels",
+        "addTab",
+        "setTabText",
+        "setStatusTip",
+        "setAccessibleName",
+        "setAccessibleDescription",
+    }
+)
+#: Widget constructors whose first positional argument is a label.
+TEXT_BUTTONS = frozenset({"QLabel", "QPushButton", "QCheckBox", "QGroupBox", "QRadioButton"})
+#: The one exception: values that *are* the configuration or the protocol. ``auto``/``ask``/
+#: ``deny`` are stored in the file, ``stdio``/``http``/``sse`` are what the SDK receives, and a
+#: collection name is an id. Translating them would change the data, not the interface.
+DATA_VALUES = frozenset(
+    {
+        "",
+        "all",
+        "auto",
+        "ask",
+        "chroma",
+        "deny",
+        "global",
+        "heuristic",
+        "http",
+        "local",
+        "manual",
+        "mutating",
+        "on_demand",
+        "profile",
+        "provider",
+        "read-only",
+        "session",
+        "sqlite",
+        "sse",
+        "stdio",
+    }
+)
+
+
+def _literal_strings(node: object) -> list[str]:
+    """Return the plain string literals inside one call argument."""
+    import ast
+
+    found: list[str] = []
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        found.append(node.value)
+    if isinstance(node, (ast.List, ast.Tuple)):
+        for element in node.elts:
+            found.extend(_literal_strings(element))
+    return found
+
+
+def literal_offenders(source: str, name: str = "sample.py") -> list[str]:
+    """Return the user-visible literals a module source shows without the translator."""
+    import ast
+
+    offenders: list[str] = []
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        call = getattr(func, "id", None) or getattr(func, "attr", None) or ""
+        arguments: list[object] = []
+        if call in TEXT_BUTTONS and node.args:
+            arguments = [node.args[0]]
+        elif call in TEXT_CALLS:
+            arguments = list(node.args)
+        for argument in arguments:
+            for literal in _literal_strings(argument):
+                if literal not in DATA_VALUES:
+                    offenders.append(f"{name}:{node.lineno}: {literal!r}")
+    return offenders
+
+
+def test_no_ui_module_shows_a_literal_that_bypasses_the_translator() -> None:
+    """Every user-visible string in ``coachhud/ui`` comes from a catalogue key.
+
+    The check is a source scan on purpose: a hardcoded English word renders as English in the
+    English window and as English again in the pseudo-locale, so the visual gate is blind to it.
+    Only the data values (a collection id, a transport name, a policy keyword) are exempt.
+    """
+    ui_dir = Path(__file__).resolve().parent.parent / "coachhud" / "ui"
+    offenders: list[str] = []
+    for path in sorted(ui_dir.glob("*.py")):
+        offenders.extend(literal_offenders(path.read_text(encoding="utf-8"), path.name))
+    assert offenders == [], "these literals bypass the translator:\n" + "\n".join(offenders)
+
+
+def test_the_literal_gate_catches_a_new_hardcoded_string() -> None:
+    """The gate above is only worth having if it fails on the next English word somebody adds."""
+    bad = 'button = QPushButton("Save again")\nhint = QLineEdit()\nhint.setPlaceholderText("type here")\n'
+    assert literal_offenders(bad) == ["sample.py:1: 'Save again'", "sample.py:3: 'type here'"]
+
+    good = 'button = QPushButton(text("save.button"))\nstore = QComboBox()\nstore.addItems(["sqlite"])\n'
+    assert literal_offenders(good) == []

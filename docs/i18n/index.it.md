@@ -79,7 +79,21 @@ che non arriva ai widget fa fallire il gate invece di passare in silenzio.
 
 Quello che intercetta è esattamente la classe di difetti che una revisione delle
 traduzioni non vede: un'etichetta che sta solo perché l'inglese è corto, una larghezza
-fissa, un pulsante con il testo scritto a mano invece che tradotto.
+fissa, una colonna che tronca.
+
+## Il gate sul sorgente: nessun letterale scavalca il traduttore
+
+La pseudo-locale non può vedere una parola inglese scritta a mano: `"Refresh"` resta
+`"Refresh"` in inglese e `"Refresh"` anche in `en-XA`, perché nessun catalogo è stato
+interrogato. Per questo un secondo gate legge il sorgente: `tests/test_i18n.py` analizza
+ogni modulo in `coachhud/ui/` e fallisce quando un letterale di stringa arriva a
+`QLabel`, `QPushButton`, `QCheckBox`, `QGroupBox`, `setText`, `setPlaceholderText`,
+`setToolTip`, `setWindowTitle`, alle intestazioni di tabella, alle etichette delle tab o
+al titolo di una finestra. Le uniche eccezioni sono i valori che *sono* il dato — l'id di
+una collezione, `sqlite`/`chroma`, i nomi dei trasporti, le parole chiave di politica
+`auto`/`ask`/`deny` — perché tradurli cambierebbe la configurazione, non l'interfaccia.
+Un test dà allo scanner uno spezzone sbagliato e uno corretto, quindi il gate è
+dimostrato capace di fallire alla prossima parola inglese aggiunta.
 
 ## Aggiungere una lingua
 

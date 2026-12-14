@@ -179,3 +179,22 @@ def test_the_panel_never_starts_a_server_by_itself(app) -> None:
     assert "no manager is wired" in panel.status.text()
     assert panel.test_selected() == "no tester"
     assert "no tester is wired" in panel.status.text()
+
+
+def test_the_screen_speaks_the_ui_language(app) -> None:
+    """A German window gets German buttons, badges and access tags, not the English ones."""
+    from coachhud.i18n import translator
+
+    panel = mcp_settings.MCPSettings(make_config(), translator=translator("de-DE"))
+    assert panel.add_button.text() == "Hinzufügen"
+    assert panel.tools_button.text() == "Werkzeuge laden"
+    assert panel.badges() == {"fake": "gestoppt"}
+    assert panel.remove_button.text() != "Remove"
+
+    discoverer_panel = mcp_settings.MCPSettings(
+        make_config(),
+        discoverer=lambda server_id: [DiscoveredTool("echo", "Echo", read_only=True)],
+        translator=translator("de-DE"),
+    )
+    discoverer_panel.refresh_tools()
+    assert discoverer_panel.tools.item(0, 2).text() == "nur lesen"

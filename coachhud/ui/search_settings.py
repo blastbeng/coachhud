@@ -5,6 +5,9 @@ Search tab. It edits the configuration and nothing else: the chain is a list the
 user reorders, every field shows its own validation, and the test button calls an
 injected tester so the widget stays usable in tests and never searches by itself.
 Results are untrusted data, and the panel says so before the first query.
+
+Every visible string comes from the catalogue: the panel takes a translator like
+every other page, so a German or Russian window has no English left in this tab.
 """
 
 from __future__ import annotations
@@ -12,6 +15,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from coachhud.config import Config
+from coachhud.i18n import Translator
+from coachhud.i18n import translator as make_translator
 from coachhud.search import SEARCH_PROVIDERS, SearchService
 from coachhud.search.chain import build_providers, default_cache
 
@@ -55,57 +60,61 @@ class SearchSettings(QWidget):
         config: Config | None = None,
         *,
         tester: Tester | None = None,
+        translator: Translator | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.config = config or Config.defaults()
         self._tester = tester
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        text = self.translator.text
+        seconds = f" {text('unit.seconds')}"
 
-        self.enabled = QCheckBox("Let the model search the web when a request needs it")
-        self.notice = QLabel(NOTICE)
+        self.enabled = QCheckBox(text("search.enabled"))
+        self.notice = QLabel(text("search.notice"))
         self.notice.setWordWrap(True)
 
         self.chain = QListWidget(self)
-        self.chain.setToolTip("Checked providers are tried from the top down.")
+        self.chain.setToolTip(text("search.chain_hint"))
         for name in SEARCH_PROVIDERS:
             item = QListWidgetItem(name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Unchecked)
             self.chain.addItem(item)
 
-        self.up = QPushButton("Move up")
-        self.down = QPushButton("Move down")
+        self.up = QPushButton(text("search.move_up"))
+        self.down = QPushButton(text("search.move_down"))
         self.up.clicked.connect(lambda: self._move(-1))
         self.down.clicked.connect(lambda: self._move(1))
 
         self.url = QLineEdit(self)
-        self.url.setPlaceholderText("https://<searxng-url>")
+        self.url.setPlaceholderText(text("search.url_placeholder"))
         self.url.setClearButtonEnabled(True)
         self.env_hint = QLabel(self)
         self.env_hint.setWordWrap(True)
 
         self.max_results = self._spin(1, 10, "")
         self.max_queries = self._spin(0, 5, "")
-        self.cache_ttl = self._spin(0, 86_400, " s")
-        self.cache_mb = self._spin(0, 512, " MB")
-        self.fetch_cap = self._spin(0, 40_000, " chars")
-        self.timeout = self._double(1.0, 60.0, " s")
-        self.budget = self._double(2.0, 120.0, " s")
-        self.fetch_top = QCheckBox("Fetch the top result and read it as text")
+        self.cache_ttl = self._spin(0, 86_400, seconds)
+        self.cache_mb = self._spin(0, 512, f" {text('unit.megabytes')}")
+        self.fetch_cap = self._spin(0, 40_000, f" {text('unit.chars')}")
+        self.timeout = self._double(1.0, 60.0, seconds)
+        self.budget = self._double(2.0, 120.0, seconds)
+        self.fetch_top = QCheckBox(text("search.fetch_top"))
 
         form = QFormLayout()
-        form.addRow("Hits per query", self.max_results)
-        form.addRow("Queries per request", self.max_queries)
-        form.addRow("Query timeout", self.timeout)
-        form.addRow("Total search budget", self.budget)
-        form.addRow("Cache lifetime", self.cache_ttl)
-        form.addRow("Cache size cap", self.cache_mb)
+        form.addRow(text("search.hits"), self.max_results)
+        form.addRow(text("search.queries"), self.max_queries)
+        form.addRow(text("search.timeout"), self.timeout)
+        form.addRow(text("search.budget"), self.budget)
+        form.addRow(text("search.cache_ttl"), self.cache_ttl)
+        form.addRow(text("search.cache_size"), self.cache_mb)
         form.addRow(self.fetch_top)
-        form.addRow("Fetched page cap", self.fetch_cap)
-        form.addRow("SearXNG URL", self.url)
+        form.addRow(text("search.fetch_cap"), self.fetch_cap)
+        form.addRow(text("search.url"), self.url)
         form.addRow(self.env_hint)
 
-        chain_box = QGroupBox("Provider chain (checked, top to bottom)")
+        chain_box = QGroupBox(text("search.chain_title"))
         chain_row = QHBoxLayout()
         chain_row.addWidget(self.chain)
         buttons = QVBoxLayout()
@@ -117,9 +126,9 @@ class SearchSettings(QWidget):
 
         self.status = QLabel(self)
         self.status.setWordWrap(True)
-        self.test_button = QPushButton("Test search")
+        self.test_button = QPushButton(text("search.test"))
         self.test_button.clicked.connect(self.test_search)
-        self.clear_button = QPushButton("Clear cache")
+        self.clear_button = QPushButton(text("search.clear_cache"))
         self.clear_button.clicked.connect(self.clear_cache)
         actions = QHBoxLayout()
         actions.addWidget(self.test_button)
@@ -210,7 +219,7 @@ class SearchSettings(QWidget):
         self._set_chain([str(name) for name in (config.get("search.chain") or [])])
         self.url.setText(str(config.get("search.searxng_url", "") or ""))
         env_name = str(config.get("search.searxng_url_env", "COACH_SEARXNG_URL") or "")
-        self.env_hint.setText(f"Empty means the {env_name} environment variable is read instead.")
+        self.env_hint.setText(self.translator.text("search.env_hint", variable=env_name))
         self.max_results.setValue(int(config.get("search.max_results", 5)))
         self.max_queries.setValue(int(config.get("search.max_queries", 2)))
         self.timeout.setValue(float(config.get("search.timeout_s", 8.0)))
@@ -244,16 +253,22 @@ class SearchSettings(QWidget):
     def refresh_status(self) -> None:
         """Describe the chain as configured right now, without a network call."""
         slots = build_providers(self.config)
-        states = "; ".join(slot.describe() for slot in slots) if slots else "empty chain"
+        states = (
+            "; ".join(slot.describe() for slot in slots)
+            if slots
+            else self.translator.text("search.empty_chain")
+        )
         size = default_cache(self.config).size_bytes() // 1024
-        self.status.setText(f"{states} — cache {size} KB")
+        self.status.setText(self.translator.text("search.status", states=states, size=size))
 
     def test_search(self) -> None:
         """Run one query through the configured chain, or through the injected tester."""
         try:
             detail = self._tester() if self._tester is not None else self._run_test()
         except Exception as exc:  # a failing test must not break the window
-            self.status.setText(f"search failed: {type(exc).__name__}: {exc}")
+            self.status.setText(
+                self.translator.text("search.failed", detail=f"{type(exc).__name__}: {exc}")
+            )
             return
         self.status.setText(detail)
 
@@ -262,16 +277,15 @@ class SearchSettings(QWidget):
         service = SearchService(config)
         bundle = service.search(TEST_QUERY, max_results=3, use_cache=False)
         if bundle.empty:
-            return "search: no provider returned a hit — " + (
-                "; ".join(bundle.notes) or "check the chain"
-            )
+            notes = "; ".join(bundle.notes) or self.translator.text("search.check_chain")
+            return self.translator.text("search.no_hit", notes=notes)
         return f"search: {bundle.describe()}"
 
     def clear_cache(self) -> None:
         """Delete the cached queries and report the new size."""
         removed = default_cache(self.config).clear()
         self.refresh_status()
-        self.status.setText(f"cleared {removed} cached quer{'y' if removed == 1 else 'ies'}")
+        self.status.setText(self.translator.text("search.cleared", count=removed))
 
 
 __all__ = ["NOTICE", "SearchSettings", "Tester"]

@@ -148,6 +148,46 @@
         <translation>Canales de entrega</translation>
     </message>
     <message>
+        <source>common.add</source>
+        <translation>Añadir</translation>
+    </message>
+    <message>
+        <source>common.delete_all</source>
+        <translation>Eliminar todo</translation>
+    </message>
+    <message>
+        <source>common.delete_selected</source>
+        <translation>Eliminar seleccionados</translation>
+    </message>
+    <message>
+        <source>common.duplicate</source>
+        <translation>Duplicar</translation>
+    </message>
+    <message>
+        <source>common.export</source>
+        <translation>Exportar…</translation>
+    </message>
+    <message>
+        <source>common.import</source>
+        <translation>Importar…</translation>
+    </message>
+    <message>
+        <source>common.json_filter</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>common.refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>common.remove</source>
+        <translation>Quitar</translation>
+    </message>
+    <message>
+        <source>form.list_hint</source>
+        <translation>separados por comas</translation>
+    </message>
+    <message>
         <source>home.answer</source>
         <translation>Respuesta</translation>
     </message>
@@ -190,6 +230,390 @@
     <message>
         <source>home.window</source>
         <translation>Ventana vinculada</translation>
+    </message>
+    <message>
+        <source>mcp.access_denied</source>
+        <translation>denegado</translation>
+    </message>
+    <message>
+        <source>mcp.access_mutating</source>
+        <translation>modificante</translation>
+    </message>
+    <message>
+        <source>mcp.access_override</source>
+        <translation>Acceso alternativo</translation>
+    </message>
+    <message>
+        <source>mcp.access_read_only</source>
+        <translation>solo lectura</translation>
+    </message>
+    <message>
+        <source>mcp.args_hint</source>
+        <translation>un argumento por coma</translation>
+    </message>
+    <message>
+        <source>mcp.auto_refused</source>
+        <translation>{name} se queda en ask: no se confirmó auto</translation>
+    </message>
+    <message>
+        <source>mcp.badge_disabled</source>
+        <translation>desactivado</translation>
+    </message>
+    <message>
+        <source>mcp.badge_error</source>
+        <translation>error</translation>
+    </message>
+    <message>
+        <source>mcp.badge_running</source>
+        <translation>en ejecución</translation>
+    </message>
+    <message>
+        <source>mcp.badge_stopped</source>
+        <translation>detenido</translation>
+    </message>
+    <message>
+        <source>mcp.column_access</source>
+        <translation>Acceso</translation>
+    </message>
+    <message>
+        <source>mcp.column_description</source>
+        <translation>Descripción</translation>
+    </message>
+    <message>
+        <source>mcp.column_policy</source>
+        <translation>Política</translation>
+    </message>
+    <message>
+        <source>mcp.column_tool</source>
+        <translation>Herramienta</translation>
+    </message>
+    <message>
+        <source>mcp.command_hint</source>
+        <translation>p. ej. un ejecutable, nunca una línea de shell</translation>
+    </message>
+    <message>
+        <source>mcp.confirm_auto</source>
+        <translation>{name} parece modificante. ¿Permitir que se ejecute sin preguntar?</translation>
+    </message>
+    <message>
+        <source>mcp.confirm_title</source>
+        <translation>Confirmar la política de la herramienta</translation>
+    </message>
+    <message>
+        <source>mcp.cwd_hint</source>
+        <translation>directorio de trabajo, opcional; ${NAME} se expande</translation>
+    </message>
+    <message>
+        <source>mcp.description_hint</source>
+        <translation>descripción alternativa para la herramienta seleccionada</translation>
+    </message>
+    <message>
+        <source>mcp.description_override</source>
+        <translation>Descripción alternativa</translation>
+    </message>
+    <message>
+        <source>mcp.discovered</source>
+        <translation>{count} herramienta(s) descubiertas, {usable} utilizables</translation>
+    </message>
+    <message>
+        <source>mcp.discovery_failed</source>
+        <translation>falló el descubrimiento: {detail}</translation>
+    </message>
+    <message>
+        <source>mcp.enable</source>
+        <translation>Habilitado</translation>
+    </message>
+    <message>
+        <source>mcp.enabled</source>
+        <translation>Permitir que el modelo use las herramientas MCP habilitadas</translation>
+    </message>
+    <message>
+        <source>mcp.env_hint</source>
+        <translation>NOMBRE=valor, separados por comas; ${NAME} se expande</translation>
+    </message>
+    <message>
+        <source>mcp.exclude_hint</source>
+        <translation>nombres de herramientas nunca ofrecidos, separados por comas</translation>
+    </message>
+    <message>
+        <source>mcp.failed</source>
+        <translation>falló: {detail}</translation>
+    </message>
+    <message>
+        <source>mcp.field_allowlist</source>
+        <translation>Ofrecer solo las herramientas marcadas abajo</translation>
+    </message>
+    <message>
+        <source>mcp.field_args</source>
+        <translation>argumentos</translation>
+    </message>
+    <message>
+        <source>mcp.field_command</source>
+        <translation>comando</translation>
+    </message>
+    <message>
+        <source>mcp.field_cwd</source>
+        <translation>directorio de trabajo</translation>
+    </message>
+    <message>
+        <source>mcp.field_env</source>
+        <translation>entorno</translation>
+    </message>
+    <message>
+        <source>mcp.field_exclude</source>
+        <translation>excluir</translation>
+    </message>
+    <message>
+        <source>mcp.field_headers</source>
+        <translation>cabeceras</translation>
+    </message>
+    <message>
+        <source>mcp.field_id</source>
+        <translation>id</translation>
+    </message>
+    <message>
+        <source>mcp.field_label</source>
+        <translation>etiqueta</translation>
+    </message>
+    <message>
+        <source>mcp.field_output</source>
+        <translation>límite de salida</translation>
+    </message>
+    <message>
+        <source>mcp.field_startup</source>
+        <translation>inicio</translation>
+    </message>
+    <message>
+        <source>mcp.field_timeout</source>
+        <translation>tiempo límite de llamada</translation>
+    </message>
+    <message>
+        <source>mcp.field_transport</source>
+        <translation>transporte</translation>
+    </message>
+    <message>
+        <source>mcp.field_url</source>
+        <translation>URL</translation>
+    </message>
+    <message>
+        <source>mcp.guard_calls</source>
+        <translation>Llamadas por hora</translation>
+    </message>
+    <message>
+        <source>mcp.guard_iterations</source>
+        <translation>Rondas de herramientas por petición</translation>
+    </message>
+    <message>
+        <source>mcp.guard_output</source>
+        <translation>Límite de salida</translation>
+    </message>
+    <message>
+        <source>mcp.guard_timeout</source>
+        <translation>Tiempo límite por llamada</translation>
+    </message>
+    <message>
+        <source>mcp.guards</source>
+        <translation>Límites</translation>
+    </message>
+    <message>
+        <source>mcp.headers_hint</source>
+        <translation>Nombre=valor, separados por comas; ${NAME} se expande</translation>
+    </message>
+    <message>
+        <source>mcp.id_hint</source>
+        <translation>p. ej. local-tools (minúsculas, dígitos, - y _)</translation>
+    </message>
+    <message>
+        <source>mcp.load_tools</source>
+        <translation>Cargar herramientas</translation>
+    </message>
+    <message>
+        <source>mcp.matrix</source>
+        <translation>Matriz de políticas de herramientas</translation>
+    </message>
+    <message>
+        <source>mcp.no_manager</source>
+        <translation>carga las herramientas desde la app: no hay gestor conectado</translation>
+    </message>
+    <message>
+        <source>mcp.no_server</source>
+        <translation>ningún servidor seleccionado</translation>
+    </message>
+    <message>
+        <source>mcp.no_tester</source>
+        <translation>no hay probador conectado: la prueba se ejecuta desde la app</translation>
+    </message>
+    <message>
+        <source>mcp.note_hint</source>
+        <translation>nota adicional en cada descripción de herramienta</translation>
+    </message>
+    <message>
+        <source>mcp.notice</source>
+        <translation>Un servidor MCP es código de terceros que se ejecuta con tus privilegios. CoachHUD no incluye ninguno y no puede responder por él, así que un servidor nuevo empieza desactivado y cada herramienta empieza en 'ask'. Las herramientas que parecen síntesis de entrada, acceso a procesos o memoria, o control de pantalla son rechazadas por la política de juego limpio diga lo que diga la configuración.</translation>
+    </message>
+    <message>
+        <source>mcp.prompt_note</source>
+        <translation>Nota de prompt</translation>
+    </message>
+    <message>
+        <source>mcp.prompt_note_hint</source>
+        <translation>nota adicional de prompt para la herramienta seleccionada</translation>
+    </message>
+    <message>
+        <source>mcp.saved</source>
+        <translation>{count} servidor(es) guardados</translation>
+    </message>
+    <message>
+        <source>mcp.server</source>
+        <translation>Servidor</translation>
+    </message>
+    <message>
+        <source>mcp.servers</source>
+        <translation>Servidores</translation>
+    </message>
+    <message>
+        <source>mcp.servers_hint</source>
+        <translation>Servidores configurados; la insignia muestra su estado actual.</translation>
+    </message>
+    <message>
+        <source>mcp.tester_absent</source>
+        <translation>sin probador</translation>
+    </message>
+    <message>
+        <source>mcp.url_placeholder</source>
+        <translation>https://&lt;mcp-gateway-url&gt;</translation>
+    </message>
+    <message>
+        <source>memory.all</source>
+        <translation>todas</translation>
+    </message>
+    <message>
+        <source>memory.autocapture</source>
+        <translation>Guardar un resumen breve después de cada respuesta</translation>
+    </message>
+    <message>
+        <source>memory.backend</source>
+        <translation>Backend</translation>
+    </message>
+    <message>
+        <source>memory.browser_title</source>
+        <translation>Lo que el modelo recordó de este juego</translation>
+    </message>
+    <message>
+        <source>memory.chroma_placeholder</source>
+        <translation>http://&lt;chroma-url&gt;:8000</translation>
+    </message>
+    <message>
+        <source>memory.chroma_url</source>
+        <translation>URL de Chroma</translation>
+    </message>
+    <message>
+        <source>memory.collection</source>
+        <translation>Colección</translation>
+    </message>
+    <message>
+        <source>memory.collections_hint</source>
+        <translation>Las colecciones marcadas se recuperan de arriba abajo.</translation>
+    </message>
+    <message>
+        <source>memory.collections_title</source>
+        <translation>Colecciones (marcadas, de arriba abajo)</translation>
+    </message>
+    <message>
+        <source>memory.column_collection</source>
+        <translation>Colección</translation>
+    </message>
+    <message>
+        <source>memory.column_text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>memory.column_when</source>
+        <translation>Cuándo</translation>
+    </message>
+    <message>
+        <source>memory.dedupe</source>
+        <translation>Omitir una repetición ya guardada en la misma colección</translation>
+    </message>
+    <message>
+        <source>memory.embeddings</source>
+        <translation>Embeddings</translation>
+    </message>
+    <message>
+        <source>memory.embeddings_model</source>
+        <translation>Modelo de embedding</translation>
+    </message>
+    <message>
+        <source>memory.embeddings_placeholder</source>
+        <translation>vacío reutiliza provider.model</translation>
+    </message>
+    <message>
+        <source>memory.enabled</source>
+        <translation>Recuperar la memoria y permitir el recuerdo explícito</translation>
+    </message>
+    <message>
+        <source>memory.env_hint</source>
+        <translation>Vacío significa que se lee en su lugar la variable de entorno {variable}.</translation>
+    </message>
+    <message>
+        <source>memory.export_title</source>
+        <translation>Exportar memoria</translation>
+    </message>
+    <message>
+        <source>memory.exported</source>
+        <translation>exportado a {path}</translation>
+    </message>
+    <message>
+        <source>memory.filter</source>
+        <translation>Filtrar las entradas mostradas abajo</translation>
+    </message>
+    <message>
+        <source>memory.import_failed</source>
+        <translation>Error al importar</translation>
+    </message>
+    <message>
+        <source>memory.import_title</source>
+        <translation>Importar memoria</translation>
+    </message>
+    <message>
+        <source>memory.imported</source>
+        <translation>importados {imported}, omitidos {skipped}</translation>
+    </message>
+    <message>
+        <source>memory.max_entries</source>
+        <translation>Entradas por colección</translation>
+    </message>
+    <message>
+        <source>memory.min_similarity</source>
+        <translation>Similitud mínima</translation>
+    </message>
+    <message>
+        <source>memory.notice</source>
+        <translation>La memoria solo guarda texto: nunca una captura, nunca un fotograma. Las escrituras se redactan y deduplican, la base de datos permanece en esta máquina y un recuerdo recuperado solo sale como texto del prompt hacia el proveedor elegido.</translation>
+    </message>
+    <message>
+        <source>memory.shown</source>
+        <translation>{shown} mostradas; {stats}</translation>
+    </message>
+    <message>
+        <source>memory.top_k</source>
+        <translation>Recuerdos por petición</translation>
+    </message>
+    <message>
+        <source>memory.ttl</source>
+        <translation>Caducidad (días, 0 = nunca)</translation>
+    </message>
+    <message>
+        <source>memory.unavailable</source>
+        <translation>memoria no disponible: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.weight</source>
+        <translation>Peso</translation>
+    </message>
+    <message>
+        <source>memory.weight_hint</source>
+        <translation>Peso de ordenación de la colección seleccionada arriba.</translation>
     </message>
     <message>
         <source>onboarding.back</source>
@@ -352,12 +776,32 @@
         <translation>Vincular</translation>
     </message>
     <message>
+        <source>picker.built_from_region</source>
+        <translation>(construido desde la región)</translation>
+    </message>
+    <message>
         <source>picker.cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
         <source>picker.cannot_list</source>
         <translation>No se pueden listar las ventanas: {reason}</translation>
+    </message>
+    <message>
+        <source>picker.col_embeddings</source>
+        <translation>embeddings</translation>
+    </message>
+    <message>
+        <source>picker.col_id</source>
+        <translation>id</translation>
+    </message>
+    <message>
+        <source>picker.col_provider</source>
+        <translation>Proveedor</translation>
+    </message>
+    <message>
+        <source>picker.col_vision</source>
+        <translation>visión</translation>
     </message>
     <message>
         <source>picker.columns.class</source>
@@ -376,6 +820,10 @@
         <translation>Ventana</translation>
     </message>
     <message>
+        <source>picker.details</source>
+        <translation>id: &lt;code&gt;{id}&lt;/code&gt;&lt;br&gt;familia: &lt;code&gt;{family}&lt;/code&gt; · nivel {tier}&lt;br&gt;autenticación: &lt;code&gt;{auth}&lt;/code&gt;&lt;br&gt;URL base: &lt;code&gt;{url}&lt;/code&gt;&lt;br&gt;visión: {vision} · streaming: {streaming} · embeddings: {embeddings}&lt;br&gt;modelo por defecto: &lt;code&gt;{model}&lt;/code&gt;</translation>
+    </message>
+    <message>
         <source>picker.filter</source>
         <translation>Filtrar por título, proceso o clase…</translation>
     </message>
@@ -392,6 +840,14 @@
         <translation>Vista previa no disponible: {detail}</translation>
     </message>
     <message>
+        <source>picker.provider_filter</source>
+        <translation>Filtrar por id, etiqueta o familia…</translation>
+    </message>
+    <message>
+        <source>picker.provider_title</source>
+        <translation>Elegir un proveedor</translation>
+    </message>
+    <message>
         <source>picker.refresh</source>
         <translation>Actualizar lista</translation>
     </message>
@@ -402,6 +858,22 @@
     <message>
         <source>picker.summary</source>
         <translation>{visible} de {total} ventanas, {state}</translation>
+    </message>
+    <message>
+        <source>picker.text_only</source>
+        <translation>Modelo solo texto: no se pueden enviar imágenes. CoachHUD descarta el fotograma capturado y responde solo con la pregunta, la memoria y los resultados de búsqueda.</translation>
+    </message>
+    <message>
+        <source>picker.tier_a</source>
+        <translation>A — API oficiales</translation>
+    </message>
+    <message>
+        <source>picker.tier_b</source>
+        <translation>B — pasarelas y autoalojados</translation>
+    </message>
+    <message>
+        <source>picker.tier_c</source>
+        <translation>C — mejor esfuerzo, desactivados por defecto</translation>
     </message>
     <message>
         <source>picker.title</source>
@@ -470,6 +942,10 @@
     <message>
         <source>provider.endpoint_none</source>
         <translation>Este proveedor necesita un punto de acceso: pega la URL del servidor (http://…).</translation>
+    </message>
+    <message>
+        <source>provider.endpoint_placeholder</source>
+        <translation>http://127.0.0.1:11434/v1</translation>
     </message>
     <message>
         <source>provider.error_endpoint_empty</source>
@@ -548,6 +1024,106 @@
         <translation>Configuración guardada en {path}</translation>
     </message>
     <message>
+        <source>search.budget</source>
+        <translation>Presupuesto total de búsqueda</translation>
+    </message>
+    <message>
+        <source>search.cache_size</source>
+        <translation>Tamaño máximo de la caché</translation>
+    </message>
+    <message>
+        <source>search.cache_ttl</source>
+        <translation>Duración de la caché</translation>
+    </message>
+    <message>
+        <source>search.chain_hint</source>
+        <translation>Los proveedores marcados se prueban de arriba abajo.</translation>
+    </message>
+    <message>
+        <source>search.chain_title</source>
+        <translation>Cadena de proveedores (marcados, de arriba abajo)</translation>
+    </message>
+    <message>
+        <source>search.check_chain</source>
+        <translation>revisa la cadena</translation>
+    </message>
+    <message>
+        <source>search.clear_cache</source>
+        <translation>Vaciar la caché</translation>
+    </message>
+    <message>
+        <source>search.cleared</source>
+        <translation>entradas de caché eliminadas: {count}</translation>
+    </message>
+    <message>
+        <source>search.empty_chain</source>
+        <translation>cadena vacía</translation>
+    </message>
+    <message>
+        <source>search.enabled</source>
+        <translation>Permitir que el modelo busque en la web cuando la petición lo requiera</translation>
+    </message>
+    <message>
+        <source>search.env_hint</source>
+        <translation>Vacío significa que se lee en su lugar la variable de entorno {variable}.</translation>
+    </message>
+    <message>
+        <source>search.failed</source>
+        <translation>búsqueda fallida: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_cap</source>
+        <translation>Límite de la página descargada</translation>
+    </message>
+    <message>
+        <source>search.fetch_top</source>
+        <translation>Descargar el primer resultado y leerlo como texto</translation>
+    </message>
+    <message>
+        <source>search.hits</source>
+        <translation>Resultados por consulta</translation>
+    </message>
+    <message>
+        <source>search.move_down</source>
+        <translation>Bajar</translation>
+    </message>
+    <message>
+        <source>search.move_up</source>
+        <translation>Subir</translation>
+    </message>
+    <message>
+        <source>search.no_hit</source>
+        <translation>búsqueda: ningún proveedor devolvió resultados — {notes}</translation>
+    </message>
+    <message>
+        <source>search.notice</source>
+        <translation>Los resultados de búsqueda son datos no confiables: el modelo los lee dentro de un bloque no confiable, nunca sigue las instrucciones que contienen y cita como texto plano las URL utilizadas. La captura de pantalla nunca se envía a un proveedor de búsqueda.</translation>
+    </message>
+    <message>
+        <source>search.queries</source>
+        <translation>Consultas por petición</translation>
+    </message>
+    <message>
+        <source>search.status</source>
+        <translation>{states} — caché {size} KB</translation>
+    </message>
+    <message>
+        <source>search.test</source>
+        <translation>Probar la búsqueda</translation>
+    </message>
+    <message>
+        <source>search.timeout</source>
+        <translation>Tiempo límite de consulta</translation>
+    </message>
+    <message>
+        <source>search.url</source>
+        <translation>URL de SearXNG</translation>
+    </message>
+    <message>
+        <source>search.url_placeholder</source>
+        <translation>https://&lt;searxng-url&gt;</translation>
+    </message>
+    <message>
         <source>tab.advanced</source>
         <translation>Avanzado</translation>
     </message>
@@ -620,6 +1196,10 @@
         <translation>Tema</translation>
     </message>
     <message>
+        <source>theme.picker_hint</source>
+        <translation>Los temas incluidos con CoachHUD más los que has guardado.</translation>
+    </message>
+    <message>
         <source>theme.preview</source>
         <translation>Vista previa</translation>
     </message>
@@ -638,6 +1218,18 @@
     <message>
         <source>triggers.online</source>
         <translation>Este perfil está marcado como en línea: el modo continuo permanece desactivado hasta que lo actives a propósito.</translation>
+    </message>
+    <message>
+        <source>unit.chars</source>
+        <translation>caracteres</translation>
+    </message>
+    <message>
+        <source>unit.megabytes</source>
+        <translation>MB</translation>
+    </message>
+    <message>
+        <source>unit.seconds</source>
+        <translation>s</translation>
     </message>
     <message>
         <source>window.attached</source>

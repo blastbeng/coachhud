@@ -124,7 +124,7 @@ class ThemeEditor(QWidget):
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
 
         self.picker = QComboBox(self)
-        self.picker.setToolTip("Themes shipped with CoachHUD plus the ones you saved.")
+        self.picker.setToolTip(self.translator.text("theme.picker_hint"))
         self.picker.currentIndexChanged.connect(self._on_picked)
 
         self.editors: dict[str, QLineEdit] = {}

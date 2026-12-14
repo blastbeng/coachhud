@@ -10,7 +10,9 @@ leaves the model on a text-only preset.
 from __future__ import annotations
 
 from coachhud.catalog import ProviderSpec, specs
-from coachhud.ui.provider_info import TIER_LABELS, vision_notice
+from coachhud.i18n import Translator
+from coachhud.i18n import translator as make_translator
+from coachhud.ui.provider_info import vision_notice
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -46,25 +48,35 @@ class ProviderPicker(QDialog):
         *,
         catalog: list[ProviderSpec] | None = None,
         buttons: bool = True,
+        translator: Translator | None = None,
     ):
         super().__init__(parent)
+        self.translator = translator or make_translator()
+        text = self.translator.text
         if not buttons:
             # Embedded in a tab: behave as a plain child widget, not as a dialog.
             self.setWindowFlags(Qt.WindowType.Widget)
         else:
-            self.setWindowTitle("Choose a provider")
+            self.setWindowTitle(text("picker.provider_title"))
         self.resize(760, 520)
         self._catalog = catalog if catalog is not None else list(specs())
         self._specs = {spec.id: spec for spec in self._catalog}
 
         self.search = QLineEdit(self)
-        self.search.setPlaceholderText("Filter by id, label or family…")
+        self.search.setPlaceholderText(text("picker.provider_filter"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._apply_filter)
 
         self.tree = QTreeWidget(self)
         self.tree.setColumnCount(4)
-        self.tree.setHeaderLabels(["Provider", "id", "vision", "embeddings"])
+        self.tree.setHeaderLabels(
+            [
+                text("picker.col_provider"),
+                text("picker.col_id"),
+                text("picker.col_vision"),
+                text("picker.col_embeddings"),
+            ]
+        )
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tree.setUniformRowHeights(True)
         header = self.tree.header()
@@ -120,7 +132,8 @@ class ProviderPicker(QDialog):
             entries = [spec for spec in self._catalog if spec.tier == tier]
             if not entries:
                 continue
-            root = QTreeWidgetItem(self.tree, [TIER_LABELS[tier], "", "", ""])
+            label = self.translator.text(f"picker.tier_{tier.lower()}")
+            root = QTreeWidgetItem(self.tree, [label, "", "", ""])
             root.setFirstColumnSpanned(True)
             root.setFlags(root.flags() & ~Qt.ItemFlag.ItemIsSelectable)
             roots[tier] = root
@@ -162,17 +175,23 @@ class ProviderPicker(QDialog):
         spec = self.selected_spec()
         if current is None or spec is None:
             return
+        text = self.translator.text
         self.title.setText(f"<b>{spec.label}</b>")
         self.details.setText(
-            f"id: <code>{spec.id}</code><br>"
-            f"family: <code>{spec.family}</code> · tier {spec.tier}<br>"
-            f"auth: <code>{spec.auth}</code><br>"
-            f"base URL: <code>{spec.base_url or '(built from region)'}</code><br>"
-            f"vision: {spec.vision} · streaming: {spec.streaming} · "
-            f"embeddings: {spec.embeddings}<br>"
-            f"default model: <code>{spec.default_model}</code>"
+            text(
+                "picker.details",
+                id=spec.id,
+                family=spec.family,
+                tier=spec.tier,
+                auth=spec.auth,
+                url=spec.base_url or text("picker.built_from_region"),
+                vision=spec.vision,
+                streaming=spec.streaming,
+                embeddings=spec.embeddings,
+                model=spec.default_model,
+            )
         )
-        notice = vision_notice(spec)
+        notice = text("picker.text_only") if spec.vision == "no" else ""
         self.notice.setText(notice)
         self.notice.setVisible(bool(notice))
         self.provider_selected.emit(spec.id)

@@ -145,9 +145,23 @@ def test_clear_cache_empties_the_folder(app, temp_cache) -> None:
     panel = search_settings.SearchSettings(make_config())
     panel.clear_cache()
     assert temp_cache.size_bytes() == 0
-    assert "cleared 1 cached query" in panel.status.text()
+    # A label-and-count phrasing, so no locale needs a plural branch in the JSON.
+    assert "1" in panel.status.text()
+    assert "cache" in panel.status.text()
 
 
 def test_env_hint_names_the_environment_variable(app, temp_cache) -> None:
     panel = search_settings.SearchSettings(make_config(searxng_url_env="COACH_SEARXNG_URL"))
     assert "COACH_SEARXNG_URL" in panel.env_hint.text()
+
+
+def test_the_panel_speaks_the_ui_language(app, temp_cache) -> None:
+    """A German window has no English left in this tab: the labels come from the catalogue."""
+    from coachhud.i18n import translator
+
+    panel = search_settings.SearchSettings(make_config(), translator=translator("de-DE"))
+
+    assert panel.test_button.text() == "Suche testen"
+    assert panel.clear_button.text() == "Cache leeren"
+    assert panel.up.text() == "Nach oben"
+    assert "Test search" not in panel.test_button.text()

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — the Search, Memory and MCP panels speak the interface language
+
+- The catalogues were complete but three screens built their widgets with English literals, so a
+  German, French, Spanish, Portuguese or Russian window still showed `Test search`, `Delete all`,
+  `Load tools` and the English status lines in those tabs. `SearchSettings`, `MemorySettings`,
+  `MemoryBrowser`, `MCPSettings` and the provider picker now take the translator like every other
+  page, and every visible string — labels, placeholders, tooltips, group titles, table headers,
+  dialog titles, badges, access tags and status lines — comes from a catalogue key.
+- 148 new keys in all seven shipped locales (`common.*`, `unit.*`, `search.*`, `memory.*`, `mcp.*`,
+  `picker.*`), with the placeholders kept and the translated text written for this context rather
+  than copied from English. The compiled `.ts`/`.qm` are regenerated, so Qt still owns the plural
+  rules.
+- The status lines that carried a plural branch (`cleared 1 cached query`) are now count-labelled
+  (`cache entries removed: 1`), which stays correct in Russian's three forms without a plural rule
+  the JSON catalogue cannot express.
+- A new source gate in `tests/test_i18n.py` parses every module under `coachhud/ui/` and fails when a
+  literal reaches `QLabel`, `QPushButton`, `QCheckBox`, `QGroupBox`, `setText`,
+  `setPlaceholderText`, `setToolTip`, `setWindowTitle`, header labels, tab labels or a dialog title.
+  Only the values that *are* the configuration (a collection id, `sqlite`/`chroma`, the transport
+  names, the `auto`/`ask`/`deny` keywords) are exempt. A test feeds the scanner a bad snippet and a
+  good one, so the gate is proven to fail on the next hardcoded word — the pseudo-locale cannot see
+  that class of bug, because an English literal renders as English in `en-XA` too.
+- The `docs/i18n` page states what each gate catches: the visual matrix finds layout and truncation,
+  the source gate finds literals, and neither replaces the other.
+
 ### Added — the whole Tier 1 interface ships: seven languages, no gaps
 
 - `de-DE`, `fr-FR`, `es-ES`, `pt-BR` and `ru-RU` catalogues join `en` and `it`: 163 strings each,

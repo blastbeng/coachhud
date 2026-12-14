@@ -20,6 +20,8 @@ import copy
 from collections.abc import Callable, Sequence
 
 from coachhud.config import Config, ConfigError
+from coachhud.i18n import Translator
+from coachhud.i18n import translator as make_translator
 from coachhud.mcpclient import (
     MCPConfigError,
     MCPError,
@@ -119,10 +121,13 @@ class MCPSettings(QWidget):
         discoverer: Discoverer | None = None,
         tester: Tester | None = None,
         confirmer: Confirmer | None = None,
+        translator: Translator | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.config = config or Config.defaults()
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        text = self.translator.text
         self._manager = manager
         self._discoverer = discoverer
         self._tester = tester
@@ -130,97 +135,104 @@ class MCPSettings(QWidget):
         self._servers: list[dict] = copy.deepcopy(list(self.config.get("mcp.servers", [])))
         self._tools: list[object] = []
 
-        self.enabled = QCheckBox("Let the model use the enabled MCP tools")
-        self.notice = QLabel(NOTICE)
+        self.enabled = QCheckBox(text("mcp.enabled"))
+        self.notice = QLabel(text("mcp.notice"))
         self.notice.setWordWrap(True)
 
         self.server_list = QListWidget(self)
-        self.server_list.setToolTip("Configured servers; the badge shows their live state.")
+        self.server_list.setToolTip(text("mcp.servers_hint"))
         self.server_list.currentRowChanged.connect(self._on_server_selected)
-        self.add_button = QPushButton("Add")
-        self.duplicate_button = QPushButton("Duplicate")
-        self.remove_button = QPushButton("Remove")
-        self.test_button = QPushButton("Test connection")
+        self.add_button = QPushButton(text("common.add"))
+        self.duplicate_button = QPushButton(text("common.duplicate"))
+        self.remove_button = QPushButton(text("common.remove"))
+        self.test_button = QPushButton(text("provider.test"))
         self.add_button.clicked.connect(self.add_server)
         self.duplicate_button.clicked.connect(self.duplicate_server)
         self.remove_button.clicked.connect(self.remove_server)
         self.test_button.clicked.connect(self.test_selected)
 
         self.server_field = QLineEdit()
-        self.server_field.setPlaceholderText("e.g. local-tools (lowercase, digits, - and _)")
+        self.server_field.setPlaceholderText(text("mcp.id_hint"))
         self.label_field = QLineEdit()
         self.transport = QComboBox()
         self.transport.addItems(TRANSPORTS)
         self.transport.currentTextChanged.connect(self._on_transport_changed)
         self.command = QLineEdit()
-        self.command.setPlaceholderText("e.g. an executable, never a shell line")
+        self.command.setPlaceholderText(text("mcp.command_hint"))
         self.args = QLineEdit()
-        self.args.setPlaceholderText("one argument per comma")
+        self.args.setPlaceholderText(text("mcp.args_hint"))
         self.cwd = QLineEdit()
-        self.cwd.setPlaceholderText("working directory, optional; ${NAME} is expanded")
+        self.cwd.setPlaceholderText(text("mcp.cwd_hint"))
         self.url = QLineEdit()
-        self.url.setPlaceholderText("https://<mcp-gateway-url>")
+        self.url.setPlaceholderText(text("mcp.url_placeholder"))
         self.headers = QLineEdit()
-        self.headers.setPlaceholderText("Name=value, comma separated; ${NAME} is expanded")
+        self.headers.setPlaceholderText(text("mcp.headers_hint"))
         self.env = QLineEdit()
-        self.env.setPlaceholderText("NAME=value, comma separated; ${NAME} is expanded")
-        self.enable_server = QCheckBox("Enabled")
+        self.env.setPlaceholderText(text("mcp.env_hint"))
+        self.enable_server = QCheckBox(text("mcp.enable"))
         self.startup = QComboBox()
         self.startup.addItems(STARTUP_MODES)
         self.timeout = QDoubleSpinBox()
         self.timeout.setRange(1.0, 300.0)
-        self.timeout.setSuffix(" s")
-        self.allowlist = QCheckBox("Offer only the tools ticked below")
+        self.timeout.setSuffix(f" {text('unit.seconds')}")
+        self.allowlist = QCheckBox(text("mcp.field_allowlist"))
         self.exclude = QLineEdit()
-        self.exclude.setPlaceholderText("tool names never offered, comma separated")
+        self.exclude.setPlaceholderText(text("mcp.exclude_hint"))
         self.max_output = QSpinBox()
         self.max_output.setRange(200, 40_000)
-        self.max_output.setSuffix(" chars")
+        self.max_output.setSuffix(f" {text('unit.chars')}")
         self.server_note = QLineEdit()
-        self.server_note.setPlaceholderText("extra note added to every tool description")
+        self.server_note.setPlaceholderText(text("mcp.note_hint"))
 
         transport_form = QFormLayout()
-        transport_form.addRow("id", self.server_field)
-        transport_form.addRow("label", self.label_field)
-        transport_form.addRow("transport", self.transport)
-        transport_form.addRow("command", self.command)
-        transport_form.addRow("arguments", self.args)
-        transport_form.addRow("working directory", self.cwd)
-        transport_form.addRow("url", self.url)
-        transport_form.addRow("headers", self.headers)
-        transport_form.addRow("environment", self.env)
-        transport_form.addRow("startup", self.startup)
-        transport_form.addRow("call timeout", self.timeout)
-        transport_form.addRow("output cap", self.max_output)
-        transport_form.addRow("exclude", self.exclude)
+        transport_form.addRow(text("mcp.field_id"), self.server_field)
+        transport_form.addRow(text("mcp.field_label"), self.label_field)
+        transport_form.addRow(text("mcp.field_transport"), self.transport)
+        transport_form.addRow(text("mcp.field_command"), self.command)
+        transport_form.addRow(text("mcp.field_args"), self.args)
+        transport_form.addRow(text("mcp.field_cwd"), self.cwd)
+        transport_form.addRow(text("mcp.field_url"), self.url)
+        transport_form.addRow(text("mcp.field_headers"), self.headers)
+        transport_form.addRow(text("mcp.field_env"), self.env)
+        transport_form.addRow(text("mcp.field_startup"), self.startup)
+        transport_form.addRow(text("mcp.field_timeout"), self.timeout)
+        transport_form.addRow(text("mcp.field_output"), self.max_output)
+        transport_form.addRow(text("mcp.field_exclude"), self.exclude)
         transport_form.addRow(self.allowlist)
         transport_form.addRow(self.server_note)
         transport_form.addRow(self.enable_server)
 
-        server_box = QGroupBox("Server")
+        server_box = QGroupBox(text("mcp.server"))
         server_box.setLayout(transport_form)
 
-        self.tools_button = QPushButton("Load tools")
+        self.tools_button = QPushButton(text("mcp.load_tools"))
         self.tools_button.clicked.connect(self.refresh_tools)
         self.tools = QTableWidget(0, 4, self)
-        self.tools.setHorizontalHeaderLabels(["Tool", "Description", "Access", "Policy"])
+        self.tools.setHorizontalHeaderLabels(
+            [
+                text("mcp.column_tool"),
+                text("mcp.column_description"),
+                text("mcp.column_access"),
+                text("mcp.column_policy"),
+            ]
+        )
         self.tools.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tools.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.tools.horizontalHeader().setStretchLastSection(True)
         self.tools.itemSelectionChanged.connect(self._on_tool_selected)
         self.tool_description = QLineEdit()
-        self.tool_description.setPlaceholderText("description override for the selected tool")
+        self.tool_description.setPlaceholderText(text("mcp.description_hint"))
         self.tool_note = QLineEdit()
-        self.tool_note.setPlaceholderText("extra prompt note for the selected tool")
+        self.tool_note.setPlaceholderText(text("mcp.prompt_note_hint"))
         self.read_only = QComboBox()
         self.read_only.addItems(["heuristic", "read-only", "mutating"])
 
         tool_form = QFormLayout()
-        tool_form.addRow("Description override", self.tool_description)
-        tool_form.addRow("Prompt note", self.tool_note)
-        tool_form.addRow("Access override", self.read_only)
+        tool_form.addRow(text("mcp.description_override"), self.tool_description)
+        tool_form.addRow(text("mcp.prompt_note"), self.tool_note)
+        tool_form.addRow(text("mcp.access_override"), self.read_only)
 
-        tools_box = QGroupBox("Tool policy matrix")
+        tools_box = QGroupBox(text("mcp.matrix"))
         tools_layout = QVBoxLayout()
         tools_layout.addWidget(self.tools_button)
         tools_layout.addWidget(self.tools)
@@ -233,21 +245,21 @@ class MCPSettings(QWidget):
         self.calls_per_hour.setRange(0, 10_000)
         self.call_timeout = QDoubleSpinBox()
         self.call_timeout.setRange(1.0, 300.0)
-        self.call_timeout.setSuffix(" s")
+        self.call_timeout.setSuffix(f" {text('unit.seconds')}")
         self.output_cap = QSpinBox()
         self.output_cap.setRange(200, 40_000)
-        self.output_cap.setSuffix(" chars")
+        self.output_cap.setSuffix(f" {text('unit.chars')}")
 
         guards = QFormLayout()
-        guards.addRow("Tool rounds per request", self.iterations)
-        guards.addRow("Calls per hour", self.calls_per_hour)
-        guards.addRow("Per-call timeout", self.call_timeout)
-        guards.addRow("Output cap", self.output_cap)
-        guards_box = QGroupBox("Guards")
+        guards.addRow(text("mcp.guard_iterations"), self.iterations)
+        guards.addRow(text("mcp.guard_calls"), self.calls_per_hour)
+        guards.addRow(text("mcp.guard_timeout"), self.call_timeout)
+        guards.addRow(text("mcp.guard_output"), self.output_cap)
+        guards_box = QGroupBox(text("mcp.guards"))
         guards_box.setLayout(guards)
 
         left = QVBoxLayout()
-        left.addWidget(QLabel("Servers"))
+        left.addWidget(QLabel(text("mcp.servers")))
         left.addWidget(self.server_list)
         row = QHBoxLayout()
         for button in (
@@ -354,18 +366,19 @@ class MCPSettings(QWidget):
 
     def test_selected(self) -> str:
         """Test the selected server through the injected tester, never by itself."""
+        text = self.translator.text
         server = self.current_server()
         if server is None:
-            return "no server selected"
+            return text("mcp.no_server")
         self._collect(server)
         server_id = str(server.get("id", ""))
         if self._tester is None:
-            self.status.setText("no tester is wired: the test runs from the app")
-            return "no tester"
+            self.status.setText(text("mcp.no_tester"))
+            return text("mcp.tester_absent")
         try:
             detail = self._tester(server_id)
         except MCPError as exc:
-            detail = f"failed: {exc}"
+            detail = text("mcp.failed", detail=str(exc))
         self.status.setText(detail)
         self._reload_list()
         return detail
@@ -383,17 +396,19 @@ class MCPSettings(QWidget):
             elif self._manager is not None:
                 tools = list(self._manager.discover(server_id, refresh=True))
             else:
-                self.status.setText("load the tools from the app: no manager is wired")
+                self.status.setText(self.translator.text("mcp.no_manager"))
                 return 0
         except MCPError as exc:
-            self.status.setText(f"discovery failed: {exc}")
+            self.status.setText(self.translator.text("mcp.discovery_failed", detail=str(exc)))
             self._tools = []
             self.tools.setRowCount(0)
             return 0
         self._tools = tools
         self._fill_tools(server, tools)
         offered = sum(1 for tool in tools if not getattr(tool, "denied", None))
-        self.status.setText(f"{len(tools)} tool(s) discovered, {offered} usable")
+        self.status.setText(
+            self.translator.text("mcp.discovered", count=len(tools), usable=offered)
+        )
         return len(tools)
 
     def set_policy(self, row: int, policy: str) -> bool:
@@ -406,10 +421,10 @@ class MCPSettings(QWidget):
         if (
             policy == "auto"
             and self._mutating(server, tool)
-            and not self._confirm(f"{name} looks mutating. Let it run without asking?")
+            and not self._confirm(self.translator.text("mcp.confirm_auto", name=name))
         ):
             policy = "ask"
-            self.status.setText(f"{name} stays at ask: auto was not confirmed")
+            self.status.setText(self.translator.text("mcp.auto_refused", name=name))
         rules = server.setdefault("tools", {})
         rule = rules.setdefault(name, {})
         if isinstance(rule, str):
@@ -442,7 +457,7 @@ class MCPSettings(QWidget):
         except ConfigError as exc:
             self.status.setText(str(exc).splitlines()[0])
             return list(exc.problems)
-        self.status.setText(f"{len(self._servers)} server(s) saved")
+        self.status.setText(self.translator.text("mcp.saved", count=len(self._servers)))
         self.changed.emit()
         return []
 
@@ -453,7 +468,7 @@ class MCPSettings(QWidget):
             return self._confirmer(question)
         answer = QMessageBox.question(
             self,
-            "Confirm the tool policy",
+            self.translator.text("mcp.confirm_title"),
             question,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
@@ -470,14 +485,15 @@ class MCPSettings(QWidget):
         return candidate
 
     def _badge(self, server: dict, state: str | None) -> str:
+        text = self.translator.text
         if not server.get("enabled"):
-            return "disabled"
+            return text("mcp.badge_disabled")
         if state is None:
-            return "stopped"
+            return text("mcp.badge_stopped")
         if state == "running":
-            return "running"
+            return text("mcp.badge_running")
         if state == "error":
-            return "error"
+            return text("mcp.badge_error")
         return state
 
     def _reload_list(self) -> None:
@@ -598,9 +614,13 @@ class MCPSettings(QWidget):
             description = str(rule.get("description") or getattr(tool, "description", ""))
             denied = denied_reason(name, getattr(tool, "input_schema", None))
             access = (
-                "denied"
+                self.translator.text("mcp.access_denied")
                 if denied
-                else ("read-only" if not self._mutating(server, tool) else "mutating")
+                else (
+                    self.translator.text("mcp.access_read_only")
+                    if not self._mutating(server, tool)
+                    else self.translator.text("mcp.access_mutating")
+                )
             )
             self.tools.setItem(row, 0, QTableWidgetItem(name))
             self.tools.setItem(row, 1, QTableWidgetItem(" ".join(description.split())[:120]))

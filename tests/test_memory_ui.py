@@ -194,3 +194,23 @@ def test_browser_reports_a_broken_store(app, tmp_path) -> None:
     browser.refresh()
     assert "memory unavailable" in browser.status.text()
     assert browser.table.rowCount() == 0
+
+
+def test_the_panels_speak_the_ui_language(app, tmp_path) -> None:
+    """Both memory widgets take the translator: no English tag is left in a German window."""
+    from coachhud.i18n import translator
+
+    panel = memory_settings.MemorySettings(make_config(tmp_path), translator=translator("de-DE"))
+    assert panel.collections.toolTip() == (
+        "Angehakte Sammlungen werden von oben nach unten abgerufen."
+    )
+    assert panel.dedupe.text() == (
+        "Eine bereits in derselben Sammlung gespeicherte Wiederholung überspringen"
+    )
+
+    browser = memory_settings.MemoryBrowser(make_store(tmp_path), translator=translator("de-DE"))
+    assert browser.forget_button.text() == "Alle löschen"
+    assert browser.export_button.text() == "Exportieren…"
+    # The "all" row is translated too, and the filter still treats it as "no filter".
+    assert browser.collection.itemText(0) == "alle"
+    assert browser._selected_collection() is None

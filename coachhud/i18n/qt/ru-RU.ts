@@ -148,6 +148,46 @@
         <translation>Каналы доставки</translation>
     </message>
     <message>
+        <source>common.add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>common.delete_all</source>
+        <translation>Удалить всё</translation>
+    </message>
+    <message>
+        <source>common.delete_selected</source>
+        <translation>Удалить выбранное</translation>
+    </message>
+    <message>
+        <source>common.duplicate</source>
+        <translation>Дублировать</translation>
+    </message>
+    <message>
+        <source>common.export</source>
+        <translation>Экспорт…</translation>
+    </message>
+    <message>
+        <source>common.import</source>
+        <translation>Импорт…</translation>
+    </message>
+    <message>
+        <source>common.json_filter</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>common.refresh</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>common.remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>form.list_hint</source>
+        <translation>через запятую</translation>
+    </message>
+    <message>
         <source>home.answer</source>
         <translation>Ответ</translation>
     </message>
@@ -190,6 +230,390 @@
     <message>
         <source>home.window</source>
         <translation>Присоединённое окно</translation>
+    </message>
+    <message>
+        <source>mcp.access_denied</source>
+        <translation>запрещено</translation>
+    </message>
+    <message>
+        <source>mcp.access_mutating</source>
+        <translation>изменяющий</translation>
+    </message>
+    <message>
+        <source>mcp.access_override</source>
+        <translation>Замена доступа</translation>
+    </message>
+    <message>
+        <source>mcp.access_read_only</source>
+        <translation>только чтение</translation>
+    </message>
+    <message>
+        <source>mcp.args_hint</source>
+        <translation>один аргумент на запятую</translation>
+    </message>
+    <message>
+        <source>mcp.auto_refused</source>
+        <translation>{name} остаётся в ask: auto не подтверждён</translation>
+    </message>
+    <message>
+        <source>mcp.badge_disabled</source>
+        <translation>выключен</translation>
+    </message>
+    <message>
+        <source>mcp.badge_error</source>
+        <translation>ошибка</translation>
+    </message>
+    <message>
+        <source>mcp.badge_running</source>
+        <translation>работает</translation>
+    </message>
+    <message>
+        <source>mcp.badge_stopped</source>
+        <translation>остановлен</translation>
+    </message>
+    <message>
+        <source>mcp.column_access</source>
+        <translation>Доступ</translation>
+    </message>
+    <message>
+        <source>mcp.column_description</source>
+        <translation>Описание</translation>
+    </message>
+    <message>
+        <source>mcp.column_policy</source>
+        <translation>Политика</translation>
+    </message>
+    <message>
+        <source>mcp.column_tool</source>
+        <translation>Инструмент</translation>
+    </message>
+    <message>
+        <source>mcp.command_hint</source>
+        <translation>например, исполняемый файл, но не строка оболочки</translation>
+    </message>
+    <message>
+        <source>mcp.confirm_auto</source>
+        <translation>{name} выглядит изменяющим. Разрешить выполнять без запроса?</translation>
+    </message>
+    <message>
+        <source>mcp.confirm_title</source>
+        <translation>Подтвердите политику инструмента</translation>
+    </message>
+    <message>
+        <source>mcp.cwd_hint</source>
+        <translation>рабочий каталог, необязательно; ${NAME} раскрывается</translation>
+    </message>
+    <message>
+        <source>mcp.description_hint</source>
+        <translation>заменяющее описание для выбранного инструмента</translation>
+    </message>
+    <message>
+        <source>mcp.description_override</source>
+        <translation>Замена описания</translation>
+    </message>
+    <message>
+        <source>mcp.discovered</source>
+        <translation>обнаружено инструментов: {count}, доступно: {usable}</translation>
+    </message>
+    <message>
+        <source>mcp.discovery_failed</source>
+        <translation>обнаружение не удалось: {detail}</translation>
+    </message>
+    <message>
+        <source>mcp.enable</source>
+        <translation>Включён</translation>
+    </message>
+    <message>
+        <source>mcp.enabled</source>
+        <translation>Разрешить модели использовать включённые инструменты MCP</translation>
+    </message>
+    <message>
+        <source>mcp.env_hint</source>
+        <translation>ИМЯ=значение через запятую; ${NAME} раскрывается</translation>
+    </message>
+    <message>
+        <source>mcp.exclude_hint</source>
+        <translation>имена инструментов, которые не предлагаются, через запятую</translation>
+    </message>
+    <message>
+        <source>mcp.failed</source>
+        <translation>сбой: {detail}</translation>
+    </message>
+    <message>
+        <source>mcp.field_allowlist</source>
+        <translation>Предлагать только отмеченные ниже инструменты</translation>
+    </message>
+    <message>
+        <source>mcp.field_args</source>
+        <translation>аргументы</translation>
+    </message>
+    <message>
+        <source>mcp.field_command</source>
+        <translation>команда</translation>
+    </message>
+    <message>
+        <source>mcp.field_cwd</source>
+        <translation>рабочий каталог</translation>
+    </message>
+    <message>
+        <source>mcp.field_env</source>
+        <translation>окружение</translation>
+    </message>
+    <message>
+        <source>mcp.field_exclude</source>
+        <translation>исключить</translation>
+    </message>
+    <message>
+        <source>mcp.field_headers</source>
+        <translation>заголовки</translation>
+    </message>
+    <message>
+        <source>mcp.field_id</source>
+        <translation>id</translation>
+    </message>
+    <message>
+        <source>mcp.field_label</source>
+        <translation>метка</translation>
+    </message>
+    <message>
+        <source>mcp.field_output</source>
+        <translation>ограничение вывода</translation>
+    </message>
+    <message>
+        <source>mcp.field_startup</source>
+        <translation>запуск</translation>
+    </message>
+    <message>
+        <source>mcp.field_timeout</source>
+        <translation>тайм-аут вызова</translation>
+    </message>
+    <message>
+        <source>mcp.field_transport</source>
+        <translation>транспорт</translation>
+    </message>
+    <message>
+        <source>mcp.field_url</source>
+        <translation>URL</translation>
+    </message>
+    <message>
+        <source>mcp.guard_calls</source>
+        <translation>Вызовов в час</translation>
+    </message>
+    <message>
+        <source>mcp.guard_iterations</source>
+        <translation>Раундов инструментов на запрос</translation>
+    </message>
+    <message>
+        <source>mcp.guard_output</source>
+        <translation>Ограничение вывода</translation>
+    </message>
+    <message>
+        <source>mcp.guard_timeout</source>
+        <translation>Тайм-аут на вызов</translation>
+    </message>
+    <message>
+        <source>mcp.guards</source>
+        <translation>Ограничители</translation>
+    </message>
+    <message>
+        <source>mcp.headers_hint</source>
+        <translation>Имя=значение через запятую; ${NAME} раскрывается</translation>
+    </message>
+    <message>
+        <source>mcp.id_hint</source>
+        <translation>например, local-tools (строчные буквы, цифры, - и _)</translation>
+    </message>
+    <message>
+        <source>mcp.load_tools</source>
+        <translation>Загрузить инструменты</translation>
+    </message>
+    <message>
+        <source>mcp.matrix</source>
+        <translation>Матрица политик инструментов</translation>
+    </message>
+    <message>
+        <source>mcp.no_manager</source>
+        <translation>загрузите инструменты из приложения: менеджер не подключён</translation>
+    </message>
+    <message>
+        <source>mcp.no_server</source>
+        <translation>сервер не выбран</translation>
+    </message>
+    <message>
+        <source>mcp.no_tester</source>
+        <translation>тестер не подключён: проверка запускается из приложения</translation>
+    </message>
+    <message>
+        <source>mcp.note_hint</source>
+        <translation>дополнительная заметка к каждому описанию инструмента</translation>
+    </message>
+    <message>
+        <source>mcp.notice</source>
+        <translation>Сервер MCP — сторонний код, работающий с вашими правами. CoachHUD не поставляет серверов и не может за них ручаться, поэтому новый сервер запускается выключенным, а каждый инструмент — в режиме 'ask'. Инструменты, похожие на синтез ввода, доступ к процессам или памяти либо управление экраном, отклоняются правилом честной игры независимо от конфигурации.</translation>
+    </message>
+    <message>
+        <source>mcp.prompt_note</source>
+        <translation>Заметка в промпте</translation>
+    </message>
+    <message>
+        <source>mcp.prompt_note_hint</source>
+        <translation>дополнительная заметка в промпте для выбранного инструмента</translation>
+    </message>
+    <message>
+        <source>mcp.saved</source>
+        <translation>сохранено серверов: {count}</translation>
+    </message>
+    <message>
+        <source>mcp.server</source>
+        <translation>Сервер</translation>
+    </message>
+    <message>
+        <source>mcp.servers</source>
+        <translation>Серверы</translation>
+    </message>
+    <message>
+        <source>mcp.servers_hint</source>
+        <translation>Настроенные серверы; значок показывает их текущее состояние.</translation>
+    </message>
+    <message>
+        <source>mcp.tester_absent</source>
+        <translation>нет тестера</translation>
+    </message>
+    <message>
+        <source>mcp.url_placeholder</source>
+        <translation>https://&lt;mcp-gateway-url&gt;</translation>
+    </message>
+    <message>
+        <source>memory.all</source>
+        <translation>все</translation>
+    </message>
+    <message>
+        <source>memory.autocapture</source>
+        <translation>Сохранять краткое резюме после каждого ответа</translation>
+    </message>
+    <message>
+        <source>memory.backend</source>
+        <translation>Бэкенд</translation>
+    </message>
+    <message>
+        <source>memory.browser_title</source>
+        <translation>Что модель запомнила об этой игре</translation>
+    </message>
+    <message>
+        <source>memory.chroma_placeholder</source>
+        <translation>http://&lt;chroma-url&gt;:8000</translation>
+    </message>
+    <message>
+        <source>memory.chroma_url</source>
+        <translation>URL Chroma</translation>
+    </message>
+    <message>
+        <source>memory.collection</source>
+        <translation>Коллекция</translation>
+    </message>
+    <message>
+        <source>memory.collections_hint</source>
+        <translation>Отмеченные коллекции извлекаются сверху вниз.</translation>
+    </message>
+    <message>
+        <source>memory.collections_title</source>
+        <translation>Коллекции (отмеченные, сверху вниз)</translation>
+    </message>
+    <message>
+        <source>memory.column_collection</source>
+        <translation>Коллекция</translation>
+    </message>
+    <message>
+        <source>memory.column_text</source>
+        <translation>Текст</translation>
+    </message>
+    <message>
+        <source>memory.column_when</source>
+        <translation>Когда</translation>
+    </message>
+    <message>
+        <source>memory.dedupe</source>
+        <translation>Пропускать повтор, уже сохранённый в той же коллекции</translation>
+    </message>
+    <message>
+        <source>memory.embeddings</source>
+        <translation>Эмбеддинги</translation>
+    </message>
+    <message>
+        <source>memory.embeddings_model</source>
+        <translation>Модель эмбеддингов</translation>
+    </message>
+    <message>
+        <source>memory.embeddings_placeholder</source>
+        <translation>пусто — используется provider.model</translation>
+    </message>
+    <message>
+        <source>memory.enabled</source>
+        <translation>Использовать память и разрешить явное запоминание</translation>
+    </message>
+    <message>
+        <source>memory.env_hint</source>
+        <translation>Пусто означает, что вместо этого читается переменная окружения {variable}.</translation>
+    </message>
+    <message>
+        <source>memory.export_title</source>
+        <translation>Экспорт памяти</translation>
+    </message>
+    <message>
+        <source>memory.exported</source>
+        <translation>экспортировано в {path}</translation>
+    </message>
+    <message>
+        <source>memory.filter</source>
+        <translation>Фильтр записей ниже</translation>
+    </message>
+    <message>
+        <source>memory.import_failed</source>
+        <translation>Импорт не удался</translation>
+    </message>
+    <message>
+        <source>memory.import_title</source>
+        <translation>Импорт памяти</translation>
+    </message>
+    <message>
+        <source>memory.imported</source>
+        <translation>импортировано {imported}, пропущено {skipped}</translation>
+    </message>
+    <message>
+        <source>memory.max_entries</source>
+        <translation>Записей на коллекцию</translation>
+    </message>
+    <message>
+        <source>memory.min_similarity</source>
+        <translation>Минимальное сходство</translation>
+    </message>
+    <message>
+        <source>memory.notice</source>
+        <translation>Память хранит только текст: никогда снимок экрана, никогда кадр. Записи очищаются и дедуплицируются, база остаётся на этой машине, а извлечённое воспоминание покидает её только как текст промпта выбранному провайдеру.</translation>
+    </message>
+    <message>
+        <source>memory.shown</source>
+        <translation>показано: {shown}; {stats}</translation>
+    </message>
+    <message>
+        <source>memory.top_k</source>
+        <translation>Воспоминаний на запрос</translation>
+    </message>
+    <message>
+        <source>memory.ttl</source>
+        <translation>Срок (дней, 0 = никогда)</translation>
+    </message>
+    <message>
+        <source>memory.unavailable</source>
+        <translation>память недоступна: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.weight</source>
+        <translation>Вес</translation>
+    </message>
+    <message>
+        <source>memory.weight_hint</source>
+        <translation>Вес ранжирования выбранной выше коллекции.</translation>
     </message>
     <message>
         <source>onboarding.back</source>
@@ -352,12 +776,32 @@
         <translation>Присоединить</translation>
     </message>
     <message>
+        <source>picker.built_from_region</source>
+        <translation>(строится по региону)</translation>
+    </message>
+    <message>
         <source>picker.cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
         <source>picker.cannot_list</source>
         <translation>Не удалось получить список окон: {reason}</translation>
+    </message>
+    <message>
+        <source>picker.col_embeddings</source>
+        <translation>эмбеддинги</translation>
+    </message>
+    <message>
+        <source>picker.col_id</source>
+        <translation>id</translation>
+    </message>
+    <message>
+        <source>picker.col_provider</source>
+        <translation>Провайдер</translation>
+    </message>
+    <message>
+        <source>picker.col_vision</source>
+        <translation>зрение</translation>
     </message>
     <message>
         <source>picker.columns.class</source>
@@ -376,6 +820,10 @@
         <translation>Окно</translation>
     </message>
     <message>
+        <source>picker.details</source>
+        <translation>id: &lt;code&gt;{id}&lt;/code&gt;&lt;br&gt;семейство: &lt;code&gt;{family}&lt;/code&gt; · уровень {tier}&lt;br&gt;вход: &lt;code&gt;{auth}&lt;/code&gt;&lt;br&gt;базовый URL: &lt;code&gt;{url}&lt;/code&gt;&lt;br&gt;зрение: {vision} · потоковая передача: {streaming} · эмбеддинги: {embeddings}&lt;br&gt;модель по умолчанию: &lt;code&gt;{model}&lt;/code&gt;</translation>
+    </message>
+    <message>
         <source>picker.filter</source>
         <translation>Фильтр по заголовку, процессу или классу…</translation>
     </message>
@@ -392,6 +840,14 @@
         <translation>Просмотр недоступен: {detail}</translation>
     </message>
     <message>
+        <source>picker.provider_filter</source>
+        <translation>Фильтр по id, названию или семейству…</translation>
+    </message>
+    <message>
+        <source>picker.provider_title</source>
+        <translation>Выберите провайдера</translation>
+    </message>
+    <message>
         <source>picker.refresh</source>
         <translation>Обновить список</translation>
     </message>
@@ -402,6 +858,22 @@
     <message>
         <source>picker.summary</source>
         <translation>{visible} из {total} окон, {state}</translation>
+    </message>
+    <message>
+        <source>picker.text_only</source>
+        <translation>Текстовая модель: изображения отправить нельзя. CoachHUD отбрасывает захваченный кадр и отвечает только по вопросу, памяти и результатам поиска.</translation>
+    </message>
+    <message>
+        <source>picker.tier_a</source>
+        <translation>A — официальные API</translation>
+    </message>
+    <message>
+        <source>picker.tier_b</source>
+        <translation>B — шлюзы и собственный хостинг</translation>
+    </message>
+    <message>
+        <source>picker.tier_c</source>
+        <translation>C — по возможности, по умолчанию выключены</translation>
     </message>
     <message>
         <source>picker.title</source>
@@ -470,6 +942,10 @@
     <message>
         <source>provider.endpoint_none</source>
         <translation>Этому провайдеру нужна конечная точка: вставьте URL сервера (http://…).</translation>
+    </message>
+    <message>
+        <source>provider.endpoint_placeholder</source>
+        <translation>http://127.0.0.1:11434/v1</translation>
     </message>
     <message>
         <source>provider.error_endpoint_empty</source>
@@ -548,6 +1024,106 @@
         <translation>Конфигурация сохранена в {path}</translation>
     </message>
     <message>
+        <source>search.budget</source>
+        <translation>Общий бюджет поиска</translation>
+    </message>
+    <message>
+        <source>search.cache_size</source>
+        <translation>Максимальный размер кэша</translation>
+    </message>
+    <message>
+        <source>search.cache_ttl</source>
+        <translation>Время жизни кэша</translation>
+    </message>
+    <message>
+        <source>search.chain_hint</source>
+        <translation>Отмеченные провайдеры пробуются сверху вниз.</translation>
+    </message>
+    <message>
+        <source>search.chain_title</source>
+        <translation>Цепочка провайдеров (отмеченные, сверху вниз)</translation>
+    </message>
+    <message>
+        <source>search.check_chain</source>
+        <translation>проверьте цепочку</translation>
+    </message>
+    <message>
+        <source>search.clear_cache</source>
+        <translation>Очистить кэш</translation>
+    </message>
+    <message>
+        <source>search.cleared</source>
+        <translation>записей кэша удалено: {count}</translation>
+    </message>
+    <message>
+        <source>search.empty_chain</source>
+        <translation>пустая цепочка</translation>
+    </message>
+    <message>
+        <source>search.enabled</source>
+        <translation>Разрешить модели искать в интернете, когда это нужно для запроса</translation>
+    </message>
+    <message>
+        <source>search.env_hint</source>
+        <translation>Пусто означает, что вместо этого читается переменная окружения {variable}.</translation>
+    </message>
+    <message>
+        <source>search.failed</source>
+        <translation>поиск не удался: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_cap</source>
+        <translation>Ограничение загруженной страницы</translation>
+    </message>
+    <message>
+        <source>search.fetch_top</source>
+        <translation>Загрузить первый результат и прочитать его как текст</translation>
+    </message>
+    <message>
+        <source>search.hits</source>
+        <translation>Результатов на запрос</translation>
+    </message>
+    <message>
+        <source>search.move_down</source>
+        <translation>Вниз</translation>
+    </message>
+    <message>
+        <source>search.move_up</source>
+        <translation>Вверх</translation>
+    </message>
+    <message>
+        <source>search.no_hit</source>
+        <translation>поиск: ни один провайдер не вернул результатов — {notes}</translation>
+    </message>
+    <message>
+        <source>search.notice</source>
+        <translation>Результаты поиска — недоверенные данные: модель читает их внутри недоверенного блока, никогда не выполняет найденные там инструкции и указывает использованные URL обычным текстом. Снимок экрана никогда не отправляется поисковому провайдеру.</translation>
+    </message>
+    <message>
+        <source>search.queries</source>
+        <translation>Поисков на запрос</translation>
+    </message>
+    <message>
+        <source>search.status</source>
+        <translation>{states} — кэш {size} КБ</translation>
+    </message>
+    <message>
+        <source>search.test</source>
+        <translation>Проверить поиск</translation>
+    </message>
+    <message>
+        <source>search.timeout</source>
+        <translation>Тайм-аут запроса</translation>
+    </message>
+    <message>
+        <source>search.url</source>
+        <translation>URL SearXNG</translation>
+    </message>
+    <message>
+        <source>search.url_placeholder</source>
+        <translation>https://&lt;searxng-url&gt;</translation>
+    </message>
+    <message>
         <source>tab.advanced</source>
         <translation>Дополнительно</translation>
     </message>
@@ -620,6 +1196,10 @@
         <translation>Тема</translation>
     </message>
     <message>
+        <source>theme.picker_hint</source>
+        <translation>Темы, поставляемые с CoachHUD, и те, что вы сохранили.</translation>
+    </message>
+    <message>
         <source>theme.preview</source>
         <translation>Предпросмотр</translation>
     </message>
@@ -638,6 +1218,18 @@
     <message>
         <source>triggers.online</source>
         <translation>Профиль помечен как онлайн: непрерывный режим остаётся выключенным, пока вы не включите его намеренно.</translation>
+    </message>
+    <message>
+        <source>unit.chars</source>
+        <translation>символов</translation>
+    </message>
+    <message>
+        <source>unit.megabytes</source>
+        <translation>МБ</translation>
+    </message>
+    <message>
+        <source>unit.seconds</source>
+        <translation>с</translation>
     </message>
     <message>
         <source>window.attached</source>

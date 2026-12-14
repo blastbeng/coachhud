@@ -152,7 +152,7 @@ class SettingsForm(QWidget):
             line = QLineEdit()
             line.setClearButtonEnabled(True)
             if field.kind == "list_str":
-                line.setPlaceholderText("comma separated")
+                line.setPlaceholderText(self.translator.text("form.list_hint"))
             line.textChanged.connect(self.changed)
             widget = line
         widget.setToolTip(self._tooltip(field))

@@ -107,7 +107,7 @@ class ProviderSettings(QWidget):
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
         self._probe: ProbeThread | None = None
 
-        self.picker = ProviderPicker(self, buttons=False)
+        self.picker = ProviderPicker(self, buttons=False, translator=self.translator)
         self.picker.side.hide()
         self.picker.setMinimumWidth(420)
         for column in (2, 3):  # vision and embeddings live in the card's badge
@@ -167,7 +167,7 @@ class ProviderSettings(QWidget):
 
         self.endpoint = QLineEdit(card)
         self.endpoint.setClearButtonEnabled(True)
-        self.endpoint.setPlaceholderText("http://127.0.0.1:11434/v1")
+        self.endpoint.setPlaceholderText(self.translator.text("provider.endpoint_placeholder"))
         self.endpoint.textChanged.connect(self._on_endpoint_typed)
         self.reset_endpoint = QPushButton(self.translator.text("provider.use_default"), card)
         self.reset_endpoint.clicked.connect(self._on_reset_endpoint)

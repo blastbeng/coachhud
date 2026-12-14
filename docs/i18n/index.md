@@ -76,8 +76,21 @@ asserts that the pseudo render actually differs from English — a translator th
 reaches a widget fails the gate instead of silently passing it.
 
 What that catches is exactly the class of bug a translation review misses: a label that
-only fits because English is short, a fixed width, a button whose text is hardcoded
-instead of translated.
+only fits because English is short, a fixed width, a column that truncates.
+
+## The source gate: no literal bypasses the translator
+
+The pseudo-locale cannot see a hardcoded English word — `"Refresh"` renders as
+`"Refresh"` in English and as `"Refresh"` again in `en-XA`, because no catalogue was
+asked. So a second gate reads the source instead: `tests/test_i18n.py` parses every
+module under `coachhud/ui/` and fails when a string literal is handed to
+`QLabel`, `QPushButton`, `QCheckBox`, `QGroupBox`, `setText`, `setPlaceholderText`,
+`setToolTip`, `setWindowTitle`, header labels, tab labels or a dialog title. The only
+exemptions are the values that *are* the data — a collection id, `sqlite`/`chroma`, the
+transport names, the `auto`/`ask`/`deny` policy keywords — because translating them
+would change the configuration rather than the interface. A test feeds the scanner a bad
+snippet and a good one, so the gate is proven to fail when the next English word is
+added.
 
 ## Adding a language
 

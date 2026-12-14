@@ -142,3 +142,20 @@ def test_a_failed_probe_shows_the_real_error(app) -> None:
         assert "connection refused" in page.test_status.text()
     finally:
         page.deleteLater()
+
+
+def test_the_picker_speaks_the_ui_language_too(app) -> None:
+    """The catalog dialog is a page like the others: German title, filter box and columns."""
+    from coachhud.i18n import translator
+    from coachhud.ui.provider_picker import ProviderPicker
+
+    picker = ProviderPicker(translator=translator("de-DE"))
+
+    assert picker.windowTitle() == "Anbieter wählen"
+    assert picker.search.placeholderText() == "Nach id, Bezeichnung oder Familie filtern…"
+    assert picker.tree.headerItem().text(0) == "Anbieter"
+    # The tier roots are catalogue strings, and the details pane is a template with the values.
+    roots = [picker.tree.topLevelItem(i).text(0) for i in range(picker.tree.topLevelItemCount())]
+    assert roots and all(
+        "offizielle" in root or "Gateway" in root or "Best" in root for root in roots
+    )
