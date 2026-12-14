@@ -53,7 +53,12 @@ def isolated_app_directories() -> object:
     """Point both CoachHUD folders at one temporary directory for the whole session."""
     global _SESSION_HOME, _BEFORE
     _BEFORE = _snapshot(REAL_DIRS)
-    _SESSION_HOME = tempfile.TemporaryDirectory(prefix="coachhud-tests-")
+    # ``ignore_cleanup_errors``: a test that leaves a SQLite handle open makes Windows refuse
+    # to remove the temporary folder, and that is housekeeping, not a result. The assertion
+    # that matters — the real folders are untouched — lives in ``pytest_sessionfinish``.
+    _SESSION_HOME = tempfile.TemporaryDirectory(
+        prefix="coachhud-tests-", ignore_cleanup_errors=True
+    )
     root = Path(_SESSION_HOME.name)
     previous = {
         key: os.environ.get(key)

@@ -144,7 +144,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"=== {step} ===", flush=True)
         # One temporary root per step: a gate that writes a config, a memory database
         # or a log leaves it behind with the folder, never in the user's home.
-        with tempfile.TemporaryDirectory(prefix=f"coachhud-gate-{step}-") as home:
+        with tempfile.TemporaryDirectory(
+            prefix=f"coachhud-gate-{step}-", ignore_cleanup_errors=True
+        ) as home:
             step_env = _environment(Path(home))
             for cmd in STEPS[step]:
                 code = _run(cmd, step_env)
