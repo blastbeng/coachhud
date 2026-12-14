@@ -10,17 +10,30 @@ Two decisions are independent and the interface never conflates them:
 
 ## What ships today
 
-| Locale | Tier | Coverage | State |
-| --- | --- | --- | --- |
-| `en` | 1 | 100% | shipped, the fallback for everything |
-| `it` | 1 | 100% | shipped |
-| `en-XA` | — | generated | the pseudo-locale, for layout tests only |
+| Locale | Language | Tier | Coverage | State |
+| --- | --- | --- | --- | --- |
+| `en` | English | 1 | 100% | shipped, the fallback for everything |
+| `it` | Italiano | 1 | 100% | shipped |
+| `de-DE` | Deutsch | 1 | 100% | shipped |
+| `fr-FR` | Français | 1 | 100% | shipped |
+| `es-ES` | Español | 1 | 100% | shipped |
+| `pt-BR` | Português (Brasil) | 1 | 100% | shipped |
+| `ru-RU` | Русский | 1 | 100% | shipped |
+| `en-XA` | — | — | generated | the pseudo-locale, for layout tests only |
 
-The other Tier 1 locales (`de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), the Tier 2
-CJK/Thai batch and the Tier 3 pair are **pending**: `--i18n-status` lists them on every
-run, and `--doctor`/the release notes repeat the exact coverage. They are missing
+That is the whole Tier 1 set: every locale the brief calls complete before a release is
+complete here. The Tier 2 CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the
+Tier 3 pair (`pl-PL`, `tr-TR`) are **pending**: `--i18n-status` lists them on every run,
+and `--doctor`/the release notes repeat the exact coverage. They are missing
 translations, not broken ones — the app says so instead of offering a half-translated
-window.
+window, and a locale appears in the picker only on the day its catalogue appears.
+
+Russian is the first locale whose plurals do not follow the English/Germanic pattern
+(three forms, not two). Qt owns that rule through the compiled catalogue, which is why
+the interface reads `.qm` and not the JSON: a hand-rolled `n == 1 ? … : …` would be
+wrong in every Slavic language. Strings that would need a counted noun are written as
+label-and-value instead (`токенов: {tokens}`), so the sentence stays correct for any
+number without a plural branch the JSON cannot express.
 
 ## How a catalogue works
 

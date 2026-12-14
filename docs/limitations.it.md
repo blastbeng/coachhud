@@ -75,11 +75,17 @@ mai il processo di un gioco.
   il binario.
 - **Nessuna telemetria e nessun crash reporting.** La diagnostica è ciò che contengono `--doctor`,
   i log e una segnalazione di issue.
-- L'**interfaccia esce in inglese e italiano, e queste due sono complete.** Le altre locale
-  Tier 1 (`de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), il blocco Tier 2 CJK/Thai e la
-  coppia Tier 3 non escono ancora: `--i18n-status` le elenca come pending a ogni
-  esecuzione e le note di rilascio ripetono la copertura esatta. La lingua delle risposte
-  si imposta separatamente e non richiede un'interfaccia tradotta.
+- L'**interfaccia esce in sette lingue, e tutto il Tier 1 è completo**: `en`, `it`,
+  `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`. Il blocco Tier 2 CJK/Thai (`ja-JP`,
+  `ko-KR`, `th-TH`, `zh-CN`) e la coppia Tier 3 (`pl-PL`, `tr-TR`) non escono ancora:
+  `--i18n-status` li elenca come pending a ogni esecuzione e le note di rilascio ripetono
+  la copertura esatta. Le traduzioni sono scritte e controllate a mano per completezza e
+  segnaposto, non da un madrelingua di ogni locale: le correzioni di formulazione sono
+  benvenute come issue. La lingua delle risposte si imposta separatamente e non richiede
+  un'interfaccia tradotta.
+- La **documentazione è solo in inglese (autorevole) e italiano.** Le altre cinque locale
+  escono con l'interfaccia tradotta e rimandano alle pagine inglesi; le pagine generate
+  restano in inglese.
 
 ## Fair play
 

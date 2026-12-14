@@ -5,6 +5,7 @@
 [![release](https://img.shields.io/github/v/release/blastbeng/coachhud?logo=github)](https://github.com/blastbeng/coachhud/releases)
 [![license](https://img.shields.io/github/license/blastbeng/coachhud)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![languages](https://img.shields.io/badge/interface-7%20languages-007ACC)](https://blastbeng.github.io/coachhud/i18n/)
 
 **[Documentation](https://blastbeng.github.io/coachhud/)** ·
 **[Getting started](https://blastbeng.github.io/coachhud/getting-started/)** ·
@@ -64,7 +65,9 @@ synthetic placeholder window.*
 - **A theme system that is real.** Seventeen colour tokens, `visual-studio-dark` by default and
   `high-contrast` alongside, a token editor with live preview, and an overlay that can be themed
   apart from the window.
-- **English and Italian** interface, with the answer language chosen independently.
+- **Seven interface languages**, all complete: English, Italian, German, French, Spanish,
+  Portuguese (Brazil) and Russian. The answer language is chosen independently, so a German
+  interface can answer in Italian.
 - **Offline-first gates.** The whole surface is tested headless: fake capture backend, fake search
   fixtures, deterministic embeddings, an in-repo fake MCP server, and `--doctor --live` as the only
   network check.
@@ -199,6 +202,27 @@ Full documentation, in English and Italian: <https://blastbeng.github.io/coachhu
 - [Configuration reference](https://blastbeng.github.io/coachhud/configuration/reference/) — every key, generated from the schema.
 - [Providers](https://blastbeng.github.io/coachhud/providers/) — the generated capability matrix.
 - [Fair play](https://blastbeng.github.io/coachhud/fair-play/) — the boundaries of the product and the residual risks, which are your responsibility under each game's terms of service.
+
+## Languages
+
+The interface is translated, not machine-converted: `coachhud --i18n-status` prints the coverage
+below on every run and is a gate in CI.
+
+| Locale | Language | Interface | Tier |
+| --- | --- | --- | --- |
+| `en` | English | 100% | 1 |
+| `it` | Italiano | 100% | 1 |
+| `de-DE` | Deutsch | 100% | 1 |
+| `fr-FR` | Français | 100% | 1 |
+| `es-ES` | Español | 100% | 1 |
+| `pt-BR` | Português (Brasil) | 100% | 1 |
+| `ru-RU` | Русский | 100% | 1 |
+
+The CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the pair `pl-PL`, `tr-TR` are planned
+and reported as `PENDING` until they ship; a locale is offered in the picker only when its
+catalogue exists. The documentation is English (authoritative) and Italian; every other locale
+ships the translated interface and links to the English docs. Answer language is a separate
+setting and needs no translated interface.
 
 ## Contributing
 

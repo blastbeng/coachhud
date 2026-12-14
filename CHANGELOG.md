@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the whole Tier 1 interface ships: seven languages, no gaps
+
+- `de-DE`, `fr-FR`, `es-ES`, `pt-BR` and `ru-RU` catalogues join `en` and `it`: 163 strings each,
+  every key of the English catalogue, every `{placeholder}` kept, no empty value. `--i18n-status`
+  now reports seven shipped locales at 100% and only the Tier 2/3 batch as `PENDING`.
+- The compiled Qt catalogues exist for all seven, so Qt owns the per-language plural rules. Russian
+  is the first locale with three plural forms; the strings that would need a counted noun are
+  written as label-and-value (`токенов: {tokens}`), which stays correct for any number without a
+  plural branch the JSON cannot express.
+- The language picker in the settings window shows each locale by name, code and coverage
+  (`Deutsch (de-DE) · 100%`) instead of a bare code, and `SettingsForm.choose(name, value)` selects
+  by value so a label can never be mistaken for a setting. Only locales with a catalogue are
+  offered, because the schema reads the catalogues.
+- The tests hold every shipped catalogue to the same rules, not just English and Italian: same
+  keys, same placeholders, actually translated, no empty string, all parametrized over
+  `available_languages()`. The visual gate renders the matrix from the same list, so a new locale
+  is rendered, compared against English and checked for tofu the moment its file exists.
+- The README language table, `docs/i18n` and the limitations page state the exact coverage, and
+  the limitations page says plainly that the translations are written and reviewed for
+  completeness and placeholders, not by a native speaker of every locale.
+
+### Added — the picker speaks the UI language too
+
+- The picker dialog had one English word left (`Cancel`, straight from Qt's standard button) and an
+  English status line (`3 of 3 window(s), selected: …`), plus a hardcoded empty-preview message.
+  All three now come from the catalogue (`picker.cancel`, `picker.summary`, `picker.selected`,
+  `picker.nothing_selected`, `picker.preview_failed`), and `PickerModel.counts()` gives the dialog
+  the numbers so its English `summary()` is no longer the only option.
+- A test asserts the German picker says `von 3 Fenstern` and `Abbrechen`, and another asserts every
+  `picker.*` key exists in every shipped catalogue — the gap the pseudo-locale cannot see, because
+  a hardcoded English word renders the same in English and in pseudo.
+
+### Changed — the build ships the compiled catalogues and not their sources
+
+- `packaging/coachhud.spec` now filters collected data: `i18n/qt/*.ts` (the files a translator
+  edits) no longer travel inside the packaged tree, because the interface reads the `.qm`. The
+  `.ts` are committed and gated as before; they are simply not runtime data. A test runs the filter
+  itself, so the rule is checked and not only present in the spec text.
+
 ### Added — the interface speaks Qt, the layout is tested in every language
 
 - `scripts/gen-ts.py` turns each JSON catalogue into a Qt `.ts` file — one `<message>` per key,

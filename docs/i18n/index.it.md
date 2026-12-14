@@ -10,17 +10,32 @@ Due decisioni sono indipendenti e l'interfaccia non le confonde mai:
 
 ## Cosa spedisce oggi
 
-| Locale | Tier | Copertura | Stato |
-| --- | --- | --- | --- |
-| `en` | 1 | 100% | spedita, il fallback di tutto |
-| `it` | 1 | 100% | spedita |
-| `en-XA` | — | generata | pseudo-locale, solo per i test di impaginazione |
+| Locale | Lingua | Tier | Copertura | Stato |
+| --- | --- | --- | --- | --- |
+| `en` | English | 1 | 100% | spedita, il fallback di tutto |
+| `it` | Italiano | 1 | 100% | spedita |
+| `de-DE` | Deutsch | 1 | 100% | spedita |
+| `fr-FR` | Français | 1 | 100% | spedita |
+| `es-ES` | Español | 1 | 100% | spedita |
+| `pt-BR` | Português (Brasil) | 1 | 100% | spedita |
+| `ru-RU` | Русский | 1 | 100% | spedita |
+| `en-XA` | — | — | generata | pseudo-locale, solo per i test di impaginazione |
 
-Le altre locale Tier 1 (`de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), il blocco Tier 2
-CJK/Thai e la coppia Tier 3 sono **pending**: `--i18n-status` le elenca a ogni
+Questo è l'intero Tier 1: ogni locale che il brief vuole completa prima di un rilascio
+qui è completa. Il blocco Tier 2 CJK/Thai (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) e la
+coppia Tier 3 (`pl-PL`, `tr-TR`) sono **pending**: `--i18n-status` li elenca a ogni
 esecuzione e `--doctor`/le note di rilascio ripetono la copertura esatta. Sono
 traduzioni mancanti, non cose rotte — l'app lo dice invece di proporre una finestra
-tradotta a metà.
+tradotta a metà, e una locale compare nel selettore solo il giorno in cui compare il suo
+catalogo.
+
+Il russo è la prima locale le cui forme plurali non seguono lo schema inglese/germanico
+(tre forme, non due). Quella regola la possiede Qt tramite il catalogo compilato, ed è
+il motivo per cui l'interfaccia legge il `.qm` e non il JSON: un `n == 1 ? … : …`
+scritto a mano è sbagliato in ogni lingua slava. Le stringhe che richiederebbero un
+nome contato sono scritte come etichetta e valore (`токенов: {tokens}`), così la frase
+resta corretta per qualsiasi numero senza un ramo di plurale che il JSON non sa
+esprimere.
 
 ## Come funziona un catalogo
 
