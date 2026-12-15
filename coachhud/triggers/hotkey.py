@@ -344,8 +344,8 @@ def create_hotkey_backend() -> HotkeyBackend:
     if sys.platform == "win32":
         return Win32HotkeyBackend()
     return NullHotkeyBackend(
-        "system-wide hotkeys need Windows; on Linux the Ask now button always works "
-        "and an in-app shortcut arrives with the GUI"
+        "system-wide hotkeys need Windows in this build; on Linux Ask now is the trigger, "
+        "and a global shortcut needs the desktop's GlobalShortcuts portal"
     )
 
 

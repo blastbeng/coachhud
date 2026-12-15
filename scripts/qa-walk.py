@@ -436,6 +436,7 @@ class Walk:
 
         from coachhud.delivery import DeliveryRouter
         from coachhud.delivery.router import TtsChannel
+        from coachhud.triggers import RUNNING
         from coachhud.ui.main_window import create_window
 
         # The voice is the one boundary fake of this step: a real speaker would talk to
@@ -529,6 +530,36 @@ class Walk:
             "the per-request search switch turns off and on and the notes name the tool state",
             window,
         )
+
+        # The optional accelerator and timer are extra: the page must be able to start
+        # and stop continuous mode, and it must still read "Start" when it is off.
+        self.open_section(window, "triggers")
+        button = window.trigger_continuous_button
+        self.click(button)
+        if window.trigger.continuous.state != RUNNING:
+            raise WalkError("the continuous button did not start the timer")
+        if button.text() != window.translator.text("triggers.stop"):
+            raise WalkError(f"the button still reads {button.text()!r} after starting")
+        running = window.translator.text(
+            "triggers.continuous_running", asks=0, max=window.trigger.continuous.max_asks
+        )
+        if window.trigger_continuous_state.text() != running:
+            raise WalkError(
+                f"the page does not report the running ask count: "
+                f"{window.trigger_continuous_state.text()!r}"
+            )
+        self.click(button)
+        if window.trigger.continuous.state == RUNNING:
+            raise WalkError("the continuous button did not stop the timer")
+        if button.text() != window.translator.text("triggers.start"):
+            raise WalkError("the button did not come back to Start")
+        self.record(
+            "shell.triggers",
+            "mouse",
+            "the Triggers page starts and stops the optional timer through its own button",
+            window.settings_dialog,
+        )
+        self.click(window.settings_dialog.close_button)
 
         self.browse_memory(window)
         self.browse_history(window)

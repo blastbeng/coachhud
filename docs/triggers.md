@@ -53,7 +53,7 @@ Binding is per platform:
 | Platform | How | State |
 | --- | --- | --- |
 | Windows | `RegisterHotKey`, the documented, non-elevated call every overlay uses | Works today |
-| Linux (X11) | An in-app shortcut that needs the app window focused | Arrives with the GUI; *Ask now* works now |
+| Linux (X11 and Wayland) | No system-wide accelerator in this build | *Ask now* is the trigger; the GlobalShortcuts portal is tracked |
 
 On Windows the accelerator is captured while the app runs and is bound: while it is active the
 game will not receive that combination. Choose one the game does not use, and leave
@@ -62,6 +62,22 @@ this — CoachHUD registers one combination and receives only that.
 
 If Windows refuses the combination because another program already owns it, the app says so and
 keeps working through the button; a hotkey is never required.
+
+### What the app really did
+
+The *Triggers* page shows the live state under the two settings, because a stored value and a
+registered accelerator are not the same fact:
+
+| Line | Meaning |
+| --- | --- |
+| *Hotkey … is bound through …* | The combination is registered in this process right now. |
+| *Hotkey … is configured for …; it is bound when the window opens* | The platform can bind it, the window is not open yet (`--triggers` prints this). |
+| *Hotkey … was refused: …* | The system refused it — usually another program owns the combination. |
+| *Hotkey … is configured but unavailable here: …* | This platform has no system-wide accelerator; *Ask now* still works. |
+
+Saving the settings re-registers the accelerator immediately: the old combination is released
+and the new one bound, so the page never describes a process that no longer exists. Closing the
+window releases it, so the game gets the combination back.
 
 ## Continuous mode
 
@@ -91,6 +107,11 @@ The guards are in the code, not in the documentation:
 
 Pause and resume keep the ask count; stopping starts from zero next time. Continuous mode is
 per run: closing the app ends it.
+
+The *Triggers* page owns the run: *Start continuous mode* arms it with the question in the
+box, the same button then reads *Stop continuous mode*, and the line under it names the ask
+count (`{asks} of {max}`), a pause, or the exact reason it could not start — including the
+refusal on an `online` profile.
 
 ## Inspect the configuration
 

@@ -35,6 +35,7 @@ from coachhud.pipeline.availability import (
     ToolState,
     resolve_tools,
 )
+from coachhud.triggers import PAUSED, RUNNING, STOPPED, TriggerController
 from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.local_model_page import LocalModelPage
@@ -111,6 +112,11 @@ class AskThread(QThread):
 class MainWindow(QWidget):
     """The daily window: the source, the answer, the question box and the log."""
 
+    #: A triggered ask finishes on the trigger thread, so its outcome is posted here:
+    #: the answer widgets belong to the interface thread and nowhere else.
+    triggered_answered = Signal(object)
+    triggered_failed = Signal(str)
+
     def __init__(
         self,
         config: Config | None = None,
@@ -125,6 +131,9 @@ class MainWindow(QWidget):
         binary_manager_factory: Callable[[], Any] | None = None,
         server_manager_factory: Callable[[], Any] | None = None,
         delivery: Any = None,
+        hotkey_backend: Any = None,
+        trigger_threaded: bool = True,
+        trigger_clock: Callable[[], float] | None = None,
         path: str | Path | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -142,6 +151,14 @@ class MainWindow(QWidget):
         self._server_manager_factory = server_manager_factory
         self._thread: AskThread | None = None
         self._pipeline: Any = None
+        # The triggers own the optional accelerator and the continuous timer; the window
+        # owns them, so closing the window is what ends a running timer and releases a
+        # bound accelerator.
+        self.trigger: TriggerController | None = None
+        self._trigger_backend = hotkey_backend
+        self._trigger_threaded = trigger_threaded
+        self._trigger_clock = trigger_clock or time.monotonic
+        self._trigger_toggles: dict[str, bool] = {}
         # The bundled server has exactly one owner: the page that starts it, the ask that
         # uses it and the idle timer that stops it must all see the same manager.
         self._local: Any = None
@@ -188,6 +205,15 @@ class MainWindow(QWidget):
         layout.addWidget(self.history_panel, 0)
         layout.addWidget(self.log_panel, 0)
         layout.addWidget(self._build_footer())
+
+        # The ask switches are built above; the trigger thread reads a snapshot of them,
+        # never the widgets, because a widget belongs to this thread only.
+        self._remember_toggles()
+        for box in (self.toggle_search, self.toggle_memory, self.toggle_tools):
+            box.toggled.connect(self._remember_toggles)
+        self.triggered_answered.connect(self._on_answered)
+        self.triggered_failed.connect(self._on_failed)
+        self._build_triggers()
 
         self._timer = QTimer(self)
         self._timer.setInterval(STATE_REFRESH_MS)
@@ -646,6 +672,23 @@ class MainWindow(QWidget):
         triggers_layout = QVBoxLayout(triggers_page)
         triggers_layout.setContentsMargins(14, 14, 14, 14)
         triggers_layout.addWidget(self.triggers_form)
+        # The live state of the two optional triggers: what the accelerator is really
+        # doing in this process, and the continuous run with its guards. The configured
+        # values are above, in the form; these are what the application actually did.
+        self.trigger_hotkey_state = QLabel(triggers_page)
+        self.trigger_hotkey_state.setWordWrap(True)
+        self.trigger_hotkey_state.setProperty("role", "muted")
+        self.trigger_continuous_state = QLabel(triggers_page)
+        self.trigger_continuous_state.setWordWrap(True)
+        self.trigger_continuous_state.setProperty("role", "muted")
+        self.trigger_continuous_button = QPushButton(
+            self.translator.text("triggers.start"), triggers_page
+        )
+        self.trigger_continuous_button.setProperty("variant", "primary")
+        self.trigger_continuous_button.clicked.connect(self.toggle_continuous)
+        triggers_layout.addWidget(self.trigger_hotkey_state)
+        triggers_layout.addWidget(self.trigger_continuous_state)
+        triggers_layout.addWidget(self.trigger_continuous_button)
         self.online_warning_page = QLabel(triggers_page)
         self.online_warning_page.setWordWrap(True)
         self.online_warning_page.setProperty("role", "warning")
@@ -996,6 +1039,9 @@ class MainWindow(QWidget):
         else:
             self.preview.show_message(self._preview_message(target))
         self._unload_idle_local()
+        # Continuous mode advances on its own thread; the tick is where the page stops
+        # saying "running" after the run hit its cap or the window went away.
+        self.refresh_triggers()
         return text
 
     def _unload_idle_local(self) -> bool:
@@ -1206,6 +1252,101 @@ class MainWindow(QWidget):
             self._pipeline.reset_provider()
         return self._pipeline.ask(question, **toggles)
 
+    # ----------------------------------------------------------------- triggers
+    def _build_triggers(self) -> TriggerController:
+        """(Re)build the trigger controller from the configuration and arm it.
+
+        One controller per configuration: a save may change the accelerator or the
+        continuous guards, and re-binding is what makes the window follow the file.
+        """
+        if self.trigger is not None:
+            self.trigger.close()
+        self.trigger = TriggerController(
+            self.config,
+            self._triggered_ask,
+            hotkey_backend=self._trigger_backend,
+            clock=self._trigger_clock,
+            threaded=self._trigger_threaded,
+        )
+        self._log.info("triggers: %s", self.trigger.start())
+        self.refresh_triggers()
+        return self.trigger
+
+    def _remember_toggles(self) -> dict[str, bool]:
+        """Keep the snapshot the trigger thread asks with in step with the switches."""
+        self._trigger_toggles = self.toggles()
+        return self._trigger_toggles
+
+    def _triggered_ask(self, question: str) -> Any:
+        """Run one ask started by the hotkey or the timer, and report it on this thread."""
+        asker = self._asker or self._default_ask
+        try:
+            outcome = asker(question, **dict(self._trigger_toggles))
+        except Exception as exc:
+            self.triggered_failed.emit(f"{type(exc).__name__}: {exc}")
+            raise
+        self.triggered_answered.emit(outcome)
+        return outcome
+
+    def toggle_continuous(self) -> str:
+        """Start or stop the continuous timer from the Triggers page; return the sentence."""
+        trigger = self.trigger
+        if trigger is None:
+            return ""
+        if trigger.continuous.state in {RUNNING, PAUSED}:
+            trigger.continuous.stop()
+            self._log.info("continuous mode stopped from the Triggers page")
+        else:
+            result = trigger.continuous.start(self.question.text().strip())
+            if not result.accepted:
+                self._log.info("continuous mode refused: %s", result.reason)
+        self.refresh_triggers()
+        return self.trigger_continuous_state.text()
+
+    def refresh_triggers(self) -> dict[str, str]:
+        """Paint the accelerator and continuous state; return the two sentences shown."""
+        trigger = self.trigger
+        if trigger is None:
+            return {}
+        state = trigger.hotkey_state()
+        key = {
+            "none": "triggers.hotkey_none",
+            "invalid": "triggers.hotkey_invalid",
+            "unavailable": "triggers.hotkey_unavailable",
+            "refused": "triggers.hotkey_refused",
+            "bound": "triggers.hotkey_bound",
+            "configured": "triggers.hotkey_configured",
+        }[state["state"]]
+        hotkey_text = self.translator.text(
+            key, combo=state["combo"], reason=state["reason"], backend=state["reason"]
+        )
+        status = trigger.continuous.status()
+        if status.state == RUNNING:
+            continuous_text = self.translator.text(
+                "triggers.continuous_running", asks=status.asks, max=status.max_asks
+            )
+        elif status.state == PAUSED:
+            continuous_text = self.translator.text(
+                "triggers.continuous_paused", asks=status.asks, max=status.max_asks
+            )
+        elif status.state == STOPPED:
+            continuous_text = self.translator.text(
+                "triggers.continuous_stopped", reason=status.reason or "—"
+            )
+        elif status.reason:
+            continuous_text = self.translator.text(
+                "triggers.continuous_refused", reason=status.reason
+            )
+        else:
+            continuous_text = self.translator.text("triggers.continuous_off")
+        self.trigger_hotkey_state.setText(hotkey_text)
+        self.trigger_continuous_state.setText(continuous_text)
+        running = status.state in {RUNNING, PAUSED}
+        self.trigger_continuous_button.setText(
+            self.translator.text("triggers.stop" if running else "triggers.start")
+        )
+        return {"hotkey": hotkey_text, "continuous": continuous_text}
+
     def local_runtime(self) -> Any:
         """Return the one local runtime of the window, building it on first use.
 
@@ -1266,6 +1407,8 @@ class MainWindow(QWidget):
         # The answer may already be spoken: paint the indicator now instead of waiting
         # for the poll, so the stop control is there while the first sentence plays.
         self.refresh_speech()
+        # A triggered ask counts towards a continuous run, so its state moves too.
+        self.refresh_triggers()
         # An open history shows the answer that was just stored, without a second click.
         if self.history_panel.isVisible():
             self.history_panel.refresh()
@@ -1314,12 +1457,21 @@ class MainWindow(QWidget):
         # The settings just changed the defaults: the ask switches follow them instead of
         # keeping a state that no longer matches what the app will do.
         self.sync_toggles()
+        self._remember_toggles()
+        # A saved accelerator or interval is the one the application must use from now on:
+        # re-binding here is what makes the Triggers page describe the running process.
+        self._build_triggers()
         self.refresh_state()
         return saved
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()
         self._speech_timer.stop()
+        # A running timer and a registered accelerator must not outlive the window: the
+        # first would keep asking a closed application, the second would keep the
+        # combination away from the game.
+        if self.trigger is not None:
+            self.trigger.close()
         if self._thread is not None and self._thread.isRunning():
             # A delivery is posted to this thread, so waiting here has to keep the event
             # loop running or the request would wait for the very loop that is blocked.

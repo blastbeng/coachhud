@@ -15,16 +15,19 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
+from test_triggers import ManualClock, RecordingHotkey
+
 try:
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
 from coachhud.capture import Frame, Identity, Target
-from coachhud.config import load
+from coachhud.config import Config, load
 from coachhud.config.schema import SCHEMA_VERSION
 from coachhud.i18n import translator as make_translator
 from coachhud.pipeline.availability import MCP, OFF
+from coachhud.triggers import RUNNING, STOPPED
 from coachhud.ui.main_window import TAB_KEYS, MainWindow, attached_state, create_window
 
 GAME = Target(
@@ -553,3 +556,161 @@ def test_the_state_tick_unloads_an_idle_bundled_server(app, tmp_path) -> None:
     window.config.set("provider.id", "echo")
     assert window._unload_idle_local() is False
     assert local.calls == 1
+
+
+def attached_config(tmp_path, **values) -> Config:
+    """Return a configuration that reports one attached window, for the trigger guards."""
+    config = load(tmp_path / "config.toml")
+    config.set("capture.target_process", GAME.process)
+    for key, value in values.items():
+        config.set(key, value)
+    return config
+
+
+def trigger_window(tmp_path, config=None, *, asker=None, backend=None, clock=None) -> MainWindow:
+    """Build the window with a recording backend and a hand-advanced clock."""
+    asked: list[str] = []
+
+    def recording(question: str, **toggles: bool) -> Outcome:
+        asked.append(question)
+        return Outcome()
+
+    window = MainWindow(
+        config if config is not None else attached_config(tmp_path),
+        asker=asker or recording,
+        window_state=lambda: GAME,
+        path=tmp_path / "config.toml",
+        hotkey_backend=backend if backend is not None else RecordingHotkey(),
+        trigger_threaded=False,
+        trigger_clock=clock if clock is not None else ManualClock(),
+    )
+    window.asked = asked  # the assertion handle of every test below
+    return window
+
+
+def test_the_window_registers_the_configured_stored_accelerator(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt  # noqa: F401  (the page is walked through its widgets)
+
+    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    backend = RecordingHotkey()
+    window = trigger_window(tmp_path, config, backend=backend)
+
+    # The Triggers tab stores a string; the window is what really registers it. The binding
+    # is the capability, so it is asserted on the backend, not on the form field.
+    assert backend.bound is not None
+    assert backend.bound.text == "Ctrl+Alt+H"
+    assert window.trigger.hotkey_state()["state"] == "bound"
+    assert window.trigger_hotkey_state.text() == "Hotkey Ctrl+Alt+H is bound through recording."
+
+
+def test_the_accelerator_asks_through_the_same_path_as_the_button(app, tmp_path) -> None:
+    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    backend = RecordingHotkey()
+    window = trigger_window(tmp_path, config, backend=backend)
+
+    backend.callback()
+    assert window.trigger.coordinator.wait_idle(5)
+    QApplication.processEvents()
+
+    # One press, one ask, and the answer lands in the window the user is looking at.
+    assert window.asked == [""]
+    assert "Left, past the arch" in window.answer.toPlainText()
+    assert window.ask_status.text()
+
+
+def test_the_continuous_button_starts_and_stops_the_timer(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    clock = ManualClock()
+    window = trigger_window(tmp_path, clock=clock)
+    window.question.setText("What now?")
+    assert window.trigger_continuous_state.text() == "Continuous mode is off."
+    assert window.trigger_continuous_button.text() == "Start continuous mode"
+
+    QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
+
+    assert window.trigger.continuous.state == RUNNING
+    assert (
+        window.trigger_continuous_state.text() == "Continuous mode is running: 0 of 20 asks sent."
+    )
+    assert window.trigger_continuous_button.text() == "Stop continuous mode"
+
+    # The shipped interval, then one tick: the timer is the capability, so it is advanced
+    # by the injected clock and never by sleeping for thirty seconds.
+    clock.advance(30)
+    window.trigger.continuous.tick()
+    assert window.trigger.coordinator.wait_idle(5)
+    QApplication.processEvents()
+
+    assert window.asked == ["What now?"]
+    assert "1 of 20" in window.trigger_continuous_state.text()
+
+    QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
+
+    assert window.trigger.continuous.state == STOPPED
+    assert window.trigger_continuous_button.text() == "Start continuous mode"
+    assert window.trigger_continuous_state.text().startswith("Continuous mode stopped:")
+
+
+def test_a_refused_accelerator_is_explained_and_ask_now_keeps_working(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    backend = RecordingHotkey(failure="another program already owns Ctrl+Alt+H")
+    window = trigger_window(tmp_path, config, backend=backend)
+
+    # Windows refusing a combination is a state, not a crash, and it never removes the
+    # only trigger a player is guaranteed to have.
+    assert backend.bound is None
+    assert window.trigger.hotkey_state()["state"] == "refused"
+    assert window.trigger_hotkey_state.text() == (
+        "Hotkey Ctrl+Alt+H was refused: another program already owns Ctrl+Alt+H"
+    )
+
+    window.question.setText("Where now?")
+    QTest.mouseClick(window.ask_button, Qt.MouseButton.LeftButton)
+    wait_for_ask(window)
+
+    assert window.asked == ["Where now?"]
+    assert "Left, past the arch" in window.answer.toPlainText()
+
+
+def test_saving_a_changed_accelerator_rebinds_the_window(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    backend = RecordingHotkey()
+    window = trigger_window(tmp_path, config, backend=backend)
+    assert backend.bound is not None and backend.bound.text == "Ctrl+Alt+H"
+
+    field = window.triggers_form.widgets["ask_hotkey"]
+    QTest.mouseClick(field, Qt.MouseButton.LeftButton)
+    QTest.keyClick(field, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClicks(field, "Ctrl+Alt+J")
+    assert window.save() is not None
+
+    # A save is a promise about the running process: the old combination is released and
+    # the new one is registered now, without waiting for a restart.
+    assert backend.bound is not None and backend.bound.text == "Ctrl+Alt+J"
+    assert "Ctrl+Alt+J" in window.trigger_hotkey_state.text()
+    assert "Ctrl+Alt+H is bound" not in window.trigger_hotkey_state.text()
+
+
+def test_an_online_profile_refuses_to_start_continuous_mode_from_the_page(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    config = attached_config(tmp_path)
+    config.profile()["context"] = "online"
+    window = trigger_window(tmp_path, config)
+
+    QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
+
+    assert window.trigger.continuous.state != RUNNING
+    text = window.trigger_continuous_state.text()
+    assert text.startswith("Continuous mode cannot start:")
+    assert "online profiles" in text
+    assert window.trigger_continuous_button.text() == "Start continuous mode"

@@ -340,6 +340,19 @@
   tests:
     - scripts/qa-walk.py#shell.shutdown
 
+- id: triggers.hotkey_and_continuous
+  name: The optional accelerator and continuous timer, live on the Triggers page
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_window_registers_the_configured_stored_accelerator
+    - tests/test_ui_main.py::test_the_accelerator_asks_through_the_same_path_as_the_button
+    - tests/test_ui_main.py::test_the_continuous_button_starts_and_stops_the_timer
+    - tests/test_ui_main.py::test_a_refused_accelerator_is_explained_and_ask_now_keeps_working
+    - tests/test_ui_main.py::test_saving_a_changed_accelerator_rebinds_the_window
+    - tests/test_ui_main.py::test_an_online_profile_refuses_to_start_continuous_mode_from_the_page
+    - scripts/qa-walk.py#shell.triggers
+
 - id: tts.stop_control
   name: A stop-speaking button and a speaking indicator in the window
   milestone: M9

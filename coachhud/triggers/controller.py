@@ -399,6 +399,7 @@ class TriggerController:
         attached: Callable[[], bool] | None = None,
         hotkey_backend: HotkeyBackend | None = None,
         clock: Callable[[], float] = time.monotonic,
+        threaded: bool = True,
     ) -> None:
         self.config = config
         # Safe by default: with no injected probe, only an explicitly attached
@@ -417,10 +418,15 @@ class TriggerController:
             stop_on_error=bool(config.get("triggers.continuous_stop_on_error", True)),
             context=str(config.profile().get("context", "singleplayer")),
             clock=clock,
+            # The window keeps the real timer; a test injects a clock and ticks by hand.
+            threaded=threaded,
         )
         self.hotkey_backend = hotkey_backend or create_hotkey_backend()
         self.hotkey: Hotkey | None = None
         self.hotkey_error = ""
+        # Whether the accelerator is really registered in this process, which is a
+        # different fact from "this platform could register it".
+        self.bound = False
         self._parse_hotkey(str(config.get("triggers.ask_hotkey", "") or ""))
 
     def _parse_hotkey(self, text: str) -> None:
@@ -446,14 +452,44 @@ class TriggerController:
                 lambda: self.coordinator.request("", source=SOURCE_HOTKEY),
             )
         except HotkeyError as exc:
+            self.bound = False
             self.hotkey_error = str(exc)
             return f"hotkey refused: {exc}"
+        self.bound = True
         self.hotkey_error = ""
         return f"hotkey bound: {self.hotkey_backend.describe()}"
 
     def unbind_hotkey(self) -> None:
         """Release the accelerator; the Ask now button keeps working."""
+        self.bound = False
         self.hotkey_backend.unbind()
+
+    def hotkey_state(self) -> dict[str, str]:
+        """Return the accelerator state in parts the window can translate.
+
+        ``state`` is one of ``none``, ``invalid``, ``unavailable``, ``refused``,
+        ``configured`` (a platform that can bind it, before the window binds it) or
+        ``bound`` (registered in this process right now).
+        """
+        if self.hotkey is None:
+            if self.hotkey_error:
+                return {"state": "invalid", "combo": "", "reason": self.hotkey_error}
+            return {"state": "none", "combo": "", "reason": ""}
+        if not self.hotkey_backend.available():
+            return {
+                "state": "unavailable",
+                "combo": self.hotkey.text,
+                "reason": self.hotkey_backend.describe(),
+            }
+        if self.bound:
+            return {"state": "bound", "combo": self.hotkey.text, "reason": self.hotkey_backend.name}
+        if self.hotkey_error:
+            return {"state": "refused", "combo": self.hotkey.text, "reason": self.hotkey_error}
+        return {
+            "state": "configured",
+            "combo": self.hotkey.text,
+            "reason": self.hotkey_backend.name,
+        }
 
     def start(self) -> str:
         """Bind the hotkey and arm continuous mode when the config asks for it."""
@@ -480,12 +516,21 @@ class TriggerController:
     def status(self) -> dict[str, str]:
         """Return the trigger state as printable values for the CLI and the UI."""
         context = str(self.config.profile().get("context", "singleplayer"))
-        if self.hotkey is None:
-            hotkey = f"invalid: {self.hotkey_error}" if self.hotkey_error else "none configured"
-        elif not self.hotkey_backend.available():
-            hotkey = f"{self.hotkey.text} configured, unavailable on this platform"
+        state = self.hotkey_state()
+        if state["state"] == "none":
+            hotkey = "none configured"
+        elif state["state"] == "invalid":
+            hotkey = f"invalid: {state['reason']}"
+        elif state["state"] == "bound":
+            hotkey = f"{state['combo']} bound via {state['reason']}"
+        elif state["state"] == "refused":
+            hotkey = f"{state['combo']} refused: {state['reason']}"
+        elif state["state"] == "unavailable":
+            hotkey = f"{state['combo']} configured, unavailable: {state['reason']}"
         else:
-            hotkey = f"{self.hotkey.text} via {self.hotkey_backend.name}"
+            hotkey = (
+                f"{state['combo']} configured for {state['reason']}, bound when the window opens"
+            )
         return {
             "ask": "Ask now button (always available)",
             "hotkey": hotkey,
@@ -514,7 +559,9 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
             hotkey = f"invalid: {exc}"
         else:
             if backend.available():
-                hotkey = f"{parsed.text} via {backend.name}"
+                # ``available()`` means "this platform can bind it", not "this process
+                # did": --doctor runs without a window, so it says which of the two it is.
+                hotkey = f"{parsed.text} configured for {backend.name}, bound when the window opens"
             else:
                 hotkey = f"{parsed.text} configured, unavailable: {backend.describe()}"
 

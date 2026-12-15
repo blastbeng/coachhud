@@ -55,7 +55,7 @@ Il binding dipende dalla piattaforma:
 | Piattaforma | Come | Stato |
 | --- | --- | --- |
 | Windows | `RegisterHotKey`, la chiamata documentata e non elevata che usano tutti gli overlay | Funziona oggi |
-| Linux (X11) | Una scorciatoia interna che richiede il focus della finestra dell'app | Arriva con la GUI; *Chiedi ora* funziona già |
+| Linux (X11 e Wayland) | Nessuna scorciatoia globale in questa build | Il trigger è *Chiedi ora*; il portale GlobalShortcuts è tracciato |
 
 Su Windows l'acceleratore è catturato mentre l'app gira ed è registrato: finché è attivo il
 gioco non riceve quella combinazione. Scegline una che il gioco non usa e lascia `ask_hotkey`
@@ -64,6 +64,22 @@ digitì: CoachHUD registra una combinazione e riceve solo quella.
 
 Se Windows rifiuta la combinazione perché un altro programma la possiede, l'app lo dice e
 continua a funzionare con il pulsante: la hotkey non è mai obbligatoria.
+
+### Cosa ha davvero fatto l'app
+
+La pagina *Trigger* mostra lo stato vivo sotto le due impostazioni, perché un valore salvato e un
+acceleratore registrato non sono lo stesso fatto:
+
+| Riga | Significato |
+| --- | --- |
+| *La scorciatoia … è registrata tramite …* | La combinazione è registrata in questo processo, adesso. |
+| *La scorciatoia … è configurata per …; viene registrata all'apertura della finestra* | La piattaforma sa registrarla, la finestra non è ancora aperta (`--triggers` stampa questo). |
+| *La scorciatoia … è stata rifiutata: …* | Il sistema l'ha rifiutata — di solito perché un altro programma possiede la combinazione. |
+| *La scorciatoia … è configurata ma qui non è disponibile: …* | Questa piattaforma non ha acceleratori globali; *Chiedi ora* funziona lo stesso. |
+
+Salvare le impostazioni registra subito l'acceleratore: la vecchia combinazione viene rilasciata e
+la nuova registrata, così la pagina non descrive un processo che non esiste più. Chiudere la
+finestra la rilascia, e il gioco riottiene la combinazione.
 
 ## Modalità continua
 
@@ -93,6 +109,11 @@ Le guardie sono nel codice, non nella documentazione:
 
 Pausa e ripresa mantengono il conteggio; fermarsi riparte da zero la volta successiva. La
 modalità continua vale per la singola esecuzione: chiudere l'app la termina.
+
+La pagina *Trigger* possiede l'esecuzione: *Avvia la modalità continua* la arma con la
+domanda scritta nella casella, lo stesso pulsante poi legge *Ferma la modalità continua*, e la
+riga sotto riporta il conteggio (`{asks}` su `{max}`), una pausa o il motivo esatto per cui non
+è partita — compreso il rifiuto su un profilo `online`.
 
 ## Ispezionare la configurazione
 
