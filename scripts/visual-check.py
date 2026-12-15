@@ -50,6 +50,25 @@ SAMPLE_ANSWER = (
     "path."
 )
 
+#: What the history surface shows: three stored answers, written into a throwaway file.
+#: Fixed timestamps, so the render does not depend on the clock of the machine.
+SAMPLE_HISTORY = (
+    (
+        "Where do I go after the second gate?",
+        "After the second gate take the left arch: the corridor behind it is shorter and the "
+        "two archers on the right cannot see you from there.",
+    ),
+    (
+        "Which relic should I keep for the next boss?",
+        "Keep the one that removes the bleed: the boss applies it on every second attack and "
+        "no other relic covers it.",
+    ),
+    (
+        "Is the elite pack worth the risk now?",
+        "Not at this health. Clear the small room first and come back with the cooldown ready.",
+    ),
+)
+
 
 def _app():
     from coachhud.delivery.qtapp import ensure_app
@@ -253,6 +272,39 @@ def _local_model_surface(config):
     return scroll
 
 
+def _history_surface(config):
+    """Build the history panel over a throwaway file holding three stored answers."""
+    import tempfile
+
+    from coachhud.delivery.base import Answer
+    from coachhud.delivery.history import HistoryStore
+    from coachhud.ui.history_panel import HistoryPanel
+
+    root = Path(tempfile.mkdtemp(prefix="coachhud-visual-history-"))
+    _KEEP.append(root)
+    store = HistoryStore(root / "history.jsonl")
+    for index, (question, answer) in enumerate(SAMPLE_HISTORY):
+        store.append(
+            Answer(
+                text=answer,
+                question=question,
+                game="Practice Game",
+                profile="default",
+                provider="echo",
+                model="echo-1",
+                created_at=f"2026-12-1{index}T18:0{index}:00+00:00",
+            )
+        )
+    # The panel takes its language from the surface's configuration, the way the window
+    # does: the pseudo-locale run has to reach these labels like every other one.
+    from coachhud.i18n import translator
+
+    panel = HistoryPanel(translator(str(config.get("app.language", "en"))), store=store)
+    panel.resize(1100, 430)
+    panel.list.setCurrentRow(0)
+    return panel
+
+
 def _surfaces(config):
     """Build every surface with fixed sample content; return name -> widget."""
     from coachhud.capture import FakeEnumerator
@@ -298,6 +350,7 @@ def _surfaces(config):
         "local-model": _local_model_surface(config),
         "onboarding": onboarding,
         "picker": picker,
+        "history": _history_surface(config),
         "panel": panel,
         "toast": toast,
     }
@@ -557,7 +610,14 @@ def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
 
 #: Surfaces whose text comes from the catalog. The panel and the toast render an answer,
 #: which is model output and not a translated string, so they are compared elsewhere.
-LOCALISED_SURFACES = ("main-window", "settings", "local-model", "onboarding", "picker")
+LOCALISED_SURFACES = (
+    "main-window",
+    "settings",
+    "local-model",
+    "onboarding",
+    "picker",
+    "history",
+)
 
 
 def _assert_the_pseudo_locale_reached_the_widgets(

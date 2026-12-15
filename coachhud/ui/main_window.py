@@ -13,6 +13,7 @@ shown as plain text, never rendered.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from coachhud import applog
 from coachhud.capture import CaptureError, Frame, Identity, Target, is_portal_target
 from coachhud.config import Config, ConfigError
 from coachhud.delivery import DeliveryRouter
+from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryStore
@@ -34,6 +36,7 @@ from coachhud.pipeline.availability import (
     resolve_tools,
 )
 from coachhud.ui.form import ChannelList, SettingsForm
+from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.local_model_page import LocalModelPage
 from coachhud.ui.log_panel import LogPanel
 from coachhud.ui.mcp_settings import MCPSettings
@@ -167,11 +170,19 @@ class MainWindow(QWidget):
         self.log_panel = LogPanel(self.translator, parent=self)
         self.log_panel.setVisible(False)
 
+        # The answers are already on disk: this is the window on that file. It reads the
+        # store only when it is opened or refreshed, so a closed panel costs nothing.
+        self.history_panel = HistoryPanel(
+            self.translator, store_factory=self.history_store, parent=self
+        )
+        self.history_panel.setVisible(False)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self._build_topbar())
         layout.addWidget(self._build_body(), 1)
+        layout.addWidget(self.history_panel, 0)
         layout.addWidget(self.log_panel, 0)
         layout.addWidget(self._build_footer())
 
@@ -235,6 +246,12 @@ class MainWindow(QWidget):
         self.settings_button = QPushButton(self.translator.text("settings.button"), bar)
         self.settings_button.setProperty("variant", "ghost")
         self.settings_button.clicked.connect(lambda: self.open_settings())
+        self.history_button = QPushButton(self.translator.text("history.title"), bar)
+        self.history_button.setObjectName("historyButton")
+        self.history_button.setProperty("variant", "ghost")
+        self.history_button.setCheckable(True)
+        self.history_button.setToolTip(self.translator.text("history.hint"))
+        self.history_button.toggled.connect(self.toggle_history)
         self.log_button = QPushButton(self.translator.text("log.title"), bar)
         self.log_button.setProperty("variant", "ghost")
         self.log_button.setCheckable(True)
@@ -246,6 +263,7 @@ class MainWindow(QWidget):
         layout.addSpacing(10)
         layout.addLayout(badges, 1)
         layout.addWidget(self.settings_button)
+        layout.addWidget(self.history_button)
         layout.addWidget(self.log_button)
         return bar
 
@@ -465,6 +483,21 @@ class MainWindow(QWidget):
         self.log_button.setChecked(wanted)
         if wanted:
             self.log_panel.refresh()
+        return wanted
+
+    def history_store(self) -> HistoryStore:
+        """Return the store the history panel reads, capped as the configuration says."""
+        return HistoryStore(max_entries=int(self.config.get("delivery.history_max_entries", 500)))
+
+    def toggle_history(self, visible: bool | None = None) -> bool:
+        """Show or hide the stored answers; return whether they are visible."""
+        wanted = (not self.history_panel.isVisible()) if visible is None else bool(visible)
+        self.history_panel.setVisible(wanted)
+        self.history_button.setChecked(wanted)
+        if wanted:
+            # The panel reads the file when it opens, so an answer written while it was
+            # closed is there on the first look instead of on the second.
+            self.history_panel.refresh()
         return wanted
 
     def copy_answer(self) -> str:
@@ -1177,6 +1210,9 @@ class MainWindow(QWidget):
         # The answer may already be spoken: paint the indicator now instead of waiting
         # for the poll, so the stop control is there while the first sentence plays.
         self.refresh_speech()
+        # An open history shows the answer that was just stored, without a second click.
+        if self.history_panel.isVisible():
+            self.history_panel.refresh()
 
     def _on_failed(self, detail: str) -> None:
         self.answer.setPlainText(self.translator.text("ask.failed", detail=detail))
@@ -1214,6 +1250,8 @@ class MainWindow(QWidget):
         self.refresh_config_preview()
         # The database path may have changed with the save: the next visit re-reads it.
         self.memory_browser.reset_store()
+        # The history cap is a saved setting too, and the panel applies it on its next read.
+        self.history_panel.reset_store()
         # Tool availability is a property of the configuration: resolve it again now, so
         # the badges stop saying what the file no longer says.
         self.tool_states(refresh=True)
@@ -1227,7 +1265,12 @@ class MainWindow(QWidget):
         self._timer.stop()
         self._speech_timer.stop()
         if self._thread is not None and self._thread.isRunning():
-            self._thread.wait(2000)
+            # A delivery is posted to this thread, so waiting here has to keep the event
+            # loop running or the request would wait for the very loop that is blocked.
+            deadline = time.monotonic() + 2.0
+            while self._thread.isRunning() and time.monotonic() < deadline:
+                QApplication.processEvents()
+                self._thread.wait(50)
         # Closing the window must not leave a voice talking to an empty room.
         self._delivery.hide()
 

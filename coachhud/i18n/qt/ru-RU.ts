@@ -213,6 +213,10 @@
         <translation>JSON (*.json)</translation>
     </message>
     <message>
+        <source>common.markdown_filter</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
         <source>common.refresh</source>
         <translation>Обновить</translation>
     </message>
@@ -223,6 +227,82 @@
     <message>
         <source>form.list_hint</source>
         <translation>через запятую</translation>
+    </message>
+    <message>
+        <source>history.cleared</source>
+        <translation>Все сохранённые ответы удалены.</translation>
+    </message>
+    <message>
+        <source>history.copy_empty</source>
+        <translation>Сначала выберите ответ.</translation>
+    </message>
+    <message>
+        <source>history.copy_hint</source>
+        <translation>Скопировать выбранный ответ как обычный текст.</translation>
+    </message>
+    <message>
+        <source>history.count</source>
+        <translation>{count} ответов, {size} на диске</translation>
+    </message>
+    <message>
+        <source>history.delete_armed</source>
+        <translation>Нажмите «Удалить всё» ещё раз</translation>
+    </message>
+    <message>
+        <source>history.delete_failed</source>
+        <translation>Не удалось удалить историю: {detail}</translation>
+    </message>
+    <message>
+        <source>history.delete_hint</source>
+        <translation>Все сохранённые ответы удаляются безвозвратно; файл будет стёрт.</translation>
+    </message>
+    <message>
+        <source>history.empty</source>
+        <translation>Пока нет сохранённых ответов; первый появится здесь после вопроса.</translation>
+    </message>
+    <message>
+        <source>history.export_failed</source>
+        <translation>Экспорт не удался: {detail}</translation>
+    </message>
+    <message>
+        <source>history.export_json</source>
+        <translation>Экспорт в JSON</translation>
+    </message>
+    <message>
+        <source>history.export_markdown</source>
+        <translation>Экспорт в Markdown</translation>
+    </message>
+    <message>
+        <source>history.export_title</source>
+        <translation>Экспорт истории ответов</translation>
+    </message>
+    <message>
+        <source>history.exported</source>
+        <translation>Экспортировано ответов: {count}, в {path}.</translation>
+    </message>
+    <message>
+        <source>history.failed</source>
+        <translation>Не удалось прочитать историю: {detail}</translation>
+    </message>
+    <message>
+        <source>history.hint</source>
+        <translation>Каждый ответ сохраняется на этом компьютере как обычный текст, никогда как снимок экрана. Ищите здесь, копируйте ответ или экспортируйте весь файл.</translation>
+    </message>
+    <message>
+        <source>history.no_match</source>
+        <translation>Ни один ответ не подходит под этот запрос.</translation>
+    </message>
+    <message>
+        <source>history.search_placeholder</source>
+        <translation>Искать в вопросе, ответе или игре</translation>
+    </message>
+    <message>
+        <source>history.select_hint</source>
+        <translation>Выберите ответ слева, чтобы прочитать его здесь.</translation>
+    </message>
+    <message>
+        <source>history.title</source>
+        <translation>История</translation>
     </message>
     <message>
         <source>home.answer</source>

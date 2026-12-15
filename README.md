@@ -44,9 +44,9 @@ synthetic placeholder window.*
   endpoint is always visible and editable, prefilled with the catalog default, with **Use default**,
   inline URL validation and **Test connection** that asks the server for its real model list.
 - **Five delivery channels.** Overlay panel (anchors, monitor, opacity, font, max lines), toast
-  queue, text-to-speech, an append-only history with JSON/Markdown export, and a clipboard copy
-  that only writes the answer you just asked for. None of them takes focus or intercepts a click
-  meant for the game.
+  queue, text-to-speech, an append-only history you can search, copy and export from inside the
+  window, and a clipboard copy that only writes the answer you just asked for. None of them takes
+  focus or intercepts a click meant for the game.
 - **Web search, on by default.** SearXNG first (JSON, then HTML), optional keyed engines, a disk
   cache, and results injected as untrusted blocks with plain-text citations.
 - **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global

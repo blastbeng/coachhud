@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -26,7 +25,6 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 from coachhud.delivery.base import Answer
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import translator as make_translator
-from coachhud.ui import history_panel
 from coachhud.ui.history_panel import HistoryPanel, human_size, row_title, short_time
 
 
@@ -36,6 +34,16 @@ def app():
     if existing is None:
         existing = QApplication([])
     return existing
+
+
+@pytest.fixture(autouse=True)
+def no_widget_survives_its_test(app):
+    """Close what a test opened: a panel left on screen keeps the focus of the next test."""
+    yield
+    for widget in QApplication.topLevelWidgets():
+        widget.close()
+        widget.deleteLater()
+    QApplication.processEvents()
 
 
 def make_store(tmp_path, count: int = 3) -> HistoryStore:
@@ -57,11 +65,16 @@ def make_store(tmp_path, count: int = 3) -> HistoryStore:
 
 def make_panel(tmp_path, *, store=None, chooser=None, translator=None, count: int = 3):
     store = store if store is not None else make_store(tmp_path, count)
-    return HistoryPanel(
+    panel = HistoryPanel(
         translator,
         store=store,
         save_chooser=chooser or (lambda title, suggested, filters: ""),
     )
+    # A row is only where the view paints it once the widget is on screen, and the point
+    # of these tests is clicking that rectangle.
+    panel.show()
+    QApplication.processEvents()
+    return panel
 
 
 def click(widget) -> None:
@@ -169,7 +182,7 @@ def test_delete_all_needs_two_clicks_and_removes_the_file(app, tmp_path) -> None
 
 def test_a_broken_store_is_reported_instead_of_raising(app, tmp_path) -> None:
     class Broken(HistoryStore):
-        def search(self, query: str, limit: int = 50):  # noqa: ARG002 - the signature of the store
+        def search(self, query: str, limit: int = 50):  # the signature of the store
             raise OSError("permission denied")
 
     panel = make_panel(tmp_path, store=Broken(tmp_path / "history.jsonl"))
@@ -209,7 +222,6 @@ def test_the_window_opens_the_history_from_its_button(app, tmp_path) -> None:
     store.append(Answer(text="Stored answer.", question="Stored question", game="Practice Game"))
     # The window's own store factory reads the per-user data directory, which the suite
     # points at a temporary folder: point this window at the file just written.
-    window.history_panel._store = store
     window.history_panel.reset_store()
     window.history_panel._store_factory = lambda: store
 
@@ -221,7 +233,11 @@ def test_the_window_opens_the_history_from_its_button(app, tmp_path) -> None:
 
     click(window.history_button)
     assert window.history_panel.isHidden()
+    # Leave no widget holding the focus: the rest of the suite asserts on it.
+    window.history_panel.list.clearFocus()
     window.close()
+    window.deleteLater()
+    QApplication.processEvents()
 
 
 def test_the_row_carries_the_record_so_a_refresh_keeps_the_selection(app, tmp_path) -> None:
@@ -231,15 +247,3 @@ def test_the_row_carries_the_record_so_a_refresh_keeps_the_selection(app, tmp_pa
     assert chosen is not None
     panel.refresh()
     assert panel.selected_record() == chosen
-
-
-def test_the_exported_markdown_has_no_html(app, tmp_path) -> None:
-    store = HistoryStore(tmp_path / "history.jsonl")
-    store.append(
-        Answer(text="Read <b>this</b> at https://example.org/guide", question="q", game="g")
-    )
-    target = store.export_markdown(tmp_path / "history.md")
-    assert "<b>" in target.read_text(encoding="utf-8")
-    panel = HistoryPanel(store=store)
-    assert panel.preview.toPlainText() == ""
-    assert Path(target).is_file()

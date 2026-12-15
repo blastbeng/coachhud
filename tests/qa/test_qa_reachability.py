@@ -103,6 +103,7 @@ def test_no_enabled_button_is_a_no_op(window) -> None:
     for button in (
         window.settings_button,
         window.log_button,
+        window.history_button,
         window.copy_button,
         window.change_button,
         window.detach_button,
@@ -127,6 +128,11 @@ def test_the_action_buttons_have_their_effect(window) -> None:
     assert window.log_panel.isVisible() is True
     _click(window.log_button)
     assert window.log_panel.isVisible() is False
+
+    _click(window.history_button)
+    assert window.history_panel.isVisible() is True
+    _click(window.history_button)
+    assert window.history_panel.isVisible() is False
 
     window.config_preview.clear()
     _click(window.refresh_config_button)

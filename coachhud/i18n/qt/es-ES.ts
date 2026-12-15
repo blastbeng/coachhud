@@ -213,6 +213,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
+        <source>common.markdown_filter</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
         <source>common.refresh</source>
         <translation>Actualizar</translation>
     </message>
@@ -223,6 +227,82 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>form.list_hint</source>
         <translation>separados por comas</translation>
+    </message>
+    <message>
+        <source>history.cleared</source>
+        <translation>Se borraron todas las respuestas guardadas.</translation>
+    </message>
+    <message>
+        <source>history.copy_empty</source>
+        <translation>Selecciona primero una respuesta.</translation>
+    </message>
+    <message>
+        <source>history.copy_hint</source>
+        <translation>Copia la respuesta seleccionada como texto plano.</translation>
+    </message>
+    <message>
+        <source>history.count</source>
+        <translation>{count} respuestas, {size} en disco</translation>
+    </message>
+    <message>
+        <source>history.delete_armed</source>
+        <translation>Pulsa otra vez en Borrar todo</translation>
+    </message>
+    <message>
+        <source>history.delete_failed</source>
+        <translation>No se pudo borrar el historial: {detail}</translation>
+    </message>
+    <message>
+        <source>history.delete_hint</source>
+        <translation>Todas las respuestas guardadas se borran de forma definitiva; el archivo se elimina.</translation>
+    </message>
+    <message>
+        <source>history.empty</source>
+        <translation>Aún no hay respuestas guardadas; la primera aparecerá aquí después de preguntar.</translation>
+    </message>
+    <message>
+        <source>history.export_failed</source>
+        <translation>La exportación falló: {detail}</translation>
+    </message>
+    <message>
+        <source>history.export_json</source>
+        <translation>Exportar JSON</translation>
+    </message>
+    <message>
+        <source>history.export_markdown</source>
+        <translation>Exportar Markdown</translation>
+    </message>
+    <message>
+        <source>history.export_title</source>
+        <translation>Exportar el historial de respuestas</translation>
+    </message>
+    <message>
+        <source>history.exported</source>
+        <translation>{count} respuestas exportadas a {path}.</translation>
+    </message>
+    <message>
+        <source>history.failed</source>
+        <translation>No se pudo leer el historial: {detail}</translation>
+    </message>
+    <message>
+        <source>history.hint</source>
+        <translation>Cada respuesta se guarda en este equipo como texto plano, nunca como captura de pantalla. Búscala aquí, copia una o exporta el archivo completo.</translation>
+    </message>
+    <message>
+        <source>history.no_match</source>
+        <translation>Ninguna respuesta coincide con esa búsqueda.</translation>
+    </message>
+    <message>
+        <source>history.search_placeholder</source>
+        <translation>Buscar en la pregunta, la respuesta o el juego</translation>
+    </message>
+    <message>
+        <source>history.select_hint</source>
+        <translation>Selecciona una respuesta a la izquierda para leerla aquí.</translation>
+    </message>
+    <message>
+        <source>history.title</source>
+        <translation>Historial</translation>
     </message>
     <message>
         <source>home.answer</source>

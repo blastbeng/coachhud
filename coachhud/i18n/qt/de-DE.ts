@@ -213,6 +213,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
+        <source>common.markdown_filter</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
         <source>common.refresh</source>
         <translation>Aktualisieren</translation>
     </message>
@@ -223,6 +227,82 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>form.list_hint</source>
         <translation>durch Komma getrennt</translation>
+    </message>
+    <message>
+        <source>history.cleared</source>
+        <translation>Alle gespeicherten Antworten wurden gelöscht.</translation>
+    </message>
+    <message>
+        <source>history.copy_empty</source>
+        <translation>Wähle zuerst eine Antwort aus.</translation>
+    </message>
+    <message>
+        <source>history.copy_hint</source>
+        <translation>Die ausgewählte Antwort als reinen Text kopieren.</translation>
+    </message>
+    <message>
+        <source>history.count</source>
+        <translation>{count} Antworten, {size} auf der Platte</translation>
+    </message>
+    <message>
+        <source>history.delete_armed</source>
+        <translation>Noch einmal auf Alle löschen klicken</translation>
+    </message>
+    <message>
+        <source>history.delete_failed</source>
+        <translation>Der Verlauf konnte nicht gelöscht werden: {detail}</translation>
+    </message>
+    <message>
+        <source>history.delete_hint</source>
+        <translation>Alle gespeicherten Antworten werden endgültig gelöscht; die Datei wird entfernt.</translation>
+    </message>
+    <message>
+        <source>history.empty</source>
+        <translation>Noch keine Antworten gespeichert; die erste erscheint hier nach deiner Frage.</translation>
+    </message>
+    <message>
+        <source>history.export_failed</source>
+        <translation>Der Export ist fehlgeschlagen: {detail}</translation>
+    </message>
+    <message>
+        <source>history.export_json</source>
+        <translation>JSON exportieren</translation>
+    </message>
+    <message>
+        <source>history.export_markdown</source>
+        <translation>Markdown exportieren</translation>
+    </message>
+    <message>
+        <source>history.export_title</source>
+        <translation>Den Antwortverlauf exportieren</translation>
+    </message>
+    <message>
+        <source>history.exported</source>
+        <translation>{count} Antworten nach {path} exportiert.</translation>
+    </message>
+    <message>
+        <source>history.failed</source>
+        <translation>Der Verlauf konnte nicht gelesen werden: {detail}</translation>
+    </message>
+    <message>
+        <source>history.hint</source>
+        <translation>Jede Antwort wird auf diesem Rechner als reiner Text gespeichert, nie als Screenshot. Suche hier, kopiere eine Antwort oder exportiere die ganze Datei.</translation>
+    </message>
+    <message>
+        <source>history.no_match</source>
+        <translation>Keine Antwort passt zu dieser Suche.</translation>
+    </message>
+    <message>
+        <source>history.search_placeholder</source>
+        <translation>Frage, Antwort oder Spiel durchsuchen</translation>
+    </message>
+    <message>
+        <source>history.select_hint</source>
+        <translation>Wähle links eine Antwort aus, um sie hier zu lesen.</translation>
+    </message>
+    <message>
+        <source>history.title</source>
+        <translation>Verlauf</translation>
     </message>
     <message>
         <source>home.answer</source>

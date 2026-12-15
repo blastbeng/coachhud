@@ -219,17 +219,20 @@ class HistoryPanel(QWidget):
             self.list.addItem(item)
         self.list.blockSignals(False)
         self.status.setText(
-            self.translator.text(
-                "history.count", count=len(self._records), size=human_size(size)
-            )
+            self.translator.text("history.count", count=len(self._records), size=human_size(size))
         )
         if not self._records:
             self.preview.clear()
             if query:
                 self.status.setText(self.translator.text("history.no_match"))
+                self.preview.setPlaceholderText(self.translator.text("history.no_match"))
+            else:
+                self.preview.setPlaceholderText(self.translator.text("history.empty"))
         elif selected is not None:
+            self.preview.setPlaceholderText(self.translator.text("history.select_hint"))
             self.select(selected)
         else:
+            self.preview.setPlaceholderText(self.translator.text("history.select_hint"))
             self.list.setCurrentRow(0)
         self.show_selected()
         return self._records
@@ -302,6 +305,10 @@ class HistoryPanel(QWidget):
         if not target:
             return None
         return self.export_to(target, kind=kind)
+
+    def set_save_chooser(self, chooser: Callable[[str, str, str], str | None] | None) -> None:
+        """Answer the export path without a dialog, as a walkthrough or a test does."""
+        self._save_chooser = chooser
 
     def choose_path(self, title: str, suggested: str, filters: str) -> str:
         """Return the path to export to; a test or the walkthrough answers it."""

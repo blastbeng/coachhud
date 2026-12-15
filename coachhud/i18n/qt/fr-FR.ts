@@ -213,6 +213,10 @@
         <translation>JSON (*.json)</translation>
     </message>
     <message>
+        <source>common.markdown_filter</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
         <source>common.refresh</source>
         <translation>Actualiser</translation>
     </message>
@@ -223,6 +227,82 @@
     <message>
         <source>form.list_hint</source>
         <translation>séparés par des virgules</translation>
+    </message>
+    <message>
+        <source>history.cleared</source>
+        <translation>Toutes les réponses enregistrées ont été supprimées.</translation>
+    </message>
+    <message>
+        <source>history.copy_empty</source>
+        <translation>Sélectionnez d'abord une réponse.</translation>
+    </message>
+    <message>
+        <source>history.copy_hint</source>
+        <translation>Copier la réponse sélectionnée en texte brut.</translation>
+    </message>
+    <message>
+        <source>history.count</source>
+        <translation>{count} réponses, {size} sur le disque</translation>
+    </message>
+    <message>
+        <source>history.delete_armed</source>
+        <translation>Cliquez encore sur Tout supprimer</translation>
+    </message>
+    <message>
+        <source>history.delete_failed</source>
+        <translation>L'historique n'a pas pu être supprimé : {detail}</translation>
+    </message>
+    <message>
+        <source>history.delete_hint</source>
+        <translation>Toutes les réponses enregistrées sont supprimées définitivement ; le fichier est effacé.</translation>
+    </message>
+    <message>
+        <source>history.empty</source>
+        <translation>Aucune réponse enregistrée pour l'instant ; la première apparaîtra ici après votre question.</translation>
+    </message>
+    <message>
+        <source>history.export_failed</source>
+        <translation>L'export a échoué : {detail}</translation>
+    </message>
+    <message>
+        <source>history.export_json</source>
+        <translation>Exporter en JSON</translation>
+    </message>
+    <message>
+        <source>history.export_markdown</source>
+        <translation>Exporter en Markdown</translation>
+    </message>
+    <message>
+        <source>history.export_title</source>
+        <translation>Exporter l'historique des réponses</translation>
+    </message>
+    <message>
+        <source>history.exported</source>
+        <translation>{count} réponses exportées vers {path}.</translation>
+    </message>
+    <message>
+        <source>history.failed</source>
+        <translation>L'historique n'a pas pu être lu : {detail}</translation>
+    </message>
+    <message>
+        <source>history.hint</source>
+        <translation>Chaque réponse est enregistrée sur cet ordinateur en texte brut, jamais en capture d'écran. Cherchez ici, copiez une réponse ou exportez le fichier entier.</translation>
+    </message>
+    <message>
+        <source>history.no_match</source>
+        <translation>Aucune réponse ne correspond à cette recherche.</translation>
+    </message>
+    <message>
+        <source>history.search_placeholder</source>
+        <translation>Chercher dans la question, la réponse ou le jeu</translation>
+    </message>
+    <message>
+        <source>history.select_hint</source>
+        <translation>Sélectionnez une réponse à gauche pour la lire ici.</translation>
+    </message>
+    <message>
+        <source>history.title</source>
+        <translation>Historique</translation>
     </message>
     <message>
         <source>home.answer</source>

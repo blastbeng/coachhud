@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The answers are browsable from inside the window. `History` in the top bar opens a panel on
+  `history.jsonl`: newest first, a search field that filters on the question, the answer or the
+  game while you type, and the selected answer below it as plain text — printed, never rendered, so
+  a link stored in an old answer stays text. `Copy` puts the selection on the clipboard, `Export
+  JSON` and `Export Markdown` write the whole file through the same store the history channel uses,
+  the status line reports the number of answers and their size on disk, and `Delete all` arms itself
+  on the first click and removes the file on the second, because a stray click must not destroy the
+  record of a session. An answer delivered while the panel is open shows up immediately, the panel
+  reads the file only when it is shown or refreshed, and a broken or unreadable file is a sentence
+  in the status line instead of an exception. The path to the file is the one the channel already
+  writes, so nothing is stored twice; issue 10 is closed and the capability ships as `works`. The
+  panel is a new surface in `--visual-check` (baselines for `en`, `it` and `en-XA`, with the
+  pseudo-locale asserted to reach its labels), its keys ship in all seven Tier 1 catalogues, the
+  walkthrough drives the whole flow (switch the channel on, ask, open, search, copy, export) and
+  `docs/delivery` (EN + IT) describes it instead of pointing at the export as the only way out.
 - The system voice is declared, and the gate still cannot fail over it.
   `coachhud/delivery/tts.py` told a Linux user to *install speech-dispatcher (spd-say)* while
   no manifest group and no documentation named the package. The manifest now declares its
@@ -22,6 +37,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   system-dependencies.md` (EN + IT) documents the group and the fallback, and the tests cover
   a green `--check` with the voice absent, the `--optional` report, the quiet case and the
   group column.
+
+### Fixed
+
+- The overlay is built on the interface thread. An ask runs on a worker thread and the delivery
+  channels own widgets, so the panel — or the toast stack — used to be created in that worker: the
+  first answer left a widget owned by a thread that ended with the request, and the second ask
+  handed it to a third, which Qt reports as `QObject::setParent` and which is undefined behaviour
+  besides. `DeliveryRouter.deliver` now marshals the call through the
+  `run_in_gui_thread` helper in `coachhud/delivery/qtutil.py`: direct on the interface thread (the CLI and the self-test are
+  unaffected), posted and waited for from a worker with a bounded timeout, so a closed window ends
+  the request instead of hanging it. The window keeps its event loop running while it waits for an
+  in-flight request on close, and a test delivers from a real worker thread and asserts the panel
+  belongs to the GUI thread.
 
 ## [1.12.0] - 2026-12-15
 

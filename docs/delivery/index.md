@@ -196,9 +196,17 @@ utterance, so asking twice does not leave the voice a minute behind the screen.
 Every answer is appended to `history.jsonl` in the per-user data directory as
 `{time, profile, game, provider, model, question, answer}` — text only, never a screenshot,
 never a frame path. The file keeps the newest `history_max_entries` records, is trimmed
-atomically and survives a corrupt line. The store searches across question, answer, game and
-profile and exports the whole history as JSON or Markdown; browsing it from inside the window is
-not built yet (issue 10), so today the export is the way out.
+atomically and survives a corrupt line.
+
+**History** in the top bar opens the viewer on that file, inside the window: the newest answer
+first, a search field that filters on the question, the answer or the game as you type, and the
+selected answer below it as plain text — printed, never rendered, so a link in an old answer is
+text and not something to click. **Copy** puts the selection on the clipboard, **Export JSON** and
+**Export Markdown** write the whole history, the status line says how many answers there are and
+how much space they take, and **Delete all** needs a second click before it removes the file, so a
+stray click cannot destroy the record of a session. An answer delivered while the panel is open
+appears in it immediately, with no second click and no timer. The panel reads the file only when it
+is shown or refreshed, so a closed history costs nothing.
 
 ## Clipboard
 

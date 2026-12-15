@@ -348,10 +348,17 @@
 - id: history.viewer
   name: Search, copy and export the answer history from inside the app
   milestone: M8
-  state: missing
-  issue: 10
+  state: works
   tests:
     - tests/test_delivery.py::test_history_exports_json_and_markdown
+    - tests/test_ui_history.py::test_typing_in_the_search_narrows_the_list
+    - tests/test_ui_history.py::test_selecting_an_answer_shows_it_as_plain_text
+    - tests/test_ui_history.py::test_the_copy_button_puts_the_selected_answer_on_the_clipboard
+    - tests/test_ui_history.py::test_export_json_writes_every_answer
+    - tests/test_ui_history.py::test_export_markdown_writes_a_readable_file
+    - tests/test_ui_history.py::test_delete_all_needs_two_clicks_and_removes_the_file
+    - tests/test_ui_history.py::test_the_window_opens_the_history_from_its_button
+    - scripts/qa-walk.py#shell.history
 
 - id: capture.probe_consent_ui
   name: The probe allowlist and its consent have a control in the window

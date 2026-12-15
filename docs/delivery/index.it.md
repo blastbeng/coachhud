@@ -198,9 +198,18 @@ schermo.
 Ogni risposta viene aggiunta a `history.jsonl` nella directory dati dell'utente come
 `{time, profile, game, provider, model, question, answer}`: solo testo, mai uno screenshot, mai un
 percorso di un frame. Il file tiene le `history_max_entries` voci più recenti, viene ridotto in
-modo atomico e sopravvive a una riga corrotta. Lo store cerca su domanda, risposta, gioco e
-profilo ed esporta tutta la cronologia in JSON o Markdown; consultarla dalla finestra non è
-ancora costruito (issue 10), quindi oggi la via d'uscita è l'esportazione.
+modo atomico e sopravvive a una riga corrotta.
+
+**Cronologia** nella barra in alto apre il visore su quel file, dentro la finestra: la risposta
+più recente per prima, un campo di ricerca che filtra su domanda, risposta o gioco mentre digiti, e
+sotto la risposta selezionata come testo semplice — stampata, mai interpretata, quindi un link in
+una vecchia risposta resta testo e non qualcosa da cliccare. **Copia** mette la selezione negli
+appunti, **Esporta JSON** ed **Esporta Markdown** scrivono tutta la cronologia, la riga di stato
+dice quante risposte ci sono e quanto spazio occupano, ed **Elimina tutto** richiede un secondo
+clic prima di rimuovere il file, così un clic per sbaglio non distrugge il resoconto di una
+sessione. Una risposta consegnata mentre il pannello è aperto compare subito, senza un secondo clic
+e senza timer. Il pannello legge il file solo quando viene mostrato o aggiornato, quindi una
+cronologia chiusa non costa nulla.
 
 ## Appunti
 

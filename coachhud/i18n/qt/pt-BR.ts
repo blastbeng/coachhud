@@ -213,6 +213,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
+        <source>common.markdown_filter</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
         <source>common.refresh</source>
         <translation>Atualizar</translation>
     </message>
@@ -223,6 +227,82 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>form.list_hint</source>
         <translation>separados por vírgulas</translation>
+    </message>
+    <message>
+        <source>history.cleared</source>
+        <translation>Todas as respostas salvas foram excluídas.</translation>
+    </message>
+    <message>
+        <source>history.copy_empty</source>
+        <translation>Selecione uma resposta primeiro.</translation>
+    </message>
+    <message>
+        <source>history.copy_hint</source>
+        <translation>Copia a resposta selecionada como texto simples.</translation>
+    </message>
+    <message>
+        <source>history.count</source>
+        <translation>{count} respostas, {size} no disco</translation>
+    </message>
+    <message>
+        <source>history.delete_armed</source>
+        <translation>Clique em Excluir tudo novamente</translation>
+    </message>
+    <message>
+        <source>history.delete_failed</source>
+        <translation>Não foi possível excluir o histórico: {detail}</translation>
+    </message>
+    <message>
+        <source>history.delete_hint</source>
+        <translation>Todas as respostas salvas são excluídas de vez; o arquivo é removido.</translation>
+    </message>
+    <message>
+        <source>history.empty</source>
+        <translation>Nenhuma resposta salva por enquanto; a primeira aparece aqui depois da sua pergunta.</translation>
+    </message>
+    <message>
+        <source>history.export_failed</source>
+        <translation>A exportação falhou: {detail}</translation>
+    </message>
+    <message>
+        <source>history.export_json</source>
+        <translation>Exportar JSON</translation>
+    </message>
+    <message>
+        <source>history.export_markdown</source>
+        <translation>Exportar Markdown</translation>
+    </message>
+    <message>
+        <source>history.export_title</source>
+        <translation>Exportar o histórico de respostas</translation>
+    </message>
+    <message>
+        <source>history.exported</source>
+        <translation>{count} respostas exportadas para {path}.</translation>
+    </message>
+    <message>
+        <source>history.failed</source>
+        <translation>Não foi possível ler o histórico: {detail}</translation>
+    </message>
+    <message>
+        <source>history.hint</source>
+        <translation>Cada resposta é gravada neste computador como texto simples, nunca como captura de tela. Pesquise aqui, copie uma resposta ou exporte o arquivo inteiro.</translation>
+    </message>
+    <message>
+        <source>history.no_match</source>
+        <translation>Nenhuma resposta corresponde a essa busca.</translation>
+    </message>
+    <message>
+        <source>history.search_placeholder</source>
+        <translation>Pesquisar na pergunta, na resposta ou no jogo</translation>
+    </message>
+    <message>
+        <source>history.select_hint</source>
+        <translation>Selecione uma resposta à esquerda para lê-la aqui.</translation>
+    </message>
+    <message>
+        <source>history.title</source>
+        <translation>Histórico</translation>
     </message>
     <message>
         <source>home.answer</source>

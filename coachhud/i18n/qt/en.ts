@@ -213,6 +213,10 @@ Tool state: {notes}</translation>
         <translation>JSON (*.json)</translation>
     </message>
     <message>
+        <source>common.markdown_filter</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
         <source>common.refresh</source>
         <translation>Refresh</translation>
     </message>
@@ -223,6 +227,82 @@ Tool state: {notes}</translation>
     <message>
         <source>form.list_hint</source>
         <translation>comma separated</translation>
+    </message>
+    <message>
+        <source>history.cleared</source>
+        <translation>Every stored answer was deleted.</translation>
+    </message>
+    <message>
+        <source>history.copy_empty</source>
+        <translation>Select an answer first.</translation>
+    </message>
+    <message>
+        <source>history.copy_hint</source>
+        <translation>Copy the selected answer as plain text.</translation>
+    </message>
+    <message>
+        <source>history.count</source>
+        <translation>{count} answers, {size} on disk</translation>
+    </message>
+    <message>
+        <source>history.delete_armed</source>
+        <translation>Click Delete all twice</translation>
+    </message>
+    <message>
+        <source>history.delete_failed</source>
+        <translation>The history could not be deleted: {detail}</translation>
+    </message>
+    <message>
+        <source>history.delete_hint</source>
+        <translation>Every stored answer is deleted for good; the file is removed.</translation>
+    </message>
+    <message>
+        <source>history.empty</source>
+        <translation>No answers stored yet; the first one appears here after you ask.</translation>
+    </message>
+    <message>
+        <source>history.export_failed</source>
+        <translation>The export failed: {detail}</translation>
+    </message>
+    <message>
+        <source>history.export_json</source>
+        <translation>Export JSON</translation>
+    </message>
+    <message>
+        <source>history.export_markdown</source>
+        <translation>Export Markdown</translation>
+    </message>
+    <message>
+        <source>history.export_title</source>
+        <translation>Export the answer history</translation>
+    </message>
+    <message>
+        <source>history.exported</source>
+        <translation>Exported {count} answers to {path}.</translation>
+    </message>
+    <message>
+        <source>history.failed</source>
+        <translation>The history could not be read: {detail}</translation>
+    </message>
+    <message>
+        <source>history.hint</source>
+        <translation>Every answer is stored on this machine as plain text, never a screenshot. Search it here, copy one, or export the whole file.</translation>
+    </message>
+    <message>
+        <source>history.no_match</source>
+        <translation>No answer matches that search.</translation>
+    </message>
+    <message>
+        <source>history.search_placeholder</source>
+        <translation>Search the question, the answer or the game</translation>
+    </message>
+    <message>
+        <source>history.select_hint</source>
+        <translation>Select an answer on the left to read it here.</translation>
+    </message>
+    <message>
+        <source>history.title</source>
+        <translation>History</translation>
     </message>
     <message>
         <source>home.answer</source>

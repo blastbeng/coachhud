@@ -50,6 +50,10 @@ DEFAULT_OUT = ROOT / "artifacts" / "qa"
 #: artifacts are identical on any machine.
 QUESTION = "Where do I go after the second gate?"
 
+#: The second question, asked with the history channel on, so the panel has something
+#: to list that the walk itself produced through the interface.
+HISTORY_QUESTION = "Which relic should I keep for the next boss?"
+
 #: How long one asynchronous step may take before the walk calls it a failure.
 TIMEOUT_MS = 15000
 
@@ -527,6 +531,7 @@ class Walk:
         )
 
         self.browse_memory(window)
+        self.browse_history(window)
 
         self.open_section(window, "theme")
         started = window.styleSheet()
@@ -635,6 +640,74 @@ class Walk:
             "mouse",
             f"the memory browser lists {browser.table.rowCount()} recorded entries",
             window.settings_dialog,
+        )
+
+    def browse_history(self, window: Any) -> None:
+        """Store one answer through the interface, then read it back from the panel."""
+        from PySide6.QtWidgets import QApplication
+
+        # The channel is switched on the way a user does it: the box in the settings,
+        # then Save. Nothing here writes the delivery list behind the dialog's back.
+        self.open_section(window, "advanced")
+        box = window.channel_list.boxes["history"]
+        if box.isChecked():
+            raise WalkError("the walk starts with the history channel already on")
+        self.click_checkbox(box)
+        self.click(window.settings_dialog.save_button)
+        self.settle(80)
+        window.config.set("provider.id", "echo")
+        if "history" not in (window.config.get("delivery.channels") or []):
+            raise WalkError("saving the advanced page did not enable the history channel")
+        self.click(window.settings_dialog.close_button)
+
+        self.type_text(window.question, HISTORY_QUESTION)
+        self.click(window.ask_button)
+        thread = window._thread
+        if thread is None:
+            raise WalkError("the Ask button started no request for the history step")
+        self.wait_for(lambda: not thread.isRunning(), "the answer that fills the history")
+        self.settle(120)
+
+        if window.history_panel.isVisible():
+            raise WalkError("the history panel starts open")
+        self.click(window.history_button)
+        if not window.history_panel.isVisible():
+            raise WalkError("the History button did not open the panel")
+        panel = window.history_panel
+        if panel.list.count() == 0:
+            raise WalkError("the history panel lists nothing after an answer was stored")
+        texts = [panel.list.item(row).text() for row in range(panel.list.count())]
+        if not any(HISTORY_QUESTION[:24] in text for text in texts):
+            raise WalkError(f"the stored answer does not mention the question: {texts[:1]}")
+
+        self.click_item(panel.list, 0)
+        shown = panel.preview.toPlainText()
+        if HISTORY_QUESTION[:24] not in shown:
+            raise WalkError(f"the preview shows {shown[:60]!r}, not the stored answer")
+
+        self.type_text(panel.search, "relic")
+        if panel.list.count() == 0:
+            raise WalkError("searching the history for a word in the answer found nothing")
+        self.type_text(panel.search, "")
+
+        self.click(panel.copy_button)
+        kept = QApplication.clipboard().text()
+        if HISTORY_QUESTION[:24] not in kept:
+            raise WalkError("Copy did not put the stored answer on the clipboard")
+
+        target = self.shots.parent / "history-export.json"
+        # The file dialog is the one boundary fake of this step: it would block the walk
+        # with a modal no offscreen run can answer.
+        panel.set_save_chooser(lambda title, suggested, filters: str(target))
+        self.click(panel.export_json_button)
+        if not target.is_file():
+            raise WalkError("Export JSON wrote no file")
+        self.record(
+            "shell.history",
+            "keyboard",
+            f"the history panel lists {panel.list.count()} stored answer(s), searches, "
+            "copies and exports it",
+            panel,
         )
 
     def switch_language(self, window: Any) -> None:
