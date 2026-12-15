@@ -202,7 +202,13 @@ def test_the_toast_paints_its_elevated_surface(app) -> None:
     try:
         manager.show_text("Hold the corner")
         toast = manager.toasts[0]
+        # The stylesheet surface is painted only once the widget is polished; a freshly
+        # built toast on a slow runner can otherwise render its background as fully
+        # transparent before the first expose.
+        toast.ensurePolished()
+        QApplication.processEvents()
         image = rendered(toast)
+        assert image.width() > 8 and image.height() > 8
         pixel = image.pixelColor(image.width() // 2, 4)
         from coachhud.theme import resolve_theme
 

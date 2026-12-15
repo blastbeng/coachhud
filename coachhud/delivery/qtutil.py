@@ -16,11 +16,15 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QStyle, QStyleOption
+if TYPE_CHECKING:  # imported for the annotation only; the real import is lazy, in qcolor
+    from PySide6.QtGui import QColor
 
+# QtGui/QtWidgets are imported inside the helpers that paint, never at module load:
+# ``run_in_gui_thread`` lives here too, and the pipeline reaches it on a headless
+# machine with no EGL library, where importing QtGui would fail. Keeping the heavy
+# imports lazy is what lets the thread boundary be used without a display.
 _HEX_DIGITS = 2
 
 #: How long a worker waits for the interface thread to run one delivery. A closed window
@@ -30,6 +34,8 @@ GUI_TIMEOUT_S = 10.0
 
 def qcolor(value: str, opacity: float = 1.0) -> QColor:
     """Return a QColor from a theme token, applying an extra opacity if asked."""
+    from PySide6.QtGui import QColor
+
     text = value.strip().lstrip("#")
     if len(text) not in {6, 8}:
         raise ValueError(f"expected #RRGGBB or #RRGGBBAA, got {value!r}")
@@ -55,6 +61,9 @@ def paint_styled_background(widget: Any) -> None:
     styled background on its own and the overlay would be text on fully transparent
     pixels. Drawing ``PE_Widget`` explicitly restores the surface and its border.
     """
+    from PySide6.QtGui import QPainter
+    from PySide6.QtWidgets import QStyle, QStyleOption
+
     option = QStyleOption()
     option.initFrom(widget)
     painter = QPainter(widget)
