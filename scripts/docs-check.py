@@ -457,6 +457,44 @@ def check_versions() -> list[Problem]:
     return problems
 
 
+def check_release_notes() -> list[Problem]:
+    """The newest CHANGELOG section describes the release, because it becomes its page.
+
+    ``scripts/release-notes.py`` renders the GitHub release body from that section, so a
+    section that still carries the bump placeholder — or lists nothing — publishes a release
+    that says nothing at all.
+    """
+    problems: list[Problem] = []
+    changelog = ROOT / "CHANGELOG.md"
+    text = changelog.read_text(encoding="utf-8", errors="replace")
+    released = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", text, flags=re.MULTILINE)
+    if not released:
+        return [Problem("CHANGELOG.md", 1, "no released section to describe")]
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from importlib import import_module
+
+    release_notes = import_module("release-notes")
+
+    newest = released[0]
+    body = release_notes.body_for(text, newest)
+    if not body:
+        return [Problem("CHANGELOG.md", 1, f"the {newest} section is empty")]
+    reason = release_notes.placeholder(body)
+    if reason is not None:
+        problems.append(
+            Problem(
+                "CHANGELOG.md",
+                1,
+                f"the {newest} section still says {reason!r}: describe the release before "
+                "tagging, the release page is generated from it",
+            )
+        )
+    elif release_notes.entries(body) == 0:
+        problems.append(Problem("CHANGELOG.md", 1, f"the {newest} section lists no changes"))
+    return problems
+
+
 def _readme_statements() -> list[Problem]:
     """The README claims that drift silently: counts, table, defaults and assets."""
     problems: list[Problem] = []
@@ -557,6 +595,7 @@ CHECKS = {
     "references": check_prose_references,
     "readme": _readme_statements,
     "versions": check_versions,
+    "notes": check_release_notes,
     "generated": check_generated,
 }
 

@@ -89,7 +89,12 @@ def test_build_workflow_builds_both_platforms_and_publishes_the_assets() -> None
     assert "scripts/build-linux.sh" in text
     assert "scripts/build-exe.ps1" in text
     assert "softprops/action-gh-release@" in text
-    assert "generate_release_notes: true" in text
+    # The release page is the CHANGELOG section, never GitHub's generated notes: on a
+    # repository whose commits are not pull requests those produced a compare link and
+    # nothing else, so every release said nothing about what changed.
+    assert "generate_release_notes: false" in text
+    assert "body_path: release-notes.md" in text
+    assert "scripts/release-notes.py" in text
     assert "fail_on_unmatched_files: true" in text
     for asset in ("coachhud-win64.zip", "coachhud-linux-x64.tar.gz", "SHA256SUMS"):
         assert asset in text

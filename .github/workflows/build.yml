@@ -144,11 +144,23 @@ jobs:
         run: |
           cd dist
           sha256sum *.zip *.tar.gz | tee SHA256SUMS
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Write the release notes from the CHANGELOG
+        # The body is the section reviewed in the same commit as the tag. GitHub's own
+        # generated notes listed nothing but a compare link on this repository, which is
+        # why every page used to say "Full Changelog" and nothing else; the script also
+        # fails when the section is still the bump placeholder.
+        run: |
+          python -m venv .venv
+          .venv/bin/python scripts/release-notes.py "${GITHUB_REF_NAME#v}" --out release-notes.md
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
           name: CoachHUD ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
           fail_on_unmatched_files: true
           files: |
             dist/coachhud-win64.zip

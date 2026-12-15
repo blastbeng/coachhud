@@ -46,8 +46,20 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
    linked here, so leaving it to a human means a red gate at the worst possible moment. The text
    `bump.py` writes says "see the changelog"; the theme and the highlights are edited by hand
    before the commit.
-4. `chore(release): vX.Y.Z` is committed and `vX.Y.Z` is tagged and pushed.
-5. The tag runs the Build workflow. A preflight step checks `gh release view "vX.Y.Z"` first: a
+4. The release page is the CHANGELOG section, never a bare compare link.
+   `scripts/release-notes.py X.Y.Z` renders the body from that section and appends the compare link;
+   the Build workflow writes it to `release-notes.md` and publishes with `body_path`, with
+   `generate_release_notes` turned off. GitHub's generated notes on this repository produced nothing
+   but "Full Changelog", so no release could say what it added. A section that still carries the
+   placeholder `bump.py` writes, or that lists no bullets, makes the script exit `1`, and
+   `scripts/docs-check.py` refuses the newest section while it is in that state: a release without a
+   description cannot be tagged.
+5. `chore(release): vX.Y.Z` is committed and `vX.Y.Z` is tagged and pushed.
+6. The tag runs the Build workflow. A preflight step checks `gh release view "vX.Y.Z"` first: a
    release that already exists is skipped, so re-running the workflow never duplicates assets.
-6. The Docs workflow is invoked again after publishing, so the release history on the site matches
+7. The Docs workflow is invoked again after publishing, so the release history on the site matches
    the repository.
+8. An older release whose page is still a compare link is repaired from the same source:
+   `scripts/release-notes.py X.Y.Z --out notes.md` then
+   `gh release edit vX.Y.Z --notes-file notes.md`, which is how every page published before this
+   rule was rewritten.

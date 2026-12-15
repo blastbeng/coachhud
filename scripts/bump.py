@@ -92,7 +92,15 @@ def bump_changelog(text: str, version: str, date: str) -> str:
     while body and not body[-1].strip():
         body.pop()
     if not body:
-        body = ["### Changed", "", "- No user-facing changes."]
+        # Not a silent placeholder: the release body is rendered from this section by
+        # scripts/release-notes.py, so anything still carrying this line cannot be tagged
+        # (`--check` fails, and docs-check refuses the newest section while it says this).
+        body = [
+            "### Changed",
+            "",
+            "- TODO: describe this release before tagging — the release page is generated "
+            "from this section.",
+        ]
 
     # The body moves out of Unreleased: keep the header, drop the old body.
     section = ["", f"## [{version}] - {date}", "", *body]

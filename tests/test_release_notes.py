@@ -1,0 +1,119 @@
+"""The release page is the CHANGELOG section of the tag, and it must say something.
+
+GitHub's generated notes on this repository produced a compare link and nothing else, so
+every release page was empty of content. ``scripts/release-notes.py`` renders the body from
+the section reviewed in the same commit as the tag, refuses the bump placeholder, and
+``scripts/docs-check.py`` fails while the newest section still carries it.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "release-notes.py"
+CHANGELOG = ROOT / "CHANGELOG.md"
+
+#: The newest released version, read from the file itself: a hard-coded number would rot.
+#: ``Unreleased`` is skipped, because it has no tag and therefore no release page.
+NEWEST = re.search(r"^## \[(\d+\.\d+\.\d+)\]", CHANGELOG.read_text(encoding="utf-8"), re.M).group(1)
+
+
+def _load(name: str, path: Path):
+    """Import a hyphenated script by path, the way docs-check does."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _run(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+
+
+def test_the_newest_release_describes_its_changes() -> None:
+    completed = _run(NEWEST, "--check")
+    assert completed.returncode == 0, completed.stderr
+    assert f"release-notes: {NEWEST} describes" in completed.stdout
+
+
+def test_the_body_is_the_changelog_section_and_a_compare_link() -> None:
+    completed = _run(NEWEST)
+    assert completed.returncode == 0, completed.stderr
+    body = completed.stdout
+    notes = _load("release_notes", SCRIPT)
+    section = "\n".join(notes.body_for(CHANGELOG.read_text(encoding="utf-8"), NEWEST) or [])
+    assert section.splitlines()[0] in body
+    assert "/compare/" in body
+    assert f"v{NEWEST}" in body
+
+
+def test_a_tag_without_a_section_is_an_error() -> None:
+    """A version that is not in the CHANGELOG cannot have a page: that is a red step."""
+    completed = _run("0.0.1")
+    assert completed.returncode == 1
+    assert "no section for 0.0.1" in completed.stderr
+
+
+def test_the_bump_placeholder_is_refused(tmp_path) -> None:
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(
+        "# Changelog\n\n## [Unreleased]\n\n## [9.9.9] - 2026-01-01\n\n"
+        "### Changed\n\n- TODO: describe this release before tagging.\n",
+        encoding="utf-8",
+    )
+    completed = _run("9.9.9", "--changelog", str(changelog))
+    assert completed.returncode == 1
+    assert "must describe what changed" in completed.stderr
+
+    completed = _run("9.9.9", "--changelog", str(changelog), "--check")
+    assert completed.returncode == 1
+
+
+def test_a_section_without_entries_is_refused(tmp_path) -> None:
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(
+        "# Changelog\n\n## [9.9.9] - 2026-01-01\n\n### Changed\n\nNothing to report.\n",
+        encoding="utf-8",
+    )
+    completed = _run("9.9.9", "--changelog", str(changelog))
+    assert completed.returncode == 1
+    assert "lists no changes" in completed.stderr
+
+
+def test_a_tag_spelling_is_accepted(tmp_path) -> None:
+    completed = _run(f"v{NEWEST}", "--check")
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_docs_check_refuses_the_placeholder_as_the_newest_section(tmp_path) -> None:
+    """The gate that catches it before a tag exists, wired to the same two functions."""
+    docs_check = _load("docs_check", ROOT / "scripts" / "docs-check.py")
+    notes = _load("release_notes", SCRIPT)
+    text = "## [9.9.9] - 2026-01-01\n\n### Changed\n\n- No user-facing changes.\n"
+    body = notes.body_for(text, "9.9.9")
+    assert body is not None
+    assert notes.placeholder(body) == "No user-facing changes."
+    assert "notes" in docs_check.CHECKS
+
+
+@pytest.mark.parametrize("bad", ("latest", "1.2", "v1.2.3.4", ""))
+def test_a_version_that_is_not_a_release_is_refused(bad: str) -> None:
+    completed = _run(bad)
+    assert completed.returncode == 1
+    assert "is not a release version" in completed.stderr

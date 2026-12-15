@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A release page now says what the release contains. Every published page held nothing but
+  `**Full Changelog**: …/compare/…`, because the workflow published with
+  `generate_release_notes: true` while `CHANGELOG.md` collects versions by hand — with no pull
+  requests, GitHub's generator had nothing to list. `scripts/release-notes.py X.Y.Z` renders the
+  body from that version's CHANGELOG section and appends the compare link; `build.yml` writes it to
+  `release-notes.md`, publishes with `body_path` and turns the generator off, and the job fails with
+  exit 1 on a tag whose section is missing, still carries the `bump.py` placeholder, or lists no
+  bullets. `scripts/docs-check.py` gained the matching `notes` check, so the placeholder now turns
+  the `docs` step red before a tag exists, and `scripts/bump.py` writes that placeholder instead of
+  `No user-facing changes.` — the phrase that made an empty release look intentional. All 25
+  published pages from v0.1.0 to v1.15.0 were rewritten from the same source with
+  `gh release edit --notes-file`, so the history reads as a history and not as a list of diff links.
+
 ## [1.15.0] - 2026-12-15
 
 ### Added

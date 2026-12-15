@@ -46,8 +46,20 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
    il suo tag, quindi lasciarla a una persona significa un gate rosso nel momento peggiore. Il testo
    che scrive `bump.py` dice "vedi il changelog"; tema e sintesi si rifiniscono a mano prima del
    commit.
-2. Si committa `chore(release): vX.Y.Z` e si creano e pushano il tag `vX.Y.Z`.
-3. Il tag avvia il workflow Build. Un passo di preflight controlla prima `gh release view "vX.Y.Z"`:
+4. La pagina della release è la sezione del CHANGELOG, mai un solo link di confronto.
+   `scripts/release-notes.py X.Y.Z` genera il corpo da quella sezione e vi aggiunge il link di
+   confronto; il workflow Build lo scrive in `release-notes.md` e pubblica con `body_path`, con
+   `generate_release_notes` disattivato. Le note generate da GitHub su questo repository non
+   producevano altro che "Full Changelog", così nessuna release poteva dire cosa aveva aggiunto. Una
+   sezione che porta ancora il segnaposto scritto da `bump.py`, o che non elenca alcun punto, fa
+   uscire lo script con `1`, e `scripts/docs-check.py` rifiuta la sezione più recente finché è in
+   quello stato: una release senza descrizione non si può taggare.
+5. Si committa `chore(release): vX.Y.Z` e si creano e pushano il tag `vX.Y.Z`.
+6. Il tag avvia il workflow Build. Un passo di preflight controlla prima `gh release view "vX.Y.Z"`:
    una release già esistente viene saltata, così rieseguire il workflow non duplica gli asset.
-4. Dopo la pubblicazione il workflow Docs viene invocato di nuovo, così la cronologia delle release
+7. Dopo la pubblicazione il workflow Docs viene invocato di nuovo, così la cronologia delle release
    sul sito corrisponde al repository.
+8. Una release vecchia la cui pagina è ancora un link di confronto si ripara dalla stessa fonte:
+   `scripts/release-notes.py X.Y.Z --out notes.md` e poi
+   `gh release edit vX.Y.Z --notes-file notes.md`, ed è così che sono state riscritte tutte le pagine
+   pubblicate prima di questa regola.
