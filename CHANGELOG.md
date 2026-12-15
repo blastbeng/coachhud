@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `coachhud --doctor` resolves the overlay and popup themes on its `delivery` line, so a panel that
+  is unreadable over a bright scene can be diagnosed without opening the window: the line says
+  `panel theme: <id>`, `toast theme: <id>`, or that the surface follows `app.theme`, and repeats the
+  fallback reason when a stored id no longer exists.
+
 ## [1.17.0] - 2026-12-15
 
 ### Added

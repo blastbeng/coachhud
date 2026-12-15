@@ -233,7 +233,7 @@ def _check_triggers(config: Config) -> Result:
 
 def _check_delivery(config: Config) -> Result:
     from coachhud.delivery.anchors import Rect, place
-    from coachhud.theme import resolve_theme
+    from coachhud.theme import resolve_theme, surface_theme
 
     channels = config.get("delivery.channels") or []
     if not channels:
@@ -257,6 +257,17 @@ def _check_delivery(config: Config) -> Result:
     )
     if warning:
         detail += f"; theme fallback: {warning}"
+    # A surface theme is what makes the overlay readable over a bright scene, so the doctor
+    # resolves both instead of leaving the user with the application theme and no answer.
+    for surface, key in (("panel", "delivery.panel_theme"), ("toast", "delivery.toast_theme")):
+        chosen = str(config.get(key, "") or "")
+        if not chosen:
+            detail += f"; {surface} theme follows the app"
+            continue
+        _loaded, surface_warning = surface_theme(theme.id, chosen)
+        detail += f"; {surface} theme: {_loaded.id}"
+        if surface_warning:
+            detail += f" ({surface_warning})"
     if "tts" in channels:
         # The voice is resolved per answer language, so the doctor says which one it found
         # and where: a missing voice degrades visibly instead of speaking in the wrong one.

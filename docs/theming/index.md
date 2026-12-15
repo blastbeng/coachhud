@@ -92,6 +92,10 @@ A user theme with the same id as a shipped one shadows it, which is how you keep
 `coachhud-dark` with your own values. Deleting the file in `<config-dir>/themes/` brings the
 shipped theme back.
 
+`coachhud --doctor` prints the same resolution on its `delivery` line — `panel theme: …`,
+`toast theme: …`, or `follows the app` — so an overlay that is unreadable over a bright scene can
+be diagnosed without opening the window.
+
 ## Writing a theme by hand
 
 ```json

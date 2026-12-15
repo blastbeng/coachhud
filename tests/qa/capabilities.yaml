@@ -189,6 +189,7 @@
     - tests/test_delivery_ui.py::test_the_toasts_can_be_themed_apart_from_the_panel
     - tests/test_ui_form.py::test_the_theme_picker_writes_the_chosen_id_and_can_clear_it
     - tests/test_cli.py::test_dump_theme_names_the_theme_of_each_surface
+    - tests/test_doctor.py::test_the_delivery_line_resolves_the_surface_themes
     - scripts/qa-walk.py#shell.overlay_theme
 
 - id: theme.contrast

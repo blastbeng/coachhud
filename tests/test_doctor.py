@@ -43,6 +43,25 @@ def test_the_delivery_line_names_the_voice_of_the_answer_language() -> None:
     assert "base language" in delivery
 
 
+def test_the_delivery_line_resolves_the_surface_themes() -> None:
+    """The doctor says which theme each delivery surface ends up with, fallback included."""
+    config = Config.defaults()
+    config.set("delivery.channels", ["panel", "toast"])
+
+    _, output = _lines(config)
+    delivery = next(line for line in output if "channels:" in line)
+    assert "panel theme follows the app" in delivery
+    assert "toast theme follows the app" in delivery
+
+    config.set("delivery.panel_theme", "high-contrast")
+    config.set("delivery.toast_theme", "gone-in-a-new-release")
+    _, output = _lines(config)
+    delivery = next(line for line in output if "channels:" in line)
+    assert "panel theme: high-contrast" in delivery
+    assert "toast theme: coachhud-dark" in delivery
+    assert "gone-in-a-new-release" in delivery
+
+
 def test_missing_config_is_a_warning_not_a_failure(tmp_path) -> None:
     config = Config.defaults()
     config.source_path = tmp_path / "absent.toml"

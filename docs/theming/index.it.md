@@ -93,6 +93,10 @@ Un tema utente con lo stesso id di uno distribuito lo sostituisce: è così che 
 `coachhud-dark` con i tuoi valori. Eliminando il file in `<cartella-config>/themes/` torna il
 tema distribuito.
 
+`coachhud --doctor` stampa la stessa risoluzione sulla riga `delivery` — `panel theme: …`,
+`toast theme: …`, oppure `follows the app` — così un overlay illeggibile su una scena chiara si
+diagnostica senza aprire la finestra.
+
 ## Scrivere un tema a mano
 
 ```json
