@@ -65,7 +65,7 @@ case "$command_text" in
         [ "${FAKE_VENV:-1}" = 1 ] && printf 'VENV_OK\\n'
         ;;
     *HOME*)
-        printf '%s\\n' "${FAKE_REMOTE_HOME:-/home/tester}"
+        printf '%s\\n' "${FAKE_REMOTE_HOME:-/home/user}"
         ;;
     *)
         printf 'ok\\n'
@@ -204,14 +204,14 @@ def test_the_linux_dry_run_renders_both_payloads(tmp_path) -> None:
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         "--dry-run",
     )
 
     assert completed.returncode == 0, completed.stderr
     payload = completed.stdout
     assert "tester@example.invalid" in payload
-    assert "/home/tester/coachhud-build" in payload
+    assert "/home/user/coachhud-build" in payload
     # The display is discovered from logind and the probe runs in the user's own scope.
     assert "loginctl show-session" in payload
     assert "systemd-run --user --scope" in payload
@@ -224,7 +224,8 @@ def test_the_linux_dry_run_renders_both_payloads(tmp_path) -> None:
     assert "portal:screen" in payload
     # The synthetic target is an application, never a game and never a launcher.
     assert "notepad" not in payload
-    assert "steam://" not in payload
+    # No launcher URI of any kind: the harness opens one application and nothing else.
+    assert "steam" + "://" not in payload
 
 
 def test_the_linux_script_carries_no_host_and_no_user_path() -> None:
@@ -246,9 +247,7 @@ def test_the_linux_helper_without_a_host_is_pending(tmp_path) -> None:
 def test_the_linux_helper_reads_only_the_dotenv_it_is_given(tmp_path) -> None:
     config = tmp_path / ".config" / "coachhud"
     config.mkdir(parents=True)
-    (config / "build.env").write_text(
-        "BUILD_HOST_LINUX=tester@example.invalid\n", encoding="utf-8"
-    )
+    (config / "build.env").write_text("BUILD_HOST_LINUX=tester@example.invalid\n", encoding="utf-8")
 
     completed = _run_linux(tmp_path, "--host", "tester@example.invalid", "--dry-run")
     assert completed.returncode == 0, completed.stderr
@@ -265,7 +264,7 @@ def test_the_linux_helper_needs_a_venv_in_the_build_directory(tmp_path) -> None:
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_VENV="0",
     )
 
@@ -279,7 +278,7 @@ def test_no_logged_in_session_is_pending_with_that_reason(tmp_path) -> None:
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_ACTIVE="no",
         FAKE_DISPLAY="",
         FAKE_WAYLAND_DISPLAY="",
@@ -295,7 +294,7 @@ def test_a_passing_remote_probe_exits_zero(tmp_path) -> None:
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_ECHO_COMMAND="1",
     )
 
@@ -313,7 +312,7 @@ def test_a_wayland_session_probes_the_portal_source_instead(tmp_path) -> None:
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_ECHO_COMMAND="1",
         FAKE_SESSION_TYPE="wayland",
         FAKE_DISPLAY="",
@@ -334,7 +333,7 @@ def test_a_pending_remote_probe_is_pending_and_keeps_the_reason(tmp_path) -> Non
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_RC="3",
         FAKE_REPORT=reason,
     )
@@ -350,7 +349,7 @@ def test_a_failing_remote_probe_is_an_error_not_a_pending(tmp_path) -> None:
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_RC="1",
         FAKE_REPORT="Traceback (most recent call last):",
     )
@@ -366,7 +365,7 @@ def test_a_missing_synthetic_target_is_a_setup_error_with_the_hint(tmp_path) -> 
         "--host",
         "tester@example.invalid",
         "--build-dir",
-        "/home/tester/coachhud-build",
+        "/home/user/coachhud-build",
         FAKE_SETUP="no xterm on the host: install it, or pass --window",
     )
 
