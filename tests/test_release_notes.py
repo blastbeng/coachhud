@@ -85,6 +85,19 @@ def test_the_bump_placeholder_is_refused(tmp_path) -> None:
     assert completed.returncode == 1
 
 
+def test_a_section_may_talk_about_the_placeholder(tmp_path) -> None:
+    """A substring search refused the release that explains the placeholder; a bullet is the test."""
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(
+        "# Changelog\n\n## [9.9.9] - 2026-01-01\n\n### Fixed\n\n"
+        "- `bump.py` now writes a marker instead of `No user-facing changes.`, so an empty\n"
+        "  release cannot look intentional.\n",
+        encoding="utf-8",
+    )
+    completed = _run("9.9.9", "--changelog", str(changelog), "--check")
+    assert completed.returncode == 0, completed.stderr
+
+
 def test_a_section_without_entries_is_refused(tmp_path) -> None:
     changelog = tmp_path / "CHANGELOG.md"
     changelog.write_text(

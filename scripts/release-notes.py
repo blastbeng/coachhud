@@ -106,11 +106,21 @@ def previous_version(text: str, version: str) -> str | None:
 
 
 def placeholder(body: list[str]) -> str | None:
-    """Return the placeholder that would make this release say nothing, or None."""
-    joined = "\n".join(body)
-    for marker in PLACEHOLDERS:
-        if marker in joined:
-            return marker
+    """Return the placeholder that would make this release say nothing, or None.
+
+    Only a bullet that *is* the marker counts. A section may legitimately talk about the
+    placeholder — this script's own entry did, and a substring search over the whole body
+    then refused the very release that explains it.
+    """
+    for line in body:
+        text = line.strip()
+        for prefix in ("- ", "* "):
+            if text.startswith(prefix):
+                text = text[len(prefix) :].strip()
+                break
+        for marker in PLACEHOLDERS:
+            if text.startswith(marker):
+                return marker
     return None
 
 
