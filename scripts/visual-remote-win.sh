@@ -115,6 +115,8 @@ esac
 
 #: What to append to the renderer call on the host, empty for the whole matrix.
 LOCALE_ARGS=
+#: The executable spells the same choice `--visual-locale`, like its other renderer flags.
+BINARY_LOCALE_ARGS=
 
 locale_args() {
     # `--locale` reaches the renderer on the host, but a typo is a setup error here rather
@@ -145,6 +147,7 @@ PY
 
 locale_args
 [ -n "$LOCALE" ] && LOCALE_ARGS=" --locale $LOCALE"
+[ -n "$LOCALE" ] && BINARY_LOCALE_ARGS=" --visual-locale $LOCALE"
 
 pending() {
     # One enumerated PENDING reason, printed verbatim, then exit 3.
@@ -203,7 +206,7 @@ BIN_CMD=$(printf '%s' "$BINARY" | tr '/' '\\')
 
 renderer_line() {
     if [ -n "$BINARY" ]; then
-        printf '"%s" --visual-check --visual-display --visual-out "%s"%s' "$BIN_CMD" "$DUMP_DIR" "$LOCALE_ARGS"
+        printf '"%s" --visual-check --visual-display --visual-out "%s"%s' "$BIN_CMD" "$DUMP_DIR" "$BINARY_LOCALE_ARGS"
     else
         printf '%s' ".venv\\Scripts\\python.exe scripts\\visual-check.py --display --out \"$DUMP_DIR\"$LOCALE_ARGS"
     fi

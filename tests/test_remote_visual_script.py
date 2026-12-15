@@ -357,6 +357,52 @@ def test_the_linux_payload_can_run_the_packaged_build(tmp_path) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("script", "extra"),
+    (
+        (
+            WINDOWS,
+            (
+                "--build-dir",
+                r"D:\builds",
+                "--binary",
+                r"D:\builds\dist\CoachHUD\CoachHUD.exe",
+            ),
+        ),
+        (
+            LINUX,
+            (
+                "--repo",
+                "/opt/builds/build",
+                "--binary",
+                "$HOME/build/dist/coachhud/coachhud",
+            ),
+        ),
+    ),
+)
+def test_a_packaged_run_takes_the_executables_locale_flag(script, extra, tmp_path) -> None:
+    """`--locale` is the CLI's UI language; the renderer's language is `--visual-locale`.
+
+    The executable accepts both, so the wrong one does not fail: it renders the whole matrix
+    and quietly overrides the interface language, which is how a `--binary --locale en` run
+    produced 64 images instead of 8.
+    """
+    completed = _run(
+        script,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        *extra,
+        "--locale",
+        "de-DE",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert "--visual-locale de-DE" in payload
+    assert "--locale de-DE" not in payload
+
+
 def test_a_packaged_run_checks_the_executable_and_not_the_venv() -> None:
     """A wrong --binary path is a setup error (exit 1), not one of the PENDING reasons."""
     for script in (WINDOWS, LINUX):

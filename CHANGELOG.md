@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A packed render in one language asked the executable for the wrong flag. `--binary PATH --locale
+  de-DE` appended `--locale de-DE`, which the CLI reads as the interface language, so the run
+  rendered the whole matrix instead of one locale and quietly overrode the UI language. The
+  renderer's flag is `--visual-locale`, the helpers spell it correctly for the executable and keep
+  `--locale` for the checkout's script, and a dry-run test pins the two apart.
+
 ## [1.17.2] - 2026-12-15
 
 ### Fixed
