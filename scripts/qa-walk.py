@@ -488,7 +488,7 @@ class Walk:
         self.record(
             "shell.theme",
             "keyboard",
-            "the theme picker repaints the whole application through the keyboard",
+            "the theme picker repaints the window through the keyboard",
             window.settings_dialog,
         )
 
