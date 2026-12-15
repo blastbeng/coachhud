@@ -392,8 +392,7 @@
 - id: visual.locale_level3
   name: A level-3 render in one chosen language, from either remote helper
   milestone: M14
-  state: partial
-  issue: 40
+  state: works
   tests:
     - tests/test_remote_visual_script.py::test_a_locale_reaches_the_renderer_on_the_host
     - tests/test_remote_visual_script.py::test_without_a_locale_the_host_renders_the_whole_matrix
@@ -402,8 +401,7 @@
 - id: build.remote_either_os
   name: scripts/build-remote.sh builds on whichever OS of the dual-boot host is up
   milestone: M15
-  state: partial
-  issue: 39
+  state: works
   tests:
     - tests/test_remote_build_script.py::test_the_linux_dry_run_renders_the_whole_remote_round
     - tests/test_remote_build_script.py::test_the_windows_dry_run_renders_the_payload_that_already_exists
