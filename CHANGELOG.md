@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.1] - 2026-12-16
+
 ### Fixed
 
 - **A model that cannot see the screen is never activated, and it never drops a frame in
@@ -1941,7 +1943,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.21.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.21.1...HEAD
+[1.21.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.21.1
 [1.21.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.21.0
 [1.20.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.2
 [1.20.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.1
