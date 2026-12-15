@@ -144,6 +144,29 @@ def test_prose_references_accept_a_real_invocation(docs_check, monkeypatch, tree
     assert docs_check.check_prose_references() == []
 
 
+def test_a_catalogue_key_quoted_in_prose_is_not_a_configuration_key(
+    docs_check, monkeypatch, tree
+) -> None:
+    """`mcp.saved` starts with a real section and is an interface string, not a setting."""
+    page = tree / "docs" / "page.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# Page",
+                "The plural key `mcp.saved` and its sibling `mcp.saved_one`.",
+                "A setting that does not exist: `mcp.not_a_setting`",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page])
+
+    reasons = [problem.reason for problem in docs_check.check_prose_references()]
+
+    assert not any("mcp.saved" in reason for reason in reasons if "catalogue" not in reason)
+    assert any("mcp.not_a_setting" in reason for reason in reasons)
+
+
 def test_changelog_archive_is_not_held_to_the_current_schema(docs_check, tree) -> None:
     changelog = tree / "CHANGELOG.md"
     changelog.write_text(

@@ -236,6 +236,17 @@ def _config_paths() -> set[str]:
     return paths
 
 
+def _catalog_keys() -> set[str]:
+    """Every interface string key, so a page may quote a catalogue key without a false hit.
+
+    ``mcp.saved`` starts with a real configuration section and is not one: the prose that
+    documents the interface vocabulary names catalogue keys, and the two namespaces overlap.
+    """
+    from coachhud.i18n import load_catalog
+
+    return set(load_catalog("en"))
+
+
 def _cli_flags() -> set[str]:
     from coachhud.cli import build_parser
 
@@ -331,6 +342,7 @@ def check_prose_references() -> list[Problem]:
     problems: list[Problem] = []
     config_paths = _config_paths()
     sections = {path.split(".", 1)[0] for path in config_paths}
+    catalog_keys = _catalog_keys()
     cli_flags = _cli_flags()
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     make_targets = set(re.findall(r"^([a-zA-Z][a-zA-Z0-9_-]*):", makefile, re.MULTILINE))
@@ -342,6 +354,8 @@ def check_prose_references() -> list[Problem]:
 
         for number, token in _documented_config_keys(text):
             if token.split(".", 1)[0] not in sections:
+                continue
+            if token in catalog_keys:
                 continue
             if not _config_key_exists(token, config_paths):
                 problems.append(
