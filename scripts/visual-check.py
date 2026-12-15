@@ -13,7 +13,13 @@ This is the visual gate, not a screenshot gallery. In offscreen mode it:
   writes those baselines, and doing so must be justified in the commit message;
 * repeats the whole render once per shipped locale and once for the pseudo-locale
   ``en-XA``, whose strings are 30% longer: a label that only fits because English is
-  short is a bug found here and not by a user in Tokyo.
+  short is a bug found here and not by a user in Tokyo;
+* fails when a character of a shipped catalog paints the missing-glyph box, because a
+  locale whose labels are tofu is worse than a locale that does not ship;
+* keeps a reference image per surface, locale and platform for ``en``, ``it`` and ``en-XA``
+  (``--update-baseline``) and diffs against it, while every other locale is asserted only;
+* renders a single language with ``--locale <code>``, which is what the remote level-3 run
+  uses for a German or Russian layout check on a real display.
 
 A missing display or missing Qt is a report, not a crash: the step fails with the reason,
 because a gate that silently skips is worse than one that says it could not run.
@@ -141,6 +147,17 @@ def _size_mismatch_message(
 PSEUDO_SIGNATURE = (160, 90)
 #: Below this mean absolute difference, two renders of the same surface are the same.
 PSEUDO_MIN_DIFF = 0.05
+#: The locales a baseline is kept for, see ``_baselined_locales()``. Every other shipped
+#: locale is asserted (non-blank, sized, no tofu) but never diffed, which keeps
+#: `tests/visual/baseline/` small and stable while still proving the layout of a language
+#: nobody has a reference image for.
+#: A codepoint no font maps: whatever it paints is the "no glyph here" box, and a real
+#: character that paints the same bytes is tofu. It is a plane-16 noncharacter, which Unicode
+#: reserves precisely so that it never has a glyph — private-use codepoints are a bad choice
+#: here, because a coverage font such as Unifont really does draw them.
+UNMAPPED_CODEPOINT = "\U0010ffff"
+#: Every glyph is drawn on the same canvas, so the tofu box and a real glyph are comparable.
+GLYPH_CANVAS = (48, 48)
 
 
 def _difference(image, other, size: tuple[int, int]) -> float:
@@ -300,7 +317,16 @@ def main(argv: list[str] | None = None) -> int:
         metavar="DIR",
         help="write the PNGs here instead of artifacts/visual/offscreen (the remote run does)",
     )
+    parser.add_argument(
+        "--locale",
+        metavar="CODE",
+        help=(
+            "render one locale instead of the whole matrix (the pseudo-locale is en-XA); "
+            "the remote runs use it for a language-specific pass"
+        ),
+    )
     args = parser.parse_args(argv)
+    args.locale = _requested_locale(parser, args.locale)
 
     global ARTIFACTS
     if args.out:
@@ -328,53 +354,15 @@ def main(argv: list[str] | None = None) -> int:
 
     failures: list[str] = []
     per_locale: dict[str, dict[str, object]] = {}
-    for code in _locales():
+    for code in _locales(args.locale):
         per_locale[code] = _render_locale(config, code, failures)
-    _assert_the_pseudo_locale_reached_the_widgets(per_locale, failures)
+        _assert_no_tofu(code, failures)
+    _assert_the_pseudo_locale_reached_the_widgets(per_locale, failures, args.locale is None)
 
-    rendered = per_locale.get("en") or {}
-    baseline_dir = BASELINES
     screen = _screen_size()
-    for name, image in rendered.items():
-        baseline = baseline_dir / f"{name}-{platform_tag}.png"
-        if args.update_baseline:
-            image.save(str(baseline))
-            print(f"{name}: baseline written to {baseline.relative_to(ROOT)}")
-            continue
-        if not baseline.exists():
-            print(f"{name}: no baseline for {platform_tag}, comparison skipped")
-            continue
-        from PIL import Image
-
-        # Baselines are rendered offscreen. On a real display the fonts, the DPI and the
-        # font hinting are the machine's, so a mismatch is reported and never failed: level 2
-        # and level 3 are a report, and only the intrinsic checks above are the gate.
-        report_only = args.display
-
-        with Image.open(baseline) as stored:
-            if stored.size != (image.width(), image.height()):
-                message = _size_mismatch_message(
-                    name,
-                    (image.width(), image.height()),
-                    (stored.size[0], stored.size[1]),
-                    screen,
-                )
-                if report_only:
-                    print(f"{name}: {message} (a real display, reported not failed)")
-                else:
-                    failures.append(message)
-                continue
-        expected = _signature_from_file(baseline)
-        difference = sum(
-            abs(a - b) for a, b in zip(_signature(image), expected, strict=False)
-        ) / len(expected)
-        print(f"{name}: baseline difference {difference:.2f} (tolerance {MAX_DIFF})")
-        if difference > MAX_DIFF:
-            message = f"{name}: differs from the baseline by {difference:.2f}"
-            if report_only:
-                print(f"{name}: {message} (a real display, reported not failed)")
-            else:
-                failures.append(message)
+    for code in _baselined_locales():
+        for name, image in (per_locale.get(code) or {}).items():
+            _compare_with_baseline(code, name, image, platform_tag, screen, args, failures)
 
     if failures:
         for failure in failures:
@@ -384,11 +372,134 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _locales() -> list[str]:
-    """Return every locale the gate renders: the shipped ones, then the pseudo-locale."""
+def _locales(requested: str | None = None) -> list[str]:
+    """Return the locales the gate renders: the shipped ones, then the pseudo-locale.
+
+    With ``requested``, only that one: a language-specific pass is what makes the remote
+    level-3 run usable for a German or Russian layout check without rendering seven locales.
+    """
     from coachhud.i18n import PSEUDO_LOCALE, available_languages
 
-    return [*available_languages(), PSEUDO_LOCALE]
+    every = [*available_languages(), PSEUDO_LOCALE]
+    return [requested] if requested else every
+
+
+def _baselined_locales() -> tuple[str, ...]:
+    """Return the locales whose renders are diffed against a stored image."""
+    from coachhud.i18n import PSEUDO_LOCALE
+
+    return ("en", "it", PSEUDO_LOCALE)
+
+
+def _requested_locale(parser: argparse.ArgumentParser, code: str | None) -> str | None:
+    """Return the locale ``--locale`` asked for, in the spelling the catalogs use."""
+    if not code:
+        return None
+    known = {locale.casefold(): locale for locale in _locales()}
+    if code.casefold() not in known:
+        shipped = ", ".join(sorted(known.values()))
+        parser.error(f"unknown locale {code!r} (shipped: {shipped})")
+    return known[code.casefold()]
+
+
+def _compare_with_baseline(
+    code: str,
+    name: str,
+    image,
+    platform_tag: str,
+    screen: tuple[int, int] | None,
+    args: argparse.Namespace,
+    failures: list[str],
+) -> None:
+    """Diff one render against ``{surface}-{locale}-{platform}.png``, or write it."""
+    label = f"{code}/{name}"
+    baseline = BASELINES / f"{name}-{code}-{platform_tag}.png"
+    if args.update_baseline:
+        BASELINES.mkdir(parents=True, exist_ok=True)
+        image.save(str(baseline))
+        print(f"{label}: baseline written to {baseline.relative_to(ROOT)}")
+        return
+    if not baseline.exists():
+        print(f"{label}: no baseline for {platform_tag}, comparison skipped")
+        return
+    from PIL import Image
+
+    # Baselines are rendered offscreen. On a real display the fonts, the DPI and the font
+    # hinting are the machine's, so a mismatch is reported and never failed: level 2 and
+    # level 3 are a report, and only the intrinsic checks above are the gate.
+    report_only = args.display
+    with Image.open(baseline) as stored:
+        if stored.size != (image.width(), image.height()):
+            message = _size_mismatch_message(
+                label, (image.width(), image.height()), (stored.size[0], stored.size[1]), screen
+            )
+            if report_only:
+                print(f"{label}: {message} (a real display, reported not failed)")
+            else:
+                failures.append(message)
+            return
+    expected = _signature_from_file(baseline)
+    difference = sum(abs(a - b) for a, b in zip(_signature(image), expected, strict=False)) / len(
+        expected
+    )
+    print(f"{label}: baseline difference {difference:.2f} (tolerance {MAX_DIFF})")
+    if difference > MAX_DIFF:
+        message = f"{label}: differs from the baseline by {difference:.2f}"
+        if report_only:
+            print(f"{label}: {message} (a real display, reported not failed)")
+        else:
+            failures.append(message)
+
+
+def _strings_of(code: str) -> dict[str, str]:
+    """Return the catalog a locale is read from, pseudo-locale included."""
+    from coachhud import i18n
+
+    if code == i18n.PSEUDO_LOCALE:
+        return i18n.pseudo_catalog(i18n.load_catalog(i18n.DEFAULT_LANGUAGE))
+    return i18n.load_catalog(code)
+
+
+def _glyph_pixels(char: str) -> bytes:
+    """Return the pixels of one character drawn with the application font."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter
+    from PySide6.QtWidgets import QApplication
+
+    font = QApplication.font()
+    metrics = QFontMetrics(font)
+    image = QImage(GLYPH_CANVAS[0], GLYPH_CANVAS[1], QImage.Format.Format_ARGB32)
+    image.fill(QColor("white"))
+    painter = QPainter(image)
+    painter.setFont(font)
+    painter.setPen(QColor("black"))
+    painter.drawText(QPoint(4, 4 + metrics.ascent()), char)
+    painter.end()
+    return _rgba(image)
+
+
+def _assert_no_tofu(code: str, failures: list[str]) -> None:
+    """Fail when a character of this locale's catalog paints the missing-glyph box.
+
+    ``QFontMetrics.inFontUcs4`` answers ``True`` for a codepoint no font maps on Qt 6 — the
+    fallback machinery answers, not the font — so the check is on pixels: the box an unmapped
+    codepoint paints is the reference, and a character that paints the same bytes has no
+    glyph. Shipping a locale whose accented or Cyrillic labels are boxes is worse than not
+    shipping it.
+    """
+    strings = _strings_of(code)
+    characters = sorted(
+        {char for value in strings.values() for char in value if not char.isspace()}
+    )
+    box = _glyph_pixels(UNMAPPED_CODEPOINT)
+    missing = [char for char in characters if _glyph_pixels(char) == box]
+    if missing:
+        shown = " ".join(f"U+{ord(char):04X} {char!r}" for char in missing[:5])
+        failures.append(
+            f"{code}: {len(missing)} character(s) have no glyph in the interface font: {shown}"
+        )
+        return
+    print(f"{code}: {len(characters)} distinct characters render, no tofu")
 
 
 def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
@@ -428,13 +539,15 @@ LOCALISED_SURFACES = ("main-window", "settings", "local-model", "onboarding", "p
 
 
 def _assert_the_pseudo_locale_reached_the_widgets(
-    per_locale: dict[str, dict[str, object]], failures: list[str]
+    per_locale: dict[str, dict[str, object]], failures: list[str], required: bool = True
 ) -> None:
     """A pseudo render identical to English means the translator never reached the UI."""
     english = per_locale.get("en") or {}
     pseudo = per_locale.get("en-XA") or {}
     if not english or not pseudo:
-        failures.append("the pseudo-locale did not render, so the layout test proved nothing")
+        # A --locale run renders one language on purpose: there is nothing to compare.
+        if required:
+            failures.append("the pseudo-locale did not render, so the layout test proved nothing")
         return
     for name in LOCALISED_SURFACES:
         image = english.get(name)

@@ -8,6 +8,28 @@ Three layers prove three different things, and none of them replaces another:
 | `scripts/visual-check.py` | the pixels: non-blank surfaces, contrast, no tofu, baselines | `make visual`, CI |
 | `scripts/qa-walk.py` | the product: a flow driven through the real widgets | `make qa`, CI |
 
+## The visual gate
+
+`scripts/visual-check.py` is the only renderer of the project, and it renders the real
+widgets — the main window, the settings dialog, the local model page, the walkthrough, the
+picker, the panel and the toast — once per shipped locale and once for the pseudo-locale.
+
+```sh
+python scripts/visual-check.py                            # the gate: offscreen, every locale
+python scripts/visual-check.py --locale de-DE             # one language, for a layout check
+python scripts/visual-check.py --display                  # level 2, on the running display
+python scripts/visual-check.py --out /tmp/visual          # a different artifact root
+python scripts/visual-check.py --update-baseline          # rewrite the reference images
+```
+
+It fails a surface that is blank or the wrong size, a character of a shipped catalogue
+that paints the missing-glyph box, a pseudo render identical to English, and a render that
+drifts from its reference image. The reference images are
+`tests/visual/baseline/{surface}-{locale}-{platform}.png` and exist for `en`, `it` and
+`en-XA` only: every other locale is asserted and never diffed, so the folder stays small.
+`--update-baseline` needs a justification in the commit message, and never from a render
+the display clamped.
+
 ## The scripted walkthrough
 
 `scripts/qa-walk.py` starts the real application — the walkthrough, the main window, the

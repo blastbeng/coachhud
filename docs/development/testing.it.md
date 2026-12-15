@@ -8,6 +8,28 @@ Tre livelli dimostrano tre cose diverse, e nessuno sostituisce l'altro:
 | `scripts/visual-check.py` | i pixel: superfici non vuote, contrasto, niente tofu, baseline | `make visual`, CI |
 | `scripts/qa-walk.py` | il prodotto: un flusso guidato dai widget veri | `make qa`, CI |
 
+## Il gate visivo
+
+`scripts/visual-check.py` è l'unico renderer del progetto, e rende i widget veri — finestra
+principale, dialogo impostazioni, pagina del modello locale, onboarding, picker, pannello e
+toast — una volta per ogni locale spedita e una per la pseudo-locale.
+
+```sh
+python scripts/visual-check.py                            # il gate: offscreen, ogni locale
+python scripts/visual-check.py --locale de-DE             # una sola lingua, controllo impaginazione
+python scripts/visual-check.py --display                  # livello 2, sul display attivo
+python scripts/visual-check.py --out /tmp/visual          # una cartella di artefatti diversa
+python scripts/visual-check.py --update-baseline          # riscrive le immagini di riferimento
+```
+
+Fallisce una superficie vuota o di dimensione sbagliata, un carattere di un catalogo
+spedito che dipinge il riquadro del glifo mancante, un render pseudo identico all'inglese e
+un render che si allontana dalla sua immagine di riferimento. Le immagini di riferimento
+sono `tests/visual/baseline/{superficie}-{locale}-{piattaforma}.png` ed esistono solo per
+`en`, `it` e `en-XA`: ogni altra locale viene verificata e mai confrontata, così la cartella
+resta piccola. `--update-baseline` richiede una giustificazione nel messaggio di commit, e
+mai da un render che il display ha ridotto.
+
 ## La passeggiata scriptata
 
 `scripts/qa-walk.py` avvia l'applicazione vera — onboarding, finestra principale, picker,

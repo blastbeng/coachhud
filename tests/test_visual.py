@@ -16,6 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "visual-check.py"
 ARTIFACTS = ROOT / "artifacts" / "visual" / "offscreen"
+BASELINE = ROOT / "tests" / "visual" / "baseline"
 SURFACES = ("main-window", "picker", "panel", "toast")
 
 
@@ -102,6 +103,98 @@ def test_a_genuine_size_change_still_offers_the_baseline_update() -> None:
     message = module._size_mismatch_message("main-window", (1100, 900), (1240, 920), (1920, 1080))
     assert message.endswith("rerun with --update-baseline if intended")
     assert "display is only" not in message
+
+
+def test_locale_renders_one_language_and_never_the_whole_matrix(tmp_path) -> None:
+    """The remote level-3 run asks for one language; rendering seven is not what it wants."""
+    environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--locale", "de-DE", "--out", str(tmp_path / "remote")],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    folders = sorted(path.name for path in (tmp_path / "remote").iterdir() if path.is_dir())
+    assert folders == ["de-DE"]
+    for name in SURFACES:
+        assert (tmp_path / "remote" / "de-DE" / f"{name}.png").is_file(), name
+
+
+def test_an_unknown_locale_is_refused_with_the_list_of_shipped_ones(tmp_path) -> None:
+    environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--locale", "xx-YY", "--out", str(tmp_path / "remote")],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+    assert completed.returncode != 0
+    assert "unknown locale" in completed.stderr
+    assert "de-DE" in completed.stderr
+
+
+def test_the_baselines_are_keyed_by_surface_locale_and_platform() -> None:
+    from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+    baselines = sorted(BASELINE.glob("*.png"))
+    assert baselines, "the visual gate has no reference image at all"
+
+    known = {*available_languages(), PSEUDO_LOCALE}
+    locales = set()
+    for path in baselines:
+        # `{surface}-{locale}-{platform_tag}`: a surface name and a platform tag both contain
+        # a dash, so the locale is found by name rather than by splitting, and the surface is
+        # whatever is left in front of it.
+        # `en` is a prefix of `en-XA`, so the longest name that matches is the locale.
+        found = max((code for code in known if f"-{code}-" in path.stem), key=len, default=None)
+        assert found is not None, path.name
+        assert path.stem.split(f"-{found}-")[0], path.name
+        locales.add(found)
+    # Only three locales are diffed: the others are asserted, never compared, so the
+    # baseline folder stays small and a shipped translation does not need a reference image.
+    assert locales == {"en", "it", PSEUDO_LOCALE}
+
+
+def test_a_glyph_no_font_has_is_detected_as_tofu() -> None:
+    """The tofu check compares pixels, because `inFontUcs4` answers True for everything."""
+    pytest.importorskip("PySide6")
+    from coachhud.delivery.qtapp import ensure_app
+
+    application, reason = ensure_app()
+    if application is None:  # pragma: no cover - a machine with no Qt runtime
+        pytest.skip(reason)
+    module = _visual_module()
+
+    box = module._glyph_pixels(module.UNMAPPED_CODEPOINT)
+    assert module._glyph_pixels("A") != box
+    # The noncharacters of plane 16 all paint the same box: that is what makes the
+    # comparison a test rather than a guess.
+    assert module._glyph_pixels("\U0010fffd") == box
+    assert module._glyph_pixels("\U0010fffe") == box
+
+    failures: list[str] = []
+    module._assert_no_tofu("en", failures)
+    assert failures == []
+
+    failures.clear()
+    original = module._strings_of
+    module._strings_of = lambda code: {"x": "unmapped \U0010fffd glyph"}
+    try:
+        module._assert_no_tofu("en", failures)
+    finally:
+        module._strings_of = original
+    assert len(failures) == 1
+    assert "no glyph" in failures[0]
+    assert "U+10FFFD" in failures[0]
 
 
 def test_out_writes_every_locale_where_it_was_told_to(tmp_path) -> None:

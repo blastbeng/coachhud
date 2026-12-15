@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Plural forms are data, as the brief asks: a counted sentence is a base key plus the
+  sibling forms its language needs (`mcp.saved`, `mcp.saved_one`, and `_few`/`_many` in
+  Russian), and `tr(key, count=…)` picks one with the CLDR categories implemented in
+  `coachhud/i18n/__init__.py`. Five interface strings that read `tool(s)`/`window(s)` now
+  read correctly for any count — `1 server saved`, `3 сервера сохранено`,
+  `5 серверов сохранено` — in all seven Tier 1 locales. `scripts/i18n-status.py --check`
+  rejects a catalog that lacks a required form, so the gate is not only a pytest, and the
+  key-parity test allows exactly the forms a language needs.
+- `--locale <code>` on `scripts/visual-check.py`: one language instead of the whole
+  matrix, which is what the remote level-3 run needs for a German or Russian layout check
+  on a real display.
+- The visual gate now fails on tofu: every distinct character a shipped catalog contains is
+  drawn and compared with the box an unmapped codepoint paints, because
+  `QFontMetrics.inFontUcs4` answers `True` for a codepoint no font maps on Qt 6. Reference
+  images are now keyed `{surface}-{locale}-{platform}.png` and kept for `en`, `it` and
+  `en-XA`; every other locale is asserted and never diffed.
+
+### Fixed
+
+- `scripts/gen-ts.py` dropped the keys a locale has and English does not, so the compiled
+  catalog the interface actually reads carried no Russian plural form: the window would
+  have said `3 серверов` for every count. Both the generator and the reader now take the
+  union of the two catalogs.
+- `scripts/docs-check.py` reported a catalogue key quoted in prose (`mcp.saved`) as a
+  configuration key that does not exist: the interface namespace and the settings namespace
+  overlap, and a page documenting the vocabulary is not drift.
+
 ## [1.7.0] - 2026-12-15
 
 ### Added
