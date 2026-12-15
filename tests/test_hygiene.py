@@ -88,19 +88,20 @@ def test_launcher_primitives_are_flagged(gate) -> None:
     assert gate.check_line("Start-Process -FilePath $Exe", "scripts/build-exe.ps1") == []
 
 
-def test_a_process_spawn_is_only_allowed_in_the_two_declared_modules(gate) -> None:
+def test_a_process_spawn_is_only_allowed_in_the_chokepoint(gate) -> None:
     line = "process = subprocess.Popen(args)"
     assert gate.check_line(line) == []
-    for allowed in (
+    assert gate.check_line(line, "coachhud/security/spawn.py") == []
+    for stripped in (
         "coachhud/llamacpp/server.py",
         "coachhud/llamacpp/device.py",
         "coachhud/delivery/clipboard.py",
         "coachhud/delivery/tts.py",
         "coachhud/pipeline/context.py",
+        "coachhud/pipeline/runner.py",
     ):
-        assert gate.check_line(line, allowed) == [], allowed
-    flagged = gate.check_line(line, "coachhud/pipeline/runner.py")
-    assert any("process spawn outside the allowlist" in reason for reason in flagged)
+        flagged = gate.check_line(line, stripped)
+        assert any("process spawn outside the chokepoint" in reason for reason in flagged), stripped
     # Outside coachhud/ the dev scripts legitimately run git, pytest and the gates.
     assert gate.check_line(line, "scripts/run_steps.py") == []
 

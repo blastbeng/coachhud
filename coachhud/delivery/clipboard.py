@@ -9,12 +9,12 @@ command-line helper the desktop already ships.
 from __future__ import annotations
 
 import shutil
-import subprocess
 import sys
 from collections.abc import Sequence
 from typing import Protocol
 
 from coachhud.delivery.base import DeliveryError
+from coachhud.security import spawn
 
 COMMAND_TIMEOUT_S = 5
 
@@ -50,18 +50,15 @@ class CommandClipboard:
     def copy(self, text: str) -> None:
         """Run the helper with the answer on stdin."""
         try:
-            completed = subprocess.run(
+            completed = spawn.run(
                 self.command,
-                input=text.encode("utf-8"),
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE,
+                payload=text.encode("utf-8"),
                 timeout=COMMAND_TIMEOUT_S,
-                check=False,
             )
-        except (OSError, subprocess.SubprocessError) as exc:
+        except spawn.HELPER_ERRORS as exc:
             raise DeliveryError(f"{self.name}: cannot copy to the clipboard: {exc}") from exc
-        if completed.returncode != 0:
-            detail = completed.stderr.decode("utf-8", "replace").strip() or "no output"
+        if not completed.ok:
+            detail = completed.err() or "no output"
             raise DeliveryError(f"{self.name}: clipboard command failed: {detail}")
 
 

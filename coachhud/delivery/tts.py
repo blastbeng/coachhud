@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import contextlib
 import shutil
-import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
@@ -25,6 +24,7 @@ from coachhud.delivery.base import DeliveryError
 from coachhud.delivery.spoken import split_locale
 from coachhud.delivery.templates import brief
 from coachhud.providers.keys import resolve_api_key
+from coachhud.security import spawn
 
 SPEECH_TIMEOUT_S = 30.0
 
@@ -170,7 +170,7 @@ class SystemSpeaker:
         voice: str = "",
         platform: str | None = None,
         which: Callable[[str], str | None] = shutil.which,
-        launch: Callable[..., subprocess.Popen | None] | None = None,
+        launch: Callable[..., spawn.Process | None] | None = None,
     ) -> None:
         self.rate = float(rate)
         self.volume = float(volume)
@@ -178,8 +178,8 @@ class SystemSpeaker:
         self.voice = str(voice or "").strip()
         self.platform = platform or sys.platform
         self._which = which
-        self._launch = launch or self._popen
-        self._process: subprocess.Popen | None = None
+        self._launch = launch or spawn.start_speaker
+        self._process: spawn.Process | None = None
 
     @property
     def voice_type(self) -> str:
@@ -252,21 +252,6 @@ class SystemSpeaker:
         command.append(text)
         return (command, None)
 
-    @staticmethod
-    def _popen(command: list[str], text: str | None) -> subprocess.Popen:
-        process = subprocess.Popen(
-            command,
-            stdin=subprocess.PIPE if text is not None else subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-        if text is not None and process.stdin is not None:
-            with contextlib.suppress(BrokenPipeError, OSError):
-                process.stdin.write(text)
-                process.stdin.close()
-        return process
-
     def speak(self, text: str) -> None:
         """Start speaking and return; ``stop()`` cancels it."""
         spoken = " ".join(text.split())
@@ -303,7 +288,7 @@ class FilePlayer:
     name = "file"
 
     def __init__(self) -> None:
-        self._process: subprocess.Popen | None = None
+        self._process: spawn.Process | None = None
         self._winsound = False
 
     def __call__(self, path: Path) -> str:
@@ -322,11 +307,7 @@ class FilePlayer:
         ):
             executable = shutil.which(command[0])
             if executable:
-                self._process = subprocess.Popen(
-                    [executable, *command[1:], str(path)],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
+                self._process = spawn.start_player([executable, *command[1:], str(path)])
                 return command[0]
         path.unlink(missing_ok=True)
         raise DeliveryError(
@@ -380,7 +361,7 @@ class OpenAISpeaker:
         self._client = client
         self._player = player
         self._last_file: Path | None = None
-        self._process: subprocess.Popen | None = None
+        self._process: spawn.Process | None = None
 
     def describe(self) -> str:
         """Return the voice and model in use, and where the voice came from."""

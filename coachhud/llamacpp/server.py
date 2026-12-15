@@ -12,10 +12,10 @@ Rules this module exists to keep:
 * a crash is restarted with backoff up to a cap, and the reason is visible in the log
   ring buffer the UI shows.
 
-The process is spawned with :class:`subprocess.Popen` against the binary the
-:class:`~coachhud.llamacpp.binary.BinaryManager` resolved: that module is the only
-source of an executable path, and the hygiene gate allows the call site here and
-nowhere else.
+The process is spawned by :func:`coachhud.security.spawn.start_server` against the
+binary the :class:`~coachhud.llamacpp.binary.BinaryManager` resolved: that module is the
+only source of an executable path, and :mod:`coachhud.security.spawn` is the only module
+allowed to start a child at all.
 """
 
 from __future__ import annotations
@@ -25,8 +25,6 @@ import contextlib
 import os
 import secrets
 import socket
-import subprocess
-import sys
 import threading
 import time
 from collections import deque
@@ -41,6 +39,7 @@ from coachhud.config.paths import data_dir
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
 from coachhud.llamacpp.device import Choice, choose_device, enumerate_devices
 from coachhud.llamacpp.models import ModelEntry
+from coachhud.security import spawn
 
 LOOPBACK = "127.0.0.1"
 #: Lines kept per server for the viewer: enough to explain a crash, small enough to
@@ -269,16 +268,7 @@ class ServerManager:
     def _launch(self, argv: Sequence[str]) -> Any:
         if self._spawner is not None:
             return self._spawner(argv)
-        return subprocess.Popen(
-            list(argv),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            if sys.platform == "win32"
-            else 0,
-        )
+        return spawn.start_server(argv)
 
     def _watch(self) -> None:
         """Copy the child's output into the ring buffer without blocking the caller."""
@@ -388,18 +378,8 @@ class ServerManager:
         if not holder or holder == os.getpid() or not _alive(holder):
             self.lock_file.unlink(missing_ok=True)
             return False
-        try:
-            if sys.platform == "win32":  # pragma: no cover - platform specific
-                subprocess.run(
-                    ["taskkill", "/PID", str(holder), "/T", "/F"],
-                    capture_output=True,
-                    check=False,
-                    timeout=10,
-                )
-            else:
-                os.kill(holder, 15)
-        except OSError:
-            pass
+        with contextlib.suppress(*spawn.HELPER_ERRORS):
+            spawn.reap(holder)
         self.lock_file.unlink(missing_ok=True)
         return True
 

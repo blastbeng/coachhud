@@ -7,7 +7,9 @@ Two rules live here, both mechanical:
 * :func:`coachhud.security.redaction.redact` runs before anything is written to a
   log or to the memory;
 * :func:`coachhud.security.policy.denied_reason` is the fair-play denylist an MCP
-  tool has to pass before it is offered to the model.
+  tool has to pass before it is offered to the model;
+* :mod:`coachhud.security.spawn` is the only module allowed to start a child process,
+  and the allowlist it holds is the whole list of helpers the app may run.
 
 Nothing here can synthesise input or touch a game process.
 """

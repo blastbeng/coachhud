@@ -9,7 +9,6 @@ background monitor — and only text the user copied themselves.
 from __future__ import annotations
 
 import shutil
-import subprocess
 import sys
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -17,6 +16,7 @@ from typing import Protocol
 
 from coachhud.config import Config, config_dir
 from coachhud.delivery.history import HistoryStore
+from coachhud.security import spawn
 from coachhud.security.untrusted import clean_source, fence
 
 COMMAND_TIMEOUT_S = 5
@@ -59,18 +59,13 @@ class CommandClipboardReader:
     def read(self) -> str:
         """Return the clipboard text, or explain why the helper failed."""
         try:
-            completed = subprocess.run(
-                self.command,
-                capture_output=True,
-                timeout=COMMAND_TIMEOUT_S,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:
+            completed = spawn.run(self.command, timeout=COMMAND_TIMEOUT_S)
+        except spawn.HELPER_ERRORS as exc:
             raise ClipboardReadError(f"{self.name}: cannot read the clipboard: {exc}") from exc
-        if completed.returncode != 0:
-            detail = completed.stderr.decode("utf-8", "replace").strip() or "no output"
+        if not completed.ok:
+            detail = completed.err() or "no output"
             raise ClipboardReadError(f"{self.name}: clipboard read failed: {detail}")
-        return completed.stdout.decode("utf-8", "replace")
+        return completed.out()
 
 
 class WindowsClipboardReader:

@@ -57,6 +57,12 @@ test equivalente esistente invece di aggiungerne uno quasi duplicato.
 - La configurazione è dato, non codice: un provider è un file TOML più un golden test, e i doc
   generati (`gen-config-docs.py`, `gen-provider-docs.py`) si rigenerano, non si modificano a mano.
 - Nessun colore cablato: l'interfaccia è guidata dai token di `coachhud/themes/`.
+- Un processo figlio si avvia solo tramite `coachhud/security/spawn.py`. Nessun altro modulo sotto
+  `coachhud/` importa `subprocess`, l'allowlist in quel file è la lista completa degli helper che
+  l'app può eseguire — il `llama-server` gestito, `nvidia-smi`, l'helper degli appunti, il motore
+  vocale, il lettore audio e il reaper di un server rimasto orfano — e un nuovo chiamante aggiunge
+  lì una funzione o non avvia nulla. `tests/test_spawn.py` fallisce se un modulo aggira il
+  chokepoint e `scripts/check-hygiene.py` fallisce su una chiamata di spawn altrove.
 - Il contenuto pubblico passa `scripts/check-hygiene.py`: niente IP privati, hostname, percorsi
   utente, chiavi, simboli di sintesi input o manomissione di processi, nessuna richiesta di
   elevazione.

@@ -1,0 +1,89 @@
+"""The spawn chokepoint: one module may start a child, and the allowlist is short.
+
+The architecture rule is mechanical — ``coachhud/security/spawn.py`` is the only module
+under ``coachhud/`` allowed to import :mod:`subprocess` — and these tests are what make
+it true, together with the hygiene gate that flags a spawn call anywhere else. The
+helpers themselves are exercised with the running interpreter as the child, so nothing
+here needs a display, a network or a GPU.
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+import pytest
+
+from coachhud.security import spawn
+
+PACKAGE = Path(__file__).resolve().parents[1] / "coachhud"
+CHOKEPOINT = PACKAGE / "security" / "spawn.py"
+
+
+def _modules_importing_subprocess() -> list[str]:
+    """Return every module under the package that imports :mod:`subprocess`."""
+    found: list[str] = []
+    for path in sorted(PACKAGE.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import) and any(a.name == "subprocess" for a in node.names):
+                found.append(str(path.relative_to(PACKAGE.parent)))
+                break
+            if isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+                found.append(str(path.relative_to(PACKAGE.parent)))
+                break
+    return found
+
+
+def test_only_the_chokepoint_imports_subprocess() -> None:
+    assert _modules_importing_subprocess() == [str(CHOKEPOINT.relative_to(PACKAGE.parent))]
+
+
+def test_the_allowlist_is_the_documented_one() -> None:
+    assert spawn.ALLOWED_CHILDREN[:2] == ("llama-server", "nvidia-smi")
+    assert "clipboard helper" in spawn.ALLOWED_CHILDREN
+    assert "speech engine" in spawn.ALLOWED_CHILDREN
+    assert "audio player" in spawn.ALLOWED_CHILDREN
+
+
+def test_run_returns_the_output_of_the_helper() -> None:
+    completed = spawn.run([sys.executable, "-c", "print('ready')"], timeout=30)
+    assert completed.ok
+    assert completed.out().strip() == "ready"
+    assert completed.err() == ""
+    assert completed.argv[0] == sys.executable
+
+
+def test_run_hands_the_payload_to_the_helper_and_never_inherits_stdin() -> None:
+    script = "import sys; sys.stdout.write(sys.stdin.read().upper())"
+    completed = spawn.run([sys.executable, "-c", script], payload=b"last answer", timeout=30)
+    assert completed.ok
+    assert completed.out() == "LAST ANSWER"
+
+    # Without a payload the child gets an empty stdin instead of ours: a helper that
+    # would read until EOF must not be able to wait forever.
+    reading = spawn.run(
+        [sys.executable, "-c", "import sys; print(len(sys.stdin.read()))"], timeout=30
+    )
+    assert reading.out().strip() == "0"
+
+
+def test_a_helper_that_never_answers_is_a_timeout_not_a_hang() -> None:
+    with pytest.raises(spawn.HELPER_ERRORS):
+        spawn.run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=0.2)
+
+
+def test_a_failing_helper_reports_its_stderr() -> None:
+    completed = spawn.run(
+        [sys.executable, "-c", "import sys; sys.stderr.write('no display'); raise SystemExit(2)"],
+        timeout=30,
+    )
+    assert not completed.ok
+    assert completed.returncode == 2
+    assert completed.err() == "no display"
+
+
+def test_reap_ignores_an_impossible_pid() -> None:
+    assert spawn.reap(0) is False
+    assert spawn.reap(-1) is False

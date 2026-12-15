@@ -122,20 +122,16 @@ LAUNCHER_RULES = [
     ("launcher primitive (no game launcher)", re.compile(r"(?i)\bxdg-open\b")),
 ]
 
-#: Where the app may spawn a process, and nowhere else. Each entry is a helper the
-#: product documents, with a fixed argv built by the app (never by the model):
+#: Where the app may spawn a process, and nowhere else. The chokepoint holds the whole
+#: allowlist in one place, each entry a helper the product documents with a fixed argv
+#: built by the app (never by the model):
 #:   * the managed ``llama-server``, whose path comes from the binary manager;
 #:   * ``nvidia-smi``, read-only GPU enumeration, run with a fixed argument list;
-#:   * the clipboard helper (``xclip``/``wl-copy``/``Get-Clipboard``) on request only;
-#:   * the speech engine (``spdet-say``/``espeak-ng``/SAPI) when TTS is enabled.
-#: A ``subprocess`` call site anywhere else in ``coachhud/`` is a defect, not a style.
-SPAWN_ALLOWED_PATHS = {
-    "coachhud/llamacpp/server.py",
-    "coachhud/llamacpp/device.py",
-    "coachhud/delivery/clipboard.py",
-    "coachhud/delivery/tts.py",
-    "coachhud/pipeline/context.py",
-}
+#:   * the clipboard helper (``xclip``/``wl-copy``/``clip``) on request only;
+#:   * the speech engine (``spd-say``/SAPI) and the audio player when TTS is enabled;
+#:   * a stale ``llama-server`` left by a crash, reaped by pid.
+#: A spawn call in any other module under ``coachhud/`` is a defect, not a style.
+SPAWN_ALLOWED_PATHS = {"coachhud/security/spawn.py"}
 
 #: The only files allowed to launch a process by name: the build scripts run the
 #: executable they just produced for the smoke test. Nothing under coachhud/ may.
@@ -145,7 +141,7 @@ LAUNCHER_ALLOWED_PATHS = {
 }
 
 SPAWN_RULE = (
-    "process spawn outside the allowlist (llama-server and nvidia-smi only)",
+    "process spawn outside the chokepoint (coachhud/security/spawn.py only)",
     re.compile(
         r"\b(?:subprocess\.(?:Popen|run|call|check_call|check_output)|os\.(?:system|popen"
         r"|spawn\w*|exec\w*)|Popen\(|ShellExecute)"

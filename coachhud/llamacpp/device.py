@@ -13,11 +13,12 @@ from __future__ import annotations
 import os
 import re
 import shutil
-import subprocess
 import sys
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from coachhud.security import spawn
 
 #: ``card0`` is a card; ``card0-DP-1`` and ``card1-HDMI-A-1`` are its connectors.
 _CARD = re.compile(r"card(\d+)")
@@ -193,20 +194,17 @@ def _nvidia_smi_devices() -> DevicesReport:
     if not executable:
         return DevicesReport(notes=("nvidia-smi is not installed",))
     try:
-        completed = subprocess.run(
+        completed = spawn.run(
             [
                 executable,
                 "--query-gpu=index,name,memory.total,memory.free",
                 "--format=csv,noheader,nounits",
             ],
-            capture_output=True,
-            text=True,
             timeout=5,
-            check=False,
         )
-    except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - environment
+    except spawn.HELPER_ERRORS as exc:  # pragma: no cover - environment
         return DevicesReport(notes=(f"nvidia-smi could not run: {exc}",))
-    devices = parse_nvidia_smi(completed.stdout)
+    devices = parse_nvidia_smi(completed.out())
     if not devices:
         return DevicesReport(notes=("nvidia-smi reported no GPU",))
     return DevicesReport(devices=devices)
