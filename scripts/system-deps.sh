@@ -2,8 +2,9 @@
 # System packages, in one place: check, list or install what scripts/system-deps.txt names.
 #
 #   scripts/system-deps.sh --check     report what is missing, exit 1 (the gate; never installs)
-#   scripts/system-deps.sh --list      print every package with its resolved version
-#   scripts/system-deps.sh --install   install the missing ones (local machine, needs sudo)
+#   scripts/system-deps.sh --optional  report the optional group only, always exit 0
+#   scripts/system-deps.sh --list      print every package with its group and version
+#   scripts/system-deps.sh --install   install the missing required ones (local machine, sudo)
 #
 # Three rules this script follows: it never upgrades, removes or purges anything; it never
 # touches Python packages (those live in .venv); and it never waits for a password. When
@@ -16,12 +17,17 @@ MANIFEST=${SYSTEM_DEPS_MANIFEST:-$SCRIPT_DIR/system-deps.txt}
 TAB=$(printf '\t')
 
 usage() {
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 mode=check
+want_group=required
 case "${1:---check}" in
     --check) mode=check ;;
+    --optional)
+        mode=optional
+        want_group=optional
+        ;;
     --install) mode=install ;;
     --list) mode=list ;;
     -h | --help)
@@ -29,7 +35,7 @@ case "${1:---check}" in
         exit 0
         ;;
     *)
-        echo "system-deps: unknown mode '$1' (use --check, --list or --install)" >&2
+        echo "system-deps: unknown mode '$1' (use --check, --optional, --list or --install)" >&2
         exit 2
         ;;
 esac
@@ -52,20 +58,33 @@ fi
 listing=$(mktemp)
 trap 'rm -f "$listing"' EXIT INT TERM
 
-# name <TAB> minimum-version <TAB> reason, from `name  # reason, >=minimum`.
-awk -F'#' '
+# name <TAB> minimum-version <TAB> reason <TAB> group, from `name  # reason, >=minimum`.
+# A `# group: <name>` comment line switches the group of everything below it; the group of a
+# package without a marker above it is `required`, which is what the gate covers.
+awk -F'#' -v default_group=required '
+    BEGIN { group = default_group }
     /^[[:space:]]*$/ { next }
-    /^[[:space:]]*#/ { next }
     {
         name = $1
         gsub(/[[:space:]]/, "", name)
+    }
+    name == "" {
+        if ($2 ~ /^[[:space:]]*group[[:space:]]*:/) {
+            marker = $2
+            sub(/^[[:space:]]*group[[:space:]]*:[[:space:]]*/, "", marker)
+            gsub(/[[:space:]]+$/, "", marker)
+            group = (marker == "" ? default_group : marker)
+        }
+        next
+    }
+    {
         comment = $2
         minimum = ""
         if (match(comment, />=[^,[:space:]]+/)) {
             minimum = substr(comment, RSTART + 2, RLENGTH - 2)
         }
         gsub(/^[[:space:]]+|[[:space:]]+$/, "", comment)
-        print name "\t" minimum "\t" comment
+        print name "\t" minimum "\t" comment "\t" group
     }
 ' "$MANIFEST" >"$listing"
 
@@ -91,8 +110,10 @@ version_ok() {
 }
 
 collect() {
-    # Print "name <TAB> minimum <TAB> reason <TAB> state" for everything unusable.
-    while IFS=$TAB read -r name minimum reason; do
+    # Print "name <TAB> minimum <TAB> reason <TAB> state" for everything unusable
+    # in the group being asked about.
+    while IFS=$TAB read -r name minimum reason group; do
+        [ "$group" = "$want_group" ] || continue
         if ! present "$name"; then
             printf '%s\t%s\t%s\tmissing\n' "$name" "$minimum" "$reason"
             continue
@@ -105,25 +126,48 @@ collect() {
 }
 
 if [ "$mode" = list ]; then
-    printf '%-22s %-26s %s\n' PACKAGE VERSION REASON
-    while IFS=$TAB read -r name minimum reason; do
+    printf '%-22s %-26s %-10s %s\n' PACKAGE VERSION GROUP REASON
+    while IFS=$TAB read -r name minimum reason group; do
         version=$(installed_version "$name")
         if ! present "$name"; then
             version="(not installed)"
         fi
-        printf '%-22s %-26s %s\n' "$name" "$version" "$reason"
+        printf '%-22s %-26s %-10s %s\n' "$name" "$version" "$group" "$reason"
     done <"$listing"
     exit 0
 fi
 
 problems=$(collect)
+total=$(awk -F"$TAB" -v want="$want_group" '$4 == want' "$listing" | wc -l | tr -d ' ')
 if [ -z "$problems" ]; then
-    echo "system packages: all $(wc -l <"$listing" | tr -d ' ') present"
+    if [ "$mode" = optional ]; then
+        echo "optional system packages: all $total present"
+    else
+        echo "system packages: all $total present"
+    fi
     exit 0
 fi
 
 missing_names=$(printf '%s\n' "$problems" | cut -f1 | tr '\n' ' ')
 count=$(printf '%s\n' "$problems" | wc -l | tr -d ' ')
+
+if [ "$mode" = optional ]; then
+    # A gate must never fail over a voice: this mode reports and always exits 0.
+    printf '%s\n' "$problems" | while IFS=$TAB read -r name minimum reason state; do
+        suffix=""
+        if [ -n "$minimum" ]; then
+            suffix=" (needs >=$minimum)"
+        fi
+        if [ "$state" = "missing" ]; then
+            echo "optional: $name$suffix — $reason"
+        else
+            echo "optional: $name $state$suffix — $reason"
+        fi
+    done
+    echo "optional system packages: $count not installed — the app works without them, and"
+    echo "  the voice settings say so; install them with your package manager when you want the system voice"
+    exit 0
+fi
 
 if [ "$mode" = check ]; then
     printf '%s\n' "$problems" | while IFS=$TAB read -r name minimum reason state; do

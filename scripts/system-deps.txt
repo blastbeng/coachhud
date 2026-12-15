@@ -35,3 +35,10 @@ xdg-desktop-portal     # org.freedesktop.portal.Screenshot over D-Bus, >=1.16
 # --- Gates and tests ---
 xvfb                   # headless X11 server for the capture end-to-end check, >=21.1
 x11-utils              # xmessage: a real X11 client the capture test attaches to, >=7.7
+
+# --- Optional: the system voice. Reported by `--optional`, never a gate ---
+# Everything below is `group: optional`: the app works without it, the voice settings say
+# "install speech-dispatcher (spd-say)" when it is absent, and no gate may fail over it.
+# group: optional
+speech-dispatcher      # spd-say: the Linux system TTS engine the voice settings call, >=0.9
+espeak-ng              # the synthesizer speech-dispatcher drives by default, >=1.49
