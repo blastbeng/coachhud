@@ -128,7 +128,7 @@ class AskOutcome:
         calls = f", {len(self.tool_calls)} tool call(s)" if self.tool_calls else ""
         spent = f", {self.budget}" if self.budget else ""
         return (
-            f"{self.answer.provider}/{self.answer.model} in {self.elapsed_ms} ms, "
+            f"{self.answer.provider}/{model_label(self.answer.model)} in {self.elapsed_ms} ms, "
             f"{self.completion.usage.total_tokens} tokens, {frame}{searches}{memories}{calls}, "
             f"delivery: {self.report.summary()}{spent}"
         )
@@ -143,6 +143,17 @@ class AskOutcome:
         if not self.notes:
             return self.describe()
         return f"{self.describe()} — {'; '.join(self.notes)}"
+
+
+def model_label(model: str) -> str:
+    """Return the name of a model, never the path it was loaded from.
+
+    A bundled llama.cpp answers with the absolute path of the GGUF it loaded, and that path
+    carries the user's home directory into the status line, the answer metadata and every
+    screenshot of the app. The file name identifies the model just as well.
+    """
+    cleaned = str(model or "").replace("\\", "/").rstrip("/")
+    return cleaned.rsplit("/", 1)[-1] if "/" in cleaned else cleaned
 
 
 def channel_line_limit(config: Config) -> tuple[str, int]:

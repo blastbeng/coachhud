@@ -530,6 +530,24 @@ def test_status_line_carries_the_tool_notes() -> None:
     assert "search: needs setup" in line and "memory: disabled" in line
 
 
+def test_the_status_line_names_the_model_without_its_path() -> None:
+    from coachhud.delivery import Answer
+    from coachhud.pipeline.runner import AskOutcome, model_label
+    from coachhud.providers import Completion, Usage
+
+    # A bundled llama.cpp reports the GGUF it loaded, and the path carries the home folder.
+    local = r"C:\Users\<user>\AppData\Local\coachhud\models\ornith\Ornith-Q4_K_M.gguf"
+    assert model_label(local) == "Ornith-Q4_K_M.gguf"
+    assert model_label("/models/x.gguf") == "x.gguf"
+    assert model_label("gpt-4o-mini") == "gpt-4o-mini"
+    outcome = AskOutcome(
+        answer=Answer(text="x", provider="llamacpp-managed", model=local),
+        completion=Completion(text="x", usage=Usage(prompt_tokens=1, completion_tokens=1)),
+    )
+    assert "Ornith-Q4_K_M.gguf" in outcome.describe()
+    assert "Users" not in outcome.describe()
+
+
 def test_search_tool_result_is_fenced_and_reaches_the_prompt(tmp_path) -> None:
     config = make_config(tmp_path)
     config.set("search.enabled", True)

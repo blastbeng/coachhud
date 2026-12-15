@@ -185,13 +185,21 @@ def test_the_toggles_follow_a_saved_configuration_change(app, tmp_path) -> None:
 def test_a_badge_says_needs_setup_when_the_tool_has_no_backend(app, tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
     window = make_window(tmp_path)
-    # Search ships on with a keyless engine in the chain, so it is genuinely usable.
+    # Search ships on, and the badge is honest about it: the keyless engines answer a bot
+    # challenge, so the default chain has no backend until one is configured.
+    window.refresh_state()
+    assert window.badge_search.text() == "Search · needs setup"
+    assert window.badge_search.property("state") == "warn"
+    # A SearXNG instance is a backend, and the badge says so.
+    window.config.set("search.chain", ["searxng"])
+    window.config.set("search.searxng_url", "http://searxng.test/")
+    window.tool_states(refresh=True)
     window.refresh_state()
     assert window.badge_search.text() == "Search · on"
     assert window.badge_search.property("state") == "ok"
     # A chain that cannot run must not read "on": the badge shows the resolved state and
     # the tooltip names the missing piece, from the same resolver the ask and --doctor use.
-    window.config.set("search.chain", ["searxng"])
+    window.config.set("search.searxng_url", "")
     window.tool_states(refresh=True)
     window.refresh_state()
     assert window.badge_search.text() == "Search · needs setup"

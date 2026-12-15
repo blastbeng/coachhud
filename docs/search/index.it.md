@@ -44,6 +44,13 @@ chain = ["searxng", "searxng-html", "duckduckgo"]
 Un provider senza chiave viene saltato, non è un errore. L'URL di SearXNG non finisce mai nel
 repository: mettilo in `config.local.toml` o nell'ambiente.
 
+I motori pubblici non sono un backend da soli: `html.duckduckgo.com` risponde con una sfida
+anti-bot (HTTP 202 con una pagina interstiziale) a tutto ciò che non è un browser, quindi una
+catena fatta solo di motori senza chiave si risolve in `needs setup` invece di mandare una
+query che non può riuscire. Badge, richiesta e `--doctor` lo dicono con le stesse parole, e la
+risposta viene prodotta senza la ricerca. Un'istanza SearXNG o un provider con chiave riporta
+la catena su `on`.
+
 ```toml
 # config.local.toml — mai committato
 [search]

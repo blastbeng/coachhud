@@ -90,7 +90,9 @@ def test_an_acknowledged_probe_reports_its_scope(tmp_path) -> None:
 def test_the_built_in_tools_ship_on_and_mcp_does_not() -> None:
     code, output = _lines(Config.defaults())
     assert code == 0
-    assert any(line.startswith("PASS search") for line in output)
+    # Search ships on and is honest on a fresh install: the keyless engines answer a bot
+    # challenge, so the line is needs-setup and the asks continue without the tool.
+    assert any(line.startswith("WARN search: needs setup") for line in output)
     assert any(line.startswith("PASS memory") for line in output)
     assert any(line.startswith("SKIP mcp: disabled") for line in output)
 
@@ -105,14 +107,15 @@ def test_disabling_a_built_in_tool_is_a_skip_with_the_reason(tmp_path) -> None:
     assert any(line.startswith("SKIP memory: disabled in the config") for line in output)
 
 
-def test_enabled_search_reports_its_chain(monkeypatch) -> None:
+def test_enabled_search_reports_why_the_chain_cannot_answer(monkeypatch) -> None:
     monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
     config = Config.defaults()
     code, output = _lines(config)
     assert code == 0
-    line = next(line for line in output if line.startswith("PASS search"))
-    assert "chain: duckduckgo" in line
-    assert "no SearXNG URL" in line
+    line = next(line for line in output if "search: needs setup" in line)
+    # The reason names the missing piece, so the fix is one line away in the report.
+    assert "keyless engines" in line
+    assert "search.searxng_url" in line
 
 
 def test_search_chain_without_any_usable_provider_needs_setup(monkeypatch) -> None:

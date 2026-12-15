@@ -21,7 +21,7 @@ from coachhud.config import Config
 from coachhud.config.paths import memory_db_path
 from coachhud.mcpclient import MCPConfigError, ServerSpec, load_specs, mcp_enabled
 from coachhud.memory import MemoryError, memory_enabled, probe_readable
-from coachhud.search import SearchService, search_enabled
+from coachhud.search import KEYLESS_PROVIDERS, SearchService, search_enabled
 from coachhud.security.redaction import redact
 
 SEARCH = "search"
@@ -76,9 +76,20 @@ def search_state(config: Config, *, service: SearchService | None = None) -> Too
     service = service if service is not None else SearchService(config)
     if not service.slots:
         return ToolState(SEARCH, NEEDS_SETUP, "search.chain is empty, so no provider is tried")
-    if not any(slot.usable for slot in service.slots):
+    usable = [slot for slot in service.slots if slot.usable]
+    if not usable:
         blocked = "; ".join(slot.describe() for slot in service.slots if not slot.usable)
         return ToolState(SEARCH, NEEDS_SETUP, blocked or "no provider is usable")
+    if all(slot.name in KEYLESS_PROVIDERS for slot in usable):
+        # The public engines answer a bot challenge to anything that is not a browser. Sending
+        # the query anyway burns the request budget and fills the answer with two failure
+        # notes; saying "needs setup" is the honest state, and the ask completes without it.
+        return ToolState(
+            SEARCH,
+            NEEDS_SETUP,
+            "only keyless engines are configured, and they answer a bot challenge instead of "
+            "results: set search.searxng_url or a keyed provider",
+        )
     return ToolState(SEARCH, ON)
 
 

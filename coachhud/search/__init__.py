@@ -20,6 +20,7 @@ from coachhud.search.base import (
 )
 from coachhud.search.cache import SearchCache
 from coachhud.search.chain import (
+    KEYLESS_PROVIDERS,
     SEARCH_PROVIDERS,
     ProviderSlot,
     SearchService,
@@ -32,6 +33,7 @@ from coachhud.search.page import fetch_page
 __all__ = [
     "DEFAULT_MAX_RESULTS",
     "HARD_MAX_RESULTS",
+    "KEYLESS_PROVIDERS",
     "SEARCH_PROVIDERS",
     "Hit",
     "ProviderSlot",

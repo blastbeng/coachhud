@@ -37,6 +37,10 @@ SEARCH_PROVIDERS = (
     "serper",
     "google-cse",
 )
+#: Engines that answer without a key. They are the last resort of the chain and they are not
+#: a backend on their own: the public endpoints answer a bot challenge to anything that is
+#: not a browser, so a chain made only of these reports ``needs setup`` instead of querying.
+KEYLESS_PROVIDERS = ("duckduckgo",)
 MAX_PAGE_FETCH_SHARE = 0.5  # a page fetch never eats more than half the remaining budget
 
 
@@ -272,6 +276,7 @@ class SearchService:
 
 
 __all__ = [
+    "KEYLESS_PROVIDERS",
     "SEARCH_PROVIDERS",
     "ProviderSlot",
     "SearchService",

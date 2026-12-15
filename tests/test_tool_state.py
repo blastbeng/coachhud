@@ -34,10 +34,24 @@ def test_every_tool_family_is_resolved() -> None:
     assert set(states) == set(TOOLS) == {SEARCH, MEMORY, MCP}
 
 
-def test_search_with_a_keyless_provider_is_on(monkeypatch) -> None:
+def test_a_keyless_engine_alone_needs_setup(monkeypatch) -> None:
+    # The public engines answer a bot challenge to anything that is not a browser, so a chain
+    # made only of them is not a backend: it reports the state and the ask runs without it.
     monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
     config = Config.defaults()
     config.set("search.chain", ["duckduckgo"])
+    state = search_state(config)
+    assert state.state == NEEDS_SETUP
+    assert not state.usable and state.needs_setup
+    assert "keyless" in state.reason
+    assert "search.searxng_url" in state.reason
+
+
+def test_one_real_backend_brings_the_chain_back_on(monkeypatch) -> None:
+    monkeypatch.delenv("COACH_SEARXNG_URL", raising=False)
+    config = Config.defaults()
+    config.set("search.chain", ["searxng", "duckduckgo"])
+    config.set("search.searxng_url", "http://searxng.test/")
     state = search_state(config)
     assert state.state == ON
     assert state.usable and not state.needs_setup

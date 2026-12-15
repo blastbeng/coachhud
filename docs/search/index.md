@@ -43,6 +43,13 @@ chain = ["searxng", "searxng-html", "duckduckgo"]
 A provider whose key is missing is skipped, not an error. The SearXNG URL is never committed:
 put it in `config.local.toml` or the environment.
 
+The public engines are not a backend on their own: `html.duckduckgo.com` answers a bot
+challenge (HTTP 202 with an interstitial) to anything that is not a browser, so a chain made
+only of keyless engines resolves to `needs setup` instead of sending a query that cannot
+succeed. The badge, the ask and `--doctor` all say so in the same words, and the answer is
+produced without search. One SearXNG instance or one keyed provider brings the chain back to
+`on`.
+
 ```toml
 # config.local.toml — never committed
 [search]

@@ -44,6 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Search reports `needs setup` instead of failing twice per request.** A chain made only of
+  keyless engines cannot answer — the public endpoint replies with a bot challenge — so it used to
+  burn two queries and print two long failure notes under every answer. The state is now resolved
+  as `needs setup`, in the badge, the ask and `--doctor`, and the answer is produced without the
+  tool. One SearXNG instance or one keyed provider brings it back to `on`.
+- The status line names the model, not the path it was loaded from: a bundled llama.cpp used to
+  print the absolute GGUF path (home directory included) into the answer metadata.
 - A packed render in one language asked the executable for the wrong flag. `--binary PATH --locale
   de-DE` appended `--locale de-DE`, which the CLI reads as the interface language, so the run
   rendered the whole matrix instead of one locale and quietly overrode the UI language. The
