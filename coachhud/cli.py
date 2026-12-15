@@ -689,14 +689,38 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         if not found:
             print(f"search: nothing matches {query!r}")
             return EXIT_OK
+        from coachhud.llamacpp.policy import (
+            OFFERED,
+            Candidate,
+            SelectionPolicy,
+            judge,
+            unavailable,
+        )
+        from coachhud.llamacpp.policy import target as policy_target
+
+        devices, headroom, ram = policy_target(config)
+        verdicts: list[Candidate] = []
         for model in found:
-            print(model.describe())
             try:
                 plan = models.plan(model.id)
-            except Exception as exc:
-                print(f"  skipped: {exc}")
+            except ModelError as exc:
+                verdicts.append(unavailable(model.id, str(exc)))
                 continue
-            print(f"  {plan.describe()}")
+            verdicts.append(judge(plan, devices=devices, headroom_mb=headroom, ram_mb=ram))
+        kept, hidden = SelectionPolicy().apply(verdicts)
+        for candidate in kept:
+            print(candidate.repo)
+            print(f"  {candidate.verdict}: {candidate.detail or candidate.estimate.describe()}")
+        print(
+            f"search: {len(kept)} offered, {len(hidden)} hidden (the policy is vision-only and must fit)"
+        )
+        for candidate in hidden:
+            print(f"  hidden {candidate.repo}: {candidate.verdict}: {candidate.detail}")
+        if not any(candidate.verdict == OFFERED for candidate in verdicts):
+            print(
+                "search: nothing here can see the screen and fit this machine; "
+                "pass --llamacpp-query differently or install a smaller quant"
+            )
         return EXIT_OK
 
     if action == "add":

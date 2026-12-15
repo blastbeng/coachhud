@@ -326,6 +326,60 @@ def split_weights(devices: Iterable[Device]) -> tuple[float, ...]:
     return tuple(round(max(1, device.free_mb) / total, 3) for device in found)
 
 
+def _meminfo_ram_mb(path: Path = Path("/proc/meminfo")) -> int:
+    """Read ``MemTotal`` from procfs; a kernel that does not publish it answers ``0``."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    for line in text.splitlines():
+        name, _, rest = line.partition(":")
+        if name.strip() != "MemTotal":
+            continue
+        value = rest.split()
+        if value and value[0].isdigit():
+            return int(value[0]) // 1024
+    return 0
+
+
+def _win32_ram_mb() -> int:  # pragma: no cover - only reachable on Windows
+    """Ask Win32 how much physical memory the machine has; read-only and unelevated."""
+    import ctypes
+
+    class Memory(ctypes.Structure):
+        _fields_ = [
+            ("length", ctypes.c_ulong),
+            ("load", ctypes.c_ulong),
+            ("total", ctypes.c_ulonglong),
+            ("available", ctypes.c_ulonglong),
+            ("page_total", ctypes.c_ulonglong),
+            ("page_available", ctypes.c_ulonglong),
+            ("virtual_total", ctypes.c_ulonglong),
+            ("virtual_available", ctypes.c_ulonglong),
+            ("extended", ctypes.c_ulonglong),
+        ]
+
+    try:
+        kernel32 = ctypes.windll.kernel32
+    except AttributeError:
+        return 0
+    status = Memory()
+    status.length = ctypes.sizeof(Memory)
+    if not kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        return 0
+    return int(status.total // (1024 * 1024))
+
+
+def total_ram_mb() -> int:
+    """Return the installed RAM in MB, or ``0`` when this platform will not say.
+
+    The CPU-only model policy needs one number — how much memory the machine has — and
+    "unknown" is an answer: the filter then stops excluding on size instead of inventing a
+    figure. Nothing here is elevated and nothing reads another process.
+    """
+    return _meminfo_ram_mb() or _win32_ram_mb()
+
+
 __all__ = [
     "Choice",
     "Device",
@@ -338,4 +392,5 @@ __all__ = [
     "parse_nvidia_smi",
     "parse_sysfs_drm",
     "split_weights",
+    "total_ram_mb",
 ]

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The model search offers vision models only, and only those that fit this machine.** The
+  library screen used to list every GGUF hit with its size and let the user download one that could
+  not see the screen or could not fit next to the game. `coachhud/llamacpp/policy.py`
+  now judges every candidate before it is shown: it needs a GGUF, an `mmproj` projector, and an
+  estimate (weights + projector + KV cache at the chosen context + buffers) that fits the free
+  VRAM minus `llamacpp.vram_headroom_mb`; on a machine with no visible GPU the budget becomes the
+  installed RAM minus a 4 GiB reserve, and the screen says plainly that inference will be slow. The
+  table gained a verdict column and a column with the numbers behind it, every hidden entry keeps
+  its reason, and the count of hidden entries is printed under the results. Two escape hatches,
+  both off by default, bring them back — *show models that do not fit* and *show text-only
+  models*. `coachhud --llamacpp search` applies the same policy through the same function, so the
+  table and the command line cannot disagree, and the verdict card under the results compares the
+  estimate with the budget it was judged against.
+
 ## [1.16.0] - 2026-12-15
 
 ### Added

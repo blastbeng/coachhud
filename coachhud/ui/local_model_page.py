@@ -18,7 +18,12 @@ from coachhud.config import Config
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
-from coachhud.llamacpp.device import DevicesReport, enumerate_devices
+from coachhud.llamacpp.device import (
+    Device,
+    DevicesReport,
+    enumerate_devices,
+    total_ram_mb,
+)
 from coachhud.llamacpp.models import (
     DEFAULT_CONTEXT,
     DEFAULT_MODEL_REPO,
@@ -29,6 +34,14 @@ from coachhud.llamacpp.models import (
     RepoPlan,
     slug_of,
     vision_suggestions,
+)
+from coachhud.llamacpp.policy import (
+    OVERSIZED,
+    Candidate,
+    SelectionPolicy,
+    judge,
+    target,
+    unavailable,
 )
 from coachhud.llamacpp.runtime import LocalError, LocalRuntime
 from coachhud.llamacpp.server import ServerError, ServerManager
@@ -63,6 +76,9 @@ except ImportError as exc:  # pragma: no cover
 MIB = 1024 * 1024
 COMPLETED = 100
 POLICIES = ("auto", "manual", "split")
+#: How many search hits are judged. Each one costs a file listing, so the screen assesses a
+#: page of results rather than every repository HuggingFace knows about.
+SEARCH_LIMIT = 10
 
 
 def megabytes(value: float) -> str:
@@ -111,6 +127,7 @@ class LocalModelPage(QWidget):
         server_manager_factory: Callable[[], ServerManager] | None = None,
         hf_client_factory: Callable[[], HuggingFaceClient] | None = None,
         devices_factory: Callable[[], DevicesReport] | None = None,
+        ram_factory: Callable[[], int] | None = None,
         confirm: Callable[[str, str], bool] | None = None,
     ) -> None:
         super().__init__(parent)
@@ -123,9 +140,14 @@ class LocalModelPage(QWidget):
         )
         self._hf_factory = hf_client_factory or (lambda: HuggingFaceClient())
         self._devices_factory = devices_factory or enumerate_devices
+        self._ram_factory = ram_factory or total_ram_mb
         self._confirm = confirm or self._ask
         self._workers: list[Worker] = []
         self._plan: RepoPlan | None = None
+        #: Every repository the last search judged, with its download count, so turning an
+        #: escape hatch on re-renders the table without asking HuggingFace again.
+        self._assessed: tuple[tuple[Candidate, int], ...] = ()
+        self._cpu_only = False
         self._models: ModelManager | None = None
         self._binary: BinaryManager | None = None
         self._server: ServerManager | None = None
@@ -276,11 +298,13 @@ class LocalModelPage(QWidget):
         row.addWidget(self.search_button)
 
         self.results = QTableWidget(card)
-        self.results.setColumnCount(2)
+        self.results.setColumnCount(4)
         self.results.setHorizontalHeaderLabels(
             [
                 self.translator.text("local.column_repository"),
                 self.translator.text("local.downloads"),
+                self.translator.text("local.column_verdict"),
+                self.translator.text("local.column_why"),
             ]
         )
         self.results.verticalHeader().setVisible(False)
@@ -288,9 +312,24 @@ class LocalModelPage(QWidget):
         self.results.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.results.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.results.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in (1, 2, 3):
+            self.results.horizontalHeader().setSectionResizeMode(
+                column, QHeaderView.ResizeMode.ResizeToContents
+            )
         self.results.setMinimumHeight(140)
         self.results.itemSelectionChanged.connect(self._on_result_selected)
         self.results.itemActivated.connect(lambda _item: self.inspect_selected())
+
+        # The two escape hatches: both off, because a model that cannot see the screen or
+        # does not fit is a configuration mistake, not a preference.
+        self.show_oversized = QCheckBox(self.translator.text("local.show_oversized"), card)
+        self.show_oversized.toggled.connect(lambda _state: self._render_results())
+        self.show_text_only = QCheckBox(self.translator.text("local.show_text_only"), card)
+        self.show_text_only.toggled.connect(lambda _state: self._render_results())
+        hatches = QHBoxLayout()
+        hatches.addWidget(self.show_oversized)
+        hatches.addWidget(self.show_text_only)
+        hatches.addStretch(1)
 
         self.inspect_button = QPushButton(self.translator.text("local.inspect"), card)
         self.inspect_button.setProperty("variant", "ghost")
@@ -308,6 +347,9 @@ class LocalModelPage(QWidget):
         self.verdict_detail = QLabel(self.verdict)
         self.verdict_detail.setWordWrap(True)
         self.verdict_detail.setProperty("role", "muted")
+        self.verdict_fit = QLabel(self.verdict)
+        self.verdict_fit.setWordWrap(True)
+        self.verdict_fit.setProperty("role", "muted")
         self.quant = QComboBox(self.verdict)
         self.quant.setEditable(True)
         self.license = QCheckBox(self.translator.text("local.license_tick"), self.verdict)
@@ -321,6 +363,7 @@ class LocalModelPage(QWidget):
         verdict_layout.addWidget(self.verdict_title)
         verdict_layout.addWidget(self.verdict_state, 0, Qt.AlignmentFlag.AlignLeft)
         verdict_layout.addWidget(self.verdict_detail)
+        verdict_layout.addWidget(self.verdict_fit)
         verdict_layout.addWidget(self.quant)
         verdict_layout.addWidget(self.license)
         verdict_layout.addWidget(self.download_button, 0, Qt.AlignmentFlag.AlignLeft)
@@ -330,12 +373,18 @@ class LocalModelPage(QWidget):
         self.search_status = QLabel(card)
         self.search_status.setWordWrap(True)
         self.search_status.setProperty("role", "muted")
+        self.search_hint = QLabel(card)
+        self.search_hint.setWordWrap(True)
+        self.search_hint.setProperty("role", "muted")
+        self.search_hint.setVisible(False)
 
         layout.addLayout(row)
         layout.addWidget(self.results)
+        layout.addLayout(hatches)
         layout.addWidget(self.inspect_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.verdict)
         layout.addWidget(self.search_status)
+        layout.addWidget(self.search_hint)
         return card
 
     def _build_hardware_card(self) -> QWidget:
@@ -561,7 +610,7 @@ class LocalModelPage(QWidget):
         return item.text() if item is not None else ""
 
     def search(self) -> Worker | None:
-        """Ask HuggingFace for repositories matching the query."""
+        """Ask HuggingFace, then judge every hit before a row is shown."""
         query = self.query.text().strip()
         if not query:
             self.search_status.setText(self.translator.text("local.search_empty"))
@@ -569,55 +618,137 @@ class LocalModelPage(QWidget):
         self.search_status.setText(self.translator.text("local.searching"))
 
         def job(_progress: Callable[[int, int], None]) -> Any:
-            return self._hf_factory().search(query, limit=20)
+            found = self._hf_factory().search(query, limit=SEARCH_LIMIT)
+            devices, headroom, ram = self.policy_target()
+            return tuple(
+                (
+                    self.judge_repo(str(getattr(model, "id", "")), devices, headroom, ram),
+                    int(getattr(model, "downloads", 0) or 0),
+                )
+                for model in found
+                if str(getattr(model, "id", ""))
+            )
 
         return self._run(job, None, self._on_search_done, self.search_button)
 
-    def _on_search_done(self, models: object) -> None:
-        found = list(models or [])
-        self.results.setRowCount(len(found))
-        for index, model in enumerate(found):
-            repo = QTableWidgetItem(str(getattr(model, "id", "")))
-            downloads = QTableWidgetItem(f"{int(getattr(model, 'downloads', 0) or 0):,}")
-            self.results.setItem(index, 0, repo)
-            self.results.setItem(index, 1, downloads)
-        self.search_status.setText(
-            self.translator.text("local.search_results", count=len(found))
-            if found
-            else self.translator.text("local.search_none")
+    # ------------------------------------------------------------------- policy
+    def policy_target(self) -> tuple[tuple[Device, ...], int, int]:
+        """Return the devices the policy judges against, the headroom and the installed RAM.
+
+        Delegated to :func:`coachhud.llamacpp.policy.target`, the same function the CLI uses,
+        so the verdict in the table and the flags on the command line cannot disagree.
+        """
+        return target(
+            self.config,
+            devices=self._devices_factory(),
+            ram_mb=int(self._ram_factory() or 0),
         )
-        if found:
+
+    def judge_repo(
+        self, repo: str, devices: tuple[Device, ...], headroom: int, ram: int
+    ) -> Candidate:
+        """Return the verdict for one repository: offered, text-only, oversized or no GGUF."""
+        try:
+            plan = self.models().plan(repo)
+        except ModelError as exc:
+            return unavailable(repo, str(exc))
+        return judge(plan, devices=devices, headroom_mb=headroom, ram_mb=ram)
+
+    def selection_policy(self) -> SelectionPolicy:
+        """Return the policy the table applies: the two switches, and nothing else."""
+        return SelectionPolicy(
+            show_oversized=self.show_oversized.isChecked(),
+            show_text_only=self.show_text_only.isChecked(),
+        )
+
+    def _verdict_text(self, verdict: str) -> str:
+        return self.translator.text(f"local.verdict.{verdict}")
+
+    def _reason_text(self, candidate: Candidate) -> str:
+        return candidate.detail or candidate.estimate.describe()
+
+    def _on_search_done(self, outcome: object) -> None:
+        self._assessed = tuple(outcome or ())  # type: ignore[assignment]
+        self._cpu_only = bool(self._assessed) and self._assessed[0][0].cpu_only
+        self._render_results()
+        if self.results.rowCount():
             self.results.selectRow(0)
             self.inspect_selected()
 
+    def _render_results(self) -> None:
+        """Fill the table from the assessed repositories under the current policy."""
+        policy = self.selection_policy()
+        shown = [row for row in self._assessed if policy.keeps(row[0])]
+        hidden = len(self._assessed) - len(shown)
+        self.results.setRowCount(len(shown))
+        for index, (candidate, downloads) in enumerate(shown):
+            self.results.setItem(index, 0, QTableWidgetItem(candidate.repo))
+            self.results.setItem(index, 1, QTableWidgetItem(f"{downloads:,}"))
+            self.results.setItem(index, 2, QTableWidgetItem(self._verdict_text(candidate.verdict)))
+            self.results.setItem(index, 3, QTableWidgetItem(self._reason_text(candidate)))
+        if not self._assessed:
+            self.search_status.setText(self.translator.text("local.search_none"))
+        else:
+            self.search_status.setText(
+                self.translator.text(
+                    "local.search_assessed",
+                    count=len(self._assessed),
+                    offered=len(shown),
+                    hidden=hidden,
+                )
+            )
+        self._refresh_search_hint(hidden)
+
+    def _refresh_search_hint(self, hidden: int) -> None:
+        """Say why rows are missing, and that the CPU is slower, without repeating it."""
+        if hidden > 0:
+            lesson = self.translator.text("local.search_hidden", count=hidden)
+        elif self._cpu_only and self._assessed:
+            lesson = self.translator.text("local.search_cpu")
+        else:
+            lesson = ""
+        self.search_hint.setText(lesson)
+        self.search_hint.setVisible(bool(lesson))
+
     def inspect_selected(self) -> Worker | None:
-        """Ask what installing the selected repository would download."""
+        """Show what installing the selected repository would download and what it costs."""
         repo = self.selected_repo()
         if not repo:
             self.search_status.setText(self.translator.text("local.search_pick"))
+            return None
+        known = next((candidate for candidate, _ in self._assessed if candidate.repo == repo), None)
+        if known is not None:  # the search already planned it: no second call, no wait
+            self._on_plan(known)
             return None
         self.search_status.setText(self.translator.text("local.inspecting"))
         self.verdict.setVisible(False)
 
         def job(_progress: Callable[[int, int], None]) -> Any:
-            manager = self.models()
-            plan = manager.plan(repo)
-            info = None
-            return plan, info
+            devices, headroom, ram = self.policy_target()
+            return self.judge_repo(repo, devices, headroom, ram)
 
         return self._run(job, None, self._on_plan, self.search_button)
 
     def _on_plan(self, outcome: object) -> None:
-        plan, _info = outcome  # type: ignore[misc]
+        candidate = outcome if isinstance(outcome, Candidate) else None
+        if candidate is None:  # pragma: no cover - the job always answers with a verdict
+            return
+        plan = candidate.plan
         self._plan = plan
         self.verdict.setVisible(True)
         self.verdict_title.setText(str(plan.repo))
         files = ", ".join(item.name for item in plan.shards)
-        self.verdict_state.setText(
-            self.translator.text("local.verdict_vision" if plan.vision else "local.verdict_text")
+        oversized = candidate.verdict == OVERSIZED
+        pill = (
+            "local.verdict.oversized"
+            if oversized
+            else "local.verdict_vision"
+            if plan.vision
+            else "local.verdict_text"
         )
+        self.verdict_state.setText(self.translator.text(pill))
         self.verdict_state.setProperty("role", "pill")
-        self.verdict_state.setProperty("state", "ok" if plan.vision else "warn")
+        self.verdict_state.setProperty("state", "warn" if oversized or not plan.vision else "ok")
         self.verdict_state.style().unpolish(self.verdict_state)
         self.verdict_state.style().polish(self.verdict_state)
         self.verdict_detail.setText(
@@ -628,6 +759,7 @@ class LocalModelPage(QWidget):
                 projector=(plan.projector.name if plan.projector else "—"),
             )
         )
+        self._refresh_fit(candidate)
         self.quant.blockSignals(True)
         self.quant.clear()
         for item in plan.shards:
@@ -635,7 +767,26 @@ class LocalModelPage(QWidget):
         self.quant.blockSignals(False)
         self.license.setChecked(False)
         self._refresh_download_button()
-        self.search_status.clear()
+        # The verdict says everything about this repository; the "reading the file list"
+        # sentence written before a fallback inspection is the only thing to clear.
+        if self.search_status.text() == self.translator.text("local.inspecting"):
+            self.search_status.clear()
+
+    def _refresh_fit(self, candidate: Candidate) -> None:
+        """Say whether the estimate fits what this machine can give, and where that came from."""
+        estimate = megabytes(candidate.estimate.total_mb)
+        budget = megabytes(candidate.budget_mb)
+        if not candidate.budget_known:
+            key = "local.fit_unknown"
+            self.verdict_fit.setText(self.translator.text(key, estimate=estimate))
+            return
+        if candidate.verdict == OVERSIZED:
+            key = "local.fit_over"
+        elif candidate.cpu_only:
+            key = "local.fit_cpu"
+        else:
+            key = "local.fit_ok"
+        self.verdict_fit.setText(self.translator.text(key, estimate=estimate, budget=budget))
 
     def _refresh_download_button(self) -> None:
         ready = bool(self._plan) and self.license.isChecked()

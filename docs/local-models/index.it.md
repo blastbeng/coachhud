@@ -121,6 +121,16 @@ di default) lasciati al gioco. Un modello che non ci sta viene segnalato come "n
 sta accanto al gioco", con la quantizzazione più piccola da provare, e non viene
 installato di nascosto.
 
+La **schermata di ricerca applica la politica di selezione**, e così fa `--llamacpp search`:
+un repository viene proposto solo se porta un GGUF, un proiettore `mmproj` e una stima che
+sta nella VRAM libera meno l'headroom — su una macchina senza GPU nella RAM installata meno
+una riserva di 4 GiB, con l'avviso che l'inferenza sarà lenta. Tutto il resto è elencato con
+il verdetto che lo ha escluso (`text-only`, `oversized`, `no-gguf`) e i numeri che lo
+giustificano, e il numero di voci nascoste è stampato sotto la tabella. Due interruttori,
+entrambi spenti di default, riportano indietro le voci nascoste — *mostra i modelli che non ci
+stanno* e *mostra i modelli solo testo* — perché un modello che non vede lo schermo è un
+errore di configurazione, non una preferenza.
+
 ```sh
 coachhud --llamacpp models                      # voci, cosa è installato, la stima
 coachhud --llamacpp search --llamacpp-query "qwen2.5-vl"

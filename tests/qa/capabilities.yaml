@@ -440,3 +440,22 @@
     - tests/test_remote_build_script.py::test_auto_refuses_to_choose_when_both_hosts_answer
     - tests/test_remote_build_script.py::test_auto_builds_on_the_one_host_that_answers
     - tests/test_remote_build_script.py::test_the_windows_round_is_the_one_that_runs_when_windows_answers
+
+- id: local.model_policy
+  name: The model search offers vision models that fit this machine, and says why the rest are hidden
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_llamacpp_policy.py::test_a_vision_model_that_fits_the_free_vram_is_offered
+    - tests/test_llamacpp_policy.py::test_a_model_with_no_projector_is_text_only_and_says_why
+    - tests/test_llamacpp_policy.py::test_a_model_larger_than_the_budget_is_marked_with_both_numbers
+    - tests/test_llamacpp_policy.py::test_a_cpu_only_machine_judges_against_the_ram_not_against_nothing
+    - tests/test_llamacpp_policy.py::test_the_two_escape_hatches_are_off_by_default
+    - tests/test_ui_local_model.py::test_a_text_only_repository_is_hidden_until_the_switch_is_ticked
+    - tests/test_ui_local_model.py::test_a_model_that_does_not_fit_is_hidden_until_the_switch_is_ticked
+    - tests/test_ui_local_model.py::test_the_verdict_card_compares_the_estimate_with_the_budget
+    - tests/test_ui_local_model.py::test_a_cpu_only_machine_judges_against_the_ram_and_says_it_is_slow
+    - tests/test_ui_local_model.py::test_every_result_row_says_its_verdict_and_the_numbers_behind_it
+    - tests/test_ui_local_model.py::test_an_unknown_ram_budget_is_declared_instead_of_guessed
+    - tests/test_cli.py::test_llamacpp_search_offers_only_models_that_see_and_fit
+    - tests/test_llamacpp_policy.py::test_a_repository_the_manager_refuses_gets_an_honest_no_gguf_verdict

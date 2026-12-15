@@ -119,6 +119,16 @@ compute buffers, compared with the free VRAM **minus** `llamacpp.vram_headroom_m
 "will not fit alongside the game", together with the smaller quant to try, and is not
 installed silently.
 
+The **search screen applies the selection policy**, and so does `--llamacpp search`: a
+repository is offered only when it ships a GGUF, an `mmproj` projector and an estimate that
+fits the free VRAM minus the headroom — on a CPU-only machine the installed RAM minus a
+4 GiB reserve, with the warning that inference will be slow. Everything else is listed with
+the verdict that excluded it (`text-only`, `oversized`, `no-gguf`) and the numbers behind
+it, and the number of hidden entries is printed under the table. Two switches, both off by
+default, bring the hidden entries back — *show models that do not fit* and *show text-only
+models* — because a model that cannot see the screen is a configuration mistake, not a
+preference.
+
 ```sh
 coachhud --llamacpp models                      # entries, what is installed, the estimate
 coachhud --llamacpp search --llamacpp-query "qwen2.5-vl"

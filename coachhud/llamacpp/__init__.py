@@ -31,6 +31,7 @@ from coachhud.llamacpp.device import (
     choose_device,
     enumerate_devices,
     fits,
+    total_ram_mb,
 )
 from coachhud.llamacpp.models import (
     DEFAULT_ENTRY,
@@ -54,16 +55,32 @@ from coachhud.llamacpp.models import (
     slug_of,
     vision_suggestions,
 )
+from coachhud.llamacpp.policy import (
+    NO_GGUF,
+    OFFERED,
+    OVERSIZED,
+    TEXT_ONLY,
+    Candidate,
+    SelectionPolicy,
+    budget_for,
+    judge,
+    rough_estimate,
+)
 from coachhud.llamacpp.provider import PROVIDER_ID, managed_spec
 from coachhud.llamacpp.server import ServerError, ServerManager, ServerState
 
 __all__ = [
     "DEFAULT_ENTRY",
     "DEFAULT_MODEL_REPO",
+    "NO_GGUF",
+    "OFFERED",
+    "OVERSIZED",
     "PROVIDER_ID",
+    "TEXT_ONLY",
     "BinaryError",
     "BinaryManager",
     "Build",
+    "Candidate",
     "Choice",
     "Device",
     "DeviceError",
@@ -78,10 +95,12 @@ __all__ = [
     "ModelManager",
     "ModelRecord",
     "RepoPlan",
+    "SelectionPolicy",
     "ServerError",
     "ServerManager",
     "ServerState",
     "available_backends",
+    "budget_for",
     "budget_mb",
     "choose_device",
     "choose_shards",
@@ -91,12 +110,15 @@ __all__ = [
     "estimate",
     "fits",
     "gguf_sibling",
+    "judge",
     "managed_spec",
     "parse_gguf",
     "repo_key",
     "resolve_build",
+    "rough_estimate",
     "sha256_of",
     "slug_of",
+    "total_ram_mb",
     "verify_sha256",
     "vision_suggestions",
 ]

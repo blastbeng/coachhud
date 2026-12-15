@@ -14,6 +14,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 
 try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
@@ -69,6 +71,9 @@ class FakeModels:
         self.installed: list[ModelEntry] = []
         self.removed: list[str] = []
         self.plans: list[str] = []
+        #: Repositories the fake describes differently, so the policy has something to judge.
+        self.text_only: set[str] = set()
+        self.huge: set[str] = set()
 
     def entries(self):
         return (ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B"),)
@@ -106,10 +111,13 @@ class FakeModels:
 
     def plan(self, repo: str, *, prefer: str = ""):
         self.plans.append(repo)
+        weights = 18 * 1024 if repo in self.huge else 4 * 1024
         return RepoPlan(
             repo=repo,
-            shards=(HfFile(path="w-Q4_K_M.gguf", size=4 * 1024 * 1024 * 1024),),
-            projector=HfFile(path="mmproj-f16.gguf", size=600 * 1024 * 1024),
+            shards=(HfFile(path="w-Q4_K_M.gguf", size=weights * 1024 * 1024),),
+            projector=None
+            if repo in self.text_only
+            else HfFile(path="mmproj-f16.gguf", size=600 * 1024 * 1024),
         )
 
     def install(self, entry, *, accept_license=False, progress=None, prefer="", plan=None):
@@ -174,13 +182,15 @@ class FakeHf:
 
 def devices(count: int = 2) -> DevicesReport:
     found = tuple(
-        Device(index=index, name=f"GPU {index}", total_mb=8192, free_mb=7000 - index * 1000)
+        Device(index=index, name=f"GPU {index}", total_mb=12288, free_mb=12000)
         for index in range(count)
     )
     return DevicesReport(devices=found)
 
 
-def make_page(tmp_path, *, records=(), projector=False, binary_ready=False, devices_count=2):
+def make_page(
+    tmp_path, *, records=(), projector=False, binary_ready=False, devices_count=2, ram_mb=32768
+):
     config = Config.defaults()
     config.set("llamacpp.models_dir", str(tmp_path / "models"))
     binary = FakeBinary(ready=binary_ready)
@@ -194,6 +204,7 @@ def make_page(tmp_path, *, records=(), projector=False, binary_ready=False, devi
         server_manager_factory=lambda: server,
         hf_client_factory=lambda: FakeHf(),
         devices_factory=lambda: devices(devices_count),
+        ram_factory=lambda: ram_mb,
         confirm=lambda _title, _question: True,
     )
     return page, config, binary, models, server
@@ -262,13 +273,78 @@ def test_searching_fills_the_results_and_inspects_the_first_one(app, tmp_path) -
     page, _config, _binary, models, _server = make_page(tmp_path)
     page.query.setText("qwen3 vl")
     search_and_inspect(page)
-    assert models.plans == ["Qwen/Qwen3-VL-8B-Instruct-GGUF"]
+    assert models.plans[0] == "Qwen/Qwen3-VL-8B-Instruct-GGUF"
     assert page.results.rowCount() == 2
     assert page.verdict.isHidden() is False
     assert "sees the screen" in page.verdict_state.text()
     detail = page.verdict_detail.text()
     assert "4.6 GB" in detail  # 4 GB of weights plus the 600 MB projector
     assert "mmproj-f16.gguf" in detail
+
+
+def test_every_result_row_says_its_verdict_and_the_numbers_behind_it(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path)
+    page.query.setText("qwen3 vl")
+    wait(page.search())
+    assert page.results.rowCount() == 2
+    assert page.results.item(0, 2).text() == "fits"
+    assert "MB at 8192 ctx" in page.results.item(0, 3).text()
+    assert page.results.item(0, 1).text() == "123,456"
+
+
+def test_a_text_only_repository_is_hidden_until_the_switch_is_ticked(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    models.text_only.add("ornith-ai/Ornith-1.5-9B-GGUF")
+    page.query.setText("qwen3 vl")
+    wait(page.search())
+    assert page.results.rowCount() == 1
+    assert "hidden" in page.search_status.text()
+    assert page.search_hint.isHidden() is False
+    assert "text-only" in page.search_hint.text() or "cannot see" in page.search_hint.text()
+    QTest.mouseClick(page.show_text_only, Qt.MouseButton.LeftButton)
+    assert page.show_text_only.isChecked() is True
+    assert page.results.rowCount() == 2
+    assert page.results.item(1, 2).text() == "text only"
+    assert "no mmproj" in page.results.item(1, 3).text()
+
+
+def test_a_model_that_does_not_fit_is_hidden_until_the_switch_is_ticked(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    models.huge.add("ornith-ai/Ornith-1.5-9B-GGUF")
+    page.query.setText("qwen3 vl")
+    wait(page.search())
+    assert page.results.rowCount() == 1
+    QTest.mouseClick(page.show_oversized, Qt.MouseButton.LeftButton)
+    assert page.results.rowCount() == 2
+    assert page.results.item(1, 2).text() == "does not fit"
+    assert "VRAM" in page.results.item(1, 3).text()
+
+
+def test_the_verdict_card_compares_the_estimate_with_the_budget(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path)
+    page.query.setText("qwen3 vl")
+    search_and_inspect(page)
+    assert "5.8 GB" in page.verdict_fit.text()  # the estimate, buffers and KV included
+    assert "9.7 GB" in page.verdict_fit.text()  # 12000 MB free minus the 2048 MB headroom
+
+
+def test_a_cpu_only_machine_judges_against_the_ram_and_says_it_is_slow(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path, devices_count=0, ram_mb=16384)
+    page.query.setText("qwen3 vl")
+    wait(page.search())
+    assert page.results.rowCount() == 2  # 16 GB of RAM minus the reserve still fits 5.8 GB
+    assert page.search_hint.isHidden() is False
+    assert "slow" in page.search_hint.text()
+    search_and_inspect(page)
+    assert "RAM" in page.verdict_fit.text()
+
+
+def test_an_unknown_ram_budget_is_declared_instead_of_guessed(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path, devices_count=0, ram_mb=0)
+    page.query.setText("qwen3 vl")
+    search_and_inspect(page)
+    assert page.results.rowCount() == 2
+    assert "does not report how much memory" in page.verdict_fit.text()
 
 
 def test_the_download_button_needs_the_licence_tick(app, tmp_path) -> None:

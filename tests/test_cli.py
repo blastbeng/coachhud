@@ -301,3 +301,87 @@ def test_llamacpp_id_is_accepted_when_adding_a_model(
     assert code == EXIT_OK
     assert seen and seen[0].llamacpp_id == "mine"
     assert "applies with" not in capsys.readouterr().err
+
+
+class _SearchHit:
+    """Just enough of ``HfModel`` for the search branch."""
+
+    def __init__(self, identifier: str, downloads: int = 10) -> None:
+        self.id = identifier
+        self.downloads = downloads
+
+    def describe(self) -> str:
+        return self.id
+
+
+class _SearchClient:
+    def __init__(self, hits: list[_SearchHit]) -> None:
+        self._hits = hits
+
+    def search(self, query: str, limit: int = 10) -> list[_SearchHit]:
+        return self._hits
+
+
+def _policy_cli(monkeypatch: pytest.MonkeyPatch, plans: dict[str, object]) -> None:
+    """Make ``--llamacpp search`` answer offline with fixed plans and a fixed machine."""
+    from coachhud.llamacpp import ModelError
+    from coachhud.llamacpp.device import DevicesReport
+
+    class _Models:
+        def __init__(self, config) -> None:
+            self.config = config
+
+        def client(self) -> _SearchClient:
+            return _SearchClient([_SearchHit(repo) for repo in plans])
+
+        def plan(self, repo: str):
+            plan = plans[repo]
+            if isinstance(plan, str):
+                raise ModelError(plan)
+            return plan
+
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _Models)
+    monkeypatch.setattr(
+        "coachhud.llamacpp.policy.enumerate_devices", lambda: DevicesReport(devices=())
+    )
+    monkeypatch.setattr("coachhud.llamacpp.policy.total_ram_mb", lambda: 65536)
+
+
+def test_llamacpp_search_offers_only_models_that_see_and_fit(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.llamacpp.models import HfFile, RepoPlan
+
+    projector = HfFile("mmproj-f16.gguf", size=900 * 1024 * 1024)
+    _policy_cli(
+        monkeypatch,
+        {
+            "owner/vision-small-GGUF": RepoPlan(
+                repo="owner/vision-small-GGUF",
+                shards=(HfFile("model-Q4_K_M.gguf", size=5 * 1024**3),),
+                projector=projector,
+            ),
+            "owner/vision-huge-GGUF": RepoPlan(
+                repo="owner/vision-huge-GGUF",
+                shards=(HfFile("model-Q8_0.gguf", size=60 * 1024**3),),
+                projector=projector,
+            ),
+            "owner/text-only-GGUF": RepoPlan(
+                repo="owner/text-only-GGUF",
+                shards=(HfFile("model-Q4_K_M.gguf", size=5 * 1024**3),),
+            ),
+            "owner/no-gguf": "the repository has no GGUF",
+        },
+    )
+
+    code = main(
+        ["--config", str(tmp_path / "config.toml"), "--llamacpp", "search", "--llamacpp-query", "x"]
+    )
+
+    assert code == EXIT_OK
+    output = capsys.readouterr().out
+    assert "owner/vision-small-GGUF" in output.split("search:", 1)[0]
+    assert "search: 1 offered, 3 hidden" in output
+    assert "hidden owner/vision-huge-GGUF: oversized" in output
+    assert "hidden owner/text-only-GGUF: text-only" in output
+    assert "hidden owner/no-gguf: no-gguf" in output
