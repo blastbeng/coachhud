@@ -16,10 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PENDING (dump failed (exit 2))`. The two flags now match the front door being used, a live
   Windows run was the only thing that could catch it, and the Windows level 3 from the released
   `CoachHUD.exe` renders all 64 images.
-- The profiles list no longer elides its context column on a scaled desktop. `Single-player`
-  became `Single-…` inside a real Windows window while the offscreen render fitted it: the column
-  measured its size hint before the table carried the real font. The list re-measures when it is
-  shown and whenever the font changes, which is the moment the width is actually known.
+- The profiles list no longer elides its columns on a real desktop. `Single-player` became
+  `Single-…` in a Windows window while the offscreen render fitted it, and re-measuring did not
+  help because the size hint the list was trusting leaves out the padding the theme draws inside
+  a cell: the hint said the text fitted by seven pixels and the cell needed eight. The three
+  sections now share the table's width instead of hugging their content, and each row carries a
+  tooltip, so the text survives any font, DPI or language.
+- A pytest run that collects no test no longer accuses the suite of writing into the user's
+  directories. `tests/conftest.py` took its "the real folders are untouched" baseline inside the
+  session fixture, so a mistyped path, a `-k` that selected nothing or `--collect-only` compared
+  against an empty snapshot and reported every real file as changed; the baseline is taken when
+  the file is imported.
 
 ## [1.17.1] - 2026-12-15
 
