@@ -18,7 +18,6 @@ reads the configuration back.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from coachhud.config import Config
 from coachhud.config.schema import PROFILE_CONTEXTS
@@ -36,7 +35,7 @@ from coachhud.profiles import (
 )
 
 try:  # pragma: no cover - import guard for the headless gates
-    from PySide6.QtCore import QEvent, QTimer, Signal
+    from PySide6.QtCore import Signal
     from PySide6.QtWidgets import (
         QAbstractItemView,
         QComboBox,
@@ -91,17 +90,18 @@ class ProfilesPage(QWidget):
         self.list.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.list.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.list.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.list.horizontalHeader().setSectionResizeMode(
-            1, QHeaderView.ResizeMode.ResizeToContents
-        )
-        self.list.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.ResizeMode.ResizeToContents
-        )
+        # Every column shares the table instead of hugging its content. A content-sized
+        # column is measured through the delegate's size hint, which leaves no room for the
+        # padding this theme draws inside a cell: on a real Windows desktop the context then
+        # rendered as `Single-…` while the hint said the text fitted. A share of the width
+        # leaves hundreds of pixels of slack, at any font, DPI or language.
+        for column in range(3):
+            self.list.horizontalHeader().setSectionResizeMode(
+                column, QHeaderView.ResizeMode.Stretch
+            )
         self.list.setMinimumHeight(160)
         self.list.setAccessibleName(text("profiles.column_name"))
         self.list.itemSelectionChanged.connect(self._on_selected)
-        self.list.installEventFilter(self)
 
         # --- the fields of the selected profile -----------------------------------
         self.game_edit = QLineEdit(self)
@@ -244,27 +244,6 @@ class ProfilesPage(QWidget):
                 return True
         return False
 
-    # ------------------------------------------------------------------- layout
-    def _fit_columns(self) -> None:
-        """Size the fixed columns to their labels in the font the table really has.
-
-        ``ResizeToContents`` asks for a size hint while the table still carries the default
-        font, and on a scaled Windows desktop the context then elided to ``Single-…`` in the
-        real window. Re-measuring when the font is known keeps the column readable at any DPI.
-        """
-        self.list.resizeColumnsToContents()
-
-    def eventFilter(self, watched: Any, event: Any) -> bool:
-        """Re-fit when the table is shown or its font changes.
-
-        The font event belongs to the table, not to this page: a font set on the page, on the
-        dialog or by the platform's DPI reaches the table, and only a filter on the widget
-        itself sees it. The re-fit is deferred so it never runs inside the font event.
-        """
-        if watched is self.list and event.type() in (QEvent.Type.Show, QEvent.Type.FontChange):
-            QTimer.singleShot(0, self._fit_columns)
-        return super().eventFilter(watched, event)
-
     # ------------------------------------------------------------------- render
     def refresh(self, select: str = "") -> tuple[Profile, ...]:
         """Rebuild the list from the configuration and select one row."""
@@ -280,9 +259,11 @@ class ProfilesPage(QWidget):
                 )
             )
             for column, item in enumerate((name, context, state)):
+                # A share of the width is generous but finite: the tooltip keeps a long name
+                # readable instead of letting the column decide how much of it survives.
+                item.setToolTip(item.text())
                 self.list.setItem(index, column, item)
         self.list.blockSignals(False)
-        self._fit_columns()
         wanted = select or (rows[0].name if rows else "")
         if wanted:
             self._select(wanted)

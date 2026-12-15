@@ -204,24 +204,39 @@ def test_the_context_combo_offers_exactly_the_two_shipped_contexts(app) -> None:
     ]
 
 
-def test_the_context_column_fits_its_label_once_the_window_is_shown(app) -> None:
-    """A real Windows desktop showed ``Single-…``: the column is re-measured when shown."""
+def _barely_fits(page) -> None:
+    """Assert every column is wider than the text it must show, with slack to spare."""
+    table = page.list
+    metrics = table.fontMetrics()
+    for column in range(table.columnCount()):
+        for row in range(table.rowCount()):
+            text = table.item(row, column).text()
+            advanced = metrics.horizontalAdvance(text)
+            # The delegate's hint is not the question here: the theme draws padding inside
+            # the cell that the hint does not include, which is exactly how a real Windows
+            # desktop rendered `Single-…`. The column must simply have room to spare.
+            assert table.columnWidth(column) > advanced, (column, text, table.columnWidth(column))
+            assert table.columnWidth(column) >= table.sizeHintForColumn(column)
+
+
+def test_every_column_shares_the_width_instead_of_hugging_its_content(app) -> None:
+    """A real Windows desktop showed ``Single-…`` in a content-sized column."""
     page = make_page()
     page.refresh()
     page.resize(700, 420)
     page.show()
     app.processEvents()
 
-    needed = page.list.sizeHintForColumn(1)
-    assert needed > 0
-    assert page.list.columnWidth(1) >= needed
+    widths = [page.list.columnWidth(column) for column in range(page.list.columnCount())]
+    assert sum(widths) == page.list.viewport().width()
+    _barely_fits(page)
 
-    # A later font change (a scaled desktop, a theme with a bigger face) re-fits it again.
-    # The re-fit is deferred to the next event-loop turn, so the turn itself is drained here.
+    # A later font change (a scaled desktop, a theme with a bigger face) must not clip either:
+    # a stretch section is re-shared by Qt itself, with no re-measure of its own to get wrong.
     font = page.list.font()
     font.setPointSize(font.pointSize() + 6)
     page.list.setFont(font)
     for _ in range(2):
         app.processEvents()
-    assert page.list.columnWidth(1) >= page.list.sizeHintForColumn(1)
+    _barely_fits(page)
     page.close()
