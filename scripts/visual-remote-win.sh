@@ -203,7 +203,7 @@ BIN_CMD=$(printf '%s' "$BINARY" | tr '/' '\\')
 
 renderer_line() {
     if [ -n "$BINARY" ]; then
-        printf '"%s" --visual-check --display --out "%s"%s' "$BIN_CMD" "$DUMP_DIR" "$LOCALE_ARGS"
+        printf '"%s" --visual-check --visual-display --visual-out "%s"%s' "$BIN_CMD" "$DUMP_DIR" "$LOCALE_ARGS"
     else
         printf '%s' ".venv\\Scripts\\python.exe scripts\\visual-check.py --display --out \"$DUMP_DIR\"$LOCALE_ARGS"
     fi

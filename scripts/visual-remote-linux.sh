@@ -251,7 +251,7 @@ EOF
 #: same renderer through `--visual-check`; the checkout keeps the shim.
 renderer_line() {
     if [ -n "$BINARY" ]; then
-        printf '%s --visual-check --display --out %s%s' "$BINARY" "$DUMP_DIR" "$LOCALE_ARGS"
+        printf '%s --visual-check --visual-display --visual-out %s%s' "$BINARY" "$DUMP_DIR" "$LOCALE_ARGS"
     else
         printf '%s' ".venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS"
     fi

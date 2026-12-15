@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A level 3 run against the packaged build passed the script's flags to the executable.**
+  `--binary PATH` sent `<binary> --visual-check --display --out DIR`, which is how
+  `scripts/visual-check.py` is called: the executable takes `--visual-display`/`--visual-out` and
+  answered `unrecognized arguments`, so the payload exited 2 and the run reported
+  `PENDING (dump failed (exit 2))`. The two flags now match the front door being used, a live
+  Windows run was the only thing that could catch it, and the Windows level 3 from the released
+  `CoachHUD.exe` renders all 64 images.
+- The profiles list no longer elides its context column on a scaled desktop. `Single-player`
+  became `Single-…` inside a real Windows window while the offscreen render fitted it: the column
+  measured its size hint before the table carried the real font. The list re-measures when it is
+  shown and whenever the font changes, which is the moment the width is actually known.
+
 ## [1.17.1] - 2026-12-15
 
 ### Changed

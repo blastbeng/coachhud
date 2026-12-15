@@ -323,8 +323,11 @@ def test_the_windows_payload_can_run_the_packaged_build(tmp_path) -> None:
     )
     assert completed.returncode == 0, completed.stderr
     payload = completed.stdout
+    # A packaged build is a second front door to the gate, not the script: it takes the
+    # CLI's own flag names (--visual-display/--visual-out), while the venv branch keeps the
+    # script's (--display/--out). A live Windows run is what found the difference.
     assert (
-        r'"D:\builds\dist\CoachHUD\CoachHUD.exe" --visual-check --display --out '
+        r'"D:\builds\dist\CoachHUD\CoachHUD.exe" --visual-check --visual-display --visual-out '
         r'"D:\builds\visual-remote"'
     ) in payload
     assert "scripts\\visual-check.py" not in payload.split("--- visual-win.cmd ---", 1)[1]
@@ -345,7 +348,7 @@ def test_the_linux_payload_can_run_the_packaged_build(tmp_path) -> None:
     assert completed.returncode == 0, completed.stderr
     payload = completed.stdout
     assert (
-        "$HOME/build/dist/coachhud/coachhud --visual-check --display --out "
+        "$HOME/build/dist/coachhud/coachhud --visual-check --visual-display --visual-out "
         "/opt/builds/build/visual-remote"
     ) in payload
     assert (

@@ -18,6 +18,7 @@ reads the configuration back.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from coachhud.config import Config
 from coachhud.config.schema import PROFILE_CONTEXTS
@@ -35,7 +36,7 @@ from coachhud.profiles import (
 )
 
 try:  # pragma: no cover - import guard for the headless gates
-    from PySide6.QtCore import Signal
+    from PySide6.QtCore import QEvent, Signal
     from PySide6.QtWidgets import (
         QAbstractItemView,
         QComboBox,
@@ -242,6 +243,25 @@ class ProfilesPage(QWidget):
                 return True
         return False
 
+    # ------------------------------------------------------------------- layout
+    def _fit_columns(self) -> None:
+        """Size the fixed columns to their labels in the font the table really has.
+
+        ``ResizeToContents`` asks for a size hint while the table still carries the default
+        font, and on a scaled Windows desktop the context then elided to ``Single-…`` in the
+        real window. Re-measuring when the font is known keeps the column readable at any DPI.
+        """
+        self.list.resizeColumnsToContents()
+
+    def showEvent(self, event: Any) -> None:
+        super().showEvent(event)
+        self._fit_columns()
+
+    def changeEvent(self, event: Any) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.FontChange:
+            self._fit_columns()
+
     # ------------------------------------------------------------------- render
     def refresh(self, select: str = "") -> tuple[Profile, ...]:
         """Rebuild the list from the configuration and select one row."""
@@ -259,6 +279,7 @@ class ProfilesPage(QWidget):
             for column, item in enumerate((name, context, state)):
                 self.list.setItem(index, column, item)
         self.list.blockSignals(False)
+        self._fit_columns()
         wanted = select or (rows[0].name if rows else "")
         if wanted:
             self._select(wanted)
