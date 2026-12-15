@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-15
+
 ### Fixed
 
 - **A level 3 run against the packaged build passed the script's flags to the executable.**
@@ -1723,7 +1725,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.17.2...HEAD
+[1.17.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.2
 [1.17.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.1
 [1.17.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.0
 [1.16.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.16.0
