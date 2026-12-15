@@ -457,3 +457,30 @@ def test_top_page_is_attached_to_the_bundle_when_enabled() -> None:
     bundle = service.search("build")
     assert bundle.page_url == "https://example.com/a"
     assert bundle.page_text == "page body"
+
+
+def test_a_bot_challenge_is_unavailable_not_a_changed_markup() -> None:
+    """DuckDuckGo answers 202 with an anomaly page for a non-browser user agent.
+
+    Calling that "the engine may have changed its markup" sent the user looking for a
+    parser bug: the page is a challenge, the engine is not a backend, and the fix is a
+    real one. SearchUnavailable is what the chain and the doctor report as unconfigured.
+    """
+    page = (
+        '<html><body><div class="anomaly-modal__box">'
+        "Unfortunately, bots use DuckDuckGo too."
+        "</div></body></html>"
+    )
+    provider = keyless.build(client=client_for(lambda request: httpx.Response(202, text=page)))
+
+    with pytest.raises(SearchUnavailable, match="bot challenge"):
+        provider.search("build", 5)
+
+
+def test_a_200_page_with_the_challenge_is_still_a_challenge() -> None:
+    """The status is not the contract: a challenge served with 200 is the same answer."""
+    page = '<html><body><form class="challenge-form">one moment</form></body></html>'
+    provider = keyless.build(client=client_for(lambda request: httpx.Response(200, text=page)))
+
+    with pytest.raises(SearchUnavailable, match="keyless engine is not a backend"):
+        provider.search("build", 5)

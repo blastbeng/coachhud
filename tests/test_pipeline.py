@@ -783,3 +783,55 @@ def test_memory_counts_are_logged_without_text(tmp_path) -> None:
     assert outcome.log_line["memory"]["hits"] == 1
     assert outcome.log_line["memory"]["collections"] == ["global"]
     assert "the alpha opener" not in json.dumps(outcome.log_line)
+
+
+# ---------------------------------------------------- the bundled model's provider
+class _SentinelProvider:
+    """Stands in for the provider the managed runtime hands back."""
+
+    def __init__(self) -> None:
+        self.messages: list[object] = []
+
+    def complete(self, messages, **kwargs):
+        self.messages.append(messages)
+        return Completion("ok")
+
+
+def test_the_managed_provider_is_resolved_through_its_runtime(monkeypatch) -> None:
+    """``--ask`` failed with "no API key found" on a configuration the window answered.
+
+    The endpoint and the key of ``llamacpp-managed`` exist only while its server runs, so
+    the pipeline has to go through the runtime that owns that lifecycle instead of the
+    catalog row with its placeholder URL.
+    """
+    from coachhud.llamacpp import runtime as local_runtime
+
+    seen: list[Config] = []
+    sentinel = _SentinelProvider()
+
+    def fake_local_provider(config: Config, *, wait: bool = True):
+        seen.append(config)
+        return sentinel
+
+    monkeypatch.setattr(local_runtime, "local_provider", fake_local_provider)
+    config = Config(data={"provider": {"id": "llamacpp-managed"}})
+
+    pipeline = Pipeline(config)
+
+    assert pipeline.provider is sentinel
+    assert len(seen) == 1 and seen[0] is config
+
+
+def test_another_provider_still_comes_from_the_catalog(monkeypatch) -> None:
+    """The runtime is for the bundled model only: a cloud row must not start a server."""
+    from coachhud.llamacpp import runtime as local_runtime
+    from coachhud.pipeline import runner
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the local runtime was consulted for a cloud provider")
+
+    monkeypatch.setattr(local_runtime, "local_provider", forbidden)
+    monkeypatch.setattr(runner, "create_provider", lambda config: _SentinelProvider())
+    config = Config(data={"provider": {"id": "openai"}})
+
+    assert isinstance(Pipeline(config).provider, _SentinelProvider)

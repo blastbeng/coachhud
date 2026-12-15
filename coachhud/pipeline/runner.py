@@ -194,10 +194,25 @@ class Pipeline:
         per request instead of once per window.
         """
         if self._provider is None:
-            self._provider = (
-                self._provider_factory() if self._provider_factory else create_provider(self.config)
-            )
+            self._provider = self._resolve_provider()
         return self._provider
+
+    def _resolve_provider(self) -> Provider:
+        """Return the provider the configuration names, starting the local server if needed.
+
+        ``llamacpp-managed`` is the one row whose endpoint and key do not exist until its
+        server runs, so it is resolved through the runtime that owns that lifecycle. Only
+        the window wired that, which left ``coachhud --ask`` failing with "no API key
+        found" on a configuration that answered perfectly in the interface: the resolution
+        belongs here, where every caller meets it.
+        """
+        if self._provider_factory is not None:
+            return self._provider_factory()
+        from coachhud.llamacpp.runtime import is_managed, local_provider
+
+        if is_managed(self.config):
+            return local_provider(self.config)
+        return create_provider(self.config)
 
     def reset_provider(self) -> None:
         """Forget the built provider, so the next ask resolves it again."""
