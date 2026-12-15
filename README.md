@@ -36,7 +36,7 @@ synthetic placeholder window.*
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
   uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the
   capture library is missing. No elevation.
-- **44 providers, one data file each.** OpenAI, Anthropic, Gemini, Bedrock, Azure, Mistral,
+- **45 providers, one data file each.** OpenAI, Anthropic, Gemini, Bedrock, Azure, Mistral,
   DeepSeek, Groq, xAI, Together, Perplexity, OpenRouter, LiteLLM, Ollama, LM Studio, llama.cpp,
   vLLM, LocalAI, custom OpenAI- and Anthropic-compatible endpoints, and more — see
   [Providers](#providers).

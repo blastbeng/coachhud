@@ -6,6 +6,7 @@ cannot drift. Steps run in a fixed order and the first failure stops the chain:
 
     require-venv -> system packages -> i18n -> lint -> test -> self-test -> doctor
     -> config round-trip -> generated docs -> hygiene -> visual check -> docs
+    (``docs`` is the alignment gate plus ``mkdocs build --strict``)
 
 Local and CI use this same script, so the two cannot drift.
 """
@@ -65,6 +66,9 @@ STEPS: dict[str, list[list[str]]] = {
         [PY, str(ROOT / "scripts" / "visual-check.py")],
     ],
     "docs": [
+        # Alignment first: nav, links, keys, flags, README claims and versions must agree
+        # with the code before the site is built from those pages.
+        [PY, str(ROOT / "scripts" / "docs-check.py")],
         [PY, "-m", "mkdocs", "build", "--strict"],
     ],
 }

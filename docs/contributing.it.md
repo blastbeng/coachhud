@@ -21,7 +21,7 @@ esegue la stessa catena della CI:
 ```sh
 make check                  # pacchetti di sistema → lint → test → self-test → doctor
                             # → round-trip config → doc generate → igiene
-                            # → controllo visivo → mkdocs --strict
+                            # → controllo visivo → allineamento doc → mkdocs --strict
 make deps                   # Linux: installa le librerie di sistema del primo gate
 ```
 
@@ -66,7 +66,11 @@ test equivalente esistente invece di aggiungerne uno quasi duplicato.
 Ogni pagina esiste in inglese e italiano (`page.md` e `page.it.md`), tranne le due pagine di
 riferimento generate. L'inglese è il default; l'italiano è una vera traduzione dello stesso
 contenuto, non uno stub. `mkdocs build --strict` è un gate bloccante: una voce di nav senza pagina
-fallisce.
+fallisce. Subito prima gira `scripts/docs-check.py`: ogni pagina è nella nav, ogni link relativo
+si risolve, ogni chiave, flag, script e target `make` citato nel codice esiste, e le
+affermazioni del README — numero di provider, tabella delle lingue, default degli strumenti
+integrati, nomi degli asset di release — vengono confrontate con lo schema, il catalogo e i
+workflow invece di essere credute sulla parola.
 
 Aggiorna il CHANGELOG sotto `## [Unreleased]` con cosa è cambiato e perché. Il numero di versione si
 incrementa con `scripts/bump.py X.Y.Z`, che tiene allineati pyproject, il pacchetto e il CHANGELOG.

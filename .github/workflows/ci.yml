@@ -147,7 +147,7 @@ jobs:
         run: sh scripts/system-deps.sh --check
 
   docs:
-    name: docs (mkdocs --strict)
+    name: docs (alignment + mkdocs --strict)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -162,7 +162,7 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet --upgrade pip
           .venv/bin/python -m pip install --quiet -r requirements-dev.txt
-      - name: Generated docs are current and mkdocs build --strict
+      - name: Pages are aligned with the code and mkdocs build --strict passes
         run: .venv/bin/python scripts/run_steps.py gendocs docs
 
   hygiene:

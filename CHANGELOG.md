@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/docs-check.py`, the documentation alignment gate the brief names and the repository did
+  not have, now runs inside the `docs` step of `run_steps.py` — local, `check.ps1` and CI. It fails
+  with `file:line:reason` when a page is missing from the mkdocs nav, a nav entry points at a page
+  that does not exist, an Italian translation has no English page, a relative link or image does
+  not resolve, a configuration key, CLI flag, `scripts/…` path or `make` target quoted in code does
+  not exist, a shipped theme is undocumented, the README's provider count, language table,
+  built-in-tool defaults or release asset names disagree with the schema, the catalog or
+  `build.yml`, or `pyproject`, `coachhud.__version__`, the newest CHANGELOG section and the release
+  history drift apart. The two generated pages stay delegated to their generators with `--check`,
+  so there is still one renderer per page. The CHANGELOG archive is exempt from the "the key must
+  exist now" rule: a release note describing a key that was later renamed is history, not drift.
+
+### Fixed
+
+- The README claimed 44 providers while `coachhud --providers` and the generated matrix list 45:
+  the new gate caught it on its first run, and the count now says 45.
+
 ## [1.5.2] - 2026-12-15
 
 ### Fixed

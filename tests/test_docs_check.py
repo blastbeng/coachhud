@@ -1,0 +1,192 @@
+"""The documentation alignment gate has to work, not just exist.
+
+Two kinds of proof: the unit tests below drive each check against a miniature tree so a
+regression in the gate itself is caught, and one test runs the real script over the real
+repository, because a gate that is green only on fixtures proves nothing.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "docs-check.py"
+
+
+@pytest.fixture(scope="module")
+def docs_check():
+    spec = importlib.util.spec_from_file_location("docs_check", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    # The dataclass in the script resolves its annotations through sys.modules.
+    sys.modules["docs_check"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def tree(tmp_path, monkeypatch, docs_check):
+    """A miniature checkout: docs/, mkdocs.yml, Makefile and README, nothing else."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "mkdocs.yml").write_text("nav:\n  - Home: index.md\n", encoding="utf-8")
+    (tmp_path / "docs" / "index.md").write_text("# Home\n", encoding="utf-8")
+    (tmp_path / "Makefile").write_text("check:\n\t@true\n", encoding="utf-8")
+    monkeypatch.setattr(docs_check, "ROOT", tmp_path)
+    monkeypatch.setattr(docs_check, "DOCS", tmp_path / "docs")
+    monkeypatch.setattr(docs_check, "MKDOCS", tmp_path / "mkdocs.yml")
+    return tmp_path
+
+
+def test_repository_is_aligned() -> None:
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT)], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "0 problem(s)" in completed.stdout
+
+
+def test_nav_reports_a_page_that_the_site_does_not_publish(docs_check, tree) -> None:
+    (tree / "docs" / "orphan.md").write_text("# Orphan\n", encoding="utf-8")
+    problems = docs_check.check_nav()
+    assert any("not in the mkdocs nav" in problem.reason for problem in problems)
+    assert any(problem.path == "docs/orphan.md" for problem in problems)
+
+
+def test_nav_reports_an_entry_without_a_page(docs_check, tree) -> None:
+    (tree / "mkdocs.yml").write_text(
+        "nav:\n  - Home: index.md\n  - Gone: gone.md\n", encoding="utf-8"
+    )
+    problems = docs_check.check_nav()
+    assert any("nav entry does not exist" in problem.reason for problem in problems)
+
+
+def test_nav_reports_a_translation_without_its_english_page(docs_check, tree) -> None:
+    (tree / "docs" / "only.it.md").write_text("# Solo\n", encoding="utf-8")
+    problems = docs_check.check_nav()
+    assert any("translation has no English page" in problem.reason for problem in problems)
+
+
+def test_links_resolve_locally_and_skip_external_and_code(docs_check, tree) -> None:
+    page = tree / "docs" / "page.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# Page",
+                "[good](index.md) [anchor](#page) [web](https://example.invalid/x)",
+                "![shot](shot.png)",
+                "[broken](missing.md)",
+                "```",
+                "[inside a fence](also-missing.md)",
+                "```",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    (tree / "docs" / "shot.png").write_bytes(b"png")
+    problems = docs_check.check_links()
+    reasons = [problem.reason for problem in problems]
+    assert any("missing.md" in reason for reason in reasons)
+    assert not any("index.md" in reason for reason in reasons)
+    assert not any("also-missing.md" in reason for reason in reasons)
+
+
+def test_config_key_shapes_are_accepted_and_unknown_ones_are_not(docs_check) -> None:
+    paths = {"search.enabled", "delivery.toast_corner", "profiles.game", "tts.voices"}
+    assert docs_check._config_key_exists("search.enabled", paths)
+    assert docs_check._config_key_exists("delivery.toast_*", paths)
+    assert docs_check._config_key_exists("tts.voices.de-DE", paths)
+    assert docs_check._config_key_exists("profiles.<name>.game", paths)
+    assert not docs_check._config_key_exists("search.nosuchkey", paths)
+
+
+def test_file_names_are_not_configuration_keys(docs_check) -> None:
+    keys = docs_check._documented_config_keys("the file `memory.db` and the key `memory.enabled`")
+    assert [token for _, token in keys] == ["memory.enabled"]
+
+
+def test_prose_references_flag_a_dead_flag_script_and_make_target(
+    docs_check, monkeypatch, tree
+) -> None:
+    page = tree / "docs" / "page.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# Page",
+                "```sh",
+                "coachhud --not-a-flag",
+                "make not-a-target",
+                "scripts/not-a-script.py",
+                "```",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page])
+    reasons = [problem.reason for problem in docs_check.check_prose_references()]
+    assert any("CLI flag does not exist: --not-a-flag" in reason for reason in reasons)
+    assert any("make target does not exist: not-a-target" in reason for reason in reasons)
+    assert any("script does not exist: scripts/not-a-script.py" in reason for reason in reasons)
+
+
+def test_prose_references_accept_a_real_invocation(docs_check, monkeypatch, tree) -> None:
+    page = tree / "docs" / "page.md"
+    page.write_text(
+        "```sh\ncoachhud --doctor --live --search\nmake check\n```\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page])
+    # `make check` exists in the miniature Makefile and the flags exist in the real parser.
+    assert docs_check.check_prose_references() == []
+
+
+def test_changelog_archive_is_not_held_to_the_current_schema(docs_check, tree) -> None:
+    changelog = tree / "CHANGELOG.md"
+    changelog.write_text(
+        "\n".join(
+            [
+                "# Changelog",
+                "## [Unreleased]",
+                "## [2.0.0] - 2026-01-01",
+                "current: `search.enabled`",
+                "## [1.0.0] - 2025-01-01",
+                "historical: `profiles.<name>.memory`",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    assert "profiles.<name>.memory" not in docs_check._current_text(changelog)
+
+
+def test_readme_provider_count_is_checked_against_the_catalog(
+    docs_check, monkeypatch, tree
+) -> None:
+    from coachhud.catalog import load_catalog
+
+    (tree / ".github" / "workflows").mkdir(parents=True)
+    (tree / ".github" / "workflows" / "build.yml").write_text("name: Build\n", encoding="utf-8")
+    wrong = len(load_catalog()) + 7
+    (tree / "README.md").write_text(
+        f"# CoachHUD\n\n- **{wrong} providers.**\n\n## Languages\n\n| `en` | English | 100% | 1 |\n\n## Next\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "ROOT", tree)
+    reasons = [problem.reason for problem in docs_check._readme_statements()]
+    assert any("catalog has" in reason for reason in reasons)
+
+
+def test_versions_agree_in_this_repository(docs_check) -> None:
+    assert docs_check.check_versions() == []
+
+
+def test_generated_pages_are_current(docs_check) -> None:
+    assert docs_check.check_generated() == []
+
+
+def test_exit_code_for_an_empty_tree_is_nothing_to_check(docs_check, tree, monkeypatch) -> None:
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [])
+    assert docs_check.main([]) == docs_check.EXIT_NOTHING

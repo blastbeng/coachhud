@@ -20,7 +20,7 @@ and runs the same chain as CI:
 ```sh
 make check                  # system packages → lint → test → self-test → doctor
                             # → config round-trip → generated docs → hygiene
-                            # → visual check → mkdocs --strict
+                            # → visual check → docs alignment → mkdocs --strict
 make deps                   # Linux: install the system libraries the first gate checks
 ```
 
@@ -63,7 +63,11 @@ equivalent test instead of adding a near-duplicate.
 
 Every page exists in English and Italian (`page.md` and `page.it.md`), except the two generated
 reference pages. English is the default; Italian is a real translation of the same content, not a
-stub. `mkdocs build --strict` is a blocking gate, so a nav entry without a page fails.
+stub. `mkdocs build --strict` is a blocking gate, so a nav entry without a page fails, and
+`scripts/docs-check.py` runs just before it: every page is in the nav, every relative link
+resolves, every key, flag, script and `make` target named in code exists, and the README claims
+— provider count, language table, built-in-tool defaults, release asset names — are compared
+with the schema, the catalog and the workflows instead of being trusted.
 
 Update the CHANGELOG under `## [Unreleased]` with what changed and why. Version numbers are
 bumped with `scripts/bump.py X.Y.Z`, which keeps pyproject, the package and the CHANGELOG in step.

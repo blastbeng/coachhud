@@ -43,7 +43,7 @@ gendocs: ## Regenerate the config and provider reference pages
 	$(PY) scripts/gen-config-docs.py
 	$(PY) scripts/gen-provider-docs.py
 
-docs: ## Regenerate the reference pages and build the site with --strict
+docs: ## Check pages against the code, then build the site with --strict
 	$(PY) scripts/run_steps.py gendocs docs
 
 format: ## Apply formatting and import sorting

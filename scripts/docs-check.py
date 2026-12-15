@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Documentation alignment gate: the pages must describe the code as it is.
+
+A stale README, a nav entry pointing at a renamed page or a promise the catalog no
+longer keeps is a defect, not a chore. This script makes the obligation mechanical
+and runs inside the ``docs`` step of :mod:`run_steps`, so every session — local and
+CI — pays the same price for drift.
+
+What it verifies:
+
+* **nav** — every English page under ``docs/`` appears in ``mkdocs.yml``, every nav
+  entry exists on disk, and every ``*.it.md`` translation has the English page it
+  translates;
+* **links** — every relative link and image in every tracked Markdown file resolves
+  (external URLs are not fetched: the gate is offline and deterministic);
+* **references** — a configuration key named in prose exists in the schema, a CLI
+  flag exists in the parser, a ``scripts/…`` path exists in the tree, a ``make``
+  target exists in the Makefile, and every shipped theme is documented;
+* **README** — the statements that drift silently: the provider count, the badge
+  language count, the language table, the built-in-tool defaults and the release
+  asset names;
+* **versions** — ``pyproject``, ``coachhud.__version__``, the newest ``CHANGELOG``
+  section and the newest row of the release history all agree;
+* **generated pages** — delegated to ``gen-config-docs.py --check`` and
+  ``gen-provider-docs.py --check``, so there is one renderer per page.
+
+Output is ``path:line:reason`` on stdout. Exit codes follow the project convention:
+``0`` clean, ``3`` nothing to check, ``1`` at least one mismatch.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+MKDOCS = ROOT / "mkdocs.yml"
+
+EXIT_CLEAN = 0
+EXIT_PROBLEM = 1
+EXIT_NOTHING = 3
+
+#: Targets a link may carry and still be checked: only local paths are resolved.
+EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:", "ftp://")
+
+#: Markdown that legitimately points at something that is not a repository file.
+SKIP_LINK_PREFIXES = ("{", "<", "#")
+
+LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*([^)\s]+)")
+REF_DEF_RE = re.compile(r"^\[[^\]]+\]:\s*(\S+)")
+BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+SCRIPT_PATH_RE = re.compile(r"\bscripts/[A-Za-z0-9_.\-/]+\.(?:py|sh|ps1|txt)\b")
+FLAG_RE = re.compile(r"^--[a-z][a-z0-9-]+$")
+LOCALE_ROW_RE = re.compile(r"^\|\s*`([a-z]{2}(?:-[A-Za-z0-9]+)?)`\s*\|", re.MULTILINE)
+
+#: A backticked token ending with one of these names a file, never a config key.
+FILE_SUFFIXES = (
+    ".db",
+    ".json",
+    ".toml",
+    ".md",
+    ".py",
+    ".sh",
+    ".ps1",
+    ".png",
+    ".jpg",
+    ".log",
+    ".txt",
+    ".yml",
+    ".yaml",
+    ".exe",
+    ".gguf",
+    ".part",
+)
+
+#: Programs whose flags this gate can verify: only the app's own parser is known here.
+APP_COMMANDS = {"coachhud", "coachhud.exe"}
+
+
+@dataclass(frozen=True)
+class Problem:
+    """One actionable mismatch, rendered as ``path:line:reason``."""
+
+    path: str
+    line: int
+    reason: str
+
+    def __str__(self) -> str:
+        return f"{self.path}:{self.line}:{self.reason}"
+
+
+def _relative(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix()
+
+
+def _tracked_markdown() -> list[Path]:
+    """Return every Markdown file the project tracks, README and CHANGELOG included."""
+    try:
+        completed = subprocess.run(
+            ["git", "ls-files", "-z", "*.md"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:  # pragma: no cover - git is always present in this project
+        completed = None
+
+    if completed is not None and completed.returncode == 0 and completed.stdout:
+        paths = [ROOT / name for name in completed.stdout.split("\0") if name]
+        return sorted(path for path in paths if path.is_file())
+    return sorted(ROOT.rglob("*.md"))
+
+
+def _english_pages() -> list[Path]:
+    """Pages the site publishes in English: everything under docs/ except translations."""
+    pages = [
+        path
+        for path in DOCS.rglob("*.md")
+        if not path.name.endswith(".it.md") and "assets" not in path.parts
+    ]
+    return sorted(pages)
+
+
+def _translation_pages() -> list[Path]:
+    return sorted(DOCS.rglob("*.it.md"))
+
+
+def _nav_entries() -> tuple[list[str], list[Problem]]:
+    """Return the nav paths, flattened, plus a problem per malformed entry."""
+    try:
+        import yaml
+    except ImportError:  # pragma: no cover - PyYAML ships with mkdocs
+        return [], [Problem("mkdocs.yml", 0, "PyYAML is missing: install the dev extra")]
+
+    data = yaml.safe_load(MKDOCS.read_text(encoding="utf-8")) or {}
+    nav = data.get("nav") or []
+    entries: list[str] = []
+    problems: list[Problem] = []
+
+    def walk(node: object) -> None:
+        if isinstance(node, str):
+            entries.append(node)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+
+    walk(nav)
+    if not entries:
+        problems.append(Problem("mkdocs.yml", 0, "no nav entries found"))
+    return entries, problems
+
+
+def check_nav() -> list[Problem]:
+    """Every shipped page is in the nav, every nav entry exists, every IT page has its EN one."""
+    problems: list[Problem] = []
+    entries, problems = _nav_entries()
+    listed = {entry.strip() for entry in entries}
+
+    for entry in sorted(listed):
+        if not (DOCS / entry).is_file():
+            problems.append(Problem("mkdocs.yml", 0, f"nav entry does not exist: docs/{entry}"))
+
+    for page in _english_pages():
+        relative = page.relative_to(DOCS).as_posix()
+        if relative not in listed:
+            problems.append(Problem(_relative(page), 1, "page is not in the mkdocs nav"))
+
+    for page in _translation_pages():
+        source = page.with_name(page.name[: -len(".it.md")] + ".md")
+        if not source.is_file():
+            problems.append(Problem(_relative(page), 1, "translation has no English page"))
+    return problems
+
+
+def _is_local_target(target: str) -> bool:
+    if not target or target.startswith(EXTERNAL_PREFIXES):
+        return False
+    return not target.startswith(SKIP_LINK_PREFIXES)
+
+
+def check_links() -> list[Problem]:
+    """Every relative link and image in every tracked Markdown file resolves."""
+    problems: list[Problem] = []
+    for page in _tracked_markdown():
+        text = page.read_text(encoding="utf-8", errors="replace")
+        in_fence = False
+        for number, line in enumerate(text.splitlines(), start=1):
+            if FENCE_RE.match(line):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            targets = [match.group(1) for match in LINK_RE.finditer(line)]
+            definition = REF_DEF_RE.match(line)
+            if definition:
+                targets.append(definition.group(1))
+            for raw in targets:
+                target = raw.strip()
+                if not _is_local_target(target):
+                    continue
+                path_part = target.split("#", 1)[0].split("?", 1)[0]
+                if not path_part:
+                    continue
+                if path_part.startswith("/"):
+                    resolved = DOCS / path_part.lstrip("/")
+                else:
+                    resolved = page.parent / path_part
+                if not resolved.exists():
+                    problems.append(
+                        Problem(_relative(page), number, f"link does not resolve: {target}")
+                    )
+    return problems
+
+
+def _config_paths() -> set[str]:
+    """Every dotted configuration path the schema knows, one entry per field."""
+    from coachhud.config.schema import PROFILE_FIELDS, SECTIONS, TOP_LEVEL_KEYS
+
+    paths: set[str] = set(TOP_LEVEL_KEYS)
+    for section in SECTIONS:
+        for field in section.fields:
+            paths.add(f"{section.name}.{field.name}")
+    for field in PROFILE_FIELDS:
+        paths.add(f"profiles.{field.name}")
+    return paths
+
+
+def _cli_flags() -> set[str]:
+    from coachhud.cli import build_parser
+
+    flags: set[str] = {"--help", "-h"}
+    # argparse keeps every accepted option string on the actions it built
+    for action in build_parser()._actions:
+        flags.update(option for option in action.option_strings if option.startswith("-"))
+    return flags
+
+
+def _documented_config_keys(text: str) -> list[tuple[int, str]]:
+    """Backticked dotted tokens that start with a real section, with their line numbers.
+
+    An assignment (``app.language=it``) names its key before the ``=``; a wildcard
+    (``search.*``) and a placeholder (``profiles.<name>.game``) are trimmed to the
+    part that can be checked against the schema.
+    """
+    found: list[tuple[int, str]] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        for match in BACKTICK_RE.finditer(line):
+            token = match.group(1).strip()
+            if " " in token or "." not in token:
+                continue
+            token = token.split("=", 1)[0]
+            if token.lower().endswith(FILE_SUFFIXES):
+                continue
+            found.append((number, token))
+    return found
+
+
+def _config_key_exists(token: str, paths: set[str]) -> bool:
+    """True when ``token`` (possibly a wildcard or a placeholder) names a real key.
+
+    Three shapes are legitimate in prose: the exact key, a family prefix
+    (``delivery.toast_*`` or ``search.*``), and a key with a dynamic segment in the
+    middle (``profiles.<name>.game``, ``tts.voices.de-DE``).
+    """
+    wildcard = "*" in token
+    candidate = token.replace("*", "").rstrip(".")
+    if not candidate:
+        return False
+    stripped = ".".join(part for part in candidate.split(".") if not part.startswith("<"))
+    for path in paths:
+        if candidate == path or candidate.startswith(path + "."):
+            return True
+        if stripped and (stripped == path or stripped.startswith(path + ".")):
+            return True
+        if path.startswith(candidate + "."):
+            return True
+        if wildcard and stripped and path.startswith(stripped):
+            return True
+    return False
+
+
+def _current_text(page: Path) -> str:
+    """The part of a page that promises something about the code as it is today.
+
+    The CHANGELOG is an archive: an old section naming a key that a later release
+    renamed is history, not drift. Only its unreleased and newest released sections
+    are held to the current schema.
+    """
+    text = page.read_text(encoding="utf-8", errors="replace")
+    if page.name != "CHANGELOG.md":
+        return text
+    lines = text.splitlines()
+    seen = 0
+    for index, line in enumerate(lines):
+        if line.startswith("## ["):
+            seen += 1
+            if seen == 3:
+                return "\n".join(lines[:index])
+    return text
+
+
+def _code_snippets(text: str) -> list[tuple[int, str]]:
+    """Everything written as code: backticked spans and fenced-block lines."""
+    snippets: list[tuple[int, str]] = []
+    in_fence = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            snippets.append((number, line.strip()))
+            continue
+        for match in BACKTICK_RE.finditer(line):
+            snippets.append((number, match.group(1).strip()))
+    return snippets
+
+
+def check_prose_references() -> list[Problem]:
+    """A key, flag, script, make target or theme named in code has to exist."""
+    problems: list[Problem] = []
+    config_paths = _config_paths()
+    sections = {path.split(".", 1)[0] for path in config_paths}
+    cli_flags = _cli_flags()
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    make_targets = set(re.findall(r"^([a-zA-Z][a-zA-Z0-9_-]*):", makefile, re.MULTILINE))
+    themes = [path.stem for path in sorted((ROOT / "coachhud" / "themes").glob("*.json"))]
+
+    for page in _tracked_markdown():
+        text = _current_text(page)
+        relative = _relative(page)
+
+        for number, token in _documented_config_keys(text):
+            if token.split(".", 1)[0] not in sections:
+                continue
+            if not _config_key_exists(token, config_paths):
+                problems.append(
+                    Problem(relative, number, f"configuration key does not exist: {token}")
+                )
+
+        for number, snippet in _code_snippets(text):
+            for match in SCRIPT_PATH_RE.finditer(snippet):
+                if not (ROOT / match.group(0)).exists():
+                    problems.append(
+                        Problem(relative, number, f"script does not exist: {match.group(0)}")
+                    )
+
+            words = snippet.split()
+            if not words:
+                continue
+            program = words[0].split("/")[-1]
+            if program in APP_COMMANDS:
+                for word in words[1:]:
+                    flag = word.split("=", 1)[0]
+                    if FLAG_RE.match(flag) and flag not in cli_flags:
+                        problems.append(
+                            Problem(relative, number, f"CLI flag does not exist: {flag}")
+                        )
+            elif program == "make":
+                for word in words[1:]:
+                    if word.startswith("-"):
+                        continue
+                    if word not in make_targets:
+                        problems.append(
+                            Problem(relative, number, f"make target does not exist: {word}")
+                        )
+                    break
+
+    docs_text = "\n".join(
+        page.read_text(encoding="utf-8", errors="replace") for page in _tracked_markdown()
+    )
+    for theme in themes:
+        if theme not in docs_text:
+            problems.append(
+                Problem("docs/theming/index.md", 1, f"shipped theme undocumented: {theme}")
+            )
+    return problems
+
+
+def _theme_files() -> list[str]:
+    return sorted(path.name for path in (ROOT / "coachhud" / "themes").glob("*.json"))
+
+
+def _release_history_versions() -> list[str]:
+    text = (DOCS / "release-history.md").read_text(encoding="utf-8", errors="replace")
+    return re.findall(r"releases/tag/v(\d+\.\d+\.\d+)", text)
+
+
+def check_versions() -> list[Problem]:
+    """pyproject, the package, the CHANGELOG and the release history name the same version."""
+    problems: list[Problem] = []
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        pyproject_version = tomllib.load(handle)["project"]["version"]
+
+    sys.path.insert(0, str(ROOT))
+    import coachhud
+
+    package_version = coachhud.__version__
+    if pyproject_version != package_version:
+        problems.append(
+            Problem(
+                "pyproject.toml",
+                7,
+                f"version {pyproject_version} != coachhud.__version__ {package_version}",
+            )
+        )
+
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8", errors="replace")
+    released = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, flags=re.MULTILINE)
+    if not released:
+        problems.append(Problem("CHANGELOG.md", 1, "no released section"))
+    elif released[0] != package_version:
+        problems.append(
+            Problem("CHANGELOG.md", 1, f"newest entry {released[0]} != {package_version}")
+        )
+
+    for name in ("release-history.md", "release-history.it.md"):
+        page = DOCS / name
+        if not page.is_file():
+            problems.append(Problem(_relative(page), 1, "release history page is missing"))
+            continue
+        versions = (
+            _release_history_versions()
+            if name.endswith("release-history.md")
+            else re.findall(
+                r"releases/tag/v(\d+\.\d+\.\d+)", page.read_text(encoding="utf-8", errors="replace")
+            )
+        )
+        if package_version not in versions:
+            problems.append(
+                Problem(_relative(page), 1, f"no row for the current version {package_version}")
+            )
+    return problems
+
+
+def _readme_statements() -> list[Problem]:
+    """The README claims that drift silently: counts, table, defaults and assets."""
+    problems: list[Problem] = []
+    readme = ROOT / "README.md"
+    text = readme.read_text(encoding="utf-8", errors="replace")
+
+    sys.path.insert(0, str(ROOT))
+    from coachhud.catalog import load_catalog
+    from coachhud.config.schema import defaults
+    from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+    catalog_size = len(load_catalog())
+    for match in re.finditer(r"\b(\d+)\s+providers\b", text):
+        if int(match.group(1)) != catalog_size:
+            number = text[: match.start()].count("\n") + 1
+            problems.append(
+                Problem(
+                    "README.md",
+                    number,
+                    f"claims {match.group(1)} providers, catalog has {catalog_size}",
+                )
+            )
+
+    shipped = [code for code in available_languages() if code != PSEUDO_LOCALE]
+    badge = re.search(r"interface-(\d+)%20languages", text)
+    if badge and int(badge.group(1)) != len(shipped):
+        number = text[: badge.start()].count("\n") + 1
+        problems.append(
+            Problem(
+                "README.md", number, f"badge claims {badge.group(1)} languages, {len(shipped)} ship"
+            )
+        )
+
+    languages = re.search(r"^## Languages\s*$(.*?)^## ", text, flags=re.MULTILINE | re.DOTALL)
+    if not languages:
+        problems.append(Problem("README.md", 1, "no Languages section"))
+    else:
+        listed = sorted(set(LOCALE_ROW_RE.findall(languages.group(1))))
+        if listed != sorted(shipped):
+            problems.append(
+                Problem(
+                    "README.md",
+                    text[: languages.start()].count("\n") + 1,
+                    f"language table {listed} != shipped {sorted(shipped)}",
+                )
+            )
+
+    settings = defaults()
+    defaults_rows = [
+        ("search.enabled", True, "Web search"),
+        ("memory.enabled", True, "Local memory"),
+        ("mcp.enabled", False, "MCP"),
+    ]
+    for key, expected, label in defaults_rows:
+        section, field = key.split(".")
+        actual = settings[section][field]
+        if actual != expected:
+            problems.append(
+                Problem(
+                    "coachhud/config/schema.py",
+                    1,
+                    f"the README states the {label} default, the schema says {key}={actual}",
+                )
+            )
+
+    build = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    for asset in ("coachhud-win64.zip", "coachhud-linux-x64.tar.gz", "SHA256SUMS"):
+        if asset in text and asset not in build:
+            number = text[: text.index(asset)].count("\n") + 1
+            problems.append(
+                Problem("README.md", number, f"asset not produced by build.yml: {asset}")
+            )
+    return problems
+
+
+def check_generated() -> list[Problem]:
+    """The two generated pages are current: one renderer per page, delegated with --check."""
+    problems: list[Problem] = []
+    for script, target in (
+        ("gen-config-docs.py", "docs/configuration/reference.md"),
+        ("gen-provider-docs.py", "docs/providers/index.md"),
+    ):
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / script), "--check"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if completed.returncode != 0:
+            problems.append(Problem(target, 1, f"generated page is stale: run scripts/{script}"))
+    return problems
+
+
+CHECKS = {
+    "nav": check_nav,
+    "links": check_links,
+    "references": check_prose_references,
+    "readme": _readme_statements,
+    "versions": check_versions,
+    "generated": check_generated,
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run every check and return the exit code the gates expect."""
+    parser = argparse.ArgumentParser(description="CoachHUD documentation alignment gate")
+    parser.add_argument(
+        "--check", action="store_true", help="the default: report and fail on drift"
+    )
+    parser.add_argument("--only", choices=sorted(CHECKS), help="run a single check")
+    args = parser.parse_args(argv)
+
+    pages = _tracked_markdown()
+    if not pages:
+        print("docs-check: no tracked Markdown to check", file=sys.stderr)
+        return EXIT_NOTHING
+
+    selected = [args.only] if args.only else list(CHECKS)
+    problems: list[Problem] = []
+    for name in selected:
+        problems.extend(CHECKS[name]())
+
+    for problem in problems:
+        print(problem)
+    print(f"docs-check: {len(pages)} page(s), {len(selected)} check(s), {len(problems)} problem(s)")
+    return EXIT_PROBLEM if problems else EXIT_CLEAN
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
