@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-15
+
 ### Added
 
 - **A visible recording indicator for the memory write.** `memory.autocapture` promises a
@@ -1782,7 +1784,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.17.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.18.0
 [1.17.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.2
 [1.17.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.1
 [1.17.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.0
