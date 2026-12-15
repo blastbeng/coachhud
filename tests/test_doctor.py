@@ -28,6 +28,20 @@ def test_offline_doctor_has_no_failure() -> None:
     assert "0 FAIL" in output[-1]
 
 
+def test_the_delivery_line_names_the_voice_of_the_answer_language() -> None:
+    """A voice resolved per language is only honest if the doctor says which one it is."""
+    config = Config.defaults()
+    config.set("delivery.channels", ["panel", "tts"])
+    config.set("delivery.tts_voices", {"it": "Alice"})
+    config.set("app.answer_language", "it-IT")
+
+    _, output = _lines(config)
+
+    delivery = next(line for line in output if "channels:" in line)
+    assert "voice: Alice for it-IT" in delivery
+    assert "base language" in delivery
+
+
 def test_missing_config_is_a_warning_not_a_failure(tmp_path) -> None:
     config = Config.defaults()
     config.source_path = tmp_path / "absent.toml"
