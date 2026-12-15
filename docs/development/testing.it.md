@@ -114,3 +114,11 @@ al 100/125/150 %, pannello leggibile su una scena chiara, TTS udibile e mute imm
 dialogo di consenso del portale, navigazione con screen reader e dimensione minima della
 finestra. Ogni voce è riportata `pass`, `fail` o `PENDING (<motivo>)`; un `fail` è un
 difetto, non una nota.
+
+## Il ciclo su materiale reale
+
+`scripts/coach-replay.py --frames <dir>` (oppure `coachhud --replay <dir>`, `coachhud --coach
+--ticks N`) riproduce una registrazione attraverso il ciclo di coaching reale e scrive il log dei
+consigli con i prompt, i tempi e le impronte. Non fa parte della catena bloccante: è il modo in
+cui si misura una modifica al prompt, alla politica di coaching o alla cattura. Vedi
+[Replay e validazione su gameplay reale](replay-and-real-gameplay-validation.md).

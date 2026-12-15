@@ -5,7 +5,8 @@ documented user-mode APIs of the desktop, grabs the client area of the window th
 user attached explicitly, and never synthesises input or inspects a game process.
 
 ``FakeGrabber`` and ``FakeEnumerator`` keep tests, CI and ``--self-test`` fully
-offline and headless. The real backends are imported lazily, so importing this
+offline and headless; ``ReplayGrabber`` plays a recorded frame directory through the
+same loop, which is how real footage is validated with no display and no game. The real backends are imported lazily, so importing this
 package pulls neither ``mss`` nor ``windows_capture`` nor any platform module.
 """
 
@@ -20,10 +21,12 @@ from coachhud.capture.base import (
 )
 from coachhud.capture.factory import (
     BACKENDS,
+    BACKENDS_NEEDING_A_RECORDING,
     RegionGrabber,
     WindowsCaptureGrabber,
     create_enumerator,
     create_grabber,
+    create_replay_grabber,
     display_available,
     enumerate_windows,
     is_wayland_session,
@@ -49,6 +52,13 @@ from coachhud.capture.portal import (
     Region,
     WaylandPortalGrabber,
 )
+from coachhud.capture.replay import (
+    ReplayError,
+    ReplayExhausted,
+    ReplayGrabber,
+    frame_paths,
+    frames_directory,
+)
 from coachhud.capture.targets import (
     EnumerationError,
     FakeEnumerator,
@@ -61,6 +71,7 @@ from coachhud.capture.targets import (
 
 __all__ = [
     "BACKENDS",
+    "BACKENDS_NEEDING_A_RECORDING",
     "CaptureError",
     "CaptureUnavailable",
     "EnumerationError",
@@ -80,6 +91,9 @@ __all__ = [
     "PortalUnavailable",
     "Region",
     "RegionGrabber",
+    "ReplayError",
+    "ReplayExhausted",
+    "ReplayGrabber",
     "Target",
     "TargetNotAttached",
     "WaylandPortalGrabber",
@@ -88,9 +102,12 @@ __all__ = [
     "attach",
     "create_enumerator",
     "create_grabber",
+    "create_replay_grabber",
     "display_available",
     "enumerate_windows",
     "filter_targets",
+    "frame_paths",
+    "frames_directory",
     "is_portal_target",
     "is_wayland_session",
     "platform_backend",

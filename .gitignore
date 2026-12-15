@@ -39,3 +39,6 @@ Thumbs.db
 
 # Gate and visual-test artefacts (never published)
 artifacts/
+
+# Real gameplay footage: local test data, never committed, never purged by a run
+replay-corpus/

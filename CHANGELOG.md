@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The coaching loop can be replayed on recorded footage.** `coachhud --replay <frames-dir>`
+  and `scripts/coach-replay.py --frames <dir>` play a recording — a gameplay video extracted to
+  PNG, a screen recording, a folder of stills, a `replay-corpus/<genre>/<slug>/` entry — through
+  the **real** loop: same pipeline, same prompt, same scheduler. Only the process boundary
+  changes (a recording instead of a window, a counter instead of a timer, the offline `echo`
+  provider), so a run is deterministic, needs no display and reaches no network. Each run writes
+  `advice.jsonl` with the frame, the advice, its fingerprint, the advice it repeats when it
+  repeats one, the latency and the **full prompt**, plus `report.json` with the continuity and
+  repeat counts — so "the second advice built on the first" is an assertion, not an impression.
+  `coachhud --coach --ticks N` ticks the same loop against the synthetic grabber. Exit codes
+  follow the project convention (0 pass, 3 PENDING with `no footage available`, 1 failure).
+  `replay-corpus/` is gitignored local test data, never committed and never purged.
+
+### Changed
+
+- **The default palette is the one the blueprint names.** `coachhud-dark` carries the dark Visual
+  Studio blue token set (background `#1E1E1E`, accent `#007ACC`, …); the retired
+  `visual-studio-dark` is no longer a theme file, and both the schema migration and a loader
+  alias rewrite it wherever a configuration still names it, with a one-line notice.
+
+### Fixed
+
+- **Two coaching ticks now share one memory.** The prompt's ``{{history}}`` block was filled only
+  by the `history` delivery channel, which ships off: with the factory channels two advisories
+  thirty seconds apart each saw a coach with no past, so the second could not build on the first.
+  The pipeline now records every turn itself (the channel stays the writer when it is enabled, so
+  nothing is stored twice), which is what makes the continuity real for the window, `--ask`, a
+  coaching tick and the replay harness alike.
+
 ## [1.19.0] - 2026-12-15
 
 ### Added

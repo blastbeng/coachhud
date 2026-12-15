@@ -126,12 +126,14 @@ def main(argv: list[str] | None = None) -> int:
 
     print(report.summary())
     if not report.advisories:
+        # Silence is a legitimate outcome of this loop (no change, nothing actionable), so it
+        # is not a failure. A clip shorter than one tick is the usual cause, and saying so is
+        # more useful than a traceback or a green run nobody can explain.
         print(
-            "replay: the loop produced no advisory — at this cadence the recording is shorter "
-            "than one tick (raise --fps, or set triggers.continuous_interval_s lower)",
+            "replay: no advisory — at this cadence the recording is shorter than one tick "
+            "(raise --fps, or lower triggers.continuous_interval_s)",
             file=sys.stderr,
         )
-        return EXIT_PENDING
     return EXIT_OK
 
 

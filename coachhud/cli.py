@@ -33,6 +33,9 @@ from coachhud.providers.registry import available_ids
 EXIT_OK = 0
 EXIT_GATE_FAILED = 1
 EXIT_USAGE = 2
+#: ``PENDING`` in the report vocabulary: the check could not run here (no footage, no
+#: model installed). It is neither a pass nor a failure, which is why it has its own code.
+EXIT_PENDING = 3
 #: The project convention for "skipped / pending / not due", distinct from an error.
 EXIT_PENDING = 3
 
@@ -61,6 +64,9 @@ examples:
   coachhud --prompt-diff               diff your prompt against the shipped default
   coachhud --capture                   capture one frame of the attached window
   coachhud --capture --capture-save frame.png
+  coachhud --replay ./replay-corpus/arpg/poe2 --fps 2
+                                       play a recorded sequence through the real loop
+  coachhud --coach --ticks 5           tick the headless coaching loop, offline
   coachhud --capture-probe             list the windows a probe could read
   coachhud --capture-probe --probe-window Arena
                                        read that window once, assert, keep nothing
@@ -121,6 +127,36 @@ def build_parser() -> argparse.ArgumentParser:
         "--triggers",
         action="store_true",
         help="show Ask now, the configured hotkey and the continuous-mode guards",
+    )
+    parser.add_argument(
+        "--replay",
+        metavar="FRAMES_DIR",
+        help="play a recorded frame directory through the real coaching loop (offline, "
+        "deterministic, no display); a corpus entry or its frames/ folder both work",
+    )
+    parser.add_argument(
+        "--fps",
+        type=float,
+        default=1.0,
+        metavar="N",
+        help="with --replay: recorded frames per second of footage (default 1)",
+    )
+    parser.add_argument(
+        "--coach",
+        action="store_true",
+        help="run the headless coaching loop against the synthetic grabber, offline",
+    )
+    parser.add_argument(
+        "--ticks",
+        type=int,
+        default=3,
+        metavar="N",
+        help="with --coach: how many advisories to collect (default 3)",
+    )
+    parser.add_argument(
+        "--replay-out",
+        metavar="DIR",
+        help="where the advice log goes (default artifacts/replay/<recording>)",
     )
     parser.add_argument(
         "--ask",
@@ -460,6 +496,43 @@ def _print_triggers(config: Config) -> int:
     refusal = controller.continuous.refusal()
     if refusal:
         print(f"note: {refusal}")
+    return EXIT_OK
+
+
+def _replay_run(
+    config: Config,
+    frames: str | None,
+    *,
+    fps: float = 1.0,
+    ticks: int = 3,
+    out: str | None = None,
+) -> int:
+    """Run the coaching loop over a recording (``--replay``) or the fake grabber.
+
+    It is the real loop: the same pipeline, the same prompt, the same scheduler. What is
+    replaced is only the process boundary — a recording instead of a window, a counter
+    instead of a timer, the offline provider instead of a paid model — so the run is
+    deterministic and a runner can execute it. Exit ``0`` when the loop produced advice,
+    ``3`` for the PENDING reasons (no footage, no model installed) and ``1`` on a real
+    failure.
+    """
+    from coachhud.replay import ReplayUnavailable, run_coach, run_replay
+
+    target = Path(str(out)).expanduser() if out else None
+    try:
+        if frames is not None:
+            report = run_replay(
+                config, frames, fps=max(0.001, float(fps)), offline=True, out=target
+            )
+        else:
+            report = run_coach(config, ticks=max(1, int(ticks)), offline=True, out=target)
+    except ReplayUnavailable as exc:
+        print(f"replay: PENDING ({exc})", file=sys.stderr)
+        return EXIT_PENDING
+    except Exception as exc:  # a broken run must be readable, never a traceback
+        print(f"replay: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    print(report.summary())
     return EXIT_OK
 
 
@@ -1252,6 +1325,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.visual_check:
         return _visual_check(args)
+
+    if args.replay and args.coach:
+        print("--replay and --coach are two ways to run the loop: pick one", file=sys.stderr)
+        return EXIT_USAGE
+
+    if (args.fps != 1.0 or args.ticks != 3) and not (args.replay or args.coach):
+        print("--fps and --ticks only apply with --replay or --coach", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.replay_out and not (args.replay or args.coach):
+        print("--replay-out only applies with --replay or --coach", file=sys.stderr)
+        return EXIT_USAGE
+
+    if args.replay:
+        return _replay_run(effective, args.replay, fps=args.fps, out=args.replay_out)
+    if args.coach:
+        return _replay_run(effective, None, fps=1.0, ticks=args.ticks, out=args.replay_out)
 
     if args.capture_save and not args.capture:
         print("--capture-save only applies with --capture", file=sys.stderr)

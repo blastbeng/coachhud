@@ -547,3 +547,54 @@ def test_doctor_accepts_a_real_frame_and_an_expectation(
     assert seen["live"] is True and seen["vision"] is True
     assert seen["frames"] == (str(frame),)
     assert seen["expect"] == "Path of Exile"
+
+
+# ------------------------------------------------- the coaching loop on footage
+
+
+def _frames(tmp_path, count: int = 6):
+    from PIL import Image
+
+    folder = tmp_path / "clip"
+    folder.mkdir(parents=True, exist_ok=True)
+    for index in range(count):
+        Image.new("RGB", (160, 90), (index * 30 % 256, 60, 60)).save(folder / f"frame{index}.png")
+    return folder
+
+
+def test_coach_runs_the_loop_headless_and_writes_the_advice_log(tmp_path, capsys) -> None:
+    from coachhud.replay import ADVICE_LOG
+
+    out = tmp_path / "out"
+    assert main(["--coach", "--ticks", "2", "--replay-out", str(out)]) == EXIT_OK
+    printed = capsys.readouterr().out
+    assert "advisory(ies)" in printed
+    assert (out / ADVICE_LOG).is_file()
+
+
+def test_replay_plays_a_recording_through_the_same_loop(tmp_path, capsys) -> None:
+    folder = _frames(tmp_path)
+    out = tmp_path / "out"
+    code = main(["--replay", str(folder), "--fps", "1", "--replay-out", str(out)])
+    assert code == EXIT_OK
+    assert "frame(s)" in capsys.readouterr().out
+    assert (out / "report.json").is_file()
+
+
+def test_a_recording_that_does_not_exist_exits_pending(tmp_path, capsys) -> None:
+    from coachhud.cli import EXIT_PENDING
+
+    assert main(["--replay", str(tmp_path / "missing")]) == EXIT_PENDING
+    assert "no footage available" in capsys.readouterr().err
+
+
+def test_fps_and_ticks_are_refused_without_a_run(capsys) -> None:
+    assert main(["--fps", "2"]) == EXIT_USAGE
+    assert "--fps and --ticks only apply" in capsys.readouterr().err
+    assert main(["--replay-out", "/tmp/x"]) == EXIT_USAGE
+    assert "--replay-out only applies" in capsys.readouterr().err
+
+
+def test_replay_and_coach_cannot_run_together(capsys) -> None:
+    assert main(["--replay", "/tmp/x", "--coach"]) == EXIT_USAGE
+    assert "pick one" in capsys.readouterr().err

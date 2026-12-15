@@ -31,8 +31,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import tempfile
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -41,7 +41,9 @@ from coachhud.capture import create_replay_grabber
 from coachhud.capture.base import CaptureError, Grabber
 from coachhud.capture.factory import create_grabber
 from coachhud.config import Config
-from coachhud.pipeline import Pipeline, PipelineError
+from coachhud.delivery.history import HistoryStore
+from coachhud.pipeline import Pipeline
+from coachhud.pipeline.log import RequestLog
 from coachhud.triggers import COACH_QUESTION, TriggerController
 
 #: Where a run writes its log when the caller names no folder. It is inside ``artifacts/``,
@@ -119,6 +121,7 @@ class ReplayReport:
     out: Path | None = None
     state: str = ""
     reason: str = ""
+    elapsed_s: float = 0.0
 
     @property
     def repeats(self) -> int:
@@ -152,7 +155,9 @@ class ReplayReport:
             f"{self.repeats} repeat(s)",
         ]
         if self.state:
-            lines.append(f"replay: loop state {self.state}" + (f" ({self.reason})" if self.reason else ""))
+            lines.append(
+                f"replay: loop state {self.state}" + (f" ({self.reason})" if self.reason else "")
+            )
         if self.out is not None:
             lines.append(f"replay: log written to {self.out}")
         return "\n".join(lines)
@@ -165,7 +170,7 @@ def _echo_provider(config: Config) -> Any:
     return EchoProvider(config)
 
 
-def _provider_of(pipeline: Pipeline, notes: list[str]) -> tuple[str, str]:
+def _provider_of(pipeline: Pipeline) -> tuple[str, str]:
     """Return the provider id and model actually used, without failing the run."""
     try:
         provider = pipeline.provider
@@ -189,8 +194,21 @@ def _drive(
     def clock() -> float:
         return clock_now[0]
 
-    pipeline = Pipeline(config, provider=provider, grabber=grabber)
-    provider_id, model = _provider_of(pipeline, [])
+    # The run owns its continuity store and its request log: a replay started twice on the
+    # same machine must produce the same log, so it never reads the advice of the previous
+    # run out of the user's real history file.
+    work = Path(out) if out is not None else Path(tempfile.mkdtemp(prefix="coachhud-replay-"))
+    work.mkdir(parents=True, exist_ok=True)
+    history = HistoryStore(path=work / "history.jsonl")
+    history.clear()
+    pipeline = Pipeline(
+        config,
+        provider=provider,
+        grabber=grabber,
+        history=history,
+        request_log=RequestLog(work / "requests.jsonl", max_entries=1000),
+    )
+    provider_id, model = _provider_of(pipeline)
     controller = TriggerController(
         config,
         lambda question: pipeline.ask(
@@ -211,15 +229,16 @@ def _drive(
     if mode.state != "running":
         raise ReplayUnavailable(f"the coaching loop could not start: {mode.reason}")
 
-    frame_seconds = 1.0 / fps
     advisories: list[ReplayAdvice] = []
     fingerprints: dict[str, int] = {}
     ticks = 0
     started = time.monotonic()
-    while not _exhausted(grabber):
+    for at_s, frame_index in _steps(grabber, fps=fps, interval=float(mode.interval_s), limit=limit):
         if limit and len(advisories) >= limit:
             break
-        clock_now[0] += frame_seconds
+        clock_now[0] = at_s
+        if frame_index is not None:
+            _seek(grabber, frame_index)
         ticks += 1
         result = mode.tick()
         if not result.accepted:
@@ -230,10 +249,11 @@ def _drive(
         outcome = pipeline.last
         if outcome is None:  # pragma: no cover - accepted asks always leave an outcome
             continue
-        advice = _advice_from(outcome, len(advisories) + 1, clock_now[0], fingerprints)
+        advice = _advice_from(outcome, len(advisories) + 1, at_s, fingerprints)
         fingerprints.setdefault(advice.fingerprint, advice.index)
         advisories.append(advice)
     elapsed = time.monotonic() - started
+    final_state, final_reason = mode.state, mode.reason
     mode.stop("the recording ended")
 
     report = ReplayReport(
@@ -246,18 +266,39 @@ def _drive(
         source=str(getattr(grabber, "directory", "")),
         advisories=advisories,
         out=out,
-        state=mode.state,
-        reason=mode.reason,
+        state=final_state,
+        reason=final_reason,
+        elapsed_s=elapsed,
     )
-    report.elapsed_s = elapsed  # type: ignore[attr-defined]
-    if out is not None:
-        _write(out, report)
+    _write(work, report)
     return report
 
 
-def _advice_from(
-    outcome: Any, index: int, at_s: float, seen: dict[str, int]
-) -> ReplayAdvice:
+def _steps(
+    grabber: Grabber, *, fps: float, interval: float, limit: int
+) -> list[tuple[float, int | None]]:
+    """Return ``(seconds, frame index)`` for every observation the run performs.
+
+    A recording defines the timeline: one step per frame, at ``1 / fps`` seconds apart, which
+    is how a ten-minute clip produces the same number of observations whatever the cadence.
+    The synthetic grabber has no timeline, so the steps cover enough ticks for ``limit``
+    advisories at the configured interval.
+    """
+    frames = _frame_count(grabber)
+    if frames:
+        return [(index / fps, index) for index in range(frames)]
+    wanted = max(1, limit or 1)
+    return [(index * 1.0, None) for index in range(int(interval * (wanted + 1)) + 2)]
+
+
+def _seek(grabber: Grabber, index: int) -> None:
+    """Move a replay grabber to one frame when it supports it."""
+    seek = getattr(grabber, "seek", None)
+    if callable(seek):
+        seek(index)
+
+
+def _advice_from(outcome: Any, index: int, at_s: float, seen: dict[str, int]) -> ReplayAdvice:
     """Turn one completed ask into the record the rubric scores."""
     text = str(getattr(outcome, "text", "") or "").strip()
     digest = fingerprint(text)
@@ -296,7 +337,9 @@ def _write(out: Path, report: ReplayReport) -> None:
     from coachhud.security.redaction import redact_value
 
     out.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps(redact_value(item.to_record()), ensure_ascii=False) for item in report.advisories]
+    lines = [
+        json.dumps(redact_value(item.to_record()), ensure_ascii=False) for item in report.advisories
+    ]
     (out / ADVICE_LOG).write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
     payload = {
         "provider": report.provider,
@@ -385,11 +428,11 @@ def run_coach(
 __all__ = [
     "ADVICE_LOG",
     "ARTIFACTS_DIR",
+    "COACH_QUESTION",
     "REPORT_FILE",
     "ReplayAdvice",
     "ReplayReport",
     "ReplayUnavailable",
-    "COACH_QUESTION",
     "default_out",
     "fingerprint",
     "run_coach",

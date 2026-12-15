@@ -48,7 +48,6 @@ def make_config(**overrides: object) -> Config:
     config = Config.defaults()
     for path, value in overrides.items():
         config.set(path.replace("__", "."), value)
-    config.require_validation: object = None  # keep attribute access obvious for readers
     config.require_valid()
     return config
 
@@ -153,9 +152,7 @@ def test_a_recording_produces_advice_with_prompts_timings_and_fingerprints(tmp_p
 def test_the_second_advice_sees_the_first_one_in_its_prompt(tmp_path) -> None:
     """Continuity, the core of the feature: advice two builds on advice one."""
     config = make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10)
-    report = run_replay(
-        config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=tmp_path / "out"
-    )
+    report = run_replay(config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=tmp_path / "out")
     assert len(report.advisories) >= 2
     first, second = report.advisories[0], report.advisories[1]
     assert first.advice.strip()
@@ -166,9 +163,7 @@ def test_the_second_advice_sees_the_first_one_in_its_prompt(tmp_path) -> None:
 def test_identical_advice_is_recorded_as_a_repeat_with_its_original(tmp_path) -> None:
     """The echo provider repeats itself: the log must say so, not hide it."""
     config = make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10)
-    report = run_replay(
-        config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=tmp_path / "out"
-    )
+    report = run_replay(config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=tmp_path / "out")
     assert report.repeats >= 1
     repeated = [advice for advice in report.advisories if advice.duplicated]
     assert repeated[0].repeat_of == 1

@@ -548,3 +548,26 @@
     - tests/test_ui_main.py::test_a_profile_created_on_its_page_lands_in_the_file_after_a_save
     - tests/test_profiles.py::test_the_fallback_profile_cannot_be_renamed_or_removed
     - scripts/qa-walk.py#shell.profiles
+
+- id: coaching.continuity
+  name: A coaching tick sees the advice it already gave and builds on it
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_pipeline.py::test_a_turn_is_recorded_so_the_next_prompt_builds_on_it
+    - tests/test_pipeline.py::test_the_pipeline_leaves_the_writing_to_the_history_channel_it_enabled
+    - tests/test_replay.py::test_the_second_advice_sees_the_first_one_in_its_prompt
+    - tests/test_replay.py::test_identical_advice_is_recorded_as_a_repeat_with_its_original
+
+- id: coaching.replay_harness
+  name: The loop can be replayed on recorded footage, offline, and its advice log scored
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_replay.py::test_a_recording_produces_advice_with_prompts_timings_and_fingerprints
+    - tests/test_replay.py::test_two_runs_of_one_recording_agree
+    - tests/test_replay.py::test_the_replay_never_reaches_the_network_or_the_memory_store
+    - tests/test_replay.py::test_the_headless_loop_ticks_against_the_synthetic_grabber
+    - tests/test_replay.py::test_a_missing_recording_is_a_pending_reason_not_a_crash
+    - tests/test_cli.py::test_coach_runs_the_loop_headless_and_writes_the_advice_log
+    - tests/test_cli.py::test_replay_plays_a_recording_through_the_same_loop

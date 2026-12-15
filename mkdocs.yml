@@ -105,6 +105,7 @@ nav:
       - System dependencies: development/system-dependencies.md
       - Testing: development/testing.md
       - Remote visual test: development/remote-visual-test.md
+      - Replay and real gameplay validation: development/replay-and-real-gameplay-validation.md
   - Troubleshooting: troubleshooting.md
   - Limitations: limitations.md
   - Privacy: privacy.md

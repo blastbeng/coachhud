@@ -112,3 +112,11 @@ A short manual pass runs at least once per session on the booted OS: DPI scaling
 100/125/150 %, the overlay read over a bright scene, audible TTS and instant mute, the
 portal consent dialog, screen-reader navigation, and the minimum window size. Each item is
 reported `pass`, `fail` or `PENDING (<reason>)`; a `fail` is a defect, not a note.
+
+## The loop on real footage
+
+`scripts/coach-replay.py --frames <dir>` (or `coachhud --replay <dir>`, `coachhud --coach
+--ticks N`) plays a recording through the real coaching loop and writes the advice log with the
+prompts, the timings and the fingerprints. It is not part of the blocking chain: it is how a
+change to the prompt, the coaching policy or the capture path is measured. See
+[Replay and real gameplay validation](replay-and-real-gameplay-validation.md).

@@ -132,15 +132,24 @@ class ReplayGrabber:
         """Rewind to the first frame."""
         self._index = 0
 
+    def seek(self, index: int) -> None:
+        """Play from frame ``index``, so the loop follows the clock and not the asks.
+
+        The coaching loop asks every few seconds while the recording advances every frame in
+        between: without seeking, the model would be handed the first frames of the clip one
+        ask after the other and never see the middle of it.
+        """
+        self._index = max(0, min(int(index), len(self._paths)))
+
     def grab(self) -> Frame:
         """Return the next frame of the recording, or say that it ended."""
         if not self._paths:
-            raise ReplayError(f"{self.directory} holds no frames (looked for {', '.join(FRAME_SUFFIXES)})")
+            raise ReplayError(
+                f"{self.directory} holds no frames (looked for {', '.join(FRAME_SUFFIXES)})"
+            )
         if self._index >= len(self._paths):
             if not self.loop:
-                raise ReplayExhausted(
-                    f"the recording ended after {len(self._paths)} frame(s)"
-                )
+                raise ReplayExhausted(f"the recording ended after {len(self._paths)} frame(s)")
             self._index = 0
         path = self._paths[self._index]
         index = self._index
@@ -164,8 +173,8 @@ class ReplayGrabber:
 
 
 __all__ = [
-    "FRAME_SUFFIXES",
     "FRAMES_FOLDER",
+    "FRAME_SUFFIXES",
     "ReplayError",
     "ReplayExhausted",
     "ReplayGrabber",

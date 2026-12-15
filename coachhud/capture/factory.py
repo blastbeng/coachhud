@@ -2,7 +2,8 @@
 
 ``auto`` means Windows Graphics Capture on Windows, the desktop portal on a Wayland
 session (the compositor does not let a client read another window) and ``mss`` on X11;
-the ``fake`` backend stays available everywhere for tests, CI and ``--self-test``.
+the ``fake`` backend stays available everywhere for tests, CI and ``--self-test``, and
+``replay`` plays a recorded frame directory through the same loop with no display at all.
 Platform code (``_win32``, ``_x11``, ``portal``) is imported lazily, so the package
 imports on any machine.
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 from coachhud.capture.base import (
     CaptureError,
@@ -22,6 +24,7 @@ from coachhud.capture.base import (
 from coachhud.capture.fake import FakeGrabber
 from coachhud.capture.grabbers import RegionGrabber, WindowsCaptureGrabber, display_available
 from coachhud.capture.portal import PortalError, Region, WaylandPortalGrabber
+from coachhud.capture.replay import ReplayGrabber, frames_directory
 from coachhud.capture.targets import (
     EnumerationError,
     FakeEnumerator,
@@ -32,7 +35,11 @@ from coachhud.capture.targets import (
 )
 from coachhud.config import Config
 
-BACKENDS = ("auto", "windows_capture", "mss", "wayland_portal", "fake")
+BACKENDS = ("auto", "windows_capture", "mss", "wayland_portal", "fake", "replay")
+
+#: The backend that cannot be built from the configuration alone: a recording has to be
+#: named by the caller (``--replay <frames-dir>``, ``scripts/coach-replay.py``).
+BACKENDS_NEEDING_A_RECORDING = ("replay",)
 
 _FAKE_WIDTH = 640
 
@@ -97,6 +104,12 @@ def create_grabber(
     if chosen == "mss":
         return RegionGrabber(target, max_width=max_width)
 
+    if chosen == "replay":
+        raise CaptureError(
+            "the replay backend plays a recorded frame directory: name it with "
+            "`coachhud --replay <frames-dir>` or `scripts/coach-replay.py --frames <dir>`"
+        )
+
     if chosen == "wayland_portal":
         return WaylandPortalGrabber(
             target,
@@ -116,10 +129,27 @@ def create_grabber(
     return RegionGrabber(target, max_width=max_width, fallback_from="windows_capture")
 
 
+def create_replay_grabber(
+    directory: str | Path,
+    *,
+    fps: float = 1.0,
+    config: Config | None = None,
+) -> ReplayGrabber:
+    """Build the grabber that plays one recording, downscaled like the live path."""
+    config = config or Config.defaults()
+    return ReplayGrabber(
+        frames_directory(directory),
+        fps=fps,
+        max_width=int(config.get("capture.max_width", 1280) or 0),
+    )
+
+
 def create_enumerator(config: Config | None = None, backend: str | None = None) -> WindowEnumerator:
     """Build the window enumerator that matches the selected capture backend."""
     chosen, _, _ = _settings(config, backend)
-    if chosen == "fake":
+    if chosen in {"fake", "replay"}:
+        # A recording has no windows: a picker over one would be a lie, and the harness
+        # never needs a target list — it is attached to the folder it was given.
         return FakeEnumerator()
     if chosen == "wayland_portal":
         return PortalEnumerator(region=_region(config or Config.defaults()))
@@ -157,6 +187,7 @@ def enumerate_windows(
 
 __all__ = [
     "BACKENDS",
+    "BACKENDS_NEEDING_A_RECORDING",
     "CaptureError",
     "CaptureUnavailable",
     "EnumerationError",
@@ -172,6 +203,7 @@ __all__ = [
     "WindowsCaptureGrabber",
     "create_enumerator",
     "create_grabber",
+    "create_replay_grabber",
     "display_available",
     "enumerate_windows",
     "is_wayland_session",
