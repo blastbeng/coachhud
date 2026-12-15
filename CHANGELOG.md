@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-15
+
 ### Added
 
 - **The coaching loop has a policy now, not just a timer.** Every tick captures one frame,
@@ -1917,7 +1919,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.20.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.21.0...HEAD
+[1.21.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.21.0
 [1.20.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.2
 [1.20.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.1
 [1.20.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.0
