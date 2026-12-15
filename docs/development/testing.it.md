@@ -1,0 +1,72 @@
+# Testare l'applicazione
+
+Tre livelli dimostrano tre cose diverse, e nessuno sostituisce l'altro:
+
+| Livello | Cosa dimostra | Dove gira |
+| --- | --- | --- |
+| `pytest` | una unità, un widget, un contratto alla volta | `make test`, matrice CI |
+| `scripts/visual-check.py` | i pixel: superfici non vuote, contrasto, niente tofu, baseline | `make visual`, CI |
+| `scripts/qa-walk.py` | il prodotto: un flusso guidato dai widget veri | `make qa`, CI |
+
+## La passeggiata scriptata
+
+`scripts/qa-walk.py` avvia l'applicazione vera — onboarding, finestra principale, picker,
+dialogo impostazioni — con i falsi di confine offline: provider `echo`, backend di cattura
+`fake`, catena di ricerca vuota e una `COACHHUD_HOME` temporanea. Poi esegue il flusso
+utente come lo esegue una persona:
+
+- ogni azione è un evento sintetizzato sul widget che la possiede: `QTest.mouseClick`
+  sull'indicatore della casella, sulla card, sulla riga dell'albero, sul pulsante;
+  `QTest.keyClicks` e `QTest.keyClick` per digitare, navigare con le frecce, Invio ed Esc;
+- ogni asserzione riguarda ciò che l'utente ottiene: la pagina raggiunta dalla procedura
+  guidata, la risposta nella finestra, il testo sul pannello, le righe nel browser della
+  memoria, il foglio di stile dopo un cambio tema, il file di configurazione dopo un salvataggio;
+- nessun passo chiama un servizio per produrre lo stato che poi verifica.
+
+```sh
+make qa                                  # offscreen, artifacts/qa/
+python scripts/qa-walk.py --display      # livello 2, sul display attivo
+python scripts/qa-walk.py --out /tmp/qa  # una cartella artefatti diversa
+```
+
+Ogni passo scrive `artifacts/qa/walk/<passo>.png` e un record in `artifacts/qa/walk.json`
+con il nome del passo, cosa ha dimostrato e se è stato guidato dal mouse o dalla tastiera:
+è così che "l'app è usabile senza puntatore" viene dimostrato invece che dichiarato. I
+codici di uscita seguono il resto del progetto: `0` pass, `3` saltato perché manca una
+dipendenza reale (runtime Qt assente), `1` un passo nominato è fallito.
+
+La passeggiata non usa la rete, non cattura una finestra vera e non tocca
+`~/.config/coachhud` né `~/.local/share/coachhud`.
+
+## L'inventario delle capacità
+
+`tests/qa/capabilities.yaml` è il registro delle capacità visibili all'utente: una voce per
+capacità con milestone, stato (`works`, `partial`, `broken`, `missing`) e i test che la
+dimostrano. `tests/qa/test_qa_capabilities.py` lo tiene onesto:
+
+- ogni voce è ben formata e il suo id è unico;
+- ogni test citato esiste — un nodo pytest viene risolto sull'albero sintattico del file e
+  un passo della passeggiata sui nomi che `scripts/qa-walk.py` registra, così rinominare un
+  test rende rosso l'inventario invece di lasciare una dichiarazione stantia;
+- tutto ciò che non è `works` nomina la issue GitHub che lo traccia.
+
+Il gate stampa `qa: <n> capacità, <w> funzionanti, <p> parziali, <b> rotte, <m> mancanti`,
+la riga che il report di sessione cita.
+
+## Raggiungibilità e controlli morti
+
+`tests/qa/test_qa_reachability.py` copre ciò che un solo flusso non copre:
+
+- ogni sezione annunciata dalla navigazione è costruibile e raggiungibile con le sole frecce;
+- nessun pulsante abilitato è un no-op: ha un receiver su `clicked`/`toggled`, oppure è uno
+  dei tre switch per-richiesta il cui *stato* viene letto al momento della domanda;
+- i pulsanti della finestra vengono cliccati e verificati sull'effetto: appunti, pannello
+  del log, anteprima della configurazione.
+
+## Cosa l'automazione non può dimostrare
+
+Una breve verifica manuale gira almeno una volta per sessione sul sistema avviato: scala DPI
+al 100/125/150 %, pannello leggibile su una scena chiara, TTS udibile e mute immediato,
+dialogo di consenso del portale, navigazione con screen reader e dimensione minima della
+finestra. Ogni voce è riportata `pass`, `fail` o `PENDING (<motivo>)`; un `fail` è un
+difetto, non una nota.

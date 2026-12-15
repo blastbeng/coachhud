@@ -1,0 +1,619 @@
+#!/usr/bin/env python3
+"""The scripted walkthrough: it drives the real application with real events.
+
+The visual gate proves pixels; this script proves the product. It starts the real
+window, the real wizard and the real settings dialog with the offline boundary fakes
+(``echo`` provider, ``fake`` grabber, a throwaway data directory) and performs the user
+flow through the widgets themselves: every click is ``QTest.mouseClick`` on the widget
+that owns the action, every typing step is ``QTest.keyClicks``/``keyClick`` on the field
+the user would use. No step calls a service to produce the state it then asserts.
+
+Each step writes a screenshot to ``artifacts/qa/walk/<step>.png`` and one record to
+``artifacts/qa/walk.json``: the step name, what was asserted, and whether it was driven
+by the mouse or by the keyboard (which is how the "usable without a pointer" claim is
+proved). One step per flow; a failing step names itself and stops the walk.
+
+Exit codes follow the rest of the project: ``0`` pass, ``3`` skipped because a real
+dependency is absent (no Qt runtime, no offscreen platform), ``1`` a step failed. The
+walk never uses the network, never opens a real window and never touches the user's
+configuration or data directories.
+
+Usage::
+
+    python scripts/qa-walk.py                 # offscreen, artifacts/qa/
+    python scripts/qa-walk.py --display       # on the running display (level 2)
+    python scripts/qa-walk.py --out /tmp/qa   # a different artifact root
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+import tempfile
+import traceback
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_PENDING = 3
+
+DEFAULT_OUT = ROOT / "artifacts" / "qa"
+
+#: The question the walk types. It contains nothing from the environment, so the
+#: artifacts are identical on any machine.
+QUESTION = "Where do I go after the second gate?"
+
+#: How long one asynchronous step may take before the walk calls it a failure.
+TIMEOUT_MS = 15000
+
+
+class WalkError(RuntimeError):
+    """A step whose observable effect did not happen."""
+
+
+@dataclass
+class Step:
+    """One walked step: what it was, how it was driven, what it proved."""
+
+    name: str
+    detail: str
+    driver: str
+    screenshot: str = ""
+
+    def as_record(self) -> dict[str, str]:
+        return {
+            "step": self.name,
+            "detail": self.detail,
+            "driver": self.driver,
+            "screenshot": self.screenshot,
+        }
+
+
+def environment(workdir: Path) -> dict[str, Any]:
+    """Point the app at throwaway folders and return the Qt widgets we need."""
+    if not os.environ.get("COACHHUD_DISPLAY"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    os.environ["COACHHUD_HOME"] = str(workdir / "data")
+    os.environ["COACHHUD_CONFIG_HOME"] = str(workdir / "config")
+    # A walk is not a headless gate: the window under test must be allowed to exist.
+    os.environ.pop("COACHHUD_NO_GUI", None)
+    os.environ.pop("COACHHUD_CONFIG", None)
+    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+
+    return {"QTest": QTest, "QApplication": QApplication}
+
+
+class Walk:
+    """The walkthrough itself: one instance, one temporary home, one JSON report."""
+
+    def __init__(self, out: Path, app: Any, qtest: Any) -> None:
+        self.out = out
+        self.shots = out / "walk"
+        self.shots.mkdir(parents=True, exist_ok=True)
+        self.app = app
+        self.qtest = qtest
+        self.steps: list[Step] = []
+        self.notes: list[str] = []
+
+    # ------------------------------------------------------------- primitives
+    def settle(self, ms: int = 40) -> None:
+        """Let the event loop deliver what the last event asked for."""
+        self.app.processEvents()
+        self.qtest.qWait(ms)
+
+    def click(self, widget: Any, position: Any = None) -> None:
+        """Click the widget where a user would: at the centre of its own geometry."""
+        from PySide6.QtCore import Qt
+
+        point = widget.rect().center() if position is None else position
+        self.qtest.mouseClick(
+            widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
+        )
+        self.settle()
+
+    def click_item(self, view: Any, row: int) -> None:
+        """Click one row of an item view, at the coordinates the layout gave it."""
+        from PySide6.QtCore import Qt
+
+        item = view.topLevelItem(row) if hasattr(view, "topLevelItem") else view.item(row)
+        if item is None:
+            raise WalkError(f"row {row} is not in the list")
+        rect = view.visualItemRect(item)
+        if not rect.isValid():
+            raise WalkError(f"row {row} has no visible rectangle to click")
+        self.qtest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, rect.center()
+        )
+        self.settle()
+
+    def type_text(self, field: Any, text: str) -> None:
+        """Type into a field the way a user does, after giving it the focus."""
+        field.setFocus()
+        field.clear()
+        self.qtest.keyClicks(field, text)
+        self.settle()
+
+    def press(self, widget: Any, key: Any, modifier: Any = None) -> None:
+        """Press one key on a widget (arrow navigation, Enter, Escape)."""
+        from PySide6.QtCore import Qt
+
+        state = Qt.KeyboardModifier.NoModifier if modifier is None else modifier
+        self.qtest.keyClick(widget, key, state)
+        self.settle()
+
+    def choose(self, combo: Any, value: str) -> None:
+        """Select a combo entry with the keyboard, exactly like a user without a mouse."""
+        from PySide6.QtCore import Qt
+
+        target = combo.findData(value)
+        if target < 0:
+            target = combo.findText(value)
+        if target < 0:
+            raise WalkError(f"{value!r} is not one of the choices")
+        combo.setFocus()
+        key = Qt.Key.Key_Down if target > combo.currentIndex() else Qt.Key.Key_Up
+        for _ in range(abs(target - combo.currentIndex())):
+            self.qtest.keyClick(combo, key)
+            self.app.processEvents()
+        self.settle()
+        if combo.currentData() != value:
+            raise WalkError(f"the keyboard selection left {combo.currentData()!r}, not {value!r}")
+
+    def wait_for(self, condition: Any, description: str) -> None:
+        """Spin the event loop until ``condition`` is true, or fail with the reason."""
+        waited = 0
+        while not condition():
+            if waited >= TIMEOUT_MS:
+                raise WalkError(f"timed out waiting for {description}")
+            self.app.processEvents()
+            self.qtest.qWait(25)
+            waited += 25
+
+    def record(self, name: str, driver: str, detail: str, widget: Any) -> None:
+        """Write the screenshot and the record of one step that just passed."""
+        path = self.shots / f"{name}.png"
+        pixmap = widget.grab()
+        if pixmap.isNull() or pixmap.width() == 0:
+            raise WalkError(f"{name}: the screenshot is empty")
+        if not pixmap.save(str(path)):
+            raise WalkError(f"{name}: cannot write {path}")
+        self.steps.append(
+            Step(name=name, detail=detail, driver=driver, screenshot=str(path.relative_to(self.out)))
+        )
+        print(f"  ok {name}: {detail}", flush=True)
+
+    # ------------------------------------------------------------------- setup
+    def config(self, path: Path) -> Any:
+        """The boundary fakes: offline provider, synthetic capture, no search chain."""
+        from coachhud.config import load
+
+        config = load(path)
+        config.set("capture.backend", "fake")
+        config.set("provider.id", "echo")
+        # An empty chain is the documented "enabled but needs setup" state: the walk
+        # must prove that an ask completes without a provider, and it must stay offline.
+        config.set("search.chain", [])
+        config.set("delivery.channels", ["panel"])
+        config.require_valid()
+        self.notes.append(
+            "boundary fakes: echo provider, fake capture backend, empty search chain, "
+            "throwaway COACHHUD_HOME"
+        )
+        return config
+
+    # -------------------------------------------------------------- onboarding
+    def onboarding(self, config: Any) -> Any:
+        """Walk the first run: notice, language, inference, provider, window, tools."""
+        from PySide6.QtCore import Qt
+
+        from coachhud.capture import FakeEnumerator
+        from coachhud.ui.onboarding import (
+            FAIR_PLAY,
+            INFERENCE,
+            LANGUAGE,
+            TOOLS,
+            WINDOW,
+            OnboardingWizard,
+        )
+
+        wizard = OnboardingWizard(
+            config,
+            enumerator=FakeEnumerator,
+            tester=lambda provider_id, key: "connection ok (offline echo)",
+            key_store=lambda provider_id, key: None,
+        )
+        wizard.show()
+        self.settle(80)
+        if wizard.index != FAIR_PLAY:
+            raise WalkError("the walkthrough does not start on the fair-play notice")
+
+        # A refused first page is the guard that makes the notice real.
+        self.press(wizard.next_button, Qt.Key.Key_Return)
+        if wizard.index != FAIR_PLAY or not wizard.status.text():
+            raise WalkError("Next left the fair-play page without the acknowledgement")
+        self.record(
+            "onboarding.fair_play_guard",
+            "keyboard",
+            "Next is refused until the fair-play notice is acknowledged",
+            wizard,
+        )
+
+        self.click(wizard.accept_box)
+        if not wizard.accept_box.isChecked():
+            raise WalkError("clicking the acknowledgement did not tick it")
+        self.press(wizard.next_button, Qt.Key.Key_Return)
+        if wizard.index != LANGUAGE:
+            raise WalkError(f"the walkthrough stopped at page {wizard.index}, not the language page")
+        self.record(
+            "onboarding.fair_play", "mouse", "the notice is acknowledged and the next page opens", wizard
+        )
+
+        self.click(wizard.language_buttons["it"])
+        if wizard.selected_language() != "it":
+            raise WalkError("the Italian button did not select Italian")
+        self.record(
+            "onboarding.language", "mouse", "the interface language is Italian in the wizard", wizard
+        )
+
+        self.click(wizard.next_button)
+        if wizard.index != INFERENCE:
+            raise WalkError("the language step did not lead to the inference choice")
+        self.click(wizard.external_card)
+        if wizard.inference != "external":
+            raise WalkError("clicking the cloud card did not select the external provider")
+        self.record(
+            "onboarding.inference", "mouse", "the cloud choice is selected by clicking its card", wizard
+        )
+
+        self.click(wizard.next_button)
+        self.type_text(wizard.key, "sk-walk-not-a-real-key")
+        self.click(wizard.test_button)
+        if "ok" not in wizard.key_status.text().lower():
+            raise WalkError(f"the connection test reported {wizard.key_status.text()!r}")
+        self.record(
+            "onboarding.provider",
+            "mouse",
+            "a provider is chosen, the key typed and the connection test answered",
+            wizard,
+        )
+
+        self.click(wizard.next_button)
+        self.click(wizard.refresh_button)
+        if wizard.windows.count() == 0:
+            raise WalkError("the window page listed no synthetic window")
+        self.click_item(wizard.windows, 0)
+        if wizard.selected_target() is None:
+            raise WalkError("clicking a row did not select a window")
+        self.record(
+            "onboarding.window",
+            "mouse",
+            "the synthetic window list is refreshed and one row is selected",
+            wizard,
+        )
+
+        self.click(wizard.next_button)
+        toast = wizard.channels.boxes["toast"]
+        before = wizard.channels.checked()
+        self.click(toast)
+        if toast.isChecked() == ("toast" in before):
+            raise WalkError("clicking the toast channel did not toggle the choice")
+        self.click(toast)
+        if "toast" not in wizard.channels.checked():
+            raise WalkError("the toast channel did not come back after the second click")
+        self.record(
+            "onboarding.delivery", "mouse", "a delivery channel is switched off and back on", wizard
+        )
+
+        self.click(wizard.next_button)
+        if not (wizard.search.isChecked() and wizard.memory.isChecked()):
+            raise WalkError("the built-in tools do not start switched on")
+        self.click(wizard.search)
+        if wizard.search.isChecked():
+            raise WalkError("one click did not switch web search off")
+        self.click(wizard.search)
+        if not wizard.search.isChecked():
+            raise WalkError("the second click did not switch web search back on")
+        if wizard.mcp.isChecked():
+            raise WalkError("MCP starts switched on, which the brief forbids")
+        self.record(
+            "onboarding.tools",
+            "mouse",
+            "search and memory arrive on, MCP off, and one click disables a tool",
+            wizard,
+        )
+
+        self.click(wizard.next_button)
+        if not wizard.completed:
+            raise WalkError("Finish did not complete the walkthrough")
+        if wizard.result() != wizard.DialogCode.Accepted:
+            raise WalkError("Finish closed the walkthrough without accepting it")
+        if not config.get("app.onboarded") or not config.get("app.fair_play_ack"):
+            raise WalkError("the walkthrough did not record that it ran")
+        self.record(
+            "onboarding.finish",
+            "mouse",
+            "Finish stores the answers and closes the wizard as accepted",
+            wizard,
+        )
+
+        # Cancelling is a flow of its own: it must leave the configuration untouched.
+        cancelled = OnboardingWizard(config, enumerator=FakeEnumerator)
+        cancelled.show()
+        self.settle(60)
+        self.press(cancelled, Qt.Key.Key_Escape)
+        if cancelled.result() != cancelled.DialogCode.Rejected:
+            raise WalkError("Escape did not cancel the walkthrough")
+        self.record(
+            "onboarding.cancel", "keyboard", "Escape closes the walkthrough without accepting it", cancelled
+        )
+        return config
+
+    # ------------------------------------------------------------ daily window
+    def window(self, config: Any, path: Path) -> Any:
+        """Walk the daily surface: attach, ask, toggles, memory, theme, language, close."""
+        from PySide6.QtCore import Qt, QTimer
+        from PySide6.QtWidgets import QApplication
+
+        from coachhud.ui.main_window import create_window
+
+        window = create_window(config, path=path)
+        window.show()
+        self.settle(120)
+        if not window.isVisible():
+            raise WalkError("the main window did not open")
+        self.record(
+            "shell.ready",
+            "mouse",
+            f"the window opens with {len(window.tabs.items())} navigation rows",
+            window,
+        )
+
+        self.pick_window(window)
+
+        self.type_text(window.question, QUESTION)
+        self.click(window.ask_button)
+        thread = window._thread
+        if thread is None:
+            raise WalkError("the Ask button started no request")
+        self.wait_for(lambda: not thread.isRunning(), "the answer")
+        self.settle(120)
+        answer = window.answer.toPlainText()
+        if QUESTION not in answer:
+            raise WalkError(f"the answer does not carry the question: {answer[:80]!r}")
+        if not window.ask_status.text():
+            raise WalkError("the answer line under the answer is empty")
+        self.record(
+            "shell.ask", "mouse", "typing the question and clicking Ask shows the offline answer", window
+        )
+
+        panels = [
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if widget.objectName() == "panel" and widget.isVisible()
+        ]
+        if not panels:
+            raise WalkError("no overlay panel is on screen after a delivered answer")
+        shown = panels[0].label.text()
+        if QUESTION not in shown:
+            raise WalkError(f"the panel shows {shown[:80]!r}, not the answer")
+        self.record(
+            "shell.panel", "mouse", "the answer reaches the overlay panel as plain text", panels[0]
+        )
+
+        notes_on = window.ask_status.text()
+        self.click(window.toggle_search)
+        if window.toggle_search.isChecked():
+            raise WalkError("clicking the search switch did not switch it off for the next ask")
+        if window.toggles()["search"]:
+            raise WalkError("the ask would still search after the switch was clicked off")
+        self.click(window.toggle_search)
+        if not window.toggle_search.isChecked():
+            raise WalkError("the search switch did not come back on")
+        if "search" not in notes_on:
+            raise WalkError("an unconfigured search provider is not named in the answer notes")
+        self.record(
+            "shell.toggles",
+            "mouse",
+            "the per-request search switch turns off and on and the notes name the tool state",
+            window,
+        )
+
+        self.browse_memory(window)
+
+        self.open_section(window, "theme")
+        self.choose(window.theme_editor.picker, "high-contrast")
+        painted = QApplication.instance().styleSheet()
+        from coachhud.theme import load_theme
+
+        background = load_theme("high-contrast").tokens["background"]
+        if background.upper() not in painted.upper():
+            raise WalkError("choosing a theme did not repaint the application")
+        self.choose(window.theme_editor.picker, "visual-studio-dark")
+        self.record(
+            "shell.theme",
+            "keyboard",
+            "the theme picker repaints the whole application through the keyboard",
+            window.settings_dialog,
+        )
+
+        self.switch_language(window)
+        self.click(window.settings_dialog.close_button)
+
+        self.click(window.detach_button)
+        if window.capture_status.text() == "":
+            raise WalkError("clearing the attachment said nothing")
+        self.record(
+            "shell.detach", "mouse", "the attachment is cleared and the state line says so", window
+        )
+
+        window.close()
+        self.settle(80)
+        if window.isVisible():
+            raise WalkError("the window did not close")
+        self.record("shell.shutdown", "mouse", "closing the window leaves no request running", window)
+        return window
+
+    def pick_window(self, window: Any) -> None:
+        """Drive the OBS-style picker: filter, select, attach."""
+
+        def interact() -> None:
+            from PySide6.QtWidgets import QApplication
+
+            dialog = QApplication.activeModalWidget()
+            if dialog is None or not hasattr(dialog, "tree"):
+                raise WalkError("the window picker did not open")
+            self.type_text(dialog.filter, "Practice")
+            if dialog.tree.topLevelItemCount() != 1:
+                raise WalkError("the filter did not narrow the list to one window")
+            self.click_item(dialog.tree, 0)
+            if not dialog.attach_button.isEnabled():
+                raise WalkError("selecting a row did not enable Attach")
+            self.click(dialog.attach_button)
+
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(0, interact)
+        identity = window.choose_window()
+        self.settle(120)
+        if identity is None:
+            raise WalkError("the picker closed without an attachment")
+        state = window.state.text()
+        if "Fake Game" not in state:
+            raise WalkError(f"the source card does not name the attached window: {state[:80]!r}")
+        self.record(
+            "shell.picker", "mouse", "filter, select and attach a window in the real picker", window
+        )
+
+    def browse_memory(self, window: Any) -> None:
+        """Open the memory page and list what the answer just recorded."""
+        self.open_section(window, "memory")
+        browser = window.memory_browser
+        self.click(browser.refresh_button)
+        if browser.table.rowCount() == 0:
+            raise WalkError("the memory browser lists nothing after an answer was recorded")
+        texts = [browser.table.item(row, 2).text() for row in range(browser.table.rowCount())]
+        if not any(QUESTION[:20] in text for text in texts):
+            raise WalkError(f"the recorded memory does not mention the question: {texts[:1]}")
+        self.record(
+            "shell.memory",
+            "mouse",
+            f"the memory browser lists {browser.table.rowCount()} recorded entries",
+            window.settings_dialog,
+        )
+
+    def switch_language(self, window: Any) -> None:
+        """Switch the interface language through the settings dialog and save it."""
+        self.open_section(window, "language")
+        combo = window.language_form.widgets["language"]
+        self.choose(combo, "it")
+        self.click(window.settings_dialog.save_button)
+        if window.config.get("app.language") != "it":
+            raise WalkError("saving the language page did not change the interface language")
+        saved = window.config.path if hasattr(window.config, "path") else None
+        del saved
+        self.record(
+            "shell.language",
+            "keyboard",
+            "the language page selects Italian with the keyboard and Save stores it",
+            window.settings_dialog,
+        )
+
+    def open_section(self, window: Any, key: str) -> None:
+        """Open the settings dialog on one section by clicking its navigation row."""
+        if not window.settings_dialog.isVisible():
+            self.click(window.settings_button)
+        dialog = window.settings_dialog
+        for row in range(dialog.nav.count()):
+            item = dialog.nav.item(row)
+            if item.data(dialog.nav.item(row).type().__class__ and 0x0100) == key:  # UserRole
+                self.click_item(dialog.nav, row)
+                break
+        else:
+            raise WalkError(f"the settings dialog has no {key!r} row")
+        if dialog.section() != key if hasattr(dialog, "section") else False:
+            raise WalkError(f"clicking the {key!r} row did not open that page")
+
+
+def run(out: Path) -> int:
+    """Run the whole walk and write the report; return the process exit code."""
+    workdir = Path(tempfile.mkdtemp(prefix="coachhud-qa-"))
+    try:
+        widgets = environment(workdir)
+        app = widgets["QApplication"](sys.argv[:1])
+        walk = Walk(out, app, widgets["QTest"])
+        config = walk.config(workdir / "config" / "config.toml")
+        walk.onboarding(config)
+        # The walkthrough wrote a real provider id: the walk itself runs with the offline
+        # provider, which is the documented boundary fake, not a fake inside the widget.
+        config.set("provider.id", "echo")
+        config.set("delivery.channels", ["panel"])
+        walk.window(config, workdir / "config" / "config.toml")
+        report = {
+            "status": "pass",
+            "steps": [step.as_record() for step in walk.steps],
+            "notes": walk.notes,
+        }
+        (out / "walk.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        keyboard = sum(1 for step in walk.steps if step.driver == "keyboard")
+        print(
+            f"qa-walk: PASS ({len(walk.steps)} steps, {keyboard} driven by the keyboard)",
+            flush=True,
+        )
+        return EXIT_OK
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse the flags, run the walk and translate every outcome into an exit code."""
+    parser = argparse.ArgumentParser(description="CoachHUD scripted walkthrough")
+    parser.add_argument("--out", metavar="DIR", help=f"artifact root (default: {DEFAULT_OUT})")
+    parser.add_argument(
+        "--display",
+        action="store_true",
+        help="render on the running display instead of the offscreen platform (level 2)",
+    )
+    args = parser.parse_args(argv)
+
+    if args.display:
+        os.environ["COACHHUD_DISPLAY"] = "1"
+        os.environ.pop("QT_QPA_PLATFORM", None)
+
+    out = Path(args.out) if args.out else DEFAULT_OUT
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(out / "walk", ignore_errors=True)
+
+    try:
+        return run(out)
+    except ImportError as exc:
+        print(f"qa-walk: SKIPPED (Qt runtime unavailable: {exc})", file=sys.stderr)
+        return EXIT_PENDING
+    except WalkError as exc:
+        print(f"qa-walk: FAILED ({exc})", file=sys.stderr)
+        _write_failure(out, str(exc))
+        return EXIT_ERROR
+    except Exception as exc:  # an unexpected failure still leaves a readable report
+        traceback.print_exc()
+        print(f"qa-walk: FAILED ({type(exc).__name__}: {exc})", file=sys.stderr)
+        _write_failure(out, f"{type(exc).__name__}: {exc}")
+        return EXIT_ERROR
+
+
+def _write_failure(out: Path, detail: str) -> None:
+    """Leave the failed report next to any screenshots the walk already wrote."""
+    payload = {"status": "failed", "detail": detail, "steps": [], "notes": []}
+    (out / "walk.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,323 @@
+# The capability inventory: one entry per user-visible capability.
+#
+# `state` is a claim about the product, not about the code:
+#   works   - the user can do it, and a test proves it
+#   partial - it works with a documented limit
+#   broken  - it is there and it does not work
+#   missing - it is not there yet
+#
+# Every entry names at least one proving test. A test is either a pytest node
+# (`tests/file.py::test_name`) or one step of the scripted walkthrough
+# (`scripts/qa-walk.py#step-name`), which is the only place a flow is driven through
+# the real widgets. Anything that is not `works` also names the GitHub issue that
+# tracks it; `tests/qa/test_qa_capabilities.py` fails when that is not true.
+#
+# Entries are grouped by area and ordered the way a session walks the app.
+
+- id: onboarding.fair_play_notice
+  name: The fair-play notice on first run, and the refusal to continue without it
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_walkthrough_starts_on_the_fair_play_notice
+    - tests/test_ui_onboarding.py::test_it_will_not_leave_the_first_page_until_the_notice_is_accepted
+    - scripts/qa-walk.py#onboarding.fair_play_guard
+
+- id: onboarding.builtin_tools_disclosure
+  name: Search and memory disclosed and switchable in one click, MCP off
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_config.py::test_defaults_are_complete_and_valid
+    - scripts/qa-walk.py#onboarding.tools
+
+- id: onboarding.language
+  name: Interface language chosen during the walkthrough and stored
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_language_choice_is_written
+    - scripts/qa-walk.py#onboarding.language
+
+- id: onboarding.window_choice
+  name: A window attached during the walkthrough from the enumerated list
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_window_page_lists_the_enumerated_windows
+    - scripts/qa-walk.py#onboarding.window
+
+- id: onboarding.cancel
+  name: Closing the walkthrough without finishing reports a cancellation
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_closing_without_finishing_reports_a_cancellation
+    - scripts/qa-walk.py#onboarding.cancel
+
+- id: provider.selection
+  name: Provider picked from the catalog with its tier and capability notice
+  milestone: M3
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_provider_page_lists_the_catalog_and_warns_about_tier_c
+    - tests/test_ui_provider_settings.py::test_the_picker_lists_every_catalog_provider
+
+- id: provider.connection_test
+  name: A connection test that reports instead of raising
+  milestone: M2
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_key_is_masked_and_can_be_tested
+    - tests/test_ui_onboarding.py::test_a_failing_connection_test_is_reported_not_raised
+
+- id: picker.opens_populated
+  name: The window picker lists the windows as soon as it opens
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_picker_dialog.py::test_picker_lists_every_fake_window_when_it_opens
+    - scripts/qa-walk.py#shell.picker
+
+- id: picker.filter_and_select
+  name: Filter the window list, select a row and attach it
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_picker_dialog.py::test_filter_narrows_the_list
+    - tests/test_picker_dialog.py::test_selection_enables_attach_and_moves_the_model
+
+- id: ask.one_request
+  name: Typing a question and asking, with one request in flight
+  milestone: M8
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_ask_now_sends_the_question_and_the_toggles
+    - tests/test_ui_main.py::test_one_ask_at_a_time
+    - scripts/qa-walk.py#shell.ask
+
+- id: answer.panel
+  name: The answer reaches the overlay panel as plain text, click-through
+  milestone: M6
+  state: works
+  tests:
+    - tests/test_delivery_ui.py::test_the_panel_never_takes_focus_or_a_click
+    - scripts/qa-walk.py#shell.panel
+
+- id: answer.plain_text
+  name: Model text is shown verbatim and never rendered as markup
+  milestone: M8
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_answer_is_shown_as_plain_text
+
+- id: tools.per_request_toggles
+  name: Search, memory and tools switched per request without changing the default
+  milestone: M8
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_toggles_start_from_the_defaults_and_are_per_request
+    - scripts/qa-walk.py#shell.toggles
+
+- id: tools.needs_setup
+  name: An enabled tool with no backend reports "needs setup" and never fails the ask
+  milestone: M10
+  state: works
+  tests:
+    - tests/test_tool_state.py::test_search_enabled_without_a_provider_needs_setup
+    - tests/test_ui_main.py::test_a_badge_says_needs_setup_when_the_tool_has_no_backend
+
+- id: memory.autocapture_and_browser
+  name: The answer is recorded and the browser lists it
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_memory_tab_shows_what_was_stored
+    - scripts/qa-walk.py#shell.memory
+
+- id: memory.round_trip
+  name: Remember, recall, deduplicate, expire and forget
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_memory.py::test_remember_recall_and_forget_round_trip
+    - tests/test_memory.py::test_the_same_text_is_stored_once_and_refreshed
+
+- id: theme.live_repaint
+  name: Choosing a theme repaints the whole application without a restart
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_theme_editor.py::test_picking_a_theme_repaints_the_whole_application
+    - scripts/qa-walk.py#shell.theme
+
+- id: theme.contrast
+  name: Body and status text keep their contrast in every shipped theme
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_theme.py::test_body_text_is_readable
+    - tests/test_theme.py::test_status_colours_are_visible
+
+- id: language.switch
+  name: The interface language is switched in the settings and saved
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_cli.py::test_locale_overrides_the_interface_language_for_one_run
+    - scripts/qa-walk.py#shell.language
+
+- id: i18n.coverage
+  name: Tier-1 locales ship at full coverage and no UI string bypasses the translator
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_i18n.py::test_the_tier_one_locales_ship
+    - tests/test_i18n.py::test_no_ui_module_shows_a_literal_that_bypasses_the_translator
+
+- id: capture.fake
+  name: The synthetic capture backend produces deterministic frames
+  milestone: M1
+  state: works
+  tests:
+    - tests/test_capture.py::test_fake_frames_are_deterministic
+
+- id: capture.x11
+  name: X11 window capture through mss
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_capture_x11_live.py::test_the_x11_backend_reads_pixels_of_a_real_window
+    - tests/test_capture_x11.py::test_client_list_reads_the_window_manager_list
+
+- id: capture.wayland_portal
+  name: Wayland capture through the desktop portal, one frame per request
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_portal.py::test_the_grabber_reads_one_frame_and_deletes_the_portal_file
+    - tests/test_portal.py::test_auto_picks_the_portal_on_a_wayland_session
+
+- id: capture.detach
+  name: Clearing the attachment stops every capture
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_detaching_clears_the_identity
+    - scripts/qa-walk.py#shell.detach
+
+- id: config.round_trip
+  name: The configuration round-trips and every default is frozen
+  milestone: M1
+  state: works
+  tests:
+    - tests/test_config.py::test_dump_load_dump_is_stable
+    - tests/test_config.py::test_defaults_are_complete_and_valid
+
+- id: cli.doctor
+  name: --doctor answers offline and only goes live on request
+  milestone: M1
+  state: works
+  tests:
+    - tests/test_cli.py::test_doctor_runs_offline
+
+- id: cli.self_test
+  name: --self-test proves the shipped defaults without a network
+  milestone: M1
+  state: works
+  tests:
+    - tests/test_cli.py::test_self_test_runs
+
+- id: search.chain
+  name: The web-search chain falls through providers and fences its output
+  milestone: M10
+  state: works
+  tests:
+    - tests/test_search.py::test_chain_falls_through_a_failing_provider
+    - tests/test_search.py::test_bundle_text_prints_urls_as_plain_text
+
+- id: mcp.policy
+  name: MCP tool policy ask/deny, allowlist and budget
+  milestone: M12
+  state: works
+  tests:
+    - tests/test_mcp.py::test_a_denied_tool_cannot_be_called_even_by_name
+    - tests/test_mcp.py::test_ask_without_an_approver_is_refused_and_logged
+
+- id: tts.channel
+  name: The voice channel speaks the spoken form and respects mute and off
+  milestone: M9
+  state: works
+  tests:
+    - tests/test_delivery.py::test_tts_channel_respects_off_and_mute
+    - tests/test_delivery_tts.py::test_create_speaker_follows_the_configuration
+
+- id: visual.offscreen
+  name: Every surface is rendered offscreen and checked for contrast and tofu
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_visual.py::test_the_visual_check_renders_every_surface
+
+- id: packaging.spec
+  name: The packaged build collects the package data and the transports
+  milestone: M15
+  state: works
+  tests:
+    - tests/test_packaging.py::test_spec_collects_the_package_data_and_sqlite_vec
+    - tests/test_packaging.py::test_spec_carries_the_mcp_transports
+
+- id: qa.walk
+  name: The scripted walkthrough drives the app and leaves a clean shutdown
+  milestone: M13
+  state: works
+  tests:
+    - scripts/qa-walk.py#shell.shutdown
+
+- id: tts.stop_control
+  name: A stop-speaking button and a speaking indicator in the window
+  milestone: M9
+  state: missing
+  issue: 21
+  tests:
+    - tests/test_delivery_tts.py::test_stop_terminates_the_voice
+
+- id: tts.voice_map
+  name: A per-locale voice map with a documented fallback chain
+  milestone: M9
+  state: partial
+  issue: 23
+  tests:
+    - tests/test_delivery_tts.py::test_a_missing_linux_voice_is_reported_actionably
+
+- id: memory.recording_indicator
+  name: A visible recording indicator while memory is being written
+  milestone: M11
+  state: missing
+  issue: 22
+  tests:
+    - tests/test_ui_main.py::test_the_memory_tab_shows_what_was_stored
+
+- id: history.viewer
+  name: Search, copy and export the answer history from inside the app
+  milestone: M8
+  state: missing
+  issue: 10
+  tests:
+    - tests/test_delivery.py::test_history_exports_json_and_markdown
+
+- id: capture.probe_consent_ui
+  name: The probe allowlist and its consent have a control in the window
+  milestone: M5
+  state: missing
+  issue: 14
+  tests:
+    - tests/test_ui_main.py::test_probing_a_window_the_user_confirmed_reports_the_line
+
+- id: remote.probe_linux
+  name: scripts/probe-remote-linux.sh, the Linux half of the harness carve-out
+  milestone: M5
+  state: missing
+  issue: 26
+  tests:
+    - tests/test_remote_probe_script.py::test_the_probe_script_never_launches_a_game

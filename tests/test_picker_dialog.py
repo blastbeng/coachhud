@@ -34,15 +34,19 @@ def app():
 
 @pytest.fixture()
 def picker(app):
+    # Opening the dialog is what lists the windows: the fixture never calls refresh(),
+    # so a picker that only fills itself when a test asks would fail every test below.
     dialog = WindowPicker(enumerator=FakeEnumerator(), model=PickerModel())
-    dialog.refresh()
+    dialog.show()
+    QApplication.processEvents()
     yield dialog
     dialog.done(0)
 
 
-def test_picker_lists_every_fake_window(picker) -> None:
+def test_picker_lists_every_fake_window_when_it_opens(picker) -> None:
     assert picker.tree.topLevelItemCount() == 3
     assert picker.selected_target() is not None
+    assert picker.attach_button.isEnabled() is True
 
 
 def test_filter_narrows_the_list(picker) -> None:

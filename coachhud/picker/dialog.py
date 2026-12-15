@@ -260,11 +260,24 @@ class WindowPicker(QDialog):
         self._grabber_factory = lambda target: create_grabber(
             self._config, backend=self._preview_backend, target=target
         )
+        self._filled = False
 
     # -- public API -------------------------------------------------------
 
+    def showEvent(self, event: Any) -> None:
+        """List the windows the first time the dialog is shown.
+
+        The list used to stay empty until the user pressed Refresh: the dialog was only
+        populated by a call the window never made, and the tests made it themselves. A
+        picker that opens on nothing reads as "you have no windows".
+        """
+        super().showEvent(event)
+        if not self._filled:
+            self.refresh()
+
     def refresh(self) -> None:
         """Re-enumerate the windows and repopulate the list."""
+        self._filled = True
         try:
             targets = self._enumerator.list()
         except CaptureError as exc:
