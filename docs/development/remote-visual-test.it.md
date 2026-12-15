@@ -43,6 +43,32 @@ Imposta `COACHHUD_BUILD_ENV` per indicare agli script un solo dotenv invece dell
 predefinite, oppure alla stringa vuota per non leggerne nessuno: un'esecuzione automatica lo usa
 perché un `.build.env` locale dello sviluppatore non ne cambi il risultato.
 
+## Anche il build impacchettato rende
+
+Un livello 3 che gira solo dal checkout dimostra che disegna bene il *checkout*. L'artefatto che
+l'utente scarica è un albero congelato senza cartella `scripts/`, quindi il renderer vive nel
+pacchetto come `coachhud/visual/gate.py`: `scripts/visual-check.py` è uno shim sopra di esso e
+`coachhud --visual-check` è lo stesso entry point dal binario. Un renderer, due porte d'ingresso.
+
+Per questo entrambi gli helper accettano `--binary`:
+
+```console
+# il venv del checkout: l'esecuzione di routine
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh
+
+# l'artefatto che l'utente scarica: quello su cui si fa lo smoke test della release
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh \
+      --binary '$HOME/coachhud-build/dist/coachhud/coachhud'
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> \
+      --binary 'D:\builds\dist\CoachHUD\CoachHUD.exe'
+```
+
+Con `--binary` il payload esegue `<binario> --visual-check --display --out <cartella>` invece
+dell'interprete del venv, e il preflight controlla che esista l'eseguibile invece del venv. Il
+resto non cambia: stesso meccanismo di sessione, stessi codici di uscita, stesso recupero degli
+artefatti, e `--update-baseline` non viene mai passato a un build impacchettato — rende e
+controlla, non riscrive mai le immagini di riferimento.
+
 ## Linux: lo scope dell'utente
 
 `scripts/visual-remote-linux.sh` fa lo stesso con il meccanismo che Linux ha:

@@ -336,6 +336,17 @@
   tests:
     - tests/test_visual.py::test_the_visual_check_renders_every_surface
 
+- id: visual.binary
+  name: The packaged build renders the surfaces itself, and the remote helpers can drive it
+  milestone: M15
+  state: works
+  tests:
+    - tests/test_visual.py::test_the_script_is_a_shim_and_the_renderer_lives_in_the_package
+    - tests/test_visual.py::test_the_packaged_build_reaches_the_same_renderer
+    - tests/test_remote_visual_script.py::test_the_windows_payload_can_run_the_packaged_build
+    - tests/test_remote_visual_script.py::test_the_linux_payload_can_run_the_packaged_build
+    - tests/test_remote_visual_script.py::test_a_packaged_run_checks_the_executable_and_not_the_venv
+
 - id: packaging.spec
   name: The packaged build collects the package data and the transports
   milestone: M15

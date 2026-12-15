@@ -15,6 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "visual-check.py"
+GATE = ROOT / "coachhud" / "visual" / "gate.py"
 ARTIFACTS = ROOT / "artifacts" / "visual" / "offscreen"
 BASELINE = ROOT / "tests" / "visual" / "baseline"
 SURFACES = ("main-window", "picker", "panel", "toast")
@@ -68,25 +69,35 @@ def test_the_visual_check_renders_every_surface() -> None:
             assert spread > 3.0, f"{code}/{name} looks blank (stddev {spread:.1f})"
 
 
-def test_the_script_asserts_contrast_through_the_theme_tests() -> None:
-    # The script does not duplicate the token contrast rules: tests/test_theme.py owns them,
+def test_the_gate_asserts_contrast_through_the_theme_tests() -> None:
+    # The gate does not duplicate the token contrast rules: tests/test_theme.py owns them,
     # and this pins the link so a change in one is noticed in the other.
     theme_tests = (ROOT / "tests" / "test_theme.py").read_text(encoding="utf-8")
     assert "contrast(" in theme_tests
+    renderer = GATE.read_text(encoding="utf-8")
+    assert "MIN_STDDEV" in renderer
+    assert "MAX_DIFF" in renderer
+
+
+def test_the_script_is_a_shim_and_the_renderer_lives_in_the_package() -> None:
+    """One renderer, two front doors: the checkout script and the packaged binary.
+
+    The frozen build has no ``scripts/`` tree, so the surfaces, the baselines and the tofu
+    check must be importable from the package; a second copy in the shim would drift.
+    """
     script = SCRIPT.read_text(encoding="utf-8")
-    assert "MIN_STDDEV" in script
-    assert "MAX_DIFF" in script
+    assert "from coachhud.visual import main" in script
+    assert "MIN_STDDEV" not in script
+    assert "MAX_DIFF" not in script
+    assert len(script.splitlines()) < 40
+    assert GATE.is_file()
 
 
 def _visual_module():
-    """Load scripts/visual-check.py as a module, without running its main()."""
-    import importlib.util
+    """Return the renderer module, without running its main()."""
+    from coachhud import visual
 
-    spec = importlib.util.spec_from_file_location("coachhud_visual_check", SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return visual.gate
 
 
 def test_a_surface_clamped_by_a_small_display_is_reported_as_such() -> None:
@@ -242,3 +253,50 @@ def test_out_writes_every_locale_where_it_was_told_to(tmp_path) -> None:
             assert (tmp_path / "remote" / code / f"{name}.png").is_file(), f"{code}/{name}"
     # And the path printed to the operator is the one it used, even outside the checkout.
     assert str(tmp_path / "remote" / "en" / "panel.png") in completed.stdout
+
+
+def test_the_packaged_build_reaches_the_same_renderer(tmp_path) -> None:
+    """`coachhud --visual-check` renders the surfaces a frozen tree has to draw."""
+    environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    out = tmp_path / "binary"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "coachhud",
+            "--visual-check",
+            "--visual-locale",
+            "en",
+            "--visual-out",
+            str(out),
+        ],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "visual-check: OK" in completed.stdout
+    for name in SURFACES:
+        assert (out / "en" / f"{name}.png").is_file(), name
+
+
+def test_a_visual_option_without_the_flag_is_a_usage_error() -> None:
+    """`--visual-out` alone must not start a render the caller did not ask for."""
+    from coachhud.cli import EXIT_USAGE, main
+
+    assert main(["--visual-locale", "en"]) == EXIT_USAGE
+
+
+def test_a_tree_without_pyproject_anchors_the_artifacts_to_the_working_directory(
+    tmp_path, monkeypatch
+) -> None:
+    """In a frozen build `__file__` is inside the bundle: artifacts follow the process."""
+    from coachhud.visual import gate
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gate, "__file__", str(tmp_path / "bundle" / "visual" / "gate.py"))
+    assert gate.repository_root() == tmp_path

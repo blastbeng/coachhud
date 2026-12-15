@@ -65,6 +65,9 @@ examples:
   coachhud --capture-probe --probe-window Arena
                                        read that window once, assert, keep nothing
   coachhud --doctor                    check environment, config, provider, capture
+  coachhud --visual-check              render every surface and check the pixels
+  coachhud --visual-check --visual-display
+                                       the same render on the running display
   coachhud --self-test                 deterministic offline checks
   coachhud --dump-config               print the effective configuration
   coachhud --set provider.max_tokens=900
@@ -223,6 +226,26 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="with --capture-probe: keep the frame in artifacts/capture-probe/ (the only "
         "mode that writes an image to disk)",
+    )
+    parser.add_argument(
+        "--visual-check",
+        action="store_true",
+        help="render every surface and run the visual gate (the packaged build's renderer)",
+    )
+    parser.add_argument(
+        "--visual-display",
+        action="store_true",
+        help="with --visual-check: render on the running display instead of offscreen",
+    )
+    parser.add_argument(
+        "--visual-out",
+        metavar="DIR",
+        help="with --visual-check: write the PNGs here instead of artifacts/visual/offscreen",
+    )
+    parser.add_argument(
+        "--visual-locale",
+        metavar="CODE",
+        help="with --visual-check: render one language instead of the whole matrix",
     )
     parser.add_argument(
         "--doctor",
@@ -1007,6 +1030,26 @@ def _print_theme(config: Config) -> int:
     return EXIT_OK
 
 
+def _visual_check(args: argparse.Namespace) -> int:
+    """Run the visual gate the checkout runs; the renderer lives in the package.
+
+    The packaged build had no way to render a single surface, so "the binary draws correctly"
+    rested on ``--self-test`` and ``--doctor``. This hands the same arguments to the same
+    ``coachhud.visual`` entry point, so a frozen build produces the images the gate checks
+    instead of a screenshot of the running window.
+    """
+    from coachhud.visual import main as run_gate
+
+    argv: list[str] = []
+    if args.visual_display:
+        argv.append("--display")
+    if args.visual_out:
+        argv += ["--out", args.visual_out]
+    if args.visual_locale:
+        argv += ["--locale", args.visual_locale]
+    return run_gate(argv)
+
+
 def _normalised_locale(code: str) -> str:
     """Return the catalog spelling of a locale given on the command line."""
     from coachhud.i18n import PSEUDO_LOCALE
@@ -1116,6 +1159,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.dump_theme:
         return _print_theme(effective)
 
+    if args.visual_check:
+        return _visual_check(args)
+
     if args.capture_save and not args.capture:
         print("--capture-save only applies with --capture", file=sys.stderr)
         return EXIT_USAGE
@@ -1127,6 +1173,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.debug_capture and not args.capture_probe:
         print("--debug-capture only applies with --capture-probe", file=sys.stderr)
         return EXIT_USAGE
+
+    for given, flag in (
+        (args.visual_display, "--visual-display"),
+        (args.visual_out, "--visual-out"),
+        (args.visual_locale, "--visual-locale"),
+    ):
+        if given and not args.visual_check:
+            print(f"{flag} only applies with --visual-check", file=sys.stderr)
+            return EXIT_USAGE
 
     if args.ask is None and (
         args.ask_no_frame

@@ -14,13 +14,26 @@ Three layers prove three different things, and none of them replaces another:
 widgets — the main window, the settings dialog, the local model page, the walkthrough, the
 picker, the panel and the toast — once per shipped locale and once for the pseudo-locale.
 
+The rendering code itself lives in the package, as `coachhud/visual/gate.py`: the script is a
+shim over `coachhud.visual`, and `coachhud --visual-check` runs the same entry point. That is
+what lets the packaged binary render the surfaces it has to draw, without a second
+implementation that could drift from the one CI gates.
+
 ```sh
 python scripts/visual-check.py                            # the gate: offscreen, every locale
 python scripts/visual-check.py --locale de-DE             # one language, for a layout check
 python scripts/visual-check.py --display                  # level 2, on the running display
 python scripts/visual-check.py --out /tmp/visual          # a different artifact root
 python scripts/visual-check.py --update-baseline          # rewrite the reference images
+
+coachhud --visual-check                                   # the same render, from the binary
+coachhud --visual-check --visual-display --visual-out DIR  # on a real session, into DIR
+coachhud --visual-check --visual-locale de-DE              # one language
 ```
+
+`--update-baseline` stays a checkout-only action: a packaged build never rewrites the reference
+images, it only renders and checks. Outside a checkout the renderer anchors its artifacts to the
+working directory, because a frozen tree has no `pyproject.toml` to find the repository from.
 
 It fails a surface that is blank or the wrong size, a character of a shipped catalogue
 that paints the missing-glyph box, a pseudo render identical to English, and a render that

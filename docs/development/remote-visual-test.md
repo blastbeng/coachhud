@@ -51,6 +51,32 @@ visual-remote-win: 32 PNGs in artifacts/visual/remote-win-20261214-201121
 visual-remote-win: PASS
 ```
 
+## The packaged build renders too
+
+Level 3 that only ever ran from the checkout proved that the *checkout* draws correctly. The
+artifact a user downloads is a frozen tree with no `scripts/` directory, so the renderer lives in
+the package as `coachhud/visual/gate.py`: `scripts/visual-check.py` is a shim over it and
+`coachhud --visual-check` is the same entry point from the binary. One renderer, two front doors.
+
+Both helpers therefore take `--binary`:
+
+```console
+# the venv in the checkout: the routine run
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh
+
+# the artifact a user downloads: what the release is smoked against
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh \
+      --binary '$HOME/coachhud-build/dist/coachhud/coachhud'
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> \
+      --binary 'D:\builds\dist\CoachHUD\CoachHUD.exe'
+```
+
+With `--binary` the payload runs `<binary> --visual-check --display --out <dir>` instead of the
+venv interpreter, and the preflight checks that the executable exists rather than that the venv
+does. Everything else is unchanged: same session mechanism, same exit codes, same artifact
+pull-back, and `--update-baseline` is never passed to a packaged build — it renders and checks,
+it never rewrites the reference images.
+
 ## Linux: the user's own scope
 
 `scripts/visual-remote-linux.sh` does the same job with the mechanism that Linux has:

@@ -14,13 +14,27 @@ Tre livelli dimostrano tre cose diverse, e nessuno sostituisce l'altro:
 principale, dialogo impostazioni, pagina del modello locale, onboarding, picker, pannello e
 toast — una volta per ogni locale spedita e una per la pseudo-locale.
 
+Il codice che disegna vive nel pacchetto, in `coachhud/visual/gate.py`: lo script è uno shim
+sopra `coachhud.visual`, e `coachhud --visual-check` esegue lo stesso entry point. È questo che
+permette al binario impacchettato di rendere le superfici che deve disegnare, senza una seconda
+implementazione che possa divergere da quella che la CI verifica.
+
 ```sh
 python scripts/visual-check.py                            # il gate: offscreen, ogni locale
 python scripts/visual-check.py --locale de-DE             # una sola lingua, controllo impaginazione
 python scripts/visual-check.py --display                  # livello 2, sul display attivo
 python scripts/visual-check.py --out /tmp/visual          # una cartella di artefatti diversa
 python scripts/visual-check.py --update-baseline          # riscrive le immagini di riferimento
+
+coachhud --visual-check                                   # lo stesso render, dal binario
+coachhud --visual-check --visual-display --visual-out DIR  # su una sessione vera, in DIR
+coachhud --visual-check --visual-locale de-DE              # una sola lingua
 ```
+
+`--update-baseline` resta un'azione da checkout: un build impacchettato non riscrive mai le
+immagini di riferimento, le rende e le controlla soltanto. Fuori da un checkout il renderer
+ancora gli artefatti alla directory di lavoro, perché un albero congelato non ha un
+`pyproject.toml` da cui ricavare il repository.
 
 Fallisce una superficie vuota o di dimensione sbagliata, un carattere di un catalogo
 spedito che dipinge il riquadro del glifo mancante, un render pseudo identico all'inglese e

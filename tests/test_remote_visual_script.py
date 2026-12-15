@@ -306,3 +306,58 @@ def test_an_unknown_locale_is_a_setup_error_not_a_failed_render(script, tmp_path
     assert completed.returncode == 1, completed.stderr
     assert "unknown locale 'xx-XX'" in completed.stderr
     assert "de-DE" in completed.stderr, "the error names the catalogs that do ship"
+
+
+def test_the_windows_payload_can_run_the_packaged_build(tmp_path) -> None:
+    """The artifact a user downloads has no scripts\\ tree: it reaches the same renderer."""
+    completed = _run(
+        WINDOWS,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--build-dir",
+        r"D:\builds",
+        "--binary",
+        r"D:\builds\dist\CoachHUD\CoachHUD.exe",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert (
+        r'"D:\builds\dist\CoachHUD\CoachHUD.exe" --visual-check --display --out '
+        r'"D:\builds\visual-remote"'
+    ) in payload
+    assert "scripts\\visual-check.py" not in payload.split("--- visual-win.cmd ---", 1)[1]
+
+
+def test_the_linux_payload_can_run_the_packaged_build(tmp_path) -> None:
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--repo",
+        "/opt/builds/build",
+        "--binary",
+        "$HOME/build/dist/coachhud/coachhud",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert (
+        "$HOME/build/dist/coachhud/coachhud --visual-check --display --out "
+        "/opt/builds/build/visual-remote"
+    ) in payload
+    assert (
+        ".venv/bin/python scripts/visual-check.py"
+        not in payload.split("--- visual-run.sh ---", 1)[1]
+    )
+
+
+def test_a_packaged_run_checks_the_executable_and_not_the_venv() -> None:
+    """A wrong --binary path is a setup error (exit 1), not one of the PENDING reasons."""
+    for script in (WINDOWS, LINUX):
+        text = script.read_text(encoding="utf-8")
+        assert "BINARY_OK" in text
+        assert "no executable at" in text
+        assert "--binary" in text

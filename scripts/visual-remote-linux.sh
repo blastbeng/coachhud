@@ -3,6 +3,11 @@
 #
 #   BUILD_HOST_LINUX=<user>@<linux-host> scripts/visual-remote-linux.sh
 #   scripts/visual-remote-linux.sh --host <user>@<linux-host> --build-dir '$HOME/coachhud-build' --dry-run
+#   scripts/visual-remote-linux.sh --binary '$HOME/coachhud-build/dist/coachhud/coachhud'
+#
+# Without --binary the renderer runs from the checkout's venv, which is the routine level 3.
+# With --binary it runs the packaged executable instead (`<binary> --visual-check --display`),
+# which is how the artifact a user downloads is proven to draw on a real session.
 #
 # Why a user scope: an SSH login has no session bus and no XDG_RUNTIME_DIR, so a Qt process
 # started there reaches neither the X11 display nor the Wayland compositor and renders
@@ -27,6 +32,7 @@ BUILD_DIR=${LINUX_BUILD_DIR:-}
 REPO=${LINUX_REPO:-}
 OUT=${VISUAL_OUT_DIR:-}
 LOCALE=${VISUAL_LOCALE:-}
+BINARY=${VISUAL_BINARY:-}
 TIMEOUT=240
 DRY_RUN=0
 PULL=0
@@ -35,10 +41,11 @@ usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--repo DIR]
                                      [--out DIR] [--locale CODE] [--timeout SECONDS]
-                                     [--pull] [--dry-run]
+                                     [--binary PATH] [--pull] [--dry-run]
 
   --pull     fast-forward the remote checkout before rendering (never installs anything)
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
+  --binary   render with this packaged executable instead of the checkout's venv
 USAGE
     exit 2
 }
@@ -73,6 +80,11 @@ while [ "$#" -gt 0 ]; do
         --timeout)
             [ "$#" -ge 2 ] || usage
             TIMEOUT=$2
+            shift 2
+            ;;
+        --binary)
+            [ "$#" -ge 2 ] || usage
+            BINARY=$2
             shift 2
             ;;
         --pull)
@@ -235,6 +247,16 @@ exit 0
 EOF
 }
 
+#: The command the payload runs. The packaged build has no scripts/ tree, so it reaches the
+#: same renderer through `--visual-check`; the checkout keeps the shim.
+renderer_line() {
+    if [ -n "$BINARY" ]; then
+        printf '%s --visual-check --display --out %s%s' "$BINARY" "$DUMP_DIR" "$LOCALE_ARGS"
+    else
+        printf '%s' ".venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS"
+    fi
+}
+
 # Payload 2: the renderer the gate uses, on the real display, into a folder of its own.
 render_run() {
     cat <<EOF
@@ -243,7 +265,7 @@ render_run() {
 set -eu
 cd $REPO
 rm -rf $DUMP_DIR
-.venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS
+$(renderer_line)
 EOF
 }
 
@@ -251,6 +273,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'host: %s\n' "${HOST:-(unset)}"
     printf 'repo: %s\n' "$REPO"
     printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
+    printf 'renderer: %s\n' "$(renderer_line)"
     printf 'session: logind, user scope through systemd-run --user --scope\n'
     printf -- '--- %s ---\n' "$(basename "$ENV_FILE")"
     render_env
@@ -297,7 +320,14 @@ ENV_FILE="$REPO/visual-env.sh"
 RUN_FILE="$REPO/visual-run.sh"
 DUMP_DIR="$REPO/visual-remote"
 
-if ! remote "test -x $REPO/.venv/bin/python && echo VENV_OK" | grep -q VENV_OK; then
+if [ -n "$BINARY" ]; then
+    # A packaged build needs no venv: the executable is the renderer. A path that is not
+    # there is a setup error, not a PENDING reason — the enumerated list has no entry for it.
+    if ! remote "test -x $BINARY && echo BINARY_OK" | grep -q BINARY_OK; then
+        echo "visual-remote-linux: no executable at $BINARY on $HOST" >&2
+        exit 1
+    fi
+elif ! remote "test -x $REPO/.venv/bin/python && echo VENV_OK" | grep -q VENV_OK; then
     pending "no venv at BUILD_DIR"
 fi
 

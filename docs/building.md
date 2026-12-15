@@ -12,9 +12,9 @@ no installer and no elevation prompt — unzip, run, done. Both build scripts us
 - the MCP client transports (`stdio`, `sse`, `streamable_http`);
 - Qt: only the modules the interface imports.
 
-The console is kept on the executable on purpose: `--doctor`, `--providers`, `--mcp` and
-`--self-test` are documented ways to inspect a build, and a windowed process would print them
-nowhere. The GUI needs no terminal.
+The console is kept on the executable on purpose: `--doctor`, `--providers`, `--mcp`,
+`--self-test` and `--visual-check` are documented ways to inspect a build, and a windowed process
+would print them nowhere. The GUI needs no terminal.
 
 ## Which interpreter
 
@@ -126,7 +126,15 @@ starts is a build that works.
 ```sh
 dist/coachhud/coachhud --self-test   # 21/21 checks passed
 dist/coachhud/coachhud --doctor
+dist/coachhud/coachhud --visual-check --visual-out /tmp/coachhud-visual
 ```
+
+`--visual-check` renders the same surfaces the gate renders — the window, the settings dialog,
+the local model page, the walkthrough, the picker, the overlay panel and the toast — straight from
+the packaged build, because the renderer lives in the package (`coachhud/visual/gate.py`) rather
+than in `scripts/`. On a build machine that is the quickest way to see the artifact draw; on a real
+desktop it is what level 3 runs, through `scripts/visual-remote-*.sh --binary`. A packaged build
+never rewrites the reference images: `--update-baseline` stays a checkout-only action.
 
 ## Icons
 

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The packaged build can render the surfaces, so the release artifact is checked the same way as
+  the checkout.** The renderer used to live in `scripts/visual-check.py`, which a frozen
+  `CoachHUD.exe` does not ship: the only way to look at a real build was to run the whole gate on
+  the checkout and hope the two agreed. It now lives in `coachhud/visual/gate.py`, the script stays
+  as a thin shim that adds the checkout to `sys.path`, and `coachhud --visual-check` renders
+  offscreen from the binary itself, with `--visual-display`, `--visual-out` and `--visual-locale`
+  as its flags. `scripts/visual-remote-win.sh` and `scripts/visual-remote-linux.sh` gained
+  `--binary PATH`: the interactive-session payload then runs `<binary> --visual-check --display`
+  instead of the venv, a path that is not executable is a setup error and not PENDING, and a
+  packaged build never rewrites a baseline because `--update-baseline` stays a checkout-only flag.
+
 - **The overlay and the popups can each be themed on their own.** The theming page promised an
   overlay that "can be themed independently" while both surfaces read `app.theme`: over a bright
   scene the panel was the window palette, and nothing could change it without changing the window

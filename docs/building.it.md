@@ -13,9 +13,9 @@ globalmente.
 - i trasporti del client MCP (`stdio`, `sse`, `streamable_http`);
 - Qt: solo i moduli che l'interfaccia importa.
 
-La console resta sull'eseguibile di proposito: `--doctor`, `--providers`, `--mcp` e `--self-test`
-sono i modi documentati per ispezionare una build, e un processo windowed non stamperebbe nulla.
-La GUI non ha bisogno di un terminale.
+La console resta sull'eseguibile di proposito: `--doctor`, `--providers`, `--mcp`, `--self-test` e
+`--visual-check` sono i modi documentati per ispezionare una build, e un processo windowed non
+stamperebbe nulla. La GUI non ha bisogno di un terminale.
 
 ## Con quale interprete
 
@@ -126,7 +126,16 @@ build che parte è una build che funziona.
 ```sh
 dist/coachhud/coachhud --self-test   # 21/21 checks passed
 dist/coachhud/coachhud --doctor
+dist/coachhud/coachhud --visual-check --visual-out /tmp/coachhud-visual
 ```
+
+`--visual-check` rende le stesse superfici del gate — finestra, dialogo impostazioni, pagina del
+modello locale, onboarding, picker, pannello dell'overlay e toast — direttamente dal build
+impacchettato, perché il renderer vive nel pacchetto (`coachhud/visual/gate.py`) e non in
+`scripts/`. Su una macchina di build è il modo più rapido per vedere disegnare l'artefatto; su un
+desktop vero è ciò che esegue il livello 3, tramite `scripts/visual-remote-*.sh --binary`. Un build
+impacchettato non riscrive mai le immagini di riferimento: `--update-baseline` resta un'azione da
+checkout.
 
 ## Icone
 
