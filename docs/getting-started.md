@@ -194,6 +194,7 @@ Then ask the machine to prove it:
 ```sh
 coachhud --doctor --live            # /v1/models, the model, a minimal completion
 coachhud --doctor --live --vision   # plus a synthetic frame, to prove images work
+coachhud --doctor --live --vision --frame shot.png --expect "Path of Exile"   # the real coach prompt on your screenshot
 ```
 
 Without a key both commands report `SKIP` and exit 0, so CI and a fresh checkout

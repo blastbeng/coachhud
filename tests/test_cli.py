@@ -512,3 +512,38 @@ def test_an_unknown_action_is_a_usage_error_before_anything_runs(
     assert code == EXIT_USAGE
     assert called == []
     assert "unknown --llamacpp action" in capsys.readouterr().err
+
+
+def test_frame_and_expect_without_doctor_are_a_usage_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["--frame", "shot.png"]) == EXIT_USAGE
+    assert "--doctor" in capsys.readouterr().err
+    assert main(["--expect", "Path of Exile"]) == EXIT_USAGE
+    assert "--doctor" in capsys.readouterr().err
+
+
+def test_doctor_accepts_a_real_frame_and_an_expectation(
+    tmp_path, monkeypatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The two flags reach the doctor instead of being dropped by argparse."""
+    from coachhud import doctor
+
+    seen: dict = {}
+
+    def recording_run(config, **kwargs):
+        seen.update(kwargs)
+        return 0
+
+    monkeypatch.setattr(doctor, "run", recording_run)
+    frame = tmp_path / "shot.png"
+    frame.write_bytes(b"not read by this test")
+
+    code = main(
+        ["--doctor", "--live", "--vision", "--frame", str(frame), "--expect", "Path of Exile"]
+    )
+
+    assert code == 0
+    assert seen["live"] is True and seen["vision"] is True
+    assert seen["frames"] == (str(frame),)
+    assert seen["expect"] == "Path of Exile"

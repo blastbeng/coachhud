@@ -320,3 +320,91 @@ def test_the_mcp_line_names_safe_mode_only_when_it_is_the_reason() -> None:
     config.set("app.safe_mode", True)
     _, safe = _lines(config)
     assert "safe mode forces it off" in next(line for line in safe if line.startswith("SKIP mcp:"))
+
+
+# ------------------------------------------------ the live vision check (real frames)
+class RecordingVisionProvider:
+    """A provider that records the exact request the doctor built."""
+
+    id = "recording"
+    model = "recording-1"
+    text_only = False
+
+    def __init__(self, text: str = "Open the map and follow the quest marker.") -> None:
+        self.text = text
+        self.calls: list[dict] = []
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        from coachhud.providers import Completion, Usage
+
+        self.calls.append({"messages": [dict(m) for m in messages], "images": list(images or [])})
+        return Completion(text=self.text, usage=Usage(120, 20), latency_ms=5, model="recording-1")
+
+
+def _frame_file(tmp_path, name: str = "shot.png", colour=(12, 200, 40)):
+    from PIL import Image
+
+    path = tmp_path / name
+    Image.new("RGB", (320, 180), colour).save(path)
+    return path
+
+
+def test_a_real_frame_goes_through_the_shipped_coach_prompt(tmp_path) -> None:
+    from coachhud.doctor import _check_frames
+
+    frame = _frame_file(tmp_path)
+    provider = RecordingVisionProvider("Path of Exile 2, you are in the Clearfell.")
+
+    results = _check_frames(provider, Config.defaults(), [frame], "path of exile")
+
+    assert len(results) == 1
+    assert results[0].status == doctor.PASS
+    assert "320x180" in results[0].detail
+    # The prompt is the product's own: the untrusted rules and the answer contract.
+    system = provider.calls[0]["messages"][0]["content"]
+    assert "UNTRUSTED" in system
+    assert "not visible" in system
+    assert provider.calls[0]["images"] and provider.calls[0]["images"][0][:2] == b"\xff\xd8"
+
+
+def test_without_an_expectation_the_answer_is_shown_not_asserted(tmp_path) -> None:
+    from coachhud.doctor import _check_frames
+
+    provider = RecordingVisionProvider("Left, past the arch.")
+    results = _check_frames(provider, Config.defaults(), [_frame_file(tmp_path)], "")
+
+    assert results[0].status == doctor.WARN
+    assert "Left, past the arch." in results[0].detail
+    assert "nothing was asserted" in results[0].detail
+
+
+def test_a_wrong_answer_fails_the_frame_check(tmp_path) -> None:
+    from coachhud.doctor import _check_frames
+
+    provider = RecordingVisionProvider("I cannot tell which game this is.")
+    results = _check_frames(provider, Config.defaults(), [_frame_file(tmp_path)], "Path of Exile")
+
+    assert results[0].status == doctor.FAIL
+    assert "does not contain" in results[0].detail
+
+
+def test_a_missing_frame_file_is_an_actionable_failure(tmp_path) -> None:
+    from coachhud.doctor import _check_frames
+
+    results = _check_frames(
+        RecordingVisionProvider(), Config.defaults(), [tmp_path / "gone.png"], ""
+    )
+
+    assert results[0].status == doctor.FAIL
+    assert "does not exist" in results[0].detail
+
+
+def test_a_text_file_is_not_a_screenshot(tmp_path) -> None:
+    from coachhud.doctor import _check_frames
+
+    path = tmp_path / "notes.txt"
+    path.write_text("not an image", encoding="utf-8")
+    results = _check_frames(RecordingVisionProvider(), Config.defaults(), [path], "")
+
+    assert results[0].status == doctor.FAIL
+    assert "not an image" in results[0].detail

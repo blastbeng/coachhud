@@ -62,6 +62,36 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
   nella finestra.
 - Gli screenshot vanno solo al modello selezionato, mai a un provider di ricerca o a un tool MCP.
 
+## Verificare che il coach legga davvero il gioco
+
+Tre controlli, dal più economico a quello reale. Sono tutti in sola lettura e nessuno fa parte di
+`make check`.
+
+1. **Cattura.** `coachhud --capture-probe` non apre nulla, non prende una finestra di gioco e
+   chiede consenso: elenca i candidati, usa un target sintetico se non c'è nessun gioco aperto e
+   stampa `capture-probe: PASS (window: …)` o `PENDING (<motivo esatto>)`. Dimostra che i pixel di
+   una finestra si leggono, non che il modello li capisca.
+2. **Visione su uno screenshot reale.** `--frame` manda la *tua* immagine attraverso il **prompt
+   del coach spedito con l'app** invece del frame sintetico:
+
+   ```sh
+   coachhud --doctor --live --vision --frame ~/Immagini/poe2-boss-fight.png --expect "Path of Exile"
+   ```
+
+   `--expect` è l'asserzione: la riga è `PASS` solo se la risposta contiene quel testo (un nome di
+   gioco, un oggetto, un boss visibile); senza di esso la risposta viene stampata e la riga è
+   `WARN`, perché non è stato asserito nulla. `--frame` è ripetibile, quindi più screenshot —
+   quest tracker, inventario, una gara — si controllano in una sola esecuzione. Prendi lo
+   screenshot con lo strumento del tuo desktop, o esporta un singolo frame da un video che
+   possiedi: l'app non scarica mai media e non scrive mai un frame per conto suo.
+3. **Il loop del coach.** Apri l'app, collega la finestra e lascia che parli. Ogni risposta, la
+   dimensione del prompt, quella del frame e le note dei tool finiscono in
+   `<data-dir>/logs/requests.jsonl`, e la casella `Insegna al coach` è il modo per trasformare una
+   risposta sbagliata in una lezione invece che in un errore ripetuto.
+
+Un controllo di visione che passa su un'immagine e poi fallisce nel gioco è quasi sempre cattura,
+non visione: confronta la dimensione del frame nella riga del doctor con quella della finestra.
+
 ## Un badge dice "da configurare"
 
 - Il badge mostra cosa lo strumento può fare davvero, non se l'interruttore è acceso:

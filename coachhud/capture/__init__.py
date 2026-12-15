@@ -31,6 +31,7 @@ from coachhud.capture.factory import (
     resolve_backend,
 )
 from coachhud.capture.fake import FakeGrabber
+from coachhud.capture.file import FileGrabber
 from coachhud.capture.identity import (
     Identity,
     IdentityError,
@@ -66,6 +67,7 @@ __all__ = [
     "FakeEnumerator",
     "FakeGrabber",
     "FakeScreenshotClient",
+    "FileGrabber",
     "Frame",
     "Grabber",
     "Identity",

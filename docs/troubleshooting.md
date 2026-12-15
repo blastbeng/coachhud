@@ -59,6 +59,35 @@ subsystem, and most entries below are that line explained.
   provider without vision runs in **text-only mode**, with a banner in the window.
 - Screenshots only go to the selected model, never to a search provider or an MCP tool.
 
+## Prove the coach really reads the game
+
+Three checks, from the cheapest to the real thing. All of them are read-only and none of them is
+part of `make check`.
+
+1. **Capture.** `coachhud --capture-probe` opens nothing, takes no game window and asks for
+   consent: it lists candidates, uses a synthetic target when no game is open, and prints
+   `capture-probe: PASS (window: …)` or `PENDING (<exact reason>)`. It proves the pixels of a
+   window can be read, not that the model understands them.
+2. **Vision on a real screenshot.** `--frame` sends *your* picture through the **shipped coach
+   prompt** instead of the synthetic frame:
+
+   ```sh
+   coachhud --doctor --live --vision --frame ~/Pictures/poe2-boss-fight.png --expect "Path of Exile"
+   ```
+
+   `--expect` is the assertion: the line is `PASS` only when the answer contains that text
+   (a game name, an item, a visible boss); without it the answer is printed and the line is
+   `WARN`, because nothing was asserted. `--frame` is repeatable, so a handful of screenshots —
+   quest tracker, inventory, a race — can be checked in one run. Take the screenshot with your
+   desktop's own tool, or export a single frame from a video you own: the app never downloads
+   media and never writes a frame of its own to disk.
+3. **The coach loop.** Run the app, attach the window and let it talk. Every answer, its prompt
+   size, the frame size and the tool notes land in `<data-dir>/logs/requests.jsonl`, and the
+   `Teach the coach` box is how a wrong answer becomes a lesson instead of a repeated mistake.
+
+A vision check that passes on an image and then fails in the game is almost always capture, not
+vision: compare the frame size in the doctor line with the window size.
+
 ## A badge says "needs setup"
 
 - The badge shows what the tool can actually do, not whether the switch is on: `needs setup`

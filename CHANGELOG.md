@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A live vision check on a real screenshot.** `--doctor --live --vision --frame <path>` sends a
+  picture you took — a quest tracker, an inventory, a frame exported from a video you own — through
+  the **shipped coach prompt**, not through a synthetic frame: same prompt, same variables, same
+  image path as the app. `--expect <text>` turns the answer into an assertion (`PASS` only when the
+  text is in it); without it the answer is printed and the line is `WARN`, because nothing was
+  asserted. `--frame` is repeatable. `FileGrabber` is the read-only backend behind it: it decodes
+  one file and writes nothing. The app still never downloads media and never writes a frame.
 - **The coach learns from the session, per game.** Two collections are now intrinsic and read
   first on every ask: `game:<game>` holds the lessons the player taught, `session:<profile>:<run>`
   holds the advice the coach already gave in this sitting. A lesson is written from **Teach the

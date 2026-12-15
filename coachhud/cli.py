@@ -258,6 +258,25 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--vision", action="store_true", help="with --doctor --live: also send a synthetic frame"
     )
+    parser.add_argument(
+        "--frame",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help=(
+            "with --doctor --live --vision: send this real screenshot through the coach "
+            "prompt instead of the synthetic frame; repeatable"
+        ),
+    )
+    parser.add_argument(
+        "--expect",
+        metavar="TEXT",
+        default="",
+        help=(
+            "with --frame: assert the answer contains TEXT (a game name, an item); without "
+            "it the answer is shown and nothing is asserted"
+        ),
+    )
     parser.add_argument("--search", action="store_true", help="with --doctor --live: probe search")
     parser.add_argument("--memory", action="store_true", help="with --doctor --live: probe memory")
     parser.add_argument(
@@ -1371,14 +1390,19 @@ def main(argv: list[str] | None = None) -> int:
             effective,
             live=args.live,
             vision=args.vision,
+            frames=tuple(args.frame or ()),
+            expect=str(args.expect or ""),
             search=args.search,
             memory=args.memory,
             mcp=bool(args.mcp),
             llamacpp=bool(args.llamacpp),
         )
 
-    if args.live or args.vision:
-        print("--live and --vision only apply to --doctor", file=sys.stderr)
+    if args.live or args.vision or args.frame or args.expect:
+        print(
+            "--live, --vision, --frame and --expect only apply to --doctor",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     started, detail = _launch_gui(effective)

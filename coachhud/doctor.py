@@ -12,7 +12,7 @@ import platform
 import sys
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -685,7 +685,98 @@ def _check_llamacpp_live(config: Config) -> Result:
     return Result(PASS, "llamacpp live", detail)
 
 
-def _check_live(config: Config, vision: bool) -> list[Result]:
+def coach_prompt(config: Config, question: str) -> str:
+    """Render the prompt the coach really sends, for the live vision check.
+
+    A vision check that asks "name the main colour" proves the transport accepts an
+    image; it proves nothing about the product. This renders the shipped (or the
+    override) prompt with the same variables the pipeline uses, so the answer the
+    operator reads in ``--doctor --live --vision`` came from the app's own contract.
+    """
+    from coachhud.pipeline.prompt import render_prompt
+    from coachhud.pipeline.runner import answer_language, channel_line_limit
+    from coachhud.pipeline.store import effective_prompt
+
+    channel, max_lines = channel_line_limit(config)
+    profile = config.profile()
+    values = {
+        "game": str(profile.get("game", "") or config.active_profile),
+        "profile": config.active_profile,
+        "question": question,
+        "context": "",
+        "memory": "",
+        "search": "",
+        "history": "",
+        "channel": channel,
+        "max_lines": max_lines,
+        "language": answer_language(config),
+        "tools": "",
+    }
+    return render_prompt(effective_prompt(config).text, values)
+
+
+def _check_frames(
+    provider: object,
+    config: Config,
+    frames: Sequence[str | Path],
+    expect: str,
+) -> list[Result]:
+    """Send each real frame through the coach prompt and report what came back."""
+    from coachhud.capture import FileGrabber
+    from coachhud.pipeline.runner import DEFAULT_QUESTION
+
+    results: list[Result] = []
+    wanted = " ".join(str(expect or "").split())
+    for raw in frames:
+        grabber = FileGrabber(raw)
+        label = f"provider live (vision: {grabber.path.name})"
+        try:
+            frame = grabber.grab()
+        except CaptureError as exc:
+            results.append(Result(FAIL, label, str(exc)))
+            continue
+        question = DEFAULT_QUESTION
+        started = time.monotonic()
+        try:
+            answer = provider.complete(
+                [
+                    {"role": "system", "content": coach_prompt(config, question)},
+                    {"role": "user", "content": question},
+                ],
+                images=[frame.to_jpeg(int(config.get("capture.jpeg_quality", 80)))],
+                params={
+                    "max_tokens": int(config.get("provider.max_tokens", 700) or 700),
+                    "temperature": 0.0,
+                },
+            )
+        except ProviderError as exc:
+            results.append(Result(FAIL, label, str(exc)))
+            continue
+        elapsed = time.monotonic() - started
+        text = " ".join(str(answer.text or "").split())
+        detail = (
+            f"{frame.width}x{frame.height} read in {elapsed:.2f}s, "
+            f"{answer.usage.total_tokens} tokens; answer: {text[:160] or '(empty)'}"
+        )
+        if not wanted:
+            # No expectation means the person reads the answer instead of trusting a
+            # green line: the transport works, the content is unproven.
+            results.append(
+                Result(WARN, label, f"{detail} — no --expect given, so nothing was asserted")
+            )
+        elif wanted.casefold() in text.casefold():
+            results.append(Result(PASS, label, f"{detail} — contains {wanted!r}"))
+        else:
+            results.append(Result(FAIL, label, f"{detail} — does not contain {wanted!r}"))
+    return results
+
+
+def _check_live(
+    config: Config,
+    vision: bool,
+    frames: Sequence[str | Path] = (),
+    expect: str = "",
+) -> list[Result]:
     provider_id = str(config.get("provider.id", "echo"))
     if provider_id == "echo":
         return [Result(SKIP, "provider live", "the echo provider is offline by design")]
@@ -746,7 +837,9 @@ def _check_live(config: Config, vision: bool) -> list[Result]:
             )
         )
 
-    if vision:
+    if frames:
+        results.extend(_check_frames(provider, config, frames, expect))
+    elif vision:
         started = time.monotonic()
         try:
             frame = create_grabber(config, backend="fake").grab()
@@ -781,6 +874,8 @@ def run(
     *,
     live: bool = False,
     vision: bool = False,
+    frames: Sequence[str | Path] = (),
+    expect: str = "",
     search: bool = False,
     memory: bool = False,
     mcp: bool = False,
@@ -815,7 +910,7 @@ def run(
         results.append(_check_local_model(effective))
 
     if live:
-        results.extend(_check_live(effective, vision))
+        results.extend(_check_live(effective, vision, frames, expect))
         if search:
             results.append(_check_search_live(effective))
         if memory:

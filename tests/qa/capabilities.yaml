@@ -363,6 +363,18 @@
   tests:
     - scripts/qa-walk.py#shell.shutdown
 
+- id: vision.real_frame_check
+  name: The live vision check sends a real screenshot through the shipped coach prompt and asserts the answer
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_doctor.py::test_a_real_frame_goes_through_the_shipped_coach_prompt
+    - tests/test_doctor.py::test_without_an_expectation_the_answer_is_shown_not_asserted
+    - tests/test_doctor.py::test_a_wrong_answer_fails_the_frame_check
+    - tests/test_doctor.py::test_a_missing_frame_file_is_an_actionable_failure
+    - tests/test_cli.py::test_doctor_accepts_a_real_frame_and_an_expectation
+    - tests/test_capture.py::test_a_file_grabber_reads_one_real_png
+
 - id: memory.coach_learns
   name: The coach learns a lesson per game and remembers its own advice for the sitting
   milestone: M11

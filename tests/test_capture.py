@@ -89,3 +89,36 @@ def test_no_frame_is_written_to_disk(tmp_path) -> None:
     frame = create_grabber(Config.defaults(), backend="fake").grab()
     assert frame.captured_at > 0
     assert list(tmp_path.iterdir()) == []
+
+
+# ------------------------------------------------------- a frame from a file (vision check)
+def test_a_file_grabber_reads_one_real_png(tmp_path) -> None:
+    from PIL import Image
+
+    from coachhud.capture import FileGrabber
+
+    path = tmp_path / "shot.png"
+    Image.new("RGB", (321, 181), (12, 200, 40)).save(path)
+    grabber = FileGrabber(path)
+
+    assert grabber.available()
+    frame = grabber.grab()
+    assert (frame.width, frame.height) == (321, 181)
+    assert frame.source == "file:shot.png"
+    # RGB, and it survives the file handle being closed.
+    assert frame.image.mode == "RGB"
+    assert frame.to_jpeg()[:2] == b"\xff\xd8"
+
+
+def test_a_missing_or_broken_file_is_a_typed_error(tmp_path) -> None:
+    from coachhud.capture import FileGrabber
+
+    with pytest.raises(CaptureError) as missing:
+        FileGrabber(tmp_path / "gone.png").grab()
+    assert "does not exist" in str(missing.value)
+
+    broken = tmp_path / "notes.png"
+    broken.write_text("not an image", encoding="utf-8")
+    with pytest.raises(CaptureError) as unreadable:
+        FileGrabber(broken).grab()
+    assert "not an image" in str(unreadable.value)

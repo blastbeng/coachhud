@@ -199,6 +199,7 @@ Poi chiedi alla macchina di dimostrarlo:
 ```sh
 coachhud --doctor --live            # /v1/models, il modello, una completion minima
 coachhud --doctor --live --vision   # più un frame sintetico, per provare le immagini
+coachhud --doctor --live --vision --frame shot.png --expect "Path of Exile"   # il prompt reale del coach sul tuo screenshot
 ```
 
 Senza chiave entrambi i comandi riportano `SKIP` ed escono con 0, così la CI e un
