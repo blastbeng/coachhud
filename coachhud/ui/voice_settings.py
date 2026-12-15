@@ -94,9 +94,7 @@ class VoiceSettings(QWidget):
     def voices(self) -> dict[str, str]:
         """Return the map as typed: an empty field means "inherit"."""
         return {
-            code: line.text().strip()
-            for code, line in self.fields.items()
-            if line.text().strip()
+            code: line.text().strip() for code, line in self.fields.items() if line.text().strip()
         }
 
     def _refresh_preview(self) -> None:
