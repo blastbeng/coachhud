@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.5.2](https://github.com/blastbeng/coachhud/releases/tag/v1.5.2) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.5.1](https://github.com/blastbeng/coachhud/releases/tag/v1.5.1) | Uno store rotto lo dice | Il badge della memoria e `--doctor` aprono il database in sola lettura invece di fidarsi della cartella: un `memory.db` corrotto o illeggibile è `da configurare` con il file nel tooltip, e la riga del doctor nomina il database che legge. L'assenza resta normale — il file nasce al primo salvataggio |
 | [1.5.0](https://github.com/blastbeng/coachhud/releases/tag/v1.5.0) | Il badge dice la verità | La barra in alto dice cosa sa fare uno strumento — `attivo`, `da configurare` con il pezzo mancante nel tooltip, oppure `spento` — da un unico resolver che leggono anche le note della risposta e `--doctor`; e `scripts/check.ps1` mantiene il suo verdetto quando l'output è rediretto sotto PowerShell 5.1 |
 | [1.4.2](https://github.com/blastbeng/coachhud/releases/tag/v1.4.2) | La riga della release si scrive da sola | `scripts/bump.py` aggiunge la riga a questa tabella e alla pagina inglese, perché il test dei workflow fallisce quando una versione del CHANGELOG non ha qui il suo tag — la vecchia procedura rendeva tutto questo un gate rosso proprio mentre si tagliava una release |

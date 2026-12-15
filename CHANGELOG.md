@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-15
+
 ### Fixed
 
 - The bundled llama.cpp can download a model again. The shipped default pointed at
@@ -1239,7 +1241,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.5.2
 [1.5.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.5.1
 [1.5.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.5.0
 [1.4.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.4.2
