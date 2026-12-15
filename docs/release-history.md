@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.6.0](https://github.com/blastbeng/coachhud/releases/tag/v1.6.0) | The pages check themselves | `scripts/docs-check.py` joins the `docs` step: every page in the nav, every relative link, every configuration key, CLI flag, `scripts/…` path and `make` target quoted in code, the README counts and defaults, and the version rows are compared with the schema, the catalog and the workflows. Its first run caught the README counting 44 providers against a catalog of 45 |
 | [1.5.2](https://github.com/blastbeng/coachhud/releases/tag/v1.5.2) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.5.1](https://github.com/blastbeng/coachhud/releases/tag/v1.5.1) | A broken store says so | The memory badge and `--doctor` open the database read-only instead of trusting the folder: a corrupted or unreadable `memory.db` is `needs setup` with the file in the tooltip, and the doctor line names the database it reads. Absence is still normal — the file is created on the first write |
 | [1.5.0](https://github.com/blastbeng/coachhud/releases/tag/v1.5.0) | The badge tells the truth | The top bar says what a tool can do — `on`, `needs setup` with the missing piece in the tooltip, or `off` — from one resolver that the ask notes and `--doctor` read too; and `scripts/check.ps1` keeps its verdict when its output is redirected under PowerShell 5.1 |
