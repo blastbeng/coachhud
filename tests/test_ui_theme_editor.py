@@ -153,3 +153,20 @@ def test_the_italian_vocabulary_reaches_the_buttons(app, config) -> None:
     editor = ThemeEditor(config, translator=make_translator("it"))
     assert editor.apply_button.text() == "Usa questo tema"
     assert editor.reset_button.text() == "Ripristina i token originali"
+
+
+def test_picking_a_theme_repaints_the_whole_application(app, config) -> None:
+    """The window is repainted from the tokens: a theme change is visible before saving.
+
+    Before this the editor only repainted its own preview, so the surfaces the user was
+    looking at kept the old palette until the next start.
+    """
+    from coachhud.ui.main_window import MainWindow
+    from coachhud.ui.styling import stylesheet
+
+    window = MainWindow(config)
+    assert window.theme_editor.select("high-contrast") is True
+    assert window.styleSheet() == stylesheet(load_theme("high-contrast"))
+    # Selecting back restores the default palette instead of leaving the last one on screen.
+    assert window.theme_editor.select(DEFAULT_THEME_ID) is True
+    assert window.styleSheet() == stylesheet(load_theme(DEFAULT_THEME_ID))

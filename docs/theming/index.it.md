@@ -57,6 +57,11 @@ sulla superficie è verificato dalla suite di test.
 Nell'applicazione: scheda **Tema** → scegli un tema → modifica un token → l'anteprima si ridipinge
 subito → **Usa questo tema**.
 
+Scegliere un tema ridipinge l'intera applicazione, non solo l'anteprima: finestra, dialogo
+impostazioni e ogni superficie che eredita il foglio di stile prendono i nuovi token prima di
+qualsiasi salvataggio, così un tema non si valuta da un rettangolo. **Usa questo tema** (e
+**Salva**) è ciò che memorizza la scelta nella configurazione.
+
 - Modificare un token e applicare lo salva come tema utente `custom`, in
   `<cartella-config>/themes/custom.json`. I file distribuiti in `coachhud/themes/` non vengono mai
   toccati.

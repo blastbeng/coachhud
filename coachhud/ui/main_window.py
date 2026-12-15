@@ -47,6 +47,7 @@ try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, QThread, QTimer, Signal
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtWidgets import (
+        QApplication,
         QCheckBox,
         QFrame,
         QHBoxLayout,
@@ -136,6 +137,7 @@ class MainWindow(QWidget):
         self._pipeline: Any = None
         self._editors: list[Any] = []
         self._tool_states: dict[str, ToolState] | None = None
+        self._sheet = ""
         self._log = applog.logger(__name__)
 
         self.setObjectName("appRoot")
@@ -547,6 +549,9 @@ class MainWindow(QWidget):
         triggers_layout.addStretch(1)
 
         self.theme_editor = ThemeEditor(self.config, translator=self.translator, parent=self)
+        # Picking a theme is supposed to be visible: the sheet is repainted from the tokens
+        # the editor shows, before anything is saved, so "use this theme" needs no restart.
+        self.theme_editor.changed.connect(self.repaint_theme)
 
         self.channel_list = ChannelList(self.config, translator=self.translator, parent=self)
         self.history_form = SettingsForm(
@@ -897,6 +902,27 @@ class MainWindow(QWidget):
         self.config_preview.setPlainText(text)
         return text
 
+    # ------------------------------------------------------------------- theme
+    def repaint_theme(self) -> str:
+        """Paint the window with the tokens the theme editor currently shows.
+
+        The preview inside the editor only ever proved the tokens, not the surfaces the user
+        is looking at: before this, choosing a theme changed the configuration and the window
+        kept the old palette until the next start. The sheet is applied to the window, which
+        is the subtree the player is looking at — the window, the settings dialog and every
+        dialog parented to it — and reused until the tokens change, so typing in a token box
+        is not a repolish per keystroke. Returns the sheet that was applied.
+        """
+        if QApplication.instance() is None:  # pragma: no cover - a window needs one
+            return ""
+        from coachhud.ui.styling import stylesheet
+
+        sheet = stylesheet(self.theme_editor.theme())
+        if sheet != self._sheet:
+            self._sheet = sheet
+            self.setStyleSheet(sheet)
+        return sheet
+
     # -------------------------------------------------------------- attachment
     def choose_window(self) -> Any:
         """Open the picker, store the choice and update the state line."""
@@ -1083,6 +1109,9 @@ class MainWindow(QWidget):
             return None
         self.status.setText(self.translator.text("save.saved", path=str(saved)))
         self._log.info("configuration saved to %s", saved)
+        # The saved theme is the one on screen: a save never leaves the window painted with
+        # a palette the configuration no longer holds.
+        self.repaint_theme()
         self.refresh_config_preview()
         # The database path may have changed with the save: the next visit re-reads it.
         self.memory_browser.reset_store()

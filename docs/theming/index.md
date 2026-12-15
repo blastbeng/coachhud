@@ -57,6 +57,11 @@ surface is asserted in the test suite.
 In the application: **Theme** tab → pick a theme → edit a token → the preview repaints
 immediately → **Use this theme**.
 
+Picking a theme repaints the whole application, not only the preview: the window, the
+settings dialog and every surface that inherits the stylesheet take the new tokens before
+anything is saved, so a theme is never evaluated from a small rectangle. **Use this theme**
+(and **Save**) is what stores the choice in the configuration.
+
 - Editing a token and applying saves it as the user theme `custom`, in
   `<config-dir>/themes/custom.json`. The shipped files in `coachhud/themes/` are never modified.
 - *Reset to the shipped tokens* reads the selected theme from disk again.
