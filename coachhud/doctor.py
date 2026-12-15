@@ -468,6 +468,12 @@ def _check_llamacpp(config: Config) -> Result:
 
     server = ServerManager(config, binary=binaries).status()
     parts.append(f"server {server.describe()}")
+    limit = int(config.get("llamacpp.idle_unload_s", 0) or 0)
+    parts.append(
+        "idle unload never (llamacpp.idle_unload_s = 0)"
+        if limit <= 0
+        else f"idle unload after {limit}s"
+    )
 
     if not status["ready"]:
         headroom = int(config.get("llamacpp.vram_headroom_mb", 2048) or 0)

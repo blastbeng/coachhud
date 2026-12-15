@@ -101,6 +101,19 @@ class LocalRuntime:
         self._server = server
         self._devices = devices
 
+    def rebind(self, config: Config) -> LocalRuntime:
+        """Point the runtime, and the managers it owns, at a reloaded configuration.
+
+        The server outlives a save, and its port, device and idle limit come from the
+        configuration: re-reading it here keeps one running child instead of a second
+        manager that would be told another one holds the lock.
+        """
+        self.config = config
+        for manager in (self.binary, self.models, self._server):
+            if manager is not None:
+                manager.config = config
+        return self
+
     # ----------------------------------------------------------------- managers
     @property
     def server(self) -> ServerManager:
@@ -187,6 +200,34 @@ class LocalRuntime:
         """Stop the server; the weights and the binary stay where they are."""
         self.server.stop()
 
+    # ---------------------------------------------------------------- idle unload
+    def idle_limit(self) -> float:
+        """Return the idle limit: the model entry's when it sets one, the configuration otherwise.
+
+        A single GPU wants the weights gone as soon as it is back to the game, and a
+        different model can want a different answer, so the per-entry value wins over
+        ``llamacpp.idle_unload_s``.
+        """
+        entry = self.entry()
+        if entry.idle_unload_s:
+            return float(entry.idle_unload_s)
+        return float(self.config.get("llamacpp.idle_unload_s", 0) or 0)
+
+    def idle_text(self) -> str:
+        """Return what the idle limit does, in one sentence, for ``--llamacpp`` and ``--doctor``."""
+        limit = self.idle_limit()
+        if limit <= 0:
+            return "never unloads while the app runs (llamacpp.idle_unload_s = 0)"
+        return f"unloads after {int(limit)}s idle"
+
+    def touch(self) -> None:
+        """Record that the model was just used; the idle limit is measured from here."""
+        self.server.touch()
+
+    def unload_if_idle(self) -> bool:
+        """Stop the server when it has been unused for its limit; return whether it did."""
+        return self.server.unload_if_idle(self.idle_limit())
+
     # --------------------------------------------------------------- provider
     def spec(self, *, vision: bool | None = None) -> ProviderSpec:
         """Return the catalog row pointed at the running server, with its capability."""
@@ -211,6 +252,9 @@ class LocalRuntime:
     def provider(self, *, wait: bool = True) -> Any:
         """Start the server if needed and return the provider that talks to it."""
         state = self.start(wait=wait)
+        # Resolving the provider is what an ask does right before it sends pixels: from
+        # here the idle limit counts, so a session that keeps asking never unloads.
+        self.touch()
         entry = self.entry()
         spec = managed_spec(state, vision=self.models.vision(entry))
         from coachhud.providers.registry import ADAPTERS

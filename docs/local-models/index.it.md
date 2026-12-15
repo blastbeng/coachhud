@@ -57,6 +57,7 @@ selected: #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia (the GPU wi
 binary: mode managed, update notify, platform linux, machine x86_64
 binary: not installed; the pinned build is b13269-linux-cpu (llama-b13269-bin-ubuntu-x64.tar.gz)
 server: stopped
+idle: unloads after 300s idle
 ```
 
 Ogni avvio e arresto è visibile in `--doctor --llamacpp`, che stampa anche il margine di
@@ -64,6 +65,15 @@ VRAM lasciato al gioco (`llamacpp.vram_headroom_mb`, 2 GiB per default) e dice
 `needs setup` — mai un errore — finché non esiste un binario. `--doctor --live --llamacpp`
 risolve la voce attiva su HuggingFace senza scaricare nulla e stampa i file, la dimensione e
 lo stato della visione; quando il problema è la rete è un `SKIP` e il codice di uscita resta 0.
+
+**Scarico per inattività.** `llamacpp.idle_unload_s` (0 tiene i pesi in memoria) si conta
+dall'ultima richiesta: ogni domanda al provider gestito registra l'uso, e il tick di stato
+della finestra ogni due secondi ferma il server passato il limite, così la scheda torna al
+gioco invece di tenere il modello fino all'uscita dell'app. Una voce di modello con un
+proprio `idle_unload_s` sostituisce il valore globale per quel modello. Entrambi i numeri
+sono stampati — quello effettivo da `--llamacpp status`, quello configurato da
+`--doctor --llamacpp` — e `--llamacpp start` dice nel suo output che ferma il server
+all'uscita del comando, perché un comando di shell non può sopravvivere a se stesso.
 
 ## Hardware: due GPU, una GPU, nessuna GPU
 

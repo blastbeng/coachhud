@@ -142,6 +142,9 @@ class MainWindow(QWidget):
         self._server_manager_factory = server_manager_factory
         self._thread: AskThread | None = None
         self._pipeline: Any = None
+        # The bundled server has exactly one owner: the page that starts it, the ask that
+        # uses it and the idle timer that stops it must all see the same manager.
+        self._local: Any = None
         # The window owns the delivery router so the stop button silences the very voice
         # the pipeline speaks through: two routers would be two speakers, and stopping one
         # would leave the other talking.
@@ -555,7 +558,7 @@ class MainWindow(QWidget):
             parent=self,
             model_manager_factory=self._model_manager_factory,
             binary_manager_factory=self._binary_manager_factory,
-            server_manager_factory=self._server_manager_factory,
+            server_manager_factory=self._page_server_factory(),
         )
         self.provider_settings.open_local.connect(lambda: self.open_settings("local_model"))
         self.local_model_page.changed.connect(self.refresh_config_preview)
@@ -992,7 +995,30 @@ class MainWindow(QWidget):
             self.preview.set_frame(frame)
         else:
             self.preview.show_message(self._preview_message(target))
+        self._unload_idle_local()
         return text
+
+    def _unload_idle_local(self) -> bool:
+        """Stop the bundled server once it has been idle for its limit; return whether it did.
+
+        The window is the only object that lives as long as the server, so its state tick
+        is the clock the idle limit counts against. A failure here is a log line, never a
+        crash: the model staying resident is a nuisance, a broken window is not.
+        """
+        from coachhud.llamacpp.runtime import is_managed
+
+        if self._local is None or not is_managed(self.config):
+            return False
+        try:
+            if not self._local.unload_if_idle():
+                return False
+        except Exception as exc:  # a stop that fails must not stop the state tick
+            self._log.info("idle unload skipped: %s", exc)
+            return False
+        self._log.info("local model unloaded after idle")
+        self.model_summary.setText(self._model_summary())
+        self.local_model_page.refresh()
+        return True
 
     def _preview_message(self, target: Any) -> str:
         """Explain the empty preview instead of showing a generic one."""
@@ -1180,13 +1206,38 @@ class MainWindow(QWidget):
             self._pipeline.reset_provider()
         return self._pipeline.ask(question, **toggles)
 
+    def local_runtime(self) -> Any:
+        """Return the one local runtime of the window, building it on first use.
+
+        A ``llama-server`` child belongs to one :class:`ServerManager`, and a second
+        manager in the same process is told another one holds the lock. The bundled page
+        and the ask therefore share this runtime; without it the second ask would fail
+        and the idle limit would watch a server nobody started.
+        """
+        from coachhud.llamacpp.runtime import LocalRuntime
+
+        if self._local is None:
+            self._local = LocalRuntime(
+                self.config,
+                binary=self._binary_manager_factory() if self._binary_manager_factory else None,
+                models=self._model_manager_factory() if self._model_manager_factory else None,
+                server=self._server_manager_factory() if self._server_manager_factory else None,
+            )
+        elif self._local.config is not self.config:
+            self._local.rebind(self.config)
+        return self._local
+
+    def _page_server_factory(self) -> Callable[[], Any]:
+        """Return how the bundled page reaches the server, which is always the shared one."""
+        return lambda: self.local_runtime().server
+
     def _provider_factory(self) -> Callable[[], Any] | None:
         """Return how to build the provider for the next ask, when it is not the catalog's."""
-        from coachhud.llamacpp.runtime import is_managed, local_provider
+        from coachhud.llamacpp.runtime import is_managed
 
         if not is_managed(self.config):
             return None
-        return lambda: local_provider(self.config)
+        return lambda: self.local_runtime().provider()
 
     def ask_now(self) -> AskThread | None:
         """Start one ask on a worker thread; return the thread, or None while busy."""

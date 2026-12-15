@@ -499,3 +499,56 @@ def test_the_memory_tab_shows_what_was_stored(app, tmp_path) -> None:
     assert window.memory_browser.table.rowCount() == 1
     assert "alpha opener" in window.memory_browser.table.item(0, 2).text()
     assert "1 shown" in window.memory_browser.status.text()
+
+
+def test_the_window_owns_one_local_runtime_so_the_server_has_one_owner(app, tmp_path) -> None:
+    # The llama-server child belongs to one manager: the page that starts it and the ask
+    # that uses it must reach the same object, or the second ask is told another server
+    # holds the lock and the idle limit watches a server nobody started.
+    from coachhud.llamacpp.server import ServerState
+
+    class Server:
+        def status(self) -> ServerState:
+            return ServerState()
+
+        def logs(self, limit: int = 0):
+            return ()
+
+    servers: list[object] = []
+
+    def server_factory() -> object:
+        servers.append(Server())
+        return servers[-1]
+
+    window = make_window(tmp_path, server_manager_factory=server_factory)
+
+    runtime = window.local_runtime()
+
+    assert window.local_runtime() is runtime
+    assert window.local_model_page.server() is runtime.server
+    assert len(servers) == 1
+
+
+def test_the_state_tick_unloads_an_idle_bundled_server(app, tmp_path) -> None:
+    # llamacpp.idle_unload_s is a lever only if something ticks: the window's state clock
+    # is what stops the bundled server, and only while that provider is the selected one.
+    class Local:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def unload_if_idle(self) -> bool:
+            self.calls += 1
+            return True
+
+    local = Local()
+    window = make_window(tmp_path)
+    window._local = local
+    window.config.set("provider.id", "llamacpp-managed")
+    window.config.set("llamacpp.idle_unload_s", 60)
+
+    assert window._unload_idle_local() is True
+    assert local.calls == 1
+
+    window.config.set("provider.id", "echo")
+    assert window._unload_idle_local() is False
+    assert local.calls == 1

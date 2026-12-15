@@ -117,6 +117,8 @@ class FakeServer:
         self._error = error
         self.starts: list[dict] = []
         self.stops = 0
+        self.touches = 0
+        self.unloads: list[float] = []
 
     def status(self) -> ServerState:
         return self._state
@@ -145,6 +147,17 @@ class FakeServer:
     def stop(self) -> None:
         self.stops += 1
         self._state = ServerState()
+
+    def touch(self) -> None:
+        self.touches += 1
+
+    def unload_if_idle(self, idle_s: float | None = None) -> bool:
+        limit = float(idle_s or 0)
+        self.unloads.append(limit)
+        if not self._state.running or limit <= 0:
+            return False
+        self._state = ServerState()
+        return True
 
 
 def make_config(**values) -> Config:
@@ -318,3 +331,56 @@ def test_stop_asks_the_server_to_stop() -> None:
 def test_a_search_result_is_not_needed_to_build_a_runtime() -> None:
     # HfModel is imported to keep the seam honest: the runtime never searches.
     assert HfModel(id="owner/repo").downloads == 0
+
+
+# -- idle unload --------------------------------------------------------------
+
+
+def test_the_idle_limit_prefers_the_model_entry_over_the_configuration() -> None:
+    config = make_config(llamacpp__idle_unload_s=120)
+    entry = ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B", idle_unload_s=30)
+    tuned = runtime(config, models=FakeModels(entries=(entry,), records=(record(),)))
+    frank = runtime(config, models=FakeModels(records=(record(),)))
+
+    assert tuned.idle_limit() == 30
+    assert frank.idle_limit() == 120
+
+
+def test_idle_text_says_never_when_the_limit_is_zero() -> None:
+    assert "never" in runtime(make_config()).idle_text()
+    assert runtime(make_config(llamacpp__idle_unload_s=90)).idle_text() == "unloads after 90s idle"
+
+
+def test_an_ask_touches_the_server_so_a_working_session_never_unloads() -> None:
+    server = FakeServer()
+    runtime_ = runtime(make_config(), server=server)
+
+    runtime_.provider()
+
+    # Resolving the provider is what an ask does right before it sends pixels.
+    assert server.touches == 1
+
+
+def test_unload_if_idle_passes_the_effective_limit_and_stops_the_server() -> None:
+    server = FakeServer(
+        ServerState(running=True, pid=99, port=1111, base_url="http://127.0.0.1:1111/v1")
+    )
+    entry = ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B", idle_unload_s=45)
+    runtime_ = runtime(
+        make_config(), models=FakeModels(entries=(entry,), records=(record(),)), server=server
+    )
+
+    assert runtime_.unload_if_idle() is True
+    assert server.unloads == [45.0]
+    assert server.status().running is False
+
+
+def test_a_reloaded_configuration_reaches_the_managers_the_runtime_owns() -> None:
+    runtime_ = runtime(make_config())
+    reloaded = make_config(llamacpp__idle_unload_s=60)
+
+    runtime_.rebind(reloaded)
+
+    assert runtime_.config is reloaded
+    assert runtime_.server.config is reloaded
+    assert runtime_.models.config is reloaded

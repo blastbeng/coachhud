@@ -55,6 +55,7 @@ selected: #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia (the GPU wi
 binary: mode managed, update notify, platform linux, machine x86_64
 binary: not installed; the pinned build is b13269-linux-cpu (llama-b13269-bin-ubuntu-x64.tar.gz)
 server: stopped
+idle: unloads after 300s idle
 ```
 
 Every start and stop is visible in `--doctor --llamacpp`, which also prints the VRAM
@@ -63,6 +64,15 @@ headroom left to the game (`llamacpp.vram_headroom_mb`, 2 GiB by default) and sa
 resolves the active entry against HuggingFace without downloading anything and prints the
 files, the size and the vision state it would get; when the network is the problem it is a
 `SKIP` and the exit code stays 0.
+
+**Idle unload.** `llamacpp.idle_unload_s` (0 keeps the weights resident) is counted from
+the last ask: every request through the managed provider records the use, and the window's
+two-second state tick stops the server once the limit has passed, so the card goes back to
+the game instead of holding the model until the app exits. A model entry with its own
+`idle_unload_s` overrides the global value for that model. Both numbers are printed — the
+effective one by `--llamacpp status`, the configured one by `--doctor --llamacpp` — and a
+`--llamacpp start` says in its own output that it stops the server when the command exits,
+because a shell command cannot outlive itself.
 
 ## Hardware: two GPUs, one GPU, no GPU
 

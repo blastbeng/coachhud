@@ -604,6 +604,9 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         print(f"server: {state.describe()}")
         for line in manager.logs(limit=5):
             print(f"  {line}")
+        from coachhud.llamacpp.runtime import LocalRuntime
+
+        print(f"idle: {LocalRuntime(config, binary=binaries).idle_text()}")
         return EXIT_OK
 
     if action == "install":
@@ -817,7 +820,9 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         manager.stop()
         return EXIT_GATE_FAILED
     # The CLI start is a foreground command: the server is stopped again on exit, so a
-    # shell that closes cannot leave a model resident.
+    # shell that closes cannot leave a model resident — which also means the idle limit
+    # has nothing to act on here, and the line says so instead of pretending.
+    print("idle: this command stops the server when it exits; the idle limit applies in the app")
     manager.stop()
     return EXIT_OK
 
