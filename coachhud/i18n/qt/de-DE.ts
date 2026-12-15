@@ -353,6 +353,46 @@ Werkzeugstatus: {notes}</translation>
         <translation>Angehängtes Fenster</translation>
     </message>
     <message>
+        <source>local.backend</source>
+        <translation>Build</translation>
+    </message>
+    <message>
+        <source>local.backend.auto</source>
+        <translation>Automatisch (CUDA auf NVIDIA, Vulkan auf AMD)</translation>
+    </message>
+    <message>
+        <source>local.backend.cpu</source>
+        <translation>Nur CPU (langsam)</translation>
+    </message>
+    <message>
+        <source>local.backend.cuda</source>
+        <translation>CUDA (NVIDIA)</translation>
+    </message>
+    <message>
+        <source>local.backend.metal</source>
+        <translation>Metal (Apple)</translation>
+    </message>
+    <message>
+        <source>local.backend.rocm</source>
+        <translation>ROCm (AMD unter Linux)</translation>
+    </message>
+    <message>
+        <source>local.backend.vulkan</source>
+        <translation>Vulkan (jede GPU)</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_auto</source>
+        <translation>Automatisch: {backend} ist der Build, den diese Karten wollen.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_blocked</source>
+        <translation>{wanted} kann diese Karten nicht nutzen: sie unterstützen {allowed}, daher wird {backend} verwendet.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_chosen</source>
+        <translation>{backend}, wie von Ihnen gewählt.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Eigener Build im Einsatz: {path}</translation>
     </message>

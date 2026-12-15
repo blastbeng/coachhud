@@ -353,6 +353,46 @@ Stato degli strumenti: {notes}</translation>
         <translation>Finestra agganciata</translation>
     </message>
     <message>
+        <source>local.backend</source>
+        <translation>Versione</translation>
+    </message>
+    <message>
+        <source>local.backend.auto</source>
+        <translation>Automatico (CUDA su NVIDIA, Vulkan su AMD)</translation>
+    </message>
+    <message>
+        <source>local.backend.cpu</source>
+        <translation>Solo CPU (lento)</translation>
+    </message>
+    <message>
+        <source>local.backend.cuda</source>
+        <translation>CUDA (NVIDIA)</translation>
+    </message>
+    <message>
+        <source>local.backend.metal</source>
+        <translation>Metal (Apple)</translation>
+    </message>
+    <message>
+        <source>local.backend.rocm</source>
+        <translation>ROCm (AMD su Linux)</translation>
+    </message>
+    <message>
+        <source>local.backend.vulkan</source>
+        <translation>Vulkan (qualsiasi GPU)</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_auto</source>
+        <translation>Automatico: {backend} è la versione che queste schede vogliono.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_blocked</source>
+        <translation>{wanted} non può usare queste schede: supportano {allowed}, quindi si usa {backend}.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_chosen</source>
+        <translation>{backend}, come hai scelto.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Stai usando il tuo build: {path}</translation>
     </message>

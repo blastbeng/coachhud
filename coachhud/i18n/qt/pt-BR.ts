@@ -353,6 +353,46 @@ Estado das ferramentas: {notes}</translation>
         <translation>Janela anexada</translation>
     </message>
     <message>
+        <source>local.backend</source>
+        <translation>Versão</translation>
+    </message>
+    <message>
+        <source>local.backend.auto</source>
+        <translation>Automático (CUDA na NVIDIA, Vulkan na AMD)</translation>
+    </message>
+    <message>
+        <source>local.backend.cpu</source>
+        <translation>Somente CPU (lento)</translation>
+    </message>
+    <message>
+        <source>local.backend.cuda</source>
+        <translation>CUDA (NVIDIA)</translation>
+    </message>
+    <message>
+        <source>local.backend.metal</source>
+        <translation>Metal (Apple)</translation>
+    </message>
+    <message>
+        <source>local.backend.rocm</source>
+        <translation>ROCm (AMD no Linux)</translation>
+    </message>
+    <message>
+        <source>local.backend.vulkan</source>
+        <translation>Vulkan (qualquer GPU)</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_auto</source>
+        <translation>Automático: {backend} é a versão que estas placas querem.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_blocked</source>
+        <translation>{wanted} não roda nestas placas: elas suportam {allowed}, então {backend} é usado.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_chosen</source>
+        <translation>{backend}, como você escolheu.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Usando o seu próprio build: {path}</translation>
     </message>

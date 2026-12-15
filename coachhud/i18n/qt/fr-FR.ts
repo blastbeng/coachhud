@@ -353,6 +353,46 @@
         <translation>Fenêtre attachée</translation>
     </message>
     <message>
+        <source>local.backend</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>local.backend.auto</source>
+        <translation>Automatique (CUDA sur NVIDIA, Vulkan sur AMD)</translation>
+    </message>
+    <message>
+        <source>local.backend.cpu</source>
+        <translation>CPU uniquement (lent)</translation>
+    </message>
+    <message>
+        <source>local.backend.cuda</source>
+        <translation>CUDA (NVIDIA)</translation>
+    </message>
+    <message>
+        <source>local.backend.metal</source>
+        <translation>Metal (Apple)</translation>
+    </message>
+    <message>
+        <source>local.backend.rocm</source>
+        <translation>ROCm (AMD sous Linux)</translation>
+    </message>
+    <message>
+        <source>local.backend.vulkan</source>
+        <translation>Vulkan (n'importe quel GPU)</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_auto</source>
+        <translation>Automatique : {backend} est la version que ces cartes attendent.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_blocked</source>
+        <translation>{wanted} ne peut pas utiliser ces cartes : elles prennent en charge {allowed}, donc {backend} est utilisé.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_chosen</source>
+        <translation>{backend}, comme vous l'avez choisi.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Votre propre build est utilisé : {path}</translation>
     </message>

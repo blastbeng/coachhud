@@ -353,6 +353,46 @@ Tool state: {notes}</translation>
         <translation>Attached window</translation>
     </message>
     <message>
+        <source>local.backend</source>
+        <translation>Build</translation>
+    </message>
+    <message>
+        <source>local.backend.auto</source>
+        <translation>Automatic (CUDA on NVIDIA, Vulkan on AMD)</translation>
+    </message>
+    <message>
+        <source>local.backend.cpu</source>
+        <translation>CPU only (slow)</translation>
+    </message>
+    <message>
+        <source>local.backend.cuda</source>
+        <translation>CUDA (NVIDIA)</translation>
+    </message>
+    <message>
+        <source>local.backend.metal</source>
+        <translation>Metal (Apple)</translation>
+    </message>
+    <message>
+        <source>local.backend.rocm</source>
+        <translation>ROCm (AMD on Linux)</translation>
+    </message>
+    <message>
+        <source>local.backend.vulkan</source>
+        <translation>Vulkan (any GPU)</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_auto</source>
+        <translation>Automatic: {backend} is the build these cards want.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_blocked</source>
+        <translation>{wanted} cannot run these cards: {allowed} is what they support, so {backend} is used.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_chosen</source>
+        <translation>{backend}, as you chose.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Using your own build: {path}</translation>
     </message>

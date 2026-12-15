@@ -353,6 +353,46 @@
         <translation>Присоединённое окно</translation>
     </message>
     <message>
+        <source>local.backend</source>
+        <translation>Сборка</translation>
+    </message>
+    <message>
+        <source>local.backend.auto</source>
+        <translation>Автоматически (CUDA на NVIDIA, Vulkan на AMD)</translation>
+    </message>
+    <message>
+        <source>local.backend.cpu</source>
+        <translation>Только CPU (медленно)</translation>
+    </message>
+    <message>
+        <source>local.backend.cuda</source>
+        <translation>CUDA (NVIDIA)</translation>
+    </message>
+    <message>
+        <source>local.backend.metal</source>
+        <translation>Metal (Apple)</translation>
+    </message>
+    <message>
+        <source>local.backend.rocm</source>
+        <translation>ROCm (AMD в Linux)</translation>
+    </message>
+    <message>
+        <source>local.backend.vulkan</source>
+        <translation>Vulkan (любая GPU)</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_auto</source>
+        <translation>Автоматически: {backend} — сборка, которая нужна этим картам.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_blocked</source>
+        <translation>{wanted} не работает на этих картах: они поддерживают {allowed}, поэтому используется {backend}.</translation>
+    </message>
+    <message>
+        <source>local.backend_reason_chosen</source>
+        <translation>{backend}, как вы выбрали.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Используется ваша сборка: {path}</translation>
     </message>
