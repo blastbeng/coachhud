@@ -55,8 +55,11 @@ subsystem, and most entries below are that line explained.
 
 ## The model cannot see my screenshot
 
-- Vision is never assumed. The catalog says `vision = yes/no/unknown` per provider and model; a
-  provider without vision runs in **text-only mode**, with a banner in the window.
+- Vision is never assumed and never optional. The catalog says `vision = yes/no/unknown` per
+  provider and per model preset. An entry that reports `no` is listed with that reason and cannot be
+  activated: pick a vision model of the same provider. When the model reports `unknown`, the
+  catalog is honest about it and the first request that carries an image either works or answers
+  with a typed error naming the model.
 - Screenshots only go to the selected model, never to a search provider or an MCP tool.
 
 ## Prove the coach really reads the game

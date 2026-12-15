@@ -188,9 +188,10 @@ provider is one file plus one test.
 | B | Gateway or self-hosted | LiteLLM, OpenRouter, Requesty, Synthetic, Atlas Cloud, Ollama, LM Studio, llama.cpp, llama-swap, vLLM, GPUStack, OpenLLM, LocalAI, custom OpenAI- and Anthropic-compatible endpoints |
 | C | Best-effort subscription bridges, off by default | GitHub Copilot, OpenAI Codex auth, Cursor SDK, Claude Agent SDK, Auggie SDK, ClinePass |
 
-Vision and embeddings are never assumed: the catalog states them per provider, the app shows a
-text-only banner when the selected model cannot see images, and keys resolve keyring → environment
-variable → opt-in plaintext with a warning.
+Vision and embeddings are never assumed, and vision is never optional: the catalog states them per
+provider and per model preset, an entry that cannot see the screen is listed with that reason and
+cannot be activated, and keys resolve keyring → environment variable → opt-in plaintext with a
+warning.
 
 ![The Model page: the catalog on the left, the connection card with endpoint, model and Test connection on the right](docs/assets/screenshots/app-model-tab.png)
 

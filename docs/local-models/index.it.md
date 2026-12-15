@@ -148,10 +148,11 @@ un repository viene proposto solo se porta un GGUF, un proiettore `mmproj` e una
 sta nella VRAM libera meno l'headroom — su una macchina senza GPU nella RAM installata meno
 una riserva di 4 GiB, con l'avviso che l'inferenza sarà lenta. Tutto il resto è elencato con
 il verdetto che lo ha escluso (`text-only`, `oversized`, `no-gguf`) e i numeri che lo
-giustificano, e il numero di voci nascoste è stampato sotto la tabella. Due interruttori,
-entrambi spenti di default, riportano indietro le voci nascoste — *mostra i modelli che non ci
-stanno* e *mostra i modelli solo testo* — perché un modello che non vede lo schermo è un
-errore di configurazione, non una preferenza.
+giustificano, e il numero di voci nascoste è stampato sotto la tabella. Le voci solo testo sono
+sempre elencate, in sola lettura, con il motivo: per loro non c'è nessun interruttore, perché un
+modello che non vede lo schermo è un errore di configurazione, non una preferenza. Un solo
+interruttore, spento di default, riporta i modelli che non stanno in una macchina che potrebbe
+comunque eseguirne uno più piccolo.
 
 ```sh
 coachhud --llamacpp models                      # voci, cosa è installato, la stima

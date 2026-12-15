@@ -57,9 +57,11 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
 
 ## Il modello non vede il mio screenshot
 
-- La visione non è mai data per scontata. Il catalogo dichiara `vision = yes/no/unknown` per
-  provider e modello; un provider senza visione funziona in **modalità solo testo**, con un banner
-  nella finestra.
+- La visione non è mai data per scontata e non è mai opzionale. Il catalogo dichiara
+  `vision = yes/no/unknown` per provider e per preset di modello. Una voce che dichiara `no` resta
+  in elenco con il suo motivo e non può essere attivata: scegli un modello di visione dello stesso
+  provider. Quando il modello dichiara `unknown` il catalogo è onesto, e la prima richiesta con
+  un'immagine o funziona o risponde con un errore tipizzato che nomina il modello.
 - Gli screenshot vanno solo al modello selezionato, mai a un provider di ricerca o a un tool MCP.
 
 ## Verificare che il coach legga davvero il gioco

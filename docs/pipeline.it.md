@@ -17,7 +17,7 @@ Puoi provarla dal terminale senza aprire una finestra:
 
 ```sh
 coachhud --ask "cosa devo fare adesso?"
-coachhud --ask "cosa devo fare adesso?" --ask-no-frame      # richiesta solo testo
+coachhud --ask "cosa devo fare adesso?" --ask-no-frame      # richiesta senza fotogramma
 coachhud --ask "confronta con quello che ho copiato" --ask-clipboard
 ```
 
@@ -80,7 +80,7 @@ Ogni richiesta aggiunge una riga a `requests.jsonl` nella cartella dati
 | `provider`, `model` | chi ha risposto |
 | `question` | la tua domanda, dopo la rimozione dei dati sensibili |
 | `answer_chars`, `prompt_chars` | dimensioni, mai il testo completo |
-| `frame` | `1280x720` se è stato inviato uno screenshot, `none` per una richiesta solo testo |
+| `frame` | `1280x720` se è stato inviato uno screenshot, `none` per una richiesta senza fotogramma |
 | `tokens`, `latency_ms`, `elapsed_ms` | quanto è costata la richiesta |
 | `channels` | il rapporto di consegna |
 | `notes` | note di cattura, appunti e consegna di quella richiesta |

@@ -146,10 +146,10 @@ repository is offered only when it ships a GGUF, an `mmproj` projector and an es
 fits the free VRAM minus the headroom — on a CPU-only machine the installed RAM minus a
 4 GiB reserve, with the warning that inference will be slow. Everything else is listed with
 the verdict that excluded it (`text-only`, `oversized`, `no-gguf`) and the numbers behind
-it, and the number of hidden entries is printed under the table. Two switches, both off by
-default, bring the hidden entries back — *show models that do not fit* and *show text-only
-models* — because a model that cannot see the screen is a configuration mistake, not a
-preference.
+it, and the number of hidden entries is printed under the table. Text-only entries are always
+listed, read-only, with the reason: there is no switch for them, because a model that cannot see
+the screen is a configuration mistake in this product, not a preference. One switch, off by
+default, brings back the models that do not fit a machine that could still run something smaller.
 
 ```sh
 coachhud --llamacpp models                      # entries, what is installed, the estimate

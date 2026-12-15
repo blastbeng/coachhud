@@ -30,8 +30,10 @@ process.
 
 ## The model
 
-- **Vision is per provider and per model.** A provider without vision runs in text-only mode; the
-  answer then depends on your question and the context files, not on the screen.
+- **Vision is required, never assumed.** The catalog states `vision = yes/no/unknown` per
+  provider and per model preset. A provider or preset that reports `no` is listed with that reason
+  and cannot be activated: selection refuses it, an ask names the fix as a typed error, and the
+  coach shows `needs setup` instead of narrating a screen it cannot see.
 - **No OCR.** Text in the screenshot is read by the model's own vision, if it has any; the app
   does not run an OCR engine and does not extract game text.
 - **One request in flight.** Asking again while an answer is being generated is queued or

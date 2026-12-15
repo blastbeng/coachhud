@@ -17,7 +17,7 @@ Run it from the terminal without opening a window:
 
 ```sh
 coachhud --ask "what should I do now?"
-coachhud --ask "what should I do now?" --ask-no-frame      # text-only request
+coachhud --ask "what should I do now?" --ask-no-frame      # a request with no frame
 coachhud --ask "compare with what I copied" --ask-clipboard
 ```
 
@@ -78,7 +78,7 @@ Every ask appends one line to `requests.jsonl` in the data folder
 | `provider`, `model` | who answered |
 | `question` | your question, after redaction |
 | `answer_chars`, `prompt_chars` | sizes, never the full text |
-| `frame` | `1280x720` when a screenshot was sent, `none` for a text-only ask |
+| `frame` | `1280x720` when a screenshot was sent, `none` for an ask with no frame |
 | `tokens`, `latency_ms`, `elapsed_ms` | what the request cost |
 | `channels` | the delivery report |
 | `notes` | capture, clipboard and delivery notes for that ask |

@@ -30,9 +30,11 @@ mai il processo di un gioco.
 
 ## Il modello
 
-- La **visione dipende da provider e modello.** Un provider senza visione funziona in modalità
-  solo testo; la risposta dipende allora dalla tua domanda e dai file di contesto, non dallo
-  schermo.
+- La **visione è obbligatoria, mai data per scontata.** Il catalogo dichiara
+  `vision = yes/no/unknown` per provider e per preset di modello. Una voce che dichiara `no` resta
+  in elenco con il suo motivo e non può essere attivata: la selezione la rifiuta, una domanda
+  nomina l'errore con la correzione, e il coach mostra `needs setup` invece di raccontare uno
+  schermo che non vede.
 - **Nessun OCR.** Il testo nello screenshot è letto dalla visione del modello, se ne ha una; l'app
   non esegue un motore OCR e non estrae testo di gioco.
 - **Una richiesta per volta.** Una nuova domanda mentre una risposta è in generazione viene messa
