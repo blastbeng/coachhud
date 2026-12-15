@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-15
+
 ### Added
 
 - The window says when the voice is speaking, and one click silences it. While an answer is
@@ -1418,7 +1420,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.11.0
 [1.10.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.10.0
 [1.9.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.9.0
 [1.8.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.8.0
