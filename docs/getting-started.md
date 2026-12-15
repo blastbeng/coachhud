@@ -96,7 +96,7 @@ environment through `make` or directly:
 
 ```sh
 make deps                     # Linux: the system libraries in scripts/system-deps.txt
-make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
+make check                    # lint, tests, self-test, doctor, config round-trip, qa, docs, hygiene
 .venv/bin/python -m coachhud --version
 .venv/bin/python -m coachhud --self-test
 ```

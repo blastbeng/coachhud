@@ -61,7 +61,7 @@
   state: works
   tests:
     - tests/test_ui_onboarding.py::test_the_provider_page_lists_the_catalog_and_warns_about_tier_c
-    - tests/test_ui_provider_settings.py::test_the_picker_lists_every_catalog_provider
+    - tests/test_provider_settings.py::test_switching_provider_updates_endpoint_and_model
 
 - id: provider.connection_test
   name: A connection test that reports instead of raising
@@ -320,4 +320,4 @@
   state: missing
   issue: 26
   tests:
-    - tests/test_remote_probe_script.py::test_the_probe_script_never_launches_a_game
+    - tests/test_remote_probe_script.py::test_the_script_carries_no_host_and_no_user_path

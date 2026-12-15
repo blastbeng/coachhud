@@ -8,6 +8,11 @@ Two decisions are independent and the interface never conflates them:
 - **`app.answer_language`** is the language the model writes advice in. It is a free
   field — a player can keep an English interface and get Italian answers.
 
+The interface language is stored by the settings page and takes effect on the next start:
+the window, the overlay and every screen are built with one vocabulary, so a half-switched
+window never appears mid-session. `--locale <code>` overrides it for a single command,
+which is how a language is checked without touching the configuration.
+
 ## What ships today
 
 | Locale | Language | Tier | Coverage | State |

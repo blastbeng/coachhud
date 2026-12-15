@@ -210,6 +210,37 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  qa:
+    name: qa (walkthrough + capability gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Create the project virtual environment and install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet --upgrade pip
+          .venv/bin/python -m pip install --quiet -e ".[dev,packaging]"
+      - name: Install the Linux system packages from the manifest
+        run: sh scripts/system-deps.sh --install
+      - name: Walk the real window offscreen, then the capability and reachability gates
+        run: |
+          .venv/bin/python scripts/run_steps.py qa
+          .venv/bin/python -m pytest tests/qa -q -s
+      - name: Upload the walkthrough artefacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-walk
+          path: artifacts/qa
+          retention-days: 7
+          if-no-files-found: ignore
+
   security:
     name: security (CodeQL)
     runs-on: ubuntu-latest
@@ -227,7 +258,7 @@ jobs:
   all-green:
     name: all-green
     if: always()
-    needs: [quality, i18n, test, test-x11, app, docs, hygiene, deps-drift, security]
+    needs: [quality, i18n, test, test-x11, app, qa, docs, hygiene, deps-drift, security]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

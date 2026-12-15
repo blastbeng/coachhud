@@ -21,7 +21,7 @@ esegue la stessa catena della CI:
 ```sh
 make check                  # pacchetti di sistema → lint → test → self-test → doctor
                             # → round-trip config → doc generate → igiene
-                            # → controllo visivo → allineamento doc → mkdocs --strict
+                            # → passeggiata qa → controllo visivo → allineamento doc → mkdocs --strict
 make deps                   # Linux: installa le librerie di sistema del primo gate
 ```
 

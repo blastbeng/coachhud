@@ -99,7 +99,7 @@ Usa l'ambiente tramite `make` o direttamente:
 
 ```sh
 make deps                     # Linux: le librerie di sistema in scripts/system-deps.txt
-make check                    # lint, test, self-test, doctor, round-trip config, docs, hygiene
+make check                    # lint, test, self-test, doctor, round-trip config, qa, docs, hygiene
 .venv/bin/python -m coachhud --version
 .venv/bin/python -m coachhud --self-test
 ```

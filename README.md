@@ -126,7 +126,7 @@ git clone https://github.com/blastbeng/coachhud
 cd coachhud
 scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
 make deps                     # Linux: the system libraries in scripts/system-deps.txt
-make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
+make check                    # lint, tests, self-test, doctor, config round-trip, qa, docs, hygiene
 .venv/bin/coachhud            # the application window
 ```
 
@@ -228,9 +228,11 @@ setting and needs no translated interface.
 
 Bug reports and pull requests are welcome. Every change must keep `make check` green (lint, the
 offline test suite, `--self-test`, `--doctor`, the config round-trip, the generated pages, the
-hygiene gate and `mkdocs build --strict`), stay inside the local virtual environment, and respect
-the fair-play rules — no input synthesis, no process tampering, no network inspection. The details
-are in [contributing](https://blastbeng.github.io/coachhud/contributing/).
+hygiene gate, the scripted walkthrough of the real window and `mkdocs build --strict`), stay inside
+the local virtual environment, and respect the fair-play rules — no input synthesis, no process
+tampering, no network inspection. The details are in
+[contributing](https://blastbeng.github.io/coachhud/contributing/) and
+[testing](https://blastbeng.github.io/coachhud/development/testing/).
 
 ## Support this project
 

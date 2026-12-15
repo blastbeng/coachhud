@@ -16,7 +16,6 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -121,6 +120,11 @@ def test_the_report_counts_every_state() -> None:
     )
 
 
-@pytest.mark.parametrize("state", STATES)
-def test_the_inventory_uses_only_known_states(state: str) -> None:
-    assert state in STATES
+def test_the_default_on_tools_are_inventoried() -> None:
+    """Search and memory ship on, so the inventory cannot quietly lose them."""
+    identifiers = {str(entry["id"]) for entry in inventory()}
+    assert {
+        "tools.per_request_toggles",
+        "tools.needs_setup",
+        "memory.autocapture_and_browser",
+    } <= identifiers

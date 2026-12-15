@@ -131,7 +131,7 @@ fair-play position before anything else is chosen; every later start opens the a
     cd coachhud
     scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
     make deps                     # Linux: the system libraries in scripts/system-deps.txt
-    make check                    # lint, tests, self-test, doctor, config round-trip, docs, hygiene
+    make check                    # lint, tests, self-test, doctor, config round-trip, qa, docs, hygiene
     .venv/bin/coachhud            # the application window
     ```
 

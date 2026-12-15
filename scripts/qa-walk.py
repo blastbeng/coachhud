@@ -121,6 +121,29 @@ class Walk:
         )
         self.settle()
 
+    def click_checkbox(self, box: Any) -> None:
+        """Click the indicator of a check box, which is the part that owns the toggle.
+
+        The centre of the widget is not the control: a check box only accepts a click on
+        the style's own hit rectangle, so a long label puts the centre outside it and the
+        click would be a silent no-op.
+        """
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QStyle, QStyleOptionButton
+
+        option = QStyleOptionButton()
+        option.initFrom(box)
+        option.rect = box.rect()
+        option.text = box.text()
+        indicator = box.style().subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, option, box)
+        self.qtest.mouseClick(
+            box,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            indicator.center(),
+        )
+        self.settle()
+
     def click_item(self, view: Any, row: int) -> None:
         """Click one row of an item view, at the coordinates the layout gave it."""
         from PySide6.QtCore import Qt
@@ -132,7 +155,10 @@ class Walk:
         if not rect.isValid():
             raise WalkError(f"row {row} has no visible rectangle to click")
         self.qtest.mouseClick(
-            view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, rect.center()
+            view.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            rect.center(),
         )
         self.settle()
 
@@ -188,7 +214,9 @@ class Walk:
         if not pixmap.save(str(path)):
             raise WalkError(f"{name}: cannot write {path}")
         self.steps.append(
-            Step(name=name, detail=detail, driver=driver, screenshot=str(path.relative_to(self.out)))
+            Step(
+                name=name, detail=detail, driver=driver, screenshot=str(path.relative_to(self.out))
+            )
         )
         print(f"  ok {name}: {detail}", flush=True)
 
@@ -215,20 +243,19 @@ class Walk:
     def onboarding(self, config: Any) -> Any:
         """Walk the first run: notice, language, inference, provider, window, tools."""
         from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QDialog
 
         from coachhud.capture import FakeEnumerator
         from coachhud.ui.onboarding import (
             FAIR_PLAY,
             INFERENCE,
             LANGUAGE,
-            TOOLS,
-            WINDOW,
             OnboardingWizard,
         )
 
         wizard = OnboardingWizard(
             config,
-            enumerator=FakeEnumerator,
+            enumerator=lambda: FakeEnumerator().list(),
             tester=lambda provider_id, key: "connection ok (offline echo)",
             key_store=lambda provider_id, key: None,
         )
@@ -248,21 +275,29 @@ class Walk:
             wizard,
         )
 
-        self.click(wizard.accept_box)
+        self.click_checkbox(wizard.accept_box)
         if not wizard.accept_box.isChecked():
             raise WalkError("clicking the acknowledgement did not tick it")
         self.press(wizard.next_button, Qt.Key.Key_Return)
         if wizard.index != LANGUAGE:
-            raise WalkError(f"the walkthrough stopped at page {wizard.index}, not the language page")
+            raise WalkError(
+                f"the walkthrough stopped at page {wizard.index}, not the language page"
+            )
         self.record(
-            "onboarding.fair_play", "mouse", "the notice is acknowledged and the next page opens", wizard
+            "onboarding.fair_play",
+            "mouse",
+            "the notice is acknowledged and the next page opens",
+            wizard,
         )
 
         self.click(wizard.language_buttons["it"])
         if wizard.selected_language() != "it":
             raise WalkError("the Italian button did not select Italian")
         self.record(
-            "onboarding.language", "mouse", "the interface language is Italian in the wizard", wizard
+            "onboarding.language",
+            "mouse",
+            "the interface language is Italian in the wizard",
+            wizard,
         )
 
         self.click(wizard.next_button)
@@ -272,11 +307,14 @@ class Walk:
         if wizard.inference != "external":
             raise WalkError("clicking the cloud card did not select the external provider")
         self.record(
-            "onboarding.inference", "mouse", "the cloud choice is selected by clicking its card", wizard
+            "onboarding.inference",
+            "mouse",
+            "the cloud choice is selected by clicking its card",
+            wizard,
         )
 
         self.click(wizard.next_button)
-        self.type_text(wizard.key, "sk-walk-not-a-real-key")
+        self.type_text(wizard.key, "walkthrough-placeholder-key")
         self.click(wizard.test_button)
         if "ok" not in wizard.key_status.text().lower():
             raise WalkError(f"the connection test reported {wizard.key_status.text()!r}")
@@ -303,12 +341,13 @@ class Walk:
 
         self.click(wizard.next_button)
         toast = wizard.channels.boxes["toast"]
+        started = toast.isChecked()
         before = wizard.channels.checked()
-        self.click(toast)
-        if toast.isChecked() == ("toast" in before):
+        self.click_checkbox(toast)
+        if toast.isChecked() == started:
             raise WalkError("clicking the toast channel did not toggle the choice")
-        self.click(toast)
-        if "toast" not in wizard.channels.checked():
+        self.click_checkbox(toast)
+        if toast.isChecked() != started or wizard.channels.checked() != before:
             raise WalkError("the toast channel did not come back after the second click")
         self.record(
             "onboarding.delivery", "mouse", "a delivery channel is switched off and back on", wizard
@@ -317,10 +356,10 @@ class Walk:
         self.click(wizard.next_button)
         if not (wizard.search.isChecked() and wizard.memory.isChecked()):
             raise WalkError("the built-in tools do not start switched on")
-        self.click(wizard.search)
+        self.click_checkbox(wizard.search)
         if wizard.search.isChecked():
             raise WalkError("one click did not switch web search off")
-        self.click(wizard.search)
+        self.click_checkbox(wizard.search)
         if not wizard.search.isChecked():
             raise WalkError("the second click did not switch web search back on")
         if wizard.mcp.isChecked():
@@ -335,7 +374,7 @@ class Walk:
         self.click(wizard.next_button)
         if not wizard.completed:
             raise WalkError("Finish did not complete the walkthrough")
-        if wizard.result() != wizard.DialogCode.Accepted:
+        if wizard.result() != QDialog.DialogCode.Accepted:
             raise WalkError("Finish closed the walkthrough without accepting it")
         if not config.get("app.onboarded") or not config.get("app.fair_play_ack"):
             raise WalkError("the walkthrough did not record that it ran")
@@ -347,21 +386,23 @@ class Walk:
         )
 
         # Cancelling is a flow of its own: it must leave the configuration untouched.
-        cancelled = OnboardingWizard(config, enumerator=FakeEnumerator)
+        cancelled = OnboardingWizard(config, enumerator=lambda: FakeEnumerator().list())
         cancelled.show()
         self.settle(60)
         self.press(cancelled, Qt.Key.Key_Escape)
-        if cancelled.result() != cancelled.DialogCode.Rejected:
+        if cancelled.result() != QDialog.DialogCode.Rejected:
             raise WalkError("Escape did not cancel the walkthrough")
         self.record(
-            "onboarding.cancel", "keyboard", "Escape closes the walkthrough without accepting it", cancelled
+            "onboarding.cancel",
+            "keyboard",
+            "Escape closes the walkthrough without accepting it",
+            cancelled,
         )
         return config
 
     # ------------------------------------------------------------ daily window
     def window(self, config: Any, path: Path) -> Any:
         """Walk the daily surface: attach, ask, toggles, memory, theme, language, close."""
-        from PySide6.QtCore import Qt, QTimer
         from PySide6.QtWidgets import QApplication
 
         from coachhud.ui.main_window import create_window
@@ -374,7 +415,7 @@ class Walk:
         self.record(
             "shell.ready",
             "mouse",
-            f"the window opens with {len(window.tabs.items())} navigation rows",
+            f"the window opens with {window.tabs.count()} settings navigation rows",
             window,
         )
 
@@ -393,7 +434,10 @@ class Walk:
         if not window.ask_status.text():
             raise WalkError("the answer line under the answer is empty")
         self.record(
-            "shell.ask", "mouse", "typing the question and clicking Ask shows the offline answer", window
+            "shell.ask",
+            "mouse",
+            "typing the question and clicking Ask shows the offline answer",
+            window,
         )
 
         panels = [
@@ -411,12 +455,12 @@ class Walk:
         )
 
         notes_on = window.ask_status.text()
-        self.click(window.toggle_search)
+        self.click_checkbox(window.toggle_search)
         if window.toggle_search.isChecked():
             raise WalkError("clicking the search switch did not switch it off for the next ask")
         if window.toggles()["search"]:
             raise WalkError("the ask would still search after the switch was clicked off")
-        self.click(window.toggle_search)
+        self.click_checkbox(window.toggle_search)
         if not window.toggle_search.isChecked():
             raise WalkError("the search switch did not come back on")
         if "search" not in notes_on:
@@ -431,13 +475,15 @@ class Walk:
         self.browse_memory(window)
 
         self.open_section(window, "theme")
+        started = window.styleSheet()
         self.choose(window.theme_editor.picker, "high-contrast")
-        painted = QApplication.instance().styleSheet()
+        painted = window.styleSheet()
+        from coachhud.delivery.qtutil import rgba
         from coachhud.theme import load_theme
 
-        background = load_theme("high-contrast").tokens["background"]
-        if background.upper() not in painted.upper():
-            raise WalkError("choosing a theme did not repaint the application")
+        background = rgba(load_theme("high-contrast").tokens["background"])
+        if painted == started or background not in painted:
+            raise WalkError("choosing a theme did not repaint the window")
         self.choose(window.theme_editor.picker, "visual-studio-dark")
         self.record(
             "shell.theme",
@@ -460,7 +506,9 @@ class Walk:
         self.settle(80)
         if window.isVisible():
             raise WalkError("the window did not close")
-        self.record("shell.shutdown", "mouse", "closing the window leaves no request running", window)
+        self.record(
+            "shell.shutdown", "mouse", "closing the window leaves no request running", window
+        )
         return window
 
     def pick_window(self, window: Any) -> None:
@@ -519,8 +567,9 @@ class Walk:
         self.click(window.settings_dialog.save_button)
         if window.config.get("app.language") != "it":
             raise WalkError("saving the language page did not change the interface language")
-        saved = window.config.path if hasattr(window.config, "path") else None
-        del saved
+        saved = window.config.source_path
+        if saved is None or not Path(saved).is_file():
+            raise WalkError("the language choice was not written to the configuration file")
         self.record(
             "shell.language",
             "keyboard",
@@ -530,23 +579,25 @@ class Walk:
 
     def open_section(self, window: Any, key: str) -> None:
         """Open the settings dialog on one section by clicking its navigation row."""
+        from coachhud.ui.settings_dialog import ROLE
+
         if not window.settings_dialog.isVisible():
             self.click(window.settings_button)
         dialog = window.settings_dialog
         for row in range(dialog.nav.count()):
-            item = dialog.nav.item(row)
-            if item.data(dialog.nav.item(row).type().__class__ and 0x0100) == key:  # UserRole
+            if str(dialog.nav.item(row).data(ROLE) or "") == key:
                 self.click_item(dialog.nav, row)
                 break
         else:
             raise WalkError(f"the settings dialog has no {key!r} row")
-        if dialog.section() != key if hasattr(dialog, "section") else False:
-            raise WalkError(f"clicking the {key!r} row did not open that page")
+        if dialog.current_key() != key:
+            raise WalkError(f"clicking the {key!r} row opened {dialog.current_key()!r}")
 
 
 def run(out: Path) -> int:
     """Run the whole walk and write the report; return the process exit code."""
     workdir = Path(tempfile.mkdtemp(prefix="coachhud-qa-"))
+    walk: Walk | None = None
     try:
         widgets = environment(workdir)
         app = widgets["QApplication"](sys.argv[:1])
@@ -558,20 +609,40 @@ def run(out: Path) -> int:
         config.set("provider.id", "echo")
         config.set("delivery.channels", ["panel"])
         walk.window(config, workdir / "config" / "config.toml")
-        report = {
-            "status": "pass",
-            "steps": [step.as_record() for step in walk.steps],
-            "notes": walk.notes,
-        }
-        (out / "walk.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        _report(out, walk, status="pass")
         keyboard = sum(1 for step in walk.steps if step.driver == "keyboard")
         print(
             f"qa-walk: PASS ({len(walk.steps)} steps, {keyboard} driven by the keyboard)",
             flush=True,
         )
         return EXIT_OK
+    except ImportError as exc:
+        print(f"qa-walk: SKIPPED (Qt runtime unavailable: {exc})", file=sys.stderr)
+        return EXIT_PENDING
+    except WalkError as exc:
+        print(f"qa-walk: FAILED ({exc})", file=sys.stderr)
+        _report(out, walk, status="failed", detail=str(exc))
+        return EXIT_ERROR
+    except Exception as exc:  # an unexpected failure still leaves a readable report
+        traceback.print_exc()
+        detail = f"{type(exc).__name__}: {exc}"
+        print(f"qa-walk: FAILED ({detail})", file=sys.stderr)
+        _report(out, walk, status="failed", detail=detail)
+        return EXIT_ERROR
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
+
+
+def _report(out: Path, walk: Walk | None, *, status: str, detail: str = "") -> None:
+    """Write walk.json: the steps that ran, and the reason the walk stopped when it did."""
+    payload: dict[str, Any] = {
+        "status": status,
+        "steps": [] if walk is None else [step.as_record() for step in walk.steps],
+        "notes": [] if walk is None else walk.notes,
+    }
+    if detail:
+        payload["detail"] = detail
+    (out / "walk.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -593,26 +664,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(out / "walk", ignore_errors=True)
 
-    try:
-        return run(out)
-    except ImportError as exc:
-        print(f"qa-walk: SKIPPED (Qt runtime unavailable: {exc})", file=sys.stderr)
-        return EXIT_PENDING
-    except WalkError as exc:
-        print(f"qa-walk: FAILED ({exc})", file=sys.stderr)
-        _write_failure(out, str(exc))
-        return EXIT_ERROR
-    except Exception as exc:  # an unexpected failure still leaves a readable report
-        traceback.print_exc()
-        print(f"qa-walk: FAILED ({type(exc).__name__}: {exc})", file=sys.stderr)
-        _write_failure(out, f"{type(exc).__name__}: {exc}")
-        return EXIT_ERROR
-
-
-def _write_failure(out: Path, detail: str) -> None:
-    """Leave the failed report next to any screenshots the walk already wrote."""
-    payload = {"status": "failed", "detail": detail, "steps": [], "notes": []}
-    (out / "walk.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return run(out)
 
 
 if __name__ == "__main__":

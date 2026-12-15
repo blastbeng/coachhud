@@ -42,6 +42,10 @@ def app():
 def window(app, tmp_path_factory):
     root = tmp_path_factory.mktemp("reachability")
     built = MainWindow(load(root / "config.toml"), path=root / "config.toml")
+    # A hidden window reports every child as not visible, which would make the
+    # "the log panel opens" assertion meaningless instead of false.
+    built.show()
+    QApplication.processEvents()
     yield built
     built.close()
 
@@ -76,10 +80,10 @@ def test_every_section_is_reachable_with_the_keyboard(window) -> None:
         key = dialog.current_key()
         if key and (not visited or visited[-1] != key):
             visited.append(key)
-        QTest.keyClick(nav, Qt.Key.Key_Down)
-        QApplication.processEvents()
         if nav.currentRow() >= nav.count() - 1:
             break
+        QTest.keyClick(nav, Qt.Key.Key_Down)
+        QApplication.processEvents()
     dialog.close()
     missing = [key for key in TAB_KEYS if key not in visited]
     assert not missing, f"unreachable with the keyboard: {missing}"

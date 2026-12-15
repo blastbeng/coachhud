@@ -2,7 +2,7 @@
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
 PY ?= ./.venv/bin/python
 
-.PHONY: help env deps check i18n lint test selftest doctor gendocs docs hygiene visual format run clean release-check
+.PHONY: help env deps check i18n lint test selftest doctor gendocs docs hygiene qa visual format run clean release-check
 
 help: ## Show the available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -14,7 +14,7 @@ env: ## Create or refresh ./.venv (never global installs)
 deps: ## Install the Linux system packages in scripts/system-deps.txt (explicit, once)
 	sh scripts/system-deps.sh --install
 
-check: ## Run every gate: system packages, lint, test, hygiene, docs
+check: ## Run the whole chain exactly as CI does (scripts/run_steps.py all)
 	$(PY) scripts/run_steps.py all
 
 i18n: ## translation coverage + Qt .ts/.qm freshness
@@ -35,6 +35,9 @@ doctor: ## environment, config, provider and capture checks
 
 hygiene: ## Public-content and fair-play hygiene gate
 	$(PY) scripts/run_steps.py hygiene
+
+qa: ## Walk the real window with real events and write artifacts/qa
+	$(PY) scripts/run_steps.py qa
 
 visual: ## Render the real widgets offscreen and check them
 	$(PY) scripts/run_steps.py visual

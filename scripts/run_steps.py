@@ -5,8 +5,9 @@
 cannot drift. Steps run in a fixed order and the first failure stops the chain:
 
     require-venv -> system packages -> i18n -> lint -> test -> self-test -> doctor
-    -> config round-trip -> generated docs -> hygiene -> visual check -> docs
-    (``docs`` is the alignment gate plus ``mkdocs build --strict``)
+    -> config round-trip -> generated docs -> hygiene -> qa walk -> visual check -> docs
+    (``docs`` is the alignment gate plus ``mkdocs build --strict``; ``qa`` is the scripted
+    walkthrough, which drives the real window with real events)
 
 Local and CI use this same script, so the two cannot drift.
 """
@@ -62,6 +63,11 @@ STEPS: dict[str, list[list[str]]] = {
     "hygiene": [
         [PY, str(ROOT / "scripts" / "check-hygiene.py")],
     ],
+    "qa": [
+        # The walkthrough walks the app; the capability and reachability gates run in
+        # pytest, because they assert on the object graph the walk drives.
+        [PY, str(ROOT / "scripts" / "qa-walk.py")],
+    ],
     "visual": [
         [PY, str(ROOT / "scripts" / "visual-check.py")],
     ],
@@ -83,6 +89,7 @@ ORDER = [
     "config",
     "gendocs",
     "hygiene",
+    "qa",
     "visual",
     "docs",
 ]

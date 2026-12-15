@@ -140,7 +140,7 @@ compresa.
     cd coachhud
     scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
     make deps                     # Linux: le librerie di sistema in scripts/system-deps.txt
-    make check                    # lint, test, self-test, doctor, round-trip config, docs, hygiene
+    make check                    # lint, test, self-test, doctor, round-trip config, qa, docs, hygiene
     .venv/bin/coachhud            # la finestra dell'applicazione
     ```
 

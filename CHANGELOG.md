@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/qa-walk.py`, the scripted walkthrough the brief names and the repository did not
+  have: it starts the real wizard and the real main window with the offline boundary fakes
+  (`echo` provider, `fake` capture backend, empty search chain, throwaway `COACHHUD_HOME`)
+  and drives the flow with synthesized events on the widgets that own each action —
+  `QTest.mouseClick` on the check box indicator, the inference card, the tree row and the
+  buttons, `QTest.keyClicks`/`QTest.keyClick` for typing, arrow navigation, Enter and
+  Escape. Every step asserts what the user gets (the page reached, the answer, the text on
+  the overlay panel, the rows in the memory browser, the repainted window, the saved
+  configuration) and writes a screenshot plus a record to `artifacts/qa/walk.json` with the
+  mouse/keyboard driver, so "usable without a pointer" is proved rather than claimed. Exit
+  codes follow the project: `0` pass, `3` skipped for a missing Qt runtime, `1` a named
+  step failed. It is the new `qa` step of `run_steps.py`, a new CI job, a new `make qa`
+  target, and it is documented in `docs/development/testing.md` (EN + IT).
+- `tests/qa/capabilities.yaml`, the capability inventory, and its gate: every user-visible
+  capability names the tests that prove it, a test reference is resolved against the file's
+  syntax tree or against the step names the walk records, and anything that is not `works`
+  must name the GitHub issue tracking it. The gate prints
+  `qa: 39 capabilities, 33 works, 1 partial, 0 broken, 5 missing`.
+- `tests/qa/test_qa_reachability.py`: every settings section is constructible and reachable
+  with the arrow keys alone, no enabled button is a no-op, and the window's own action
+  buttons are clicked and asserted on their effect.
+
+### Fixed
+
+- The window picker opened on an empty list. `WindowPicker` was only populated by an
+  explicit `refresh()` that the caller never made — the tests made it themselves, which is
+  why the flow was green and the product was not. The dialog now lists the windows when it
+  is shown, and the fixture stops calling `refresh()` so the bug cannot come back.
+- Choosing a theme changed the configuration and left the window on the old palette until
+  the next start: the editor repainted its own preview and nothing else. The window now
+  repaints its own subtree from the tokens as they are picked, reuses the sheet until the
+  tokens change, and repaints again on save. Applying it to the application instance was
+  measured at 145 s inside the full suite, because every widget alive in the process gets
+  repolished; the window subtree is both faster and the surface the player is looking at.
+
 ## [1.6.0] - 2026-12-15
 
 ### Added

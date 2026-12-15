@@ -8,6 +8,11 @@ Due decisioni sono indipendenti e l'interfaccia non le confonde mai:
 - **`app.answer_language`** è la lingua in cui il modello scrive i consigli. È un campo
   libero: si può tenere l'interfaccia in inglese e ricevere risposte in italiano.
 
+La lingua dell'interfaccia viene salvata dalla pagina impostazioni ed entra in vigore al
+prossimo avvio: finestra, pannello e ogni schermata nascono con un solo vocabolario, così
+una finestra mezza tradotta non compare a metà sessione. `--locale <codice>` la sostituisce
+per un singolo comando, ed è così che si verifica una lingua senza toccare la configurazione.
+
 ## Cosa spedisce oggi
 
 | Locale | Lingua | Tier | Copertura | Stato |

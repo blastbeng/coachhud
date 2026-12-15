@@ -37,12 +37,17 @@ def test_every_runner_job_has_a_timeout() -> None:
         assert text.count("timeout-minutes:") >= runners, workflow.name
 
 
-def test_ci_runs_the_app_job_and_gates_merge_on_all_green() -> None:
+def test_ci_runs_the_app_and_qa_jobs_and_gates_merge_on_all_green() -> None:
     text = _text(CI)
     assert "name: app (--self-test, --doctor, config round-trip)" in text
     assert "run_steps.py selftest doctor config" in text
+    # The walkthrough and the capability gates are part of the merge gate, not a local ritual.
+    assert "name: qa (walkthrough + capability gates)" in text
+    assert "run_steps.py qa" in text
+    assert "pytest tests/qa" in text
     assert (
-        "needs: [quality, i18n, test, test-x11, app, docs, hygiene, deps-drift, security]" in text
+        "needs: [quality, i18n, test, test-x11, app, qa, docs, hygiene, deps-drift, security]"
+        in text
     )
     assert "cancel-in-progress: true" in text
 

@@ -20,7 +20,7 @@ and runs the same chain as CI:
 ```sh
 make check                  # system packages → lint → test → self-test → doctor
                             # → config round-trip → generated docs → hygiene
-                            # → visual check → docs alignment → mkdocs --strict
+                            # → qa walkthrough → visual check → docs alignment → mkdocs --strict
 make deps                   # Linux: install the system libraries the first gate checks
 ```
 
