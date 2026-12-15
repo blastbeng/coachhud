@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-15
+
 ### Added
 
 - The bundled model unloads when it is idle, and one runtime owns the server.
@@ -1644,7 +1646,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.15.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.16.0
 [1.15.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.15.1
 [1.15.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.15.0
 [1.14.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.14.0

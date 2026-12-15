@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.16.0](https://github.com/blastbeng/coachhud/releases/tag/v1.16.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.15.1](https://github.com/blastbeng/coachhud/releases/tag/v1.15.1) | La pagina della release dice cosa è cambiato | `scripts/release-notes.py` genera il corpo della release GitHub dalla sezione del CHANGELOG taggata e vi aggiunge il link di confronto; `build.yml` la pubblica con `body_path` e `generate_release_notes` spento, `docs-check` fallisce finché la sezione più recente porta il segnaposto di `bump.py` o non elenca punti, e tutte le 25 pagine precedenti sono state riscritte dalla stessa fonte — una release non può più essere un "Full Changelog" vuoto |
 | [1.15.0](https://github.com/blastbeng/coachhud/releases/tag/v1.15.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.14.0](https://github.com/blastbeng/coachhud/releases/tag/v1.14.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
