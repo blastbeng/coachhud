@@ -303,10 +303,14 @@
 - id: tts.voice_map
   name: A per-locale voice map with a documented fallback chain
   milestone: M9
-  state: partial
-  issue: 23
+  state: works
   tests:
-    - tests/test_delivery_tts.py::test_a_missing_linux_voice_is_reported_actionably
+    - tests/test_delivery_voices.py::test_the_exact_locale_wins_over_the_base_language
+    - tests/test_delivery_voices.py::test_the_base_language_is_the_second_step
+    - tests/test_delivery_voices.py::test_with_no_voice_at_all_the_chain_says_why
+    - tests/test_delivery_voices.py::test_a_locale_with_no_voice_skips_the_speech_and_keeps_the_line
+    - tests/test_ui_voice.py::test_the_preview_follows_the_fallback_chain
+    - tests/test_ui_voice.py::test_a_base_language_row_is_used_for_a_regional_answer
 
 - id: memory.recording_indicator
   name: A visible recording indicator while memory is being written

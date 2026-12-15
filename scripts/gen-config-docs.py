@@ -44,6 +44,7 @@ TYPE_LABELS = {
     "bool": "boolean",
     "enum": "enum",
     "list_str": "list of strings",
+    "map_str": "table of strings",
     "table_list": "list of tables",
     "regex": "regular expression",
     "hotkey": "accelerator",
@@ -57,6 +58,14 @@ def _literal(value: Any) -> str:
         return f"`{json.dumps(value, ensure_ascii=False)}`"
     if isinstance(value, list):
         return "`[" + ", ".join(json.dumps(item, ensure_ascii=False) for item in value) + "]`"
+    if isinstance(value, dict):
+        if not value:
+            return "`{}` (empty)"
+        pairs = ", ".join(
+            f"{json.dumps(key, ensure_ascii=False)} = {json.dumps(item, ensure_ascii=False)}"
+            for key, item in value.items()
+        )
+        return f"`{{ {pairs} }}`"
     return f"`{value}`"
 
 

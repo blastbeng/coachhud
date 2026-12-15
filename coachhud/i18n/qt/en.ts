@@ -1753,6 +1753,26 @@ Tool state: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.hint</source>
+        <translation>Each language can name its own voice. The exact locale wins, then the base language (ru), then the default voice. A row left empty inherits.</translation>
+    </message>
+    <message>
+        <source>voice.inherit</source>
+        <translation>inherit</translation>
+    </message>
+    <message>
+        <source>voice.map</source>
+        <translation>Voice per language</translation>
+    </message>
+    <message>
+        <source>voice.preview</source>
+        <translation>Now: {detail}</translation>
+    </message>
+    <message>
+        <source>voice.row</source>
+        <translation>Voice for</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Attached: {title} · {process} · {width}x{height}</translation>
     </message>

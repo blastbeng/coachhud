@@ -78,6 +78,18 @@ def _coerce(field: Field, value: Any) -> Any:
             return float(value.strip())
         except ValueError as exc:
             raise ConfigError(f"{field.name}: expected a number, got {value!r}") from exc
+    if field.kind == "map_str" and isinstance(value, str):
+        # One key per pair, `locale=voice`, because `--set` carries a single value:
+        # `--set delivery.tts_voices=ru-RU=Irina,ru=Milena`.
+        pairs: dict[str, str] = {}
+        for pair in value.split(","):
+            if not pair.strip():
+                continue
+            key, separator, item = pair.partition("=")
+            if not separator or not key.strip():
+                raise ConfigError(f"{field.name}: expected pairs like ru-RU=Irina, got {pair!r}")
+            pairs[key.strip()] = item.strip()
+        return pairs
     return value
 
 
@@ -117,6 +129,14 @@ def _validate_field(path: str, field: Field, value: Any) -> list[str]:
     if kind == "list_str":
         if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
             problems.append(f"{path}: expected a list of strings, got {value!r}")
+        return problems
+
+    if kind == "map_str":
+        if not isinstance(value, dict):
+            return [f"{path}: expected a table of strings, got {value!r}"]
+        for key, item in value.items():
+            if not isinstance(key, str) or not isinstance(item, str):
+                problems.append(f"{path}: every entry is a string pair, got {key!r} = {item!r}")
         return problems
 
     if kind == "table_list":

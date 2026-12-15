@@ -250,8 +250,15 @@ def _check_delivery(config: Config) -> Result:
     )
     if warning:
         detail += f"; theme fallback: {warning}"
-    if "tts" in channels and not config.get("delivery.tts_enabled"):
-        detail += "; tts channel needs delivery.tts_enabled=true"
+    if "tts" in channels:
+        # The voice is resolved per answer language, so the doctor says which one it found
+        # and where: a missing voice degrades visibly instead of speaking in the wrong one.
+        from coachhud.delivery.tts import voice_for_locale
+
+        choice = voice_for_locale(config)
+        detail += f"; voice: {choice.describe()}"
+        if not config.get("delivery.tts_enabled"):
+            detail += "; tts channel needs delivery.tts_enabled=true"
     if "clipboard" in channels and not config.get("delivery.clipboard_copy"):
         detail += "; clipboard channel needs delivery.clipboard_copy=true"
     return Result(PASS, "delivery", detail)

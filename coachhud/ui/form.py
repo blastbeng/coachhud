@@ -73,16 +73,22 @@ def fields_for(
     only: Iterable[str] | None = None,
     skip: Iterable[str] = (),
 ) -> tuple[Field, ...]:
-    """Return the fields of one section, minus the server lists, in schema order."""
+    """Return the fields of one section, minus the server lists, in schema order.
+
+    ``table_list`` and ``map_str`` are left out on purpose: a list of servers and a table of
+    locale = voice are not a text box, and the screen that owns them edits them properly. A
+    generic form that rendered them as one editable line would write a string over a table.
+    """
     known = SECTIONS_BY_NAME.get(section)
     if known is None:
         raise KeyError(f"unknown configuration section {section!r}")
     wanted = set(only) if only is not None else None
     avoided = set(skip)
+    unrenderable = {"table_list", "map_str"}
     return tuple(
         field
         for field in known.fields
-        if field.kind != "table_list"
+        if field.kind not in unrenderable
         and (not prefix or field.name.startswith(prefix))
         and (wanted is None or field.name in wanted)
         and field.name not in avoided

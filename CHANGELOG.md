@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The voice speaks the language of the answer. `delivery.tts_voices` is a table of
+  locale = voice (`"ru-RU" = "Milena"`, `"ru" = "Irina"`), resolved through one documented
+  chain: the exact locale, then its base language, then `delivery.tts_voice`, and only then
+  nothing — in which case the answer is not spoken and the Voice tab says which key would fix
+  it, instead of a voice reading Russian with an English accent. Each backend declares what an
+  id is: the `voice` field for `openai`, a SAPI voice name on Windows, a speech-dispatcher
+  voice type on Linux. The language is always passed to the system voice, so an id the
+  platform does not know still reads the answer in the right language and the tab says the id
+  was ignored. The Voice tab has a row per shipped locale and per base language, shows the
+  resolved voice while you type, and `--doctor` prints the same line. `map_str` is a new
+  schema kind, rendered by its own screen and never by a generic text box.
+
 ## [1.8.0] - 2026-12-15
 
 ### Added

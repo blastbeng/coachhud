@@ -1753,6 +1753,26 @@ Werkzeugstatus: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.hint</source>
+        <translation>Jede Sprache kann ihre eigene Stimme haben. Zuerst zählt die genaue Sprache, dann die Grundsprache (ru), dann die Standardstimme. Eine leere Zeile erbt.</translation>
+    </message>
+    <message>
+        <source>voice.inherit</source>
+        <translation>erben</translation>
+    </message>
+    <message>
+        <source>voice.map</source>
+        <translation>Stimme je Sprache</translation>
+    </message>
+    <message>
+        <source>voice.preview</source>
+        <translation>Jetzt: {detail}</translation>
+    </message>
+    <message>
+        <source>voice.row</source>
+        <translation>Stimme für</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Angehängt: {title} · {process} · {width}x{height}</translation>
     </message>

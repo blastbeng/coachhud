@@ -16,7 +16,7 @@ game.*
 | --- | --- | --- |
 | `panel` | A persistent overlay panel that stays until the next answer. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
 | `toast` | Short-lived popup that disappears on its own. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
-| `tts` | Speaks the answer through a voice; never blocks. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_rate`, `tts_volume`, `tts_max_chars` |
+| `tts` | Speaks the answer through a voice; never blocks. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars` |
 | `history` | Appends every answer to a local, searchable file. | `history_max_entries`, `history_template` |
 | `clipboard` | Keeps the last answer on the clipboard. | `clipboard_copy`, `clipboard_template` |
 
@@ -118,6 +118,39 @@ Two backends, both fire-and-forget so the app never stalls:
 `tts_rate` and `tts_volume` map onto each backend's scale. Muting is instant: it drops the
 queue and stops the current sentence. If no voice or no audio player is available, the channel
 says exactly what to install instead of failing silently.
+
+### One voice per language
+
+A single voice reads Russian with an English accent, so the voice follows the language of the
+answer — `app.answer_language`, or the interface language when that is empty:
+
+```toml
+[delivery]
+tts_voice = "alloy"          # the default, and the last step of the chain
+[delivery.tts_voices]
+"ru-RU" = "Milena"           # exact locale
+"ru" = "Irina"               # every other Russian
+```
+
+The chain is fixed and visible in the window, which shows what the current language resolves to
+while you type:
+
+1. the exact locale (`ru-RU`);
+2. its base language (`ru`);
+3. the default voice (`tts_voice`);
+4. nothing — the answer is not spoken, and the reason is one line in the Voice tab and in the
+   delivery report, never a silent failure.
+
+What an id means depends on the backend, and the backend says so rather than guessing:
+
+| Backend | A voice id is | If it does not exist |
+| --- | --- | --- |
+| `openai` | the `voice` field of `/audio/speech` (`alloy`, `nova`, a cloned voice) | the endpoint rejects the request and the channel reports it |
+| `system` on Windows | a SAPI voice name (`Microsoft Katja`) | the language is still selected, and the default voice reads the answer |
+| `system` on Linux | a speech-dispatcher voice type (`male1`, `female2`, `child_female`) | the language (`-l`) still applies, the id is ignored and the tab says so |
+
+The language is always sent to the system voice, so even an id the platform does not know
+produces an answer read in the right language instead of the wrong one.
 
 ## History
 

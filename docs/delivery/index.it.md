@@ -16,7 +16,7 @@ gioco.*
 | --- | --- | --- |
 | `panel` | Pannello overlay persistente che resta fino alla risposta successiva. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
 | `toast` | Popup breve che sparisce da solo. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
-| `tts` | Legge la risposta a voce; non blocca mai. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_rate`, `tts_volume`, `tts_max_chars` |
+| `tts` | Legge la risposta a voce; non blocca mai. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars` |
 | `history` | Aggiunge ogni risposta a un file locale ricercabile. | `history_max_entries`, `history_template` |
 | `clipboard` | Tiene l'ultima risposta negli appunti. | `clipboard_copy`, `clipboard_template` |
 
@@ -119,6 +119,39 @@ Due backend, entrambi fire-and-forget: l'app non si blocca mai.
 `tts_rate` e `tts_volume` vengono mappati sulla scala di ogni backend. Il mute è immediato:
 svuota la coda e ferma la frase in corso. Se non c'è una voce o un lettore audio disponibile, il
 canale dice esattamente cosa installare invece di fallire in silenzio.
+
+### Una voce per lingua
+
+Una voce sola legge il russo con l'accento inglese, quindi la voce segue la lingua della
+risposta — `app.answer_language`, o la lingua dell'interfaccia quando è vuota:
+
+```toml
+[delivery]
+tts_voice = "alloy"          # la predefinita, e l'ultimo passo della catena
+[delivery.tts_voices]
+"ru-RU" = "Milena"           # lingua esatta
+"ru" = "Irina"               # tutto il resto del russo
+```
+
+La catena è fissa e visibile nella finestra, che mostra a cosa si risolve la lingua corrente
+mentre scrivi:
+
+1. la lingua esatta (`ru-RU`);
+2. la sua lingua base (`ru`);
+3. la voce predefinita (`tts_voice`);
+4. niente — la risposta non viene letta, e il motivo è una riga nella scheda Voce e nel report
+   di consegna, mai un fallimento silenzioso.
+
+Cosa significhi un id dipende dal backend, e il backend lo dice invece di indovinare:
+
+| Backend | Un id voce è | Se non esiste |
+| --- | --- | --- |
+| `openai` | il campo `voice` di `/audio/speech` (`alloy`, `nova`, una voce clonata) | l'endpoint rifiuta la richiesta e il canale lo riporta |
+| `system` su Windows | un nome di voce SAPI (`Microsoft Katja`) | la lingua viene comunque selezionata e la voce predefinita legge la risposta |
+| `system` su Linux | un voice type di speech-dispatcher (`male1`, `female2`, `child_female`) | la lingua (`-l`) vale lo stesso, l'id viene ignorato e la scheda lo dice |
+
+La lingua viene sempre passata alla voce di sistema, quindi anche un id che la piattaforma non
+conosce produce una risposta letta nella lingua giusta invece che in quella sbagliata.
 
 ## Cronologia
 

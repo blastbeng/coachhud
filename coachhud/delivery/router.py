@@ -27,7 +27,7 @@ from coachhud.delivery.base import (
 from coachhud.delivery.clipboard import ClipboardBackend, create_clipboard
 from coachhud.delivery.history import HistoryStore
 from coachhud.delivery.templates import TemplateError, prepare
-from coachhud.delivery.tts import Speaker, create_speaker
+from coachhud.delivery.tts import Speaker, VoiceChoice, create_speaker, voice_for_locale
 from coachhud.theme import Theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -175,14 +175,39 @@ class TtsChannel:
 
     def __init__(self, config: Config, *, speaker: Speaker | None = None) -> None:
         self.config = config
-        self.speaker = speaker or create_speaker(config)
+        self._injected = speaker
+        self._speaker: Speaker = speaker or create_speaker(config, self.locale())
+        self._speaker_locale = self.locale()
         self.last_error = ""
+        #: The one-line notice a locale without a voice produces, shown once in the window.
+        self.notice = ""
         self._queue: queue.Queue[str | None] = queue.Queue()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._idle = threading.Event()
         self._idle.set()
         self._muted = False
+
+    def locale(self) -> str:
+        """Return the language the voice speaks: the answer language, then the interface one."""
+        answer = str(self.config.get("app.answer_language", "") or "").strip()
+        return answer or str(self.config.get("app.language", "en"))
+
+    @property
+    def voice(self) -> VoiceChoice:
+        """Return the voice this channel resolved for the current answer language."""
+        return voice_for_locale(self.config, self.locale())
+
+    @property
+    def speaker(self) -> Speaker:
+        """Return the speaker for the current language, rebuilt when the language changes."""
+        if self._injected is not None:
+            return self._injected
+        locale = self.locale()
+        if self._speaker_locale != locale:
+            self._speaker = create_speaker(self.config, locale)
+            self._speaker_locale = locale
+        return self._speaker
 
     @property
     def muted(self) -> bool:
@@ -197,13 +222,22 @@ class TtsChannel:
             return ChannelResult(self.name, SKIPPED, "muted")
         if not text.strip():
             return ChannelResult(self.name, SKIPPED, "there is nothing to speak")
+        choice = self.voice
+        if self._injected is None and not choice.speaks:
+            # Nothing to speak with: the answer is still produced everywhere else, and the
+            # reason is one line the window can show instead of a voice that never starts.
+            self.notice = choice.describe()
+            return ChannelResult(self.name, SKIPPED, self.notice)
         with self._lock:
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, name="coachhud-tts", daemon=True)
                 self._thread.start()
             self._idle.clear()
             self._queue.put(text)
-        return ChannelResult(self.name, SENT, f"queued on {self.speaker.describe()}")
+        detail = f"queued on {self.speaker.describe()}"
+        if self._injected is None:
+            detail = f"queued on {choice.describe()}; {detail}"
+        return ChannelResult(self.name, SENT, detail)
 
     def mute(self) -> None:
         """Instant mute: drop what is queued and stop the voice."""

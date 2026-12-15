@@ -413,7 +413,20 @@ SECTIONS: tuple[Section, ...] = (
                 choices=("system", "openai"),
             ),
             Field("tts_model", "str", "tts-1", "Speech model used by the openai backend."),
-            Field("tts_voice", "str", "alloy", "Voice name used by the openai backend."),
+            Field(
+                "tts_voice",
+                "str",
+                "alloy",
+                "Default voice id: the openai voice name, or the last fallback of the chain.",
+            ),
+            Field(
+                "tts_voices",
+                "map_str",
+                {},
+                "Voice per locale: a locale code (ru-RU) or a base language (ru) mapped to the "
+                "id the backend understands. The exact locale wins over the base language, "
+                "which wins over tts_voice.",
+            ),
             Field(
                 "tts_rate",
                 "float",

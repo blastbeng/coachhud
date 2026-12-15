@@ -42,6 +42,7 @@ from coachhud.ui.provider_settings import ProviderSettings
 from coachhud.ui.search_settings import SearchSettings
 from coachhud.ui.settings_dialog import SECTION_KEYS, SettingsDialog
 from coachhud.ui.theme_editor import ThemeEditor
+from coachhud.ui.voice_settings import VoiceSettings
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, QThread, QTimer, Signal
@@ -521,6 +522,10 @@ class MainWindow(QWidget):
         self.voice_form = SettingsForm(
             self.config, section="delivery", prefix="tts_", translator=self.translator, parent=self
         )
+        # The per-locale map is not a schema field a generic form can draw: it is a table of
+        # locale = voice, and the screen also shows what the chain resolves to right now.
+        self.voice_settings = VoiceSettings(self.config, translator=self.translator, parent=self)
+        voice_page = self._build_voice_page()
 
         self.search_settings = SearchSettings(self.config, translator=self.translator, parent=self)
         self.memory_settings = MemorySettings(self.config, translator=self.translator, parent=self)
@@ -592,7 +597,7 @@ class MainWindow(QWidget):
             "capture": capture_page,
             "overlay": self._wrapped(self.overlay_form, self.translator.text("page.overlay")),
             "popup": self._wrapped(self.popup_form, self.translator.text("page.popup")),
-            "voice": self._wrapped(self.voice_form, self.translator.text("page.voice")),
+            "voice": voice_page,
             "search": self._wrapped(self.search_settings, self.translator.text("tab.search")),
             "memory": memory_page,
             "mcp": self.mcp_settings,
@@ -613,6 +618,7 @@ class MainWindow(QWidget):
             self.overlay_form,
             self.popup_form,
             self.voice_form,
+            self.voice_settings,
             self.search_settings,
             self.memory_settings,
             self.triggers_form,
@@ -695,6 +701,31 @@ class MainWindow(QWidget):
         layout.addWidget(identity_card)
         layout.addStretch(1)
         return self._scrollable(page)
+
+    def _build_voice_page(self) -> QWidget:
+        """The voice screen: the switches, then the map that decides who reads what."""
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
+        layout.addWidget(self._card(self.translator.text("page.voice"), self.voice_form))
+        layout.addWidget(self._card(self.translator.text("voice.map"), self.voice_settings))
+        layout.addStretch(1)
+        return self._scrollable(page)
+
+    def _card(self, title: str, body: QWidget) -> QWidget:
+        """Put one widget on a titled card, the shape every settings page uses."""
+        card = QFrame(self)
+        card.setObjectName("card")
+        heading = QLabel(title, card)
+        heading.setObjectName("cardTitle")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(10)
+        layout.addWidget(heading)
+        body.setMaximumWidth(700)
+        layout.addWidget(body)
+        return card
 
     def _build_advanced_page(self) -> QWidget:
         page = QWidget(self)

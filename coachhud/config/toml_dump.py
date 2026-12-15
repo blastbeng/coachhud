@@ -47,7 +47,7 @@ def _emit_table(table: dict[str, Any], path: tuple[str, ...], lines: list[str]) 
         for key, value in table.items()
         if not isinstance(value, dict) and not _is_table_array(value)
     ]
-    tables = [(key, value) for key, value in table.items() if isinstance(value, dict)]
+    tables = [(key, value) for key, value in table.items() if isinstance(value, dict) and value]
     arrays = [(key, value) for key, value in table.items() if _is_table_array(value)]
 
     for key, value in scalars:

@@ -1793,6 +1793,26 @@
         <translation>с</translation>
     </message>
     <message>
+        <source>voice.hint</source>
+        <translation>У каждого языка может быть свой голос. Сначала учитывается точный язык, затем базовый (ru), затем голос по умолчанию. Пустая строка наследует.</translation>
+    </message>
+    <message>
+        <source>voice.inherit</source>
+        <translation>наследовать</translation>
+    </message>
+    <message>
+        <source>voice.map</source>
+        <translation>Голос для языка</translation>
+    </message>
+    <message>
+        <source>voice.preview</source>
+        <translation>Сейчас: {detail}</translation>
+    </message>
+    <message>
+        <source>voice.row</source>
+        <translation>Голос для</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Присоединено: {title} · {process} · {width}x{height}</translation>
     </message>

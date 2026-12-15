@@ -1753,6 +1753,26 @@
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.hint</source>
+        <translation>Chaque langue peut avoir sa propre voix. La langue exacte l'emporte, puis la langue de base (ru), puis la voix par défaut. Une ligne vide hérite.</translation>
+    </message>
+    <message>
+        <source>voice.inherit</source>
+        <translation>hériter</translation>
+    </message>
+    <message>
+        <source>voice.map</source>
+        <translation>Voix par langue</translation>
+    </message>
+    <message>
+        <source>voice.preview</source>
+        <translation>Actuellement : {detail}</translation>
+    </message>
+    <message>
+        <source>voice.row</source>
+        <translation>Voix pour</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Attachée : {title} · {process} · {width}x{height}</translation>
     </message>

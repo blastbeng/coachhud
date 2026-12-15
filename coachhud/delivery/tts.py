@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
@@ -25,6 +26,91 @@ from coachhud.delivery.templates import brief
 from coachhud.providers.keys import resolve_api_key
 
 SPEECH_TIMEOUT_S = 30.0
+
+#: The voice ids speech-dispatcher understands as a voice type (`spd-say -y`). Anything else
+#: is not passed, and the speaker says so: a `ru-RU` key maps to a language there, not to a
+#: name, while Windows SAPI and the openai backend take a real voice name.
+LINUX_VOICE_TYPES: frozenset[str] = frozenset(
+    {
+        "male1",
+        "male2",
+        "male3",
+        "female1",
+        "female2",
+        "female3",
+        "child_male",
+        "child_female",
+    }
+)
+
+
+@dataclass(frozen=True)
+class VoiceChoice:
+    """The voice one locale resolves to, and where it came from.
+
+    The chain is the documented one: the exact locale, then its base language, then the
+    global default, and only then nothing — in which case the answer is not spoken and the
+    reason travels with the report instead of vanishing.
+    """
+
+    locale: str
+    voice: str
+    source: str
+    key: str = ""
+
+    @property
+    def speaks(self) -> bool:
+        """Return True when a voice was found for this locale."""
+        return bool(self.voice)
+
+    def describe(self) -> str:
+        """Return a one-line explanation of the choice, for the UI and `--doctor`."""
+        if not self.speaks:
+            return (
+                f"no voice for {self.locale}: set delivery.tts_voices.{self.locale}, "
+                f"delivery.tts_voices.{self.locale.split('-')[0]} or delivery.tts_voice"
+            )
+        where = {
+            "exact": f"delivery.tts_voices.{self.key}",
+            "language": f"delivery.tts_voices.{self.key} (base language)",
+            "default": "delivery.tts_voice",
+        }.get(self.source, self.source)
+        return f"{self.voice} for {self.locale} (from {where})"
+
+
+def split_locale(code: str) -> tuple[str, str]:
+    """Return the normalised locale and its base language: ``ru-RU`` gives ``("ru-RU", "ru")``."""
+    cleaned = str(code or "").strip().replace("_", "-")
+    if not cleaned:
+        return "", ""
+    base = cleaned.split("-")[0].lower()
+    return cleaned, base
+
+
+def voice_for_locale(config: Config, locale: str | None = None) -> VoiceChoice:
+    """Resolve the voice for ``locale``, falling back one documented step at a time.
+
+    The locale defaults to the answer language, which defaults to the UI language: the voice
+    follows what the model writes, not the language of the menus.
+    """
+    code = (
+        locale
+        or str(config.get("app.answer_language", "") or "")
+        or str(config.get("app.language", "en"))
+    )
+    full, base = split_locale(code)
+    table = config.get("delivery.tts_voices", {}) or {}
+    if not isinstance(table, dict):
+        table = {}
+    lowered = {str(key).replace("_", "-").lower(): str(value) for key, value in table.items()}
+    for candidate, source in ((full, "exact"), (base, "language")):
+        found = lowered.get(candidate.lower(), "")
+        if found:
+            return VoiceChoice(locale=full, voice=found, source=source, key=candidate)
+    default = str(config.get("delivery.tts_voice", "") or "").strip()
+    if default:
+        return VoiceChoice(locale=full, voice=default, source="default")
+    return VoiceChoice(locale=full, voice="", source="none")
 
 
 class Speaker(Protocol):
@@ -82,25 +168,67 @@ class SystemSpeaker:
         rate: float = 1.0,
         volume: float = 1.0,
         *,
+        locale: str = "",
+        voice: str = "",
         platform: str | None = None,
         which: Callable[[str], str | None] = shutil.which,
         launch: Callable[..., subprocess.Popen | None] | None = None,
     ) -> None:
         self.rate = float(rate)
         self.volume = float(volume)
+        self.locale, self.language = split_locale(locale)
+        self.voice = str(voice or "").strip()
         self.platform = platform or sys.platform
         self._which = which
         self._launch = launch or self._popen
         self._process: subprocess.Popen | None = None
 
+    @property
+    def voice_type(self) -> str:
+        """Return the voice as speech-dispatcher takes it, or "" when it is not one."""
+        return self.voice if self.voice.lower() in LINUX_VOICE_TYPES else ""
+
     def describe(self) -> str:
-        """Return which system voice backend would be used."""
+        """Return which system voice backend would be used, and for which language."""
         if self.platform == "win32":
-            return "system voice (Windows SpeechSynthesizer)"
+            spoken = f" for {self.locale}" if self.locale else ""
+            asked = f", asked for {self.voice}" if self.voice else ""
+            return f"system voice (Windows SpeechSynthesizer{spoken}{asked})"
         executable = self._which("spd-say")
-        if executable:
-            return f"system voice (spd-say at {executable})"
-        return "system voice unavailable: install speech-dispatcher (spd-say)"
+        if not executable:
+            return "system voice unavailable: install speech-dispatcher (spd-say)"
+        detail = f", language {self.language}" if self.language else ""
+        if self.voice and not self.voice_type:
+            detail += f", voice {self.voice} is not a speech-dispatcher voice type and is ignored"
+        elif self.voice_type:
+            detail += f", voice type {self.voice_type}"
+        return f"system voice (spd-say at {executable}{detail})"
+
+    def _select_voice(self) -> str:
+        """Return the PowerShell that picks the requested voice, or the one for the locale.
+
+        A voice name that is not installed is not an error and never a silent swap: the
+        language selection stays in force, and `describe()` says the name was unknown.
+        """
+        if self.voice:
+            name = self.voice.replace("'", "''")
+            return (
+                f"$named=$s.GetInstalledVoices() | Where-Object {{$_.VoiceInfo.Name -eq '{name}'}};"
+                "if ($named) { $s.SelectVoice('"
+                + name
+                + "') }"
+                + (self._select_language() if self.locale else "")
+            )
+        return self._select_language() if self.locale else ""
+
+    def _select_language(self) -> str:
+        """Return the PowerShell that asks SAPI for a voice of this language."""
+        return (
+            "try { $s.SelectVoiceByHints("
+            "[System.Speech.Synthesis.VoiceGender]::NotSet,"
+            "[System.Speech.Synthesis.VoiceAge]::NotSet, 0,"
+            f"[System.Globalization.CultureInfo]::new('{self.locale}')) }} catch {{ }};"
+        )
 
     def _command(self, text: str) -> tuple[list[str], str | None]:
         """Return the command and the text to feed on stdin, if any."""
@@ -108,7 +236,8 @@ class SystemSpeaker:
             script = (
                 "$ErrorActionPreference='Stop';"
                 "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-                f"$s.Rate={_sapi_rate(self.rate)};"
+                + self._select_voice()
+                + f"$s.Rate={_sapi_rate(self.rate)};"
                 f"$s.Volume={_volume_percent(self.volume)};"
                 "$s.Speak([Console]::In.ReadToEnd())"
             )
@@ -117,7 +246,13 @@ class SystemSpeaker:
         executable = self._which("spd-say")
         if not executable:
             raise DeliveryError(self.describe())
-        return ([executable, "-r", str(_spd_rate(self.rate)), text], None)
+        command = [executable, "-r", str(_spd_rate(self.rate))]
+        if self.language:
+            command += ["-l", self.language]
+        if self.voice_type:
+            command += ["-y", self.voice_type]
+        command.append(text)
+        return (command, None)
 
     @staticmethod
     def _popen(command: list[str], text: str | None) -> subprocess.Popen:
@@ -192,12 +327,14 @@ class OpenAISpeaker:
         self,
         config: Config,
         *,
+        locale: str | None = None,
         client: httpx.Client | None = None,
         player: Callable[[Path], str] = play_audio_file,
     ) -> None:
         self.config = config
         self.model = str(config.get("delivery.tts_model", "tts-1"))
-        self.voice = str(config.get("delivery.tts_voice", "alloy"))
+        self.choice = voice_for_locale(config, locale)
+        self.voice = self.choice.voice or "alloy"
         self.rate = float(config.get("delivery.tts_rate", 1.0))
         self.max_chars = int(config.get("delivery.tts_max_chars", 600))
         self._client = client
@@ -206,8 +343,8 @@ class OpenAISpeaker:
         self._process: subprocess.Popen | None = None
 
     def describe(self) -> str:
-        """Return the voice and model in use."""
-        return f"openai voice {self.voice} ({self.model})"
+        """Return the voice and model in use, and where the voice came from."""
+        return f"openai voice {self.voice} ({self.model}, {self.choice.describe()})"
 
     def _spec(self) -> ProviderSpec | None:
         provider_id = str(self.config.get("provider.id", "echo") or "echo")
@@ -283,23 +420,28 @@ class OpenAISpeaker:
             self._last_file = None
 
 
-def create_speaker(config: Config) -> Speaker:
-    """Return the speaker the configuration asks for."""
+def create_speaker(config: Config, locale: str | None = None) -> Speaker:
+    """Return the speaker the configuration asks for, voiced for ``locale``."""
     backend = str(config.get("delivery.tts_backend", "system"))
     rate = float(config.get("delivery.tts_rate", 1.0))
     volume = float(config.get("delivery.tts_volume", 1.0))
+    choice = voice_for_locale(config, locale)
     if backend == "openai":
-        return OpenAISpeaker(config)
+        return OpenAISpeaker(config, locale=locale)
     if backend == "system":
-        return SystemSpeaker(rate=rate, volume=volume)
+        return SystemSpeaker(rate=rate, volume=volume, locale=choice.locale, voice=choice.voice)
     return NullSpeaker(f"unknown tts backend {backend!r} (use system or openai)")
 
 
 __all__ = [
+    "LINUX_VOICE_TYPES",
     "NullSpeaker",
     "OpenAISpeaker",
     "Speaker",
     "SystemSpeaker",
+    "VoiceChoice",
     "create_speaker",
     "play_audio_file",
+    "split_locale",
+    "voice_for_locale",
 ]

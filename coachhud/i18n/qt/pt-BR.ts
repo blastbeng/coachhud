@@ -1753,6 +1753,26 @@ Estado das ferramentas: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.hint</source>
+        <translation>Cada idioma pode ter sua própria voz. Vence o idioma exato, depois o idioma base (ru), depois a voz padrão. Uma linha vazia herda.</translation>
+    </message>
+    <message>
+        <source>voice.inherit</source>
+        <translation>herdar</translation>
+    </message>
+    <message>
+        <source>voice.map</source>
+        <translation>Voz por idioma</translation>
+    </message>
+    <message>
+        <source>voice.preview</source>
+        <translation>Agora: {detail}</translation>
+    </message>
+    <message>
+        <source>voice.row</source>
+        <translation>Voz para</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Anexada: {title} · {process} · {width}x{height}</translation>
     </message>

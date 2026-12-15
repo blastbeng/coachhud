@@ -112,7 +112,8 @@ How an answer reaches the player, and how loud it is.
 | `delivery.tts_enabled` | boolean | `false` | Speak answers through the chosen voice. |
 | `delivery.tts_backend` | enum (`system`, `openai`) | `"system"` | Voice backend: the platform voice or an OpenAI-compatible /audio/speech. |
 | `delivery.tts_model` | string | `"tts-1"` | Speech model used by the openai backend. |
-| `delivery.tts_voice` | string | `"alloy"` | Voice name used by the openai backend. |
+| `delivery.tts_voice` | string | `"alloy"` | Default voice id: the openai voice name, or the last fallback of the chain. |
+| `delivery.tts_voices` | table of strings | `{}` (empty) | Voice per locale: a locale code (ru-RU) or a base language (ru) mapped to the id the backend understands. The exact locale wins over the base language, which wins over tts_voice. |
 | `delivery.tts_rate` | number — min 0.5, max 2 | `1.0` | Speaking rate; 1.0 is the backend default. |
 | `delivery.tts_volume` | number — min 0, max 1 | `1.0` | Speaking volume from 0.0 to 1.0. |
 | `delivery.tts_max_chars` | integer — min 50, max 4000 | `600` | Characters spoken from one answer. |

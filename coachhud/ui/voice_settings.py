@@ -78,8 +78,15 @@ class VoiceSettings(QWidget):
     # ------------------------------------------------------------------ helpers
     @staticmethod
     def _locales() -> list[str]:
-        """Return the rows: every shipped locale, in catalogue order."""
-        return list(available_languages())
+        """Return the rows: every shipped locale, plus the base languages that differ.
+
+        The base language is a real step of the chain — ``ru`` speaks for ``ru-RU`` — so it
+        needs a row of its own; a base language that is also a shipped locale (``it``) keeps
+        the single row it already has.
+        """
+        shipped = list(available_languages())
+        bases = {split_locale(code)[1] for code in shipped}
+        return sorted({*shipped, *bases})
 
     def _label_for(self, code: str) -> str:
         """Return the row label for one locale: its own name, then the code."""

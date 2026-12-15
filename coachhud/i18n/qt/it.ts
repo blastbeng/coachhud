@@ -1753,6 +1753,26 @@ Stato degli strumenti: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.hint</source>
+        <translation>Ogni lingua può avere la sua voce. Vince la lingua esatta, poi la lingua base (ru), poi la voce predefinita. Una riga vuota eredita.</translation>
+    </message>
+    <message>
+        <source>voice.inherit</source>
+        <translation>eredita</translation>
+    </message>
+    <message>
+        <source>voice.map</source>
+        <translation>Voce per lingua</translation>
+    </message>
+    <message>
+        <source>voice.preview</source>
+        <translation>Ora: {detail}</translation>
+    </message>
+    <message>
+        <source>voice.row</source>
+        <translation>Voce per</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Agganciata: {title} · {process} · {width}x{height}</translation>
     </message>

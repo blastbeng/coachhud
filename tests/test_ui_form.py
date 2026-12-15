@@ -80,10 +80,33 @@ def test_every_section_and_prefix_is_covered(app) -> None:
         (section.name, field.name)
         for section in SECTIONS
         for field in section.fields
-        if section.name not in owned and field.kind != "table_list" and field.name != "channels"
+        if section.name not in owned
+        and field.kind not in {"table_list", "map_str"}
+        and field.name != "channels"
     }
     expected -= {("delivery", "history_max_entries"), ("delivery", "history_template")}
     assert sorted(expected - covered) == []
+
+
+def test_every_map_of_strings_is_owned_by_a_dedicated_screen(app) -> None:
+    """A table is never a text box: every ``map_str`` key belongs to its own panel."""
+    from coachhud.ui.voice_settings import VoiceSettings
+
+    tables = {
+        (section.name, field.name)
+        for section in SECTIONS
+        for field in section.fields
+        if field.kind == "map_str"
+    }
+    # One entry today; a second one needs a screen of its own, and this assertion is the
+    # place where that decision gets made instead of a generic line edit appearing.
+    assert tables == {("delivery", "tts_voices")}
+
+    config = Config.defaults()
+    config.set("delivery.tts_voices", {"it": "Alice"})
+    panel = VoiceSettings(config)
+    panel.apply_to_config(config)
+    assert config.get("delivery.tts_voices") == {"it": "Alice"}
 
 
 def test_the_channels_list_is_a_checklist_not_a_text_field(app) -> None:
