@@ -128,6 +128,25 @@ def test_a_configuration_that_already_had_a_limit_needs_no_confirmation() -> Non
     assert migrated["memory"]["ttl_confirmed"] is True
 
 
+def test_the_retired_theme_id_is_migrated_everywhere_it_can_appear() -> None:
+    """``visual-studio-dark`` is no longer a theme file: the value is rewritten on load.
+
+    All three surfaces that name a theme are covered, because a file that kept the old id
+    in one of them would open on a fallback warning while the others looked migrated.
+    """
+    migrated = migrate(
+        {
+            "schema_version": 3,
+            "app": {"theme": "visual-studio-dark"},
+            "delivery": {"panel_theme": "visual-studio-dark", "toast_theme": "high-contrast"},
+        }
+    )
+    assert migrated["schema_version"] == SCHEMA_VERSION
+    assert migrated["app"]["theme"] == "coachhud-dark"
+    assert migrated["delivery"]["panel_theme"] == "coachhud-dark"
+    assert migrated["delivery"]["toast_theme"] == "high-contrast"
+
+
 def test_the_factory_configuration_applies_its_ttl_immediately() -> None:
     config = Config.defaults()
     assert config.get("memory.ttl_days") == 30

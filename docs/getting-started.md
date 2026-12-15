@@ -206,7 +206,7 @@ stay green while still telling the truth.
 | --- | --- | --- |
 | Window and tabs | the Ask page, the settings pages, Ask now, the toggles, the preview | — |
 | First run | walkthrough with the fair-play notice and the local model preselected | — |
-| Themes | `coachhud-dark`, `visual-studio-dark` and `high-contrast`, token editor with preview | — |
+| Themes | `coachhud-dark` and `high-contrast`, token editor with preview | — |
 | Prompt | editable per profile or globally, preview, diff, reset | — |
 | Providers | 44 catalog entries, four request families, keyring keys, editable endpoints | — |
 | Capture, delivery, triggers | real and synthetic backends, five channels, guards | — |

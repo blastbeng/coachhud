@@ -54,16 +54,58 @@ def test_default_theme_loads_with_every_token() -> None:
     assert set(theme.tokens) == set(TOKEN_NAMES)
 
 
+#: The blueprint names the exact tokens of the factory default: the dark Visual Studio
+#: blue palette. They are asserted here so a palette drifting away from the contract is a
+#: red test, not a taste change nobody notices.
+CONTRACT_DARK_TOKENS = {
+    "background": "#1E1E1E",
+    "surface": "#252526",
+    "elevated": "#2D2D30",
+    "activity_bar": "#333333",
+    "border": "#3C3C3C",
+    "focus": "#007FD4",
+    "accent": "#007ACC",
+    "accent_hover": "#1177BB",
+    "selection": "#094771",
+    "text": "#CCCCCC",
+    "text_strong": "#FFFFFF",
+    "text_muted": "#9D9D9D",
+    "link": "#3794FF",
+    "error": "#F48771",
+    "warning": "#CCA700",
+    "success": "#89D185",
+    "shadow": "#00000033",
+}
+
+
+def test_the_default_theme_carries_the_contract_palette() -> None:
+    theme = load_theme(DEFAULT_THEME_ID)
+    assert theme.tokens == CONTRACT_DARK_TOKENS
+
+
+def test_the_legacy_theme_id_is_not_a_shipped_file() -> None:
+    assert available_theme_ids() == ("coachhud-dark", "high-contrast")
+    assert not (THEMES_DIR / "visual-studio-dark.json").exists()
+
+
+def test_the_legacy_theme_id_paints_the_default_and_says_so() -> None:
+    theme, warning = resolve_theme("visual-studio-dark")
+    assert theme.id == DEFAULT_THEME_ID
+    assert theme.tokens == CONTRACT_DARK_TOKENS
+    assert "visual-studio-dark" in warning
+    assert "coachhud-dark" in warning
+
+
 def test_every_shipped_theme_is_valid() -> None:
     ids = available_theme_ids()
-    assert "visual-studio-dark" in ids
+    assert "coachhud-dark" in ids
     assert "high-contrast" in ids
     for theme_id in ids:
         theme = load_theme(theme_id)
         assert theme.id == theme_id
 
 
-@pytest.mark.parametrize("theme_id", ["visual-studio-dark", "high-contrast"])
+@pytest.mark.parametrize("theme_id", ["coachhud-dark", "high-contrast"])
 @pytest.mark.parametrize(
     ("foreground", "background"),
     [("text", "surface"), ("text_strong", "background"), ("text_muted", "surface")],
@@ -73,7 +115,7 @@ def test_body_text_is_readable(theme_id: str, foreground: str, background: str) 
     assert contrast(theme.color(foreground), theme.color(background)) >= 4.5
 
 
-@pytest.mark.parametrize("theme_id", ["visual-studio-dark", "high-contrast"])
+@pytest.mark.parametrize("theme_id", ["coachhud-dark", "high-contrast"])
 @pytest.mark.parametrize("token", ["error", "warning", "success", "accent"])
 def test_status_colours_are_visible(theme_id: str, token: str) -> None:
     theme = load_theme(theme_id)

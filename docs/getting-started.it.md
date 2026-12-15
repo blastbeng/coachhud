@@ -211,7 +211,7 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 | --- | --- | --- |
 | Finestra e pagine | la pagina Chiedi, le pagine di impostazioni, Chiedi ora, gli interruttori, l'anteprima | — |
 | Primo avvio | procedura guidata con l'informativa fair play e il modello locale predefinito | — |
-| Temi | `coachhud-dark`, `visual-studio-dark` e `high-contrast`, editor dei token con anteprima | — |
+| Temi | `coachhud-dark` e `high-contrast`, editor dei token con anteprima | — |
 | Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |
 | Provider | 44 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring, endpoint modificabili | — |
 | Cattura, consegna, trigger | backend reale e sintetico, cinque canali, protezioni | — |

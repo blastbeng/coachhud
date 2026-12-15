@@ -580,12 +580,12 @@ class Walk:
         self.choose(window.theme_editor.picker, "high-contrast")
         painted = window.styleSheet()
         from coachhud.delivery.qtutil import rgba
-        from coachhud.theme import load_theme
+        from coachhud.theme import DEFAULT_THEME_ID, load_theme
 
         background = rgba(load_theme("high-contrast").tokens["background"])
         if painted == started or background not in painted:
             raise WalkError("choosing a theme did not repaint the window")
-        self.choose(window.theme_editor.picker, "visual-studio-dark")
+        self.choose(window.theme_editor.picker, DEFAULT_THEME_ID)
         self.record(
             "shell.theme",
             "keyboard",

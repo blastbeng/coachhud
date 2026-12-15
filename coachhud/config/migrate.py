@@ -65,10 +65,36 @@ def _v2_to_v3(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _v3_to_v4(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 4 = the default theme id is ``coachhud-dark``, the only dark set shipped.
+
+    Until 1.19 two dark themes shipped: ``visual-studio-dark`` (the original Visual Studio
+    blue palette) and ``coachhud-dark`` (a second, teal one). The blueprint names one
+    default with one palette, so the blue token set is now ``coachhud-dark`` itself and the
+    old id is no longer a theme file. A configuration that still names it — in the window,
+    in the overlay or in the toasts — is rewritten here, so the app opens on a palette that
+    exists rather than on a fallback warning.
+    """
+    legacy = {"visual-studio-dark": "coachhud-dark"}
+    app = raw.get("app")
+    if isinstance(app, dict):
+        theme = app.get("theme")
+        if isinstance(theme, str) and theme in legacy:
+            app["theme"] = legacy[theme]
+    delivery = raw.get("delivery")
+    if isinstance(delivery, dict):
+        for key in ("panel_theme", "toast_theme"):
+            theme = delivery.get(key)
+            if isinstance(theme, str) and theme in legacy:
+                delivery[key] = legacy[theme]
+    return raw
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     0: _v0_to_v1,
     1: _v1_to_v2,
     2: _v2_to_v3,
+    3: _v3_to_v4,
 }
 
 

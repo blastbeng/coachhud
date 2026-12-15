@@ -11,13 +11,18 @@ hex literal, so this stays true.
 preview painted from the same tokens. The Reset and Apply actions sit under the token list, one
 scroll below what the picture shows.*
 
-## The three shipped themes
+## The two shipped themes
 
 | Id | Label | When to use it |
 | --- | --- | --- |
-| `coachhud-dark` | CoachHUD Dark | the default; deep slate, teal accent, comfortable over gameplay |
-| `visual-studio-dark` | Visual Studio Dark | the original dark blue set, for a familiar editor look |
+| `coachhud-dark` | CoachHUD Dark | the default; the dark Visual Studio blue palette |
 | `high-contrast` | High Contrast | black background, white text, an amber focus ring |
+
+The theme id `visual-studio-dark` shipped up to 1.19 as a second dark set. Its palette is the one
+`coachhud-dark` carries now, and the id is not a theme file any more: a configuration written by an
+older release is migrated to `coachhud-dark` when it loads, and a file the migration never saw (a
+hand-edited one, a repository-local overlay) is answered with a one-line notice instead of a silent
+fallback.
 
 `coachhud-dark` is what a fresh configuration uses. The overlay inherits the same tokens but can be
 themed independently, so the in-game panel can stay readable over a bright scene while the window

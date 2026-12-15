@@ -66,7 +66,7 @@ def test_the_editor_opens_on_the_configured_theme(app, config) -> None:
 def test_the_picker_lists_every_shipped_theme(app, config) -> None:
     editor = ThemeEditor(config)
     shown = {editor.picker.itemData(index) for index in range(editor.picker.count())}
-    assert {"visual-studio-dark", "high-contrast"} <= shown
+    assert {"coachhud-dark", "high-contrast"} <= shown
 
 
 def test_selecting_a_theme_fills_the_token_editors(app, config) -> None:

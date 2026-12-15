@@ -96,8 +96,8 @@ dimensione del font è in punti così scala con l'impostazione di sistema. Il pa
 dentro il monitor, mai metà fuori.
 
 I colori non sono mai scritti nel codice: il pannello dipinge con i token del tema attivo
-(`coachhud-dark` per default, `high-contrast` e `visual-studio-dark` come alternative). Un tema sconosciuto ripiega
-sul predefinito e il doctor dice perché.
+(`coachhud-dark` per default, `high-contrast` come alternativa). Un tema sconosciuto ripiega sul
+predefinito e il doctor dice perché.
 
 ## Toast
 

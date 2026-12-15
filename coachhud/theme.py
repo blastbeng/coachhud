@@ -1,10 +1,12 @@
 """Themes as data: the token set every surface is painted with.
 
 The whole UI is token-driven — no module paints a hardcoded colour. The shipped
-default is the dark "CoachHUD" set (deep slate, teal accent), with a high-contrast
-alternative and the original "Visual Studio blue" set kept as a choice,
-and the in-game overlay inherits the same tokens so a panel stays readable over
-gameplay.
+default is ``coachhud-dark``, the dark Visual Studio blue palette, with a
+``high-contrast`` alternative; the in-game overlay inherits the same tokens, so a
+panel stays readable over gameplay. The old id ``visual-studio-dark`` is not a theme
+file any more: a configuration that still names it is migrated to ``coachhud-dark``,
+and the alias in :data:`LEGACY_THEME_IDS` covers the files the migration cannot reach
+(a hand-edited file, a repository-local overlay) with a one-line notice.
 
 This module is the loader, the validator and the writer. The shipped files live in
 ``coachhud/themes``; an edited theme is saved in the user configuration directory
@@ -23,6 +25,12 @@ from typing import Any
 from coachhud.config.paths import config_dir
 
 DEFAULT_THEME_ID = "coachhud-dark"
+
+#: Ids a configuration written by an older release may still name. The schema migration
+#: rewrites the value; this map is what keeps a file the migration never saw (a
+#: hand-edited one, ``config.local.toml``) painting the shipped palette instead of
+#: falling back silently. A legacy id is an alias, never a second theme file.
+LEGACY_THEME_IDS: dict[str, str] = {"visual-studio-dark": DEFAULT_THEME_ID}
 
 THEMES_DIR = Path(__file__).with_name("themes")
 
@@ -160,9 +168,21 @@ def load_theme(theme_id: str | None = None, directory: Path | None = None) -> Th
 
 
 def resolve_theme(theme_id: str | None = None, directory: Path | None = None) -> tuple[Theme, str]:
-    """Load a theme, falling back to the default and returning why it fell back."""
+    """Load a theme, falling back to the default and returning why it fell back.
+
+    A legacy id is honoured through :data:`LEGACY_THEME_IDS`, with the notice the
+    window, the doctor and ``--dump-theme`` print: the palette is the shipped one, and
+    the old name is said out loud instead of disappearing.
+    """
+    requested = (theme_id or "").strip()
+    replacement = LEGACY_THEME_IDS.get(requested)
+    if replacement is not None:
+        return (
+            load_theme(replacement, directory),
+            f"theme {requested!r} is the old id of {replacement!r}: painting {replacement}",
+        )
     try:
-        return load_theme(theme_id, directory), ""
+        return load_theme(requested, directory), ""
     except ThemeError as exc:
         fallback = load_theme(DEFAULT_THEME_ID, directory)
         return fallback, str(exc)
@@ -220,6 +240,7 @@ def report(theme: Theme) -> str:
 
 __all__ = [
     "DEFAULT_THEME_ID",
+    "LEGACY_THEME_IDS",
     "THEMES_DIR",
     "TOKEN_NAMES",
     "Theme",

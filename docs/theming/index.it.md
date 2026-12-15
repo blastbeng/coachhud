@@ -11,13 +11,18 @@ su un letterale esadecimale, così resta vero.
 dipinta dagli stessi token. Le azioni di reset e applicazione stanno sotto l'elenco dei token,
 una scorsa più in basso di quanto mostri l'immagine.*
 
-## I tre temi distribuiti
+## I due temi distribuiti
 
 | Id | Etichetta | Quando usarlo |
 | --- | --- | --- |
-| `coachhud-dark` | CoachHUD Dark | il predefinito; ardesia profondo, accento verde acqua, leggibile sopra il gioco |
-| `visual-studio-dark` | Visual Studio Dark | il set blu scuro originale, per un look da editor |
+| `coachhud-dark` | CoachHUD Dark | il predefinito; la tavolozza blu scuro di Visual Studio |
 | `high-contrast` | High Contrast | sfondo nero, testo bianco, anello di focus ambra |
+
+L'id `visual-studio-dark` è stato distribuito fino alla 1.19 come secondo set scuro. La sua
+tavolozza è quella che oggi porta `coachhud-dark`, e l'id non è più un file di tema: una
+configurazione scritta da una versione precedente viene migrata a `coachhud-dark` al caricamento, e
+un file che la migrazione non ha visto (modificato a mano, o un overlay locale al repository) riceve
+un avviso di una riga invece di un ripiego silenzioso.
 
 Una configurazione nuova usa `coachhud-dark`. L'overlay eredita gli stessi token ma può
 essere tematizzato a parte, così il pannello in gioco resta leggibile sopra una scena chiara

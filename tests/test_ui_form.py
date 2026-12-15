@@ -291,9 +291,9 @@ def test_a_surface_theme_is_a_picker_and_not_a_text_box(app, tmp_path) -> None:
 def test_the_theme_picker_writes_the_chosen_id_and_can_clear_it(app, tmp_path) -> None:
     config = make_config(tmp_path)
     form = SettingsForm(config, section="delivery", prefix="toast_")
-    form.choose("toast_theme", "visual-studio-dark")
+    form.choose("toast_theme", "high-contrast")
     form.apply_to_config()
-    assert config.get("delivery.toast_theme") == "visual-studio-dark"
+    assert config.get("delivery.toast_theme") == "high-contrast"
     form.choose("toast_theme", "")
     form.apply_to_config()
     assert config.get("delivery.toast_theme") == ""

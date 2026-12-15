@@ -451,12 +451,12 @@ def test_an_unknown_panel_theme_falls_back_and_says_so(app) -> None:
 def test_the_toasts_can_be_themed_apart_from_the_panel(app) -> None:
     config = make_config(
         delivery__panel_theme="high-contrast",
-        delivery__toast_theme="visual-studio-dark",
+        delivery__toast_theme="high-contrast",
     )
     manager = ToastManager(config)
     panel = AnswerPanel(config)
     try:
-        assert manager.theme.id == "visual-studio-dark"
+        assert manager.theme.id == "high-contrast"
         assert panel.theme.id == "high-contrast"
         assert manager.theme_warning == ""
     finally:

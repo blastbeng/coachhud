@@ -2,7 +2,7 @@
 """Render the application icons from the shipped theme tokens.
 
 The PNG is the Linux icon and the source of the Windows ``.ico``; every colour
-comes from ``coachhud/themes/visual-studio-dark.json``, so the icon follows the
+comes from ``coachhud/themes/coachhud-dark.json``, so the icon follows the
 default theme instead of carrying its own palette. The two files are committed —
 PyInstaller and the desktop entry read them from ``packaging/icons`` — so run
 this script after a token change and commit the result:
