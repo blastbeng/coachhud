@@ -1121,6 +1121,14 @@ Tool state: {notes}</translation>
         <translation>Memory stores text only: never a screenshot, never a frame. Writes are redacted and deduplicated, the database stays on this machine, and a recalled memory leaves it only as prompt text to the provider you chose.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Remembered</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Recording this answer...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>{shown} shown; {stats}</translation>
     </message>
@@ -1155,6 +1163,10 @@ Tool state: {notes}</translation>
     <message>
         <source>memory.weight_hint</source>
         <translation>Ranking weight of the collection selected above.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>Memory write failed: {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

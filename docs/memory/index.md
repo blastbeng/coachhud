@@ -94,7 +94,9 @@ means "keep forever", for everyone.
 - Explicitly, from the UI or through `--ask --ask-memory`: the answer can note something
   worth keeping.
 - Automatically, only when `memory.autocapture` is on: a short `Q: … / A: …` summary in the
-  profile collection, capped at 600 characters.
+  profile collection, capped at 600 characters. While the store is called the window shows a
+  "recording" pill, then "remembered" (or the reason it failed) for a few seconds, driven by
+  the same outcome the answer's metadata carries.
 - Never from a screenshot, never an image, never a raw frame. The write path has no image
   parameter at all.
 

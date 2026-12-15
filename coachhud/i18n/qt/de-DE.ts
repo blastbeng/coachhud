@@ -1121,6 +1121,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Der Speicher enthält nur Text: nie einen Screenshot, nie ein Einzelbild. Einträge werden redigiert und entdoppelt, die Datenbank bleibt auf diesem Rechner, und ein abgerufener Eintrag verlässt ihn nur als Prompt-Text an den gewählten Anbieter.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Gespeichert</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Diese Antwort wird gespeichert...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>{shown} angezeigt; {stats}</translation>
     </message>
@@ -1155,6 +1163,10 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>memory.weight_hint</source>
         <translation>Gewichtung der oben ausgewählten Sammlung.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>Schreiben in den Speicher fehlgeschlagen: {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

@@ -1121,6 +1121,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>La memoria solo guarda texto: nunca una captura, nunca un fotograma. Las escrituras se redactan y deduplican, la base de datos permanece en esta máquina y un recuerdo recuperado solo sale como texto del prompt hacia el proveedor elegido.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Recordada</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Guardando esta respuesta...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>{shown} mostradas; {stats}</translation>
     </message>
@@ -1155,6 +1163,10 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>memory.weight_hint</source>
         <translation>Peso de ordenación de la colección seleccionada arriba.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>No se pudo escribir en la memoria: {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

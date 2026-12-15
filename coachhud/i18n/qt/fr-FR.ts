@@ -1121,6 +1121,14 @@
         <translation>La mémoire ne stocke que du texte : jamais de capture d'écran, jamais d'image. Les écritures sont masquées et dédupliquées, la base reste sur cette machine, et un souvenir rappelé n'en sort que comme texte de prompt vers le fournisseur choisi.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Mémorisée</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Enregistrement de cette réponse...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>{shown} affichés ; {stats}</translation>
     </message>
@@ -1155,6 +1163,10 @@
     <message>
         <source>memory.weight_hint</source>
         <translation>Poids de classement de la collection sélectionnée ci-dessus.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>Échec de l'écriture en mémoire : {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

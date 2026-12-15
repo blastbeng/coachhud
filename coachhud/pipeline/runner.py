@@ -83,6 +83,21 @@ class PipelineBudgetSpent(PipelineError):
 
 
 @dataclass(frozen=True)
+class MemoryWrite:
+    """What the pipeline did with the memory write, as the window reports it.
+
+    ``state`` is ``stored`` when the answer was remembered, ``failed`` with a
+    ``reason`` when the store refused it, and ``off`` when memory or autocapture was
+    disabled for this request. It is display-only: the note in ``AskOutcome.notes``
+    still carries the same words to the log.
+    """
+
+    state: str = "off"
+    collection: str = ""
+    reason: str = ""
+
+
+@dataclass(frozen=True)
 class AskOutcome:
     """One completed ask, with everything the UI and the log need."""
 
@@ -98,6 +113,7 @@ class AskOutcome:
     elapsed_ms: int = 0
     budget: str = ""
     log_line: Mapping[str, object] | None = None
+    memory: MemoryWrite = field(default_factory=MemoryWrite)
 
     @property
     def text(self) -> str:
@@ -182,6 +198,10 @@ class Pipeline:
         self._lock = threading.Lock()
         self._last: AskOutcome | None = None
         self._budget = SessionBudget.from_config(config)
+        # The window polls this while an ask is in flight: ``writing`` is set just
+        # before the store is called, ``stored``/``failed`` right after, so the
+        # indicator cannot disagree with the outcome it is built from.
+        self.memory_write_state = "idle"
 
     # -- lazily built collaborators -------------------------------------------
 
@@ -460,7 +480,12 @@ class Pipeline:
         report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
         if delivery_note:
             notes.append(delivery_note)
-        stored = self._remember_answer(question, completion.text, game, notes) if memory_on else 0
+        write = (
+            self._remember_answer(question, completion.text, game, notes)
+            if memory_on
+            else MemoryWrite("off")
+        )
+        stored = 1 if write.state == "stored" else 0
         elapsed_ms = int((self._clock() - started) * 1000)
         record = self._log(
             answer,
@@ -488,13 +513,22 @@ class Pipeline:
             elapsed_ms=elapsed_ms,
             budget=self.budget.describe(self._provider_label()),
             log_line=record,
+            memory=write,
         )
 
-    def _remember_answer(self, question: str, answer: str, game: str, notes: list[str]) -> int:
-        """Store a short summary of the answer when ``memory.autocapture`` is on."""
+    def _remember_answer(
+        self, question: str, answer: str, game: str, notes: list[str]
+    ) -> MemoryWrite:
+        """Store a short summary of the answer when ``memory.autocapture`` is on.
+
+        Returns the structured write result the window paints as an indicator; the
+        same words also reach ``notes`` so the JSONL log keeps the outcome.
+        """
         if not bool(self.config.get("memory.autocapture", False)):
-            return 0
+            self.memory_write_state = "off"
+            return MemoryWrite("off")
         summary = f"Q: {question}\nA: {answer}".strip()[:600]
+        self.memory_write_state = "writing"
         try:
             entry = self.memory.remember(
                 summary,
@@ -502,10 +536,12 @@ class Pipeline:
                 meta={"kind": "autocapture", "game": game},
             )
         except MemoryError as exc:
+            self.memory_write_state = "failed"
             notes.append(f"memory: the answer was not stored ({exc})")
-            return 0
+            return MemoryWrite("failed", reason=str(exc))
+        self.memory_write_state = "stored"
         notes.append(f"memory: stored this answer in {entry.collection}")
-        return 1
+        return MemoryWrite("stored", collection=entry.collection)
 
     # -- the provider, with an optional search tool -----------------------------
 

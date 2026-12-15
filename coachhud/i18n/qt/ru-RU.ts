@@ -1137,6 +1137,14 @@
         <translation>Память хранит только текст: никогда снимок экрана, никогда кадр. Записи очищаются и дедуплицируются, база остаётся на этой машине, а извлечённое воспоминание покидает её только как текст промпта выбранному провайдеру.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Запомнено</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Сохранение этого ответа...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>показано: {shown}; {stats}</translation>
     </message>
@@ -1171,6 +1179,10 @@
     <message>
         <source>memory.weight_hint</source>
         <translation>Вес ранжирования выбранной выше коллекции.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>Не удалось записать в память: {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

@@ -737,8 +737,38 @@ def test_autocapture_can_be_switched_off(tmp_path) -> None:
     config.require_valid()
     store = memory_store(config, tmp_path)
     pipeline, _, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
-    pipeline.ask("what now?", deliver=False)
+    outcome = pipeline.ask("what now?", deliver=False)
     assert store.count() == 0
+    # Nothing is written, so the outcome says so instead of claiming a store.
+    assert outcome.memory.state == "off"
+    assert pipeline.memory_write_state == "off"
+
+
+def test_autocapture_reports_the_write_and_the_writing_state(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.set("memory.autocapture", True)
+    config.require_valid()
+    store = memory_store(config, tmp_path)
+    observed: list[str] = []
+    holder: dict[str, object] = {}
+    real_remember = store.remember
+
+    def probing_remember(text, **kwargs):
+        # The store is called while the pipeline is mid-write: the window relies on
+        # exactly this transition (idle -> writing -> stored) being observable.
+        observed.append(holder["pipeline"].memory_write_state)
+        return real_remember(text, **kwargs)
+
+    store.remember = probing_remember  # type: ignore[method-assign]
+    pipeline, _, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
+    holder["pipeline"] = pipeline
+    assert pipeline.memory_write_state == "idle"
+    outcome = pipeline.ask("what now?", deliver=False)
+    assert observed == ["writing"]
+    assert outcome.memory.state == "stored"
+    assert outcome.memory.collection == store.profile_collection()
+    assert pipeline.memory_write_state == "stored"
 
 
 def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
@@ -761,6 +791,7 @@ def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
 
     config = make_config(tmp_path)
     config.set("memory.enabled", True)
+    config.set("memory.autocapture", True)
     config.require_valid()
     pipeline, _, _ = make_pipeline(
         tmp_path, config, RecordingProvider(), memory_store=BrokenStore()
@@ -768,6 +799,9 @@ def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
     outcome = pipeline.ask("what now?", deliver=False)
     assert outcome.answer.text == "Step left and block."
     assert any("memory: unavailable" in note for note in outcome.notes)
+    # The answer still arrives, and the write is reported as failed with its reason.
+    assert outcome.memory.state == "failed"
+    assert "locked" in outcome.memory.reason
 
 
 def test_memory_counts_are_logged_without_text(tmp_path) -> None:

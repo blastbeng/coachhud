@@ -405,10 +405,12 @@
 - id: memory.recording_indicator
   name: A visible recording indicator while memory is being written
   milestone: M11
-  state: missing
-  issue: 22
+  state: works
   tests:
-    - tests/test_ui_main.py::test_the_memory_tab_shows_what_was_stored
+    - tests/test_pipeline.py::test_autocapture_reports_the_write_and_the_writing_state
+    - tests/test_ui_main.py::test_the_indicator_says_writing_while_the_ask_runs
+    - tests/test_ui_main.py::test_a_failed_memory_write_is_shown_with_its_reason
+    - tests/test_ui_main.py::test_with_autocapture_off_the_indicator_stays_dark
 
 - id: history.viewer
   name: Search, copy and export the answer history from inside the app

@@ -79,6 +79,9 @@ TAB_KEYS: tuple[str, ...] = SECTION_KEYS
 
 STATE_REFRESH_MS = 2000
 SPEECH_REFRESH_MS = 500
+#: A memory write is a one-shot event, not a state: the pill says it was stored and
+#: hides itself after this long. No fade, so reduced motion needs no special case.
+MEMORY_INDICATOR_MS = 6000
 
 Asker = Callable[..., Any]
 StateProvider = Callable[[], Target | None]
@@ -235,6 +238,12 @@ class MainWindow(QWidget):
         self._speech_timer.setInterval(SPEECH_REFRESH_MS)
         self._speech_timer.timeout.connect(self.refresh_speech)
         self._speech_timer.start()
+        # The memory pill is a one-shot: it hides itself, so the write is announced
+        # without pinning a line on screen for the rest of the session.
+        self._memory_indicator_timer = QTimer(self)
+        self._memory_indicator_timer.setSingleShot(True)
+        self._memory_indicator_timer.timeout.connect(self._hide_memory_indicator)
+        self._memory_state = "idle"
         self.refresh_profiles()
         self.refresh_state()
         self._log.info("window ready")
@@ -402,6 +411,14 @@ class MainWindow(QWidget):
         self.copy_button.clicked.connect(self.copy_answer)
         # The voice is the low-vision path, so it gets a control and a state, not just a
         # setting: the pill says it is speaking, the button stops this answer at once.
+        # A memory write is the one privacy event a user must be able to see: the
+        # pill says "recording" while the store is called and "remembered" (or why
+        # not) for a moment after, driven by the same outcome the answer carries.
+        self.memory_state = QLabel(answer_card)
+        self.memory_state.setObjectName("memoryState")
+        self.memory_state.setProperty("role", "pill")
+        self.memory_state.setProperty("state", "ok")
+        self.memory_state.setVisible(False)
         self.speech_state = QLabel(answer_card)
         self.speech_state.setObjectName("speechState")
         self.speech_state.setProperty("role", "pill")
@@ -419,6 +436,7 @@ class MainWindow(QWidget):
         head.setSpacing(8)
         head.addWidget(heading)
         head.addStretch(1)
+        head.addWidget(self.memory_state)
         head.addWidget(self.speech_state)
         head.addWidget(self.stop_speaking_button)
         head.addWidget(self.copy_button)
@@ -646,6 +664,57 @@ class MainWindow(QWidget):
     def speech_channel(self) -> Any:
         """Return the spoken channel the ask delivers through; never creates a speaker."""
         return self._delivery.existing("tts")
+
+    def memory_write_state(self) -> str:
+        """Return the indicator state: ``idle``, ``writing``, ``stored``, ``failed`` or ``off``."""
+        return self._memory_state
+
+    def show_memory_indicator(self, state: str, detail: str = "") -> None:
+        """Announce a memory write; ``off``/``idle`` hides the pill.
+
+        ``writing`` stays until the answer arrives, ``stored`` and ``failed`` hide
+        themselves after :data:`MEMORY_INDICATOR_MS`. Nothing animates, so reduced
+        motion needs no branch here.
+        """
+        self._memory_state = state or "idle"
+        self._memory_indicator_timer.stop()
+        if self._memory_state in {"idle", "off"}:
+            self.memory_state.setVisible(False)
+            self.memory_state.clear()
+            self.memory_state.setToolTip("")
+            return
+        if self._memory_state == "writing":
+            text = self.translator.text("memory.recording")
+            style = "ok"
+        elif self._memory_state == "stored":
+            text = self.translator.text("memory.recorded")
+            style = "ok"
+        else:  # failed
+            text = self.translator.text("memory.write_failed", detail=detail)
+            style = "warn"
+        self.memory_state.setText(text)
+        self.memory_state.setProperty("state", style)
+        self.memory_state.style().unpolish(self.memory_state)
+        self.memory_state.style().polish(self.memory_state)
+        self.memory_state.setToolTip(detail)
+        self.memory_state.setVisible(True)
+        if self._memory_state in {"stored", "failed"}:
+            self._memory_indicator_timer.start(MEMORY_INDICATOR_MS)
+
+    def _hide_memory_indicator(self) -> None:
+        """Let the remembered/failed pill disappear; the tooltip keeps the reason."""
+        self._memory_state = "idle"
+        self.memory_state.setVisible(False)
+
+    def _paint_memory_write(self, write: object) -> None:
+        """Show the memory write an outcome carries, or hide the pill when memory was off."""
+        state = str(getattr(write, "state", "off") or "off")
+        if state == "stored":
+            self.show_memory_indicator("stored", str(getattr(write, "collection", "") or ""))
+        elif state == "failed":
+            self.show_memory_indicator("failed", str(getattr(write, "reason", "") or ""))
+        else:
+            self.show_memory_indicator("off")
 
     def refresh_speech(self) -> bool:
         """Paint the speaking indicator from the channel state; return whether it speaks."""
@@ -1501,6 +1570,10 @@ class MainWindow(QWidget):
             return None
         self.answer.setPlainText(self.translator.text("ask.working"))
         self.ask_status.setText("")
+        if self.toggle_memory.isChecked() and bool(self.config.get("memory.autocapture", False)):
+            self.show_memory_indicator("writing")
+        else:
+            self.show_memory_indicator("off")
         asker = self._asker or self._default_ask
         self._thread = AskThread(asker, self.question.text().strip(), self.toggles(), self)
         self._thread.answered.connect(self._on_answered)
@@ -1519,6 +1592,8 @@ class MainWindow(QWidget):
             detail = self.translator.text("ask.status_notes", detail=detail, notes="; ".join(notes))
         self.ask_status.setText(detail)
         self.ask_status.setToolTip("\n".join(notes))
+        write = getattr(outcome, "memory", None)
+        self._paint_memory_write(write)
         # The answer may already be spoken: paint the indicator now instead of waiting
         # for the poll, so the stop control is there while the first sentence plays.
         self.refresh_speech()

@@ -1121,6 +1121,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>La memoria conserva solo testo: mai uno screenshot, mai un fotogramma. Le scritture sono oscurate e deduplicate, il database resta su questa macchina e un ricordo recuperato la lascia solo come testo del prompt verso il provider scelto.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Memorizzata</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Sto registrando questa risposta...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>{shown} mostrati; {stats}</translation>
     </message>
@@ -1155,6 +1163,10 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>memory.weight_hint</source>
         <translation>Peso di ordinamento della collezione selezionata sopra.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>Scrittura in memoria non riuscita: {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

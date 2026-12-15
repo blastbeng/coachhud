@@ -1121,6 +1121,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>A memória guarda apenas texto: nunca uma captura, nunca um quadro. As gravações são redigidas e deduplicadas, o banco permanece nesta máquina e uma memória recuperada só sai como texto do prompt para o provedor escolhido.</translation>
     </message>
     <message>
+        <source>memory.recorded</source>
+        <translation>Lembrada</translation>
+    </message>
+    <message>
+        <source>memory.recording</source>
+        <translation>Salvando esta resposta...</translation>
+    </message>
+    <message>
         <source>memory.shown</source>
         <translation>{shown} exibidas; {stats}</translation>
     </message>
@@ -1155,6 +1163,10 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>memory.weight_hint</source>
         <translation>Peso de ordenação da coleção selecionada acima.</translation>
+    </message>
+    <message>
+        <source>memory.write_failed</source>
+        <translation>Falha ao gravar na memória: {detail}</translation>
     </message>
     <message>
         <source>onboarding.back</source>

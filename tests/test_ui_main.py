@@ -506,6 +506,70 @@ def test_the_memory_tab_shows_what_was_stored(app, tmp_path) -> None:
     assert "1 shown" in window.memory_browser.status.text()
 
 
+def _mem_outcome(*, state: str = "stored", collection: str = "profile:default", reason: str = ""):
+    from types import SimpleNamespace
+
+    outcome = Outcome()
+    outcome.memory = SimpleNamespace(state=state, collection=collection, reason=reason)
+    return outcome
+
+
+def test_the_indicator_says_writing_while_the_ask_runs(app, tmp_path) -> None:
+    release = threading.Event()
+    started_asking = threading.Event()
+
+    def slow(question: str, **toggles: bool) -> Outcome:
+        started_asking.set()
+        release.wait(5)
+        return _mem_outcome()
+
+    window = make_window(tmp_path, asker=slow)
+    assert window.memory_write_state() == "idle"
+    window.ask_now()
+    assert started_asking.wait(5)
+    # While the answer is still being produced the pill says a write may be coming...
+    assert window.memory_write_state() == "writing"
+    assert window.memory_state.text() == window.translator.text("memory.recording")
+    release.set()
+    wait_for_ask(window)
+    # ...and when it lands it names the outcome, from the same write the answer carries.
+    assert window.memory_write_state() == "stored"
+    assert window.memory_state.text() == window.translator.text("memory.recorded")
+
+
+def test_a_failed_memory_write_is_shown_with_its_reason(app, tmp_path) -> None:
+    window = make_window(
+        tmp_path,
+        asker=lambda question, **toggles: _mem_outcome(
+            state="failed", reason="the database is locked"
+        ),
+    )
+    window.ask_now()
+    wait_for_ask(window)
+    assert window.memory_write_state() == "failed"
+    assert "the database is locked" in window.memory_state.text()
+    assert window.memory_state.property("state") == "warn"
+
+
+def test_with_autocapture_off_the_indicator_stays_dark(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.config.set("memory.autocapture", False)
+    window.ask_now()
+    wait_for_ask(window)
+    assert window.memory_write_state() == "off"
+    assert not window.memory_state.isVisible()
+
+
+def test_the_memory_pill_hides_itself_after_being_remembered(app, tmp_path) -> None:
+    window = make_window(tmp_path, asker=lambda question, **toggles: _mem_outcome())
+    window.ask_now()
+    wait_for_ask(window)
+    assert window.memory_write_state() == "stored"
+    window._hide_memory_indicator()
+    assert window.memory_write_state() == "idle"
+    assert not window.memory_state.isVisible()
+
+
 def test_the_window_owns_one_local_runtime_so_the_server_has_one_owner(app, tmp_path) -> None:
     # The llama-server child belongs to one manager: the page that starts it and the ask
     # that uses it must reach the same object, or the second ask is told another server

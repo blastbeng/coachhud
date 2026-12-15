@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A visible recording indicator for the memory write.** `memory.autocapture` promises a
+  transient sign while an answer is stored, and now the main window shows one: a pill that says
+  "recording" while the store is called, then "remembered" (or the exact reason the write
+  failed) for a few seconds. It reads the same structured write the answer carries, so the pill
+  and the log note cannot disagree, and it stays dark when memory or autocapture is off for the
+  request. Display-only, no extra write, no extra prompt text.
 - **The cards pick the llama.cpp build, and an NVIDIA card gets a choice.** One table decides it:
   NVIDIA offers CUDA (the default) and Vulkan, an AMD or Intel card offers Vulkan only, an Apple
   machine offers Metal, and a machine with no usable GPU ends on the CPU build. `llamacpp.backend`

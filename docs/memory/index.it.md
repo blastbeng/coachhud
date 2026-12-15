@@ -94,7 +94,9 @@ confermare, e un file che aveva già un `ttl_days` finito non ha bisogno di ceri
 - Esplicitamente, dalla UI o con `--ask --ask-memory`: la risposta può segnalare qualcosa da
   tenere.
 - Automaticamente, solo con `memory.autocapture` attivo: un breve riassunto `D: … / R: …` nella
-  collezione del profilo, massimo 600 caratteri.
+  collezione del profilo, massimo 600 caratteri. Mentre lo store viene chiamato la finestra mostra
+  una pillola "registrazione", poi "memorizzata" (o il motivo del fallimento) per qualche secondo,
+  guidata dallo stesso esito che porta con sé la risposta.
 - Mai da uno screenshot, mai un'immagine, mai un frame grezzo. Il percorso di scrittura non ha
   proprio un parametro per le immagini.
 
