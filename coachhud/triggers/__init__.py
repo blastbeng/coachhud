@@ -2,10 +2,12 @@
 
 *Ask now* is a click and always available; the hotkey is an optional accelerator
 bound with the documented Win32 ``RegisterHotKey`` call — no keyboard hook, no
-input synthesis; the continuous coaching loop reads the window again on a timer
-inside guards that cannot be configured away (needs an attached window, bounded
-ask count, stops on the first error), and the player switches it off from the
-main window. An ``online`` profile keeps it too, with a warning.
+input synthesis; the continuous coaching loop watches the attached window on its
+own cadence and speaks only when the screen changed, the cooldown expired and the
+advice is not a repeat. It is armed by default, it is stopped only by the player or
+by a typed automatic pause (target lost, exclusive fullscreen, provider unreachable,
+budget exhausted, safe-mode, model unloaded, needs setup), and an ``online`` profile
+keeps it too, with a warning.
 
 Nothing here touches the game: this package only decides when a request starts.
 """
@@ -45,37 +47,91 @@ from coachhud.triggers.hotkey import (
     virtual_key,
     windows_binding,
 )
+from coachhud.triggers.policy import (
+    ADVISE,
+    ADVISING,
+    ARMED,
+    OBSERVING,
+    PAUSE_BUDGET,
+    PAUSE_FULLSCREEN,
+    PAUSE_MODEL_UNLOADED,
+    PAUSE_NEEDS_SETUP,
+    PAUSE_PROVIDER,
+    PAUSE_REASONS,
+    PAUSE_SAFE_MODE,
+    PAUSE_TARGET_LOST,
+    PAUSE_USER,
+    THINKING,
+    WAIT,
+    AdviceRecord,
+    CoachingPolicy,
+    Decision,
+    Observation,
+    PolicyStatus,
+    change_ratio,
+    difference_ratio,
+    fingerprint,
+    pause_reason_for_error,
+    thumbnail,
+)
+from coachhud.triggers.policy import PAUSED as COACH_PAUSED
 
 __all__ = [
+    "ADVISE",
+    "ADVISING",
+    "ARMED",
     "ASK_ACCEPTED",
     "ASK_BUSY",
     "ASK_DEBOUNCED",
     "ASK_NO_TARGET",
     "ASK_REFUSED",
+    "COACH_PAUSED",
     "COACH_QUESTION",
     "MAX_INTERVAL_S",
     "MIN_INTERVAL_S",
+    "OBSERVING",
     "OFF",
     "ONLINE_WARNING",
     "PAUSED",
+    "PAUSE_BUDGET",
+    "PAUSE_FULLSCREEN",
+    "PAUSE_MODEL_UNLOADED",
+    "PAUSE_NEEDS_SETUP",
+    "PAUSE_PROVIDER",
+    "PAUSE_REASONS",
+    "PAUSE_SAFE_MODE",
+    "PAUSE_TARGET_LOST",
+    "PAUSE_USER",
     "RUNNING",
     "SOURCE_BUTTON",
     "SOURCE_CONTINUOUS",
     "SOURCE_HOTKEY",
     "STOPPED",
+    "THINKING",
+    "WAIT",
+    "AdviceRecord",
     "AskCoordinator",
     "AskResult",
+    "CoachingPolicy",
     "ContinuousMode",
     "ContinuousStatus",
+    "Decision",
     "Hotkey",
     "HotkeyBackend",
     "HotkeyError",
     "NullHotkeyBackend",
+    "Observation",
+    "PolicyStatus",
     "TriggerController",
     "Win32HotkeyBackend",
+    "change_ratio",
     "create_hotkey_backend",
     "describe_triggers",
+    "difference_ratio",
+    "fingerprint",
     "parse",
+    "pause_reason_for_error",
+    "thumbnail",
     "virtual_key",
     "windows_binding",
 ]

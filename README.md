@@ -52,13 +52,17 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
   queue, text-to-speech, an append-only history you can search, copy and export from inside the
   window, and a clipboard copy that only writes the answer you just asked for. None of them takes
   focus or intercepts a click meant for the game.
-- **It coaches while you play, on by default.** The loop reads the attached window every 30
-  seconds and answers a coaching question — "what is the next thing to do, given what you already
-  advised" — so consecutive answers describe what changed instead of echoing the last one. It arms
-  itself when a window is attached, one button stops it (and the stop is remembered), and an
-  `online` profile runs it with a warning; the hotkey stays optional and *Ask now* is always
-  there. Guardrails in code: attached window required, 5–600 s interval, a bounded ask count and a
-  stop on the first error.
+- **It coaches while you play, on by default.** Every few seconds the loop grabs the attached
+  window, compares it with the frame before, and speaks only when something meaningful changed. It
+  answers a coaching question — "what is the next thing to do, given what you already advised" —
+  so consecutive answers build on one another instead of echoing the last one. It arms itself when
+  a window is attached and on `online` profiles too (with a one-time warning); one button pauses
+  it, the pause is remembered per profile, and the hotkey stays optional with *Ask now* always
+  there. Guardrails in code: a warm-up before the first advice, a change threshold, a 45 s cooldown,
+  per-minute and per-hour caps, a fingerprint that suppresses a repeated advice, one request in
+  flight (a tick that fires meanwhile is dropped, not queued), and typed pauses with a visible
+  reason — target lost, exclusive fullscreen, provider unreachable (with backoff), budget
+  exhausted, safe-mode, model unloaded, needs setup.
 - **Web search, on by default.** SearXNG first (JSON, then HTML), optional keyed engines, a disk
   cache, and results injected as untrusted blocks with plain-text citations.
 - **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global

@@ -137,9 +137,19 @@ Ask now is always a click; the hotkey and continuous mode are optional.
 | `triggers.ask_hotkey` | accelerator | `""` | Optional accelerator for Ask now, e.g. Ctrl+Alt+H; empty means no hotkey. |
 | `triggers.ask_min_interval_s` | number — min 0, max 120 | `2.0` | Minimum seconds between two asks; extra clicks and key presses are ignored. |
 | `triggers.continuous_enabled` | boolean | `true` | Coach the player on a timer: look at the window again and say what to do next. On by default, on every profile, and switched off from the main window. |
-| `triggers.continuous_interval_s` | integer — min 5, max 600 | `30` | Seconds between continuous asks. |
-| `triggers.continuous_max_asks` | integer — min 1, max 1000 | `20` | Continuous mode stops after this many asks in one run. |
-| `triggers.continuous_stop_on_error` | boolean | `true` | Stop continuous mode after the first failed ask. |
+| `triggers.paused_profiles` | list of strings | `[]` | Profiles whose coach the player paused. A pause is remembered across restarts and is per profile, so resuming one game never resumes another. |
+| `triggers.continuous_interval_s` | integer — min 1, max 600 | `4` | Seconds between two looks at the window. The coach only speaks when the screen changed and the advice is worth it. |
+| `triggers.continuous_max_asks` | integer — min 0, max 1000 | `0` | Stop the coach after this many advisories; 0 means it never stops on its own and only the player (or a typed pause) can end it. |
+| `triggers.continuous_stop_on_error` | boolean | `false` | Stop the coach after a failed ask instead of pausing, backing off and retrying alone. Off by default: an unreachable provider is a typed pause. |
+| `triggers.change_threshold` | number — min 0, max 1 | `0.02` | Share of the downscaled frame that must change before the coach speaks. Under it the screen counts as static and the coach stays quiet. |
+| `triggers.advice_min_gap_s` | integer — min 0, max 3600 | `45` | Minimum seconds between two pieces of advice: the cooldown floor. |
+| `triggers.advice_per_minute` | integer — min 1, max 60 | `6` | Ceiling on advice per minute, whatever the screen does. |
+| `triggers.advice_per_hour` | integer — min 1, max 600 | `60` | Ceiling on advice per hour, whatever the screen does. |
+| `triggers.frames_per_minute` | integer — min 1, max 120 | `6` | Hard ceiling on frames sent to a remote model per minute. |
+| `triggers.fingerprint_ttl_s` | integer — min 0, max 86400 | `900` | Seconds during which an advice identical to a previous one is suppressed. |
+| `triggers.warmup_frames` | integer — min 0, max 60 | `2` | Frames observed before the first advice, so a loading screen or a fade-in gets no advice. |
+| `triggers.stuck_after_s` | integer — min 5, max 3600 | `90` | Seconds without a change after which the log calls the player stuck. It lowers the cadence; it never invents advice. |
+| `triggers.observation_window` | integer — min 1, max 600 | `60` | Thumbnails kept in the rolling observation window (memory only, bounded). |
 
 ## `search` — Web search
 

@@ -37,7 +37,21 @@ from coachhud.pipeline.availability import (
     ToolState,
     resolve_tools,
 )
-from coachhud.triggers import OFF, PAUSED, RUNNING, STOPPED, TriggerController
+from coachhud.triggers import (
+    OFF,
+    PAUSE_BUDGET,
+    PAUSE_FULLSCREEN,
+    PAUSE_MODEL_UNLOADED,
+    PAUSE_NEEDS_SETUP,
+    PAUSE_PROVIDER,
+    PAUSE_SAFE_MODE,
+    PAUSE_TARGET_LOST,
+    PAUSE_USER,
+    PAUSED,
+    RUNNING,
+    STOPPED,
+    TriggerController,
+)
 from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.local_model_page import LocalModelPage
@@ -143,6 +157,7 @@ class MainWindow(QWidget):
         hotkey_backend: Any = None,
         trigger_threaded: bool = True,
         trigger_clock: Callable[[], float] | None = None,
+        coach_probe: Callable[[], Any] | None = None,
         path: str | Path | None = None,
         confirm: Callable[[str, str], bool] | None = None,
         parent: QWidget | None = None,
@@ -169,6 +184,9 @@ class MainWindow(QWidget):
         self._trigger_threaded = trigger_threaded
         self._trigger_clock = trigger_clock or time.monotonic
         self._trigger_toggles: dict[str, bool] = {}
+        # The coaching policy reads one frame per tick. Production points this at the real
+        # pipeline; a test injects a scripted frame so the loop is driven without a display.
+        self._coach_probe = coach_probe
         # A player who pressed Stop must not be talked over again: the auto-arm on
         # attach only fires while this is False.
         self._coach_stopped = False
@@ -1688,7 +1706,8 @@ class MainWindow(QWidget):
             "tools": self.toggle_tools.isChecked(),
         }
 
-    def _default_ask(self, question: str, **toggles: bool) -> Any:
+    def _pipeline_for(self) -> Any:
+        """Return the window's pipeline, rebuilt against the current configuration."""
         from coachhud.pipeline import Pipeline
 
         # The window's own router is handed over, so the stop button and the pipeline
@@ -1705,7 +1724,16 @@ class MainWindow(QWidget):
             # again instead of keeping a provider pointed at a port that may be gone.
             self._pipeline.config = self.config
             self._pipeline.reset_provider()
-        return self._pipeline.ask(question, **toggles)
+        return self._pipeline
+
+    def _default_ask(self, question: str, **toggles: bool) -> Any:
+        return self._pipeline_for().ask(question, **toggles)
+
+    def coach_probe(self) -> Any:
+        """Capture one frame for the coaching policy; the pipeline reuses it for the ask."""
+        if self._coach_probe is not None:
+            return self._coach_probe()
+        return self._pipeline_for().probe_frame()
 
     def teach_coach(self) -> str:
         """Store a fact the coach must remember about this game; return the sentence shown.
@@ -1759,21 +1787,44 @@ class MainWindow(QWidget):
             hotkey_backend=self._trigger_backend,
             clock=self._trigger_clock,
             threaded=self._trigger_threaded,
+            probe=self.coach_probe,
         )
         self._log.info("triggers: %s", self.trigger.start())
+        # A pause belongs to the profile it was made on and survives a restart: the
+        # player who paused one game is not talked over the next time it is attached.
+        if self.config.active_profile in self._paused_profiles():
+            self.trigger.continuous.pause(PAUSE_USER)
         self.refresh_triggers()
         return self.trigger
+
+    def _paused_profiles(self) -> list[str]:
+        """Return the profiles whose coach the player paused, as the configuration stores them."""
+        stored = self.config.get("triggers.paused_profiles", []) or []
+        return [str(name) for name in stored] if isinstance(stored, list) else []
+
+    def _remember_pause(self, paused: bool) -> None:
+        """Store the pause for the active profile and write it, without losing the window."""
+        names = [name for name in self._paused_profiles() if name != self.config.active_profile]
+        if paused:
+            names.append(self.config.active_profile)
+        self.config.set("triggers.paused_profiles", names)
+        if self.path is None:
+            return
+        try:
+            self.config.save(self.path)
+        except OSError as exc:  # a read-only file is a status line, not a crash
+            self._log.error("pause not saved: %s", exc)
 
     def _remember_toggles(self) -> dict[str, bool]:
         """Keep the snapshot the trigger thread asks with in step with the switches."""
         self._trigger_toggles = self.toggles()
         return self._trigger_toggles
 
-    def _triggered_ask(self, question: str) -> Any:
+    def _triggered_ask(self, question: str, **options: Any) -> Any:
         """Run one ask started by the hotkey or the timer, and report it on this thread."""
         asker = self._asker or self._default_ask
         try:
-            outcome = asker(question, **dict(self._trigger_toggles))
+            outcome = asker(question, **dict(self._trigger_toggles), **options)
         except Exception as exc:
             self.triggered_failed.emit(f"{type(exc).__name__}: {exc}")
             raise
@@ -1790,14 +1841,20 @@ class MainWindow(QWidget):
         trigger = self.trigger
         if trigger is None:
             return ""
-        if trigger.continuous.state in {RUNNING, PAUSED}:
-            trigger.continuous.stop()
-            self._coach_stopped = True
-            self._log.info("coach stopped by the player")
+        if trigger.continuous.state == RUNNING:
+            trigger.continuous.pause(PAUSE_USER)
+            self._remember_pause(True)
+            self._log.info("coach paused by the player")
+        elif trigger.continuous.state == PAUSED:
+            trigger.continuous.resume()
+            self._remember_pause(False)
+            self._log.info("coach resumed by the player")
         else:
             result = trigger.continuous.start(self.question.text().strip())
             self._coach_stopped = not result.accepted
-            if not result.accepted:
+            if result.accepted:
+                self._remember_pause(False)
+            else:
                 self._log.info("coach refused: %s", result.reason)
         self.refresh_triggers()
         return self.trigger_continuous_state.text()
@@ -1817,6 +1874,8 @@ class MainWindow(QWidget):
         trigger = self.trigger
         if trigger is None or not attached or self._coach_stopped:
             return
+        if self.config.active_profile in self._paused_profiles():
+            return
         if not bool(self.config.get("triggers.continuous_enabled", False)):
             return
         if bool(self.config.get("app.safe_mode", False)):
@@ -1829,29 +1888,70 @@ class MainWindow(QWidget):
             self.refresh_triggers()
 
     def _paint_coach(self, status: object) -> str:
-        """Paint the coach bar on the first screen; return the sentence shown."""
+        """Paint the coach state on the first screen; return the sentence shown.
+
+        The indicator is the promise made visible: ``armed``, ``observing``, ``thinking``,
+        ``advising`` or ``paused`` with the typed reason, never a spinner and never a stale
+        "thinking" after a pause.
+        """
         trigger = self.trigger
         interval = trigger.continuous.interval_s if trigger is not None else 0
         state = str(getattr(status, "state", OFF))
+        display = str(getattr(status, "display", "") or state)
         running = state in {RUNNING, PAUSED}
-        if running:
-            text = self.translator.text(
-                "home.coach_running",
-                seconds=interval,
-                asks=int(getattr(status, "asks", 0)),
-                max=int(getattr(status, "max_asks", 0)),
-            )
-        elif state == STOPPED:
+        if state == STOPPED:
             text = self.translator.text(
                 "home.coach_stopped", reason=str(getattr(status, "reason", "") or "—")
             )
-        elif Identity.from_config(self.config).empty:
-            text = self.translator.text("home.coach_waiting")
+        elif not running:
+            key = (
+                "home.coach_waiting"
+                if Identity.from_config(self.config).empty
+                else "home.coach_off"
+            )
+            text = self.translator.text(key)
+        elif display == "paused":
+            text = self.translator.text(
+                "coach.state.paused", reason=self.pause_text(str(getattr(status, "reason", "")))
+            )
         else:
-            text = self.translator.text("home.coach_off")
+            key = {
+                "observing": "coach.state.observing",
+                "thinking": "coach.state.thinking",
+                "advising": "coach.state.advising",
+            }.get(display, "coach.state.armed")
+            text = self.translator.text(
+                key,
+                seconds=interval,
+                change=round(float(getattr(status, "change", 0.0) or 0.0) * 100),
+                advisories=int(getattr(status, "asks", 0)),
+            )
         self.coach_state.setText(text)
-        self.coach_button.setText(self.translator.text("coach.stop" if running else "coach.start"))
+        # One control with two faces: "Stop" while it is watching, "Start" once paused or off,
+        # so the button always says what the next click will do.
+        self.coach_button.setText(
+            self.translator.text("coach.stop" if state == RUNNING else "coach.start")
+        )
         return text
+
+    def pause_text(self, reason: str) -> str:
+        """Translate a typed pause reason, keeping the retry seconds when there are any."""
+        if reason.startswith(PAUSE_PROVIDER):
+            seconds = "?"
+            for part in reason.replace("(", " ").replace(")", " ").split():
+                if part.endswith("s") and part[:-1].isdigit():
+                    seconds = part[:-1]
+            return self.translator.text("coach.pause.provider", seconds=seconds)
+        key = {
+            PAUSE_USER: "coach.pause.user",
+            PAUSE_TARGET_LOST: "coach.pause.target",
+            PAUSE_FULLSCREEN: "coach.pause.fullscreen",
+            PAUSE_BUDGET: "coach.pause.budget",
+            PAUSE_SAFE_MODE: "coach.pause.safe_mode",
+            PAUSE_MODEL_UNLOADED: "coach.pause.model_unloaded",
+            PAUSE_NEEDS_SETUP: "coach.pause.setup",
+        }.get(reason)
+        return self.translator.text(key) if key else reason
 
     def refresh_triggers(self) -> dict[str, str]:
         """Paint the accelerator and continuous state; return the two sentences shown."""
@@ -1872,12 +1972,22 @@ class MainWindow(QWidget):
         )
         status = trigger.continuous.status()
         if status.state == RUNNING:
+            key = {
+                "observing": "triggers.continuous_observing",
+                "thinking": "triggers.continuous_thinking",
+                "advising": "triggers.continuous_advising",
+            }.get(status.coaching, "triggers.continuous_armed")
             continuous_text = self.translator.text(
-                "triggers.continuous_running", asks=status.asks, max=status.max_asks
+                key,
+                asks=status.asks,
+                suppressed=status.suppressed,
+                dropped=status.dropped,
             )
         elif status.state == PAUSED:
             continuous_text = self.translator.text(
-                "triggers.continuous_paused", asks=status.asks, max=status.max_asks
+                "triggers.continuous_paused_reason",
+                reason=self.pause_text(status.reason),
+                asks=status.asks,
             )
         elif status.state == STOPPED:
             continuous_text = self.translator.text(
@@ -1891,9 +2001,8 @@ class MainWindow(QWidget):
             continuous_text = self.translator.text("triggers.continuous_off")
         self.trigger_hotkey_state.setText(hotkey_text)
         self.trigger_continuous_state.setText(continuous_text)
-        running = status.state in {RUNNING, PAUSED}
         self.trigger_continuous_button.setText(
-            self.translator.text("coach.stop" if running else "coach.start")
+            self.translator.text("coach.stop" if status.state == RUNNING else "coach.start")
         )
         self._paint_coach(status)
         return {"hotkey": hotkey_text, "continuous": continuous_text}

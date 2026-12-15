@@ -557,7 +557,7 @@
     - tests/test_pipeline.py::test_a_turn_is_recorded_so_the_next_prompt_builds_on_it
     - tests/test_pipeline.py::test_the_pipeline_leaves_the_writing_to_the_history_channel_it_enabled
     - tests/test_replay.py::test_the_second_advice_sees_the_first_one_in_its_prompt
-    - tests/test_replay.py::test_identical_advice_is_recorded_as_a_repeat_with_its_original
+    - tests/test_replay.py::test_a_repeated_advice_is_suppressed_instead_of_delivered_twice
 
 - id: coaching.replay_harness
   name: The loop can be replayed on recorded footage, offline, and its advice log scored
@@ -571,3 +571,56 @@
     - tests/test_replay.py::test_a_missing_recording_is_a_pending_reason_not_a_crash
     - tests/test_cli.py::test_coach_runs_the_loop_headless_and_writes_the_advice_log
     - tests/test_cli.py::test_replay_plays_a_recording_through_the_same_loop
+
+- id: coaching.change_detection
+  name: The coach speaks only when the screen meaningfully changed, after a warm-up
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_a_loading_screen_gets_no_advice_until_the_window_has_settled
+    - tests/test_coach_policy.py::test_a_static_screen_is_silence_even_when_the_cooldown_elapsed
+    - tests/test_coach_policy.py::test_one_real_change_gives_one_advice_and_the_next_frame_is_quiet
+
+- id: coaching.change_threshold
+  name: A change under the configured threshold counts as a static screen
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_identical_frames_produce_no_change
+    - tests/test_coach_policy.py::test_a_moving_marker_clears_the_threshold_and_a_tiny_change_does_not
+
+- id: coaching.cooldown_and_caps
+  name: A minimum gap between advice and per-minute, per-hour and frames-per-minute ceilings
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_the_minimum_gap_between_two_pieces_of_advice_is_respected
+    - tests/test_coach_policy.py::test_the_caps_stop_a_commentator_without_a_pause
+
+- id: coaching.dedupe
+  name: An advice identical to a recent one is suppressed before any channel sees it
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_a_repeated_advice_is_suppressed_until_its_ttl_expires
+    - tests/test_pipeline.py::test_a_duplicate_advice_is_suppressed_before_any_channel_sees_it
+    - tests/test_replay.py::test_a_repeated_advice_is_suppressed_instead_of_delivered_twice
+
+- id: coaching.typed_pause
+  name: Every pause is a typed state with a visible reason, and a provider failure resumes alone
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_every_documented_pause_reason_is_a_typed_state
+    - tests/test_coach_policy.py::test_a_provider_pause_retries_alone_after_its_delay
+    - tests/test_coach_policy.py::test_a_failure_maps_to_the_reason_the_indicator_shows
+    - tests/test_triggers.py::test_continuous_mode_keeps_running_after_an_error_when_asked_to
+    - scripts/qa-walk.py#shell.triggers
+
+- id: coaching.one_request_in_flight
+  name: A tick during an in-flight request is dropped and counted, never queued
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_a_tick_during_a_request_in_flight_is_dropped_and_counted
+    - tests/test_coach_policy.py::test_the_loop_hands_the_probed_frame_to_the_same_pipeline_ask

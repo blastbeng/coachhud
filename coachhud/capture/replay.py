@@ -141,6 +141,20 @@ class ReplayGrabber:
         """
         self._index = max(0, min(int(index), len(self._paths)))
 
+    def peek(self) -> Frame:
+        """Return the frame at the current position without consuming it.
+
+        The coaching policy observes the frame and hands the very same image to the ask, so
+        one tick captures once and the model sees what the change detector judged.
+        """
+        if not self._paths:
+            raise ReplayError(
+                f"{self.directory} holds no frames (looked for {', '.join(FRAME_SUFFIXES)})"
+            )
+        if self._index >= len(self._paths):
+            raise ReplayExhausted(f"the recording ended after {len(self._paths)} frame(s)")
+        return self._frame_at(self._index)
+
     def grab(self) -> Frame:
         """Return the next frame of the recording, or say that it ended."""
         if not self._paths:
@@ -151,9 +165,13 @@ class ReplayGrabber:
             if not self.loop:
                 raise ReplayExhausted(f"the recording ended after {len(self._paths)} frame(s)")
             self._index = 0
-        path = self._paths[self._index]
         index = self._index
         self._index += 1
+        return self._frame_at(index)
+
+    def _frame_at(self, index: int) -> Frame:
+        """Load one recorded frame and downscale it exactly like the live path."""
+        path = self._paths[index]
         try:
             with Image.open(path) as opened:
                 image = opened.convert("RGB").copy()

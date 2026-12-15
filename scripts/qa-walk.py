@@ -440,7 +440,7 @@ class Walk:
 
         from coachhud.delivery import DeliveryRouter
         from coachhud.delivery.router import TtsChannel
-        from coachhud.triggers import RUNNING
+        from coachhud.triggers import PAUSED, RUNNING
         from coachhud.ui.main_window import create_window
 
         # The voice is the one boundary fake of this step: a real speaker would talk to
@@ -552,16 +552,26 @@ class Walk:
         if button.text() != window.translator.text("coach.stop"):
             raise WalkError(f"the button still reads {button.text()!r} after starting")
         running = window.translator.text(
-            "triggers.continuous_running", asks=0, max=window.trigger.continuous.max_asks
+            "triggers.continuous_armed", asks=0, suppressed=0, dropped=0
         )
         if window.trigger_continuous_state.text() != running:
             raise WalkError(
-                f"the page does not report the running ask count: "
+                f"the page does not report the armed state: "
                 f"{window.trigger_continuous_state.text()!r}"
             )
         self.click(button)
-        if window.trigger.continuous.state == RUNNING:
-            raise WalkError("the continuous button did not stop the timer")
+        if window.trigger.continuous.state != PAUSED:
+            raise WalkError("the continuous button did not pause the coach")
+        paused = window.translator.text(
+            "triggers.continuous_paused_reason",
+            reason=window.pause_text("user paused"),
+            asks=0,
+        )
+        if window.trigger_continuous_state.text() != paused:
+            raise WalkError(
+                f"the page does not name the typed pause reason: "
+                f"{window.trigger_continuous_state.text()!r}"
+            )
         if button.text() != window.translator.text("coach.start"):
             raise WalkError("the button did not come back to Start")
         self.record(

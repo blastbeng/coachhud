@@ -32,8 +32,17 @@ from coachhud.triggers.hotkey import (
     create_hotkey_backend,
     parse,
 )
+from coachhud.triggers.policy import (
+    PAUSE_PROVIDER,
+    PAUSE_SAFE_MODE,
+    PAUSE_TARGET_LOST,
+    PAUSE_USER,
+    CoachingPolicy,
+    pause_reason_for_error,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.capture.base import Frame
     from coachhud.config import Config
 
 SOURCE_BUTTON = "button"
@@ -56,7 +65,7 @@ RUNNING = "running"
 PAUSED = "paused"
 STOPPED = "stopped"
 
-MIN_INTERVAL_S = 5
+MIN_INTERVAL_S = 1
 MAX_INTERVAL_S = 600
 
 #: The online-profile warning: continuous coaching stays available there, but the
@@ -101,17 +110,33 @@ class AskResult:
 
 @dataclass(frozen=True)
 class ContinuousStatus:
-    """The state of continuous mode, as the UI and the log report it."""
+    """The state of continuous mode, as the UI and the log report it.
+
+    ``state`` is the timer's own state (running, paused, stopped, off) and ``display`` is the
+    coaching state the player sees: ``armed / observing / thinking / advising / paused``, with
+    the typed reason in ``reason``. They differ on purpose — a paused timer that is really
+    observing a static screen is not the same thing as a user pause, and the window says so.
+    """
 
     state: str
     asks: int
     max_asks: int
     reason: str = ""
+    display: str = ""
+    change: float = 0.0
+    suppressed: int = 0
+    dropped: int = 0
+    last_advice: str = ""
 
     @property
     def running(self) -> bool:
         """Return True while the timer is armed or ticking."""
         return self.state in {RUNNING, PAUSED}
+
+    @property
+    def coaching(self) -> str:
+        """Return the coaching state, falling back to the timer state for old callers."""
+        return self.display or self.state
 
 
 class AskCoordinator:
@@ -135,6 +160,8 @@ class AskCoordinator:
         self._asks = 0
         self._last_error = ""
         self._last_result: AskResult | None = None
+        self._last_text = ""
+        self._last_ok = False
 
     @property
     def attached(self) -> Callable[[], bool]:
@@ -162,8 +189,23 @@ class AskCoordinator:
         """Return the most recent result, accepted or refused."""
         return self._last_result
 
-    def request(self, question: str = "", source: str = SOURCE_BUTTON) -> AskResult:
-        """Ask the model now, or say why the request was refused."""
+    @property
+    def last_text(self) -> str:
+        """Return the answer text of the last completed ask, empty for a failure."""
+        return self._last_text
+
+    @property
+    def last_ok(self) -> bool:
+        """Return True when the most recent completed ask returned without raising."""
+        return self._last_ok
+
+    def request(self, question: str = "", source: str = SOURCE_BUTTON, **options: Any) -> AskResult:
+        """Ask the model now, or say why the request was refused.
+
+        ``options`` are forwarded untouched to the ask callable, which is how a coaching
+        tick hands over the frame it just judged and the dedupe gate: one pipeline, one
+        contract, no second path for the loop.
+        """
         if not self._attached():
             return self._remember(
                 AskResult(False, ASK_NO_TARGET, "no window attached: pick one first", source)
@@ -187,11 +229,13 @@ class AskCoordinator:
                     AskResult(False, ASK_BUSY, "a request is already in flight", source)
                 )
             self._last_error = ""
+            self._last_ok = False
             self._last_ask = now
             self._asks += 1
             self._thread = threading.Thread(
                 target=self._run,
                 args=(question,),
+                kwargs=dict(options),
                 name="coachhud-ask",
                 daemon=True,
             )
@@ -203,11 +247,21 @@ class AskCoordinator:
         self._last_result = result
         return result
 
-    def _run(self, question: str) -> None:
+    def _run(self, question: str, **options: Any) -> None:
         try:
-            self._ask(question)
+            result = self._ask(question, **options)
         except Exception as exc:  # the ask callable is the app's, not ours
+            self._last_text = ""
+            self._last_ok = False
             self._last_error = str(exc) or exc.__class__.__name__
+            return
+        text = getattr(result, "text", None)
+        self._last_text = str(text) if text is not None else str(result or "")
+        self._last_ok = True
+
+    def clear_error(self) -> None:
+        """Forget the last failure, so the next guard check does not act on it twice."""
+        self._last_error = ""
 
     def wait_idle(self, timeout: float = 5.0) -> bool:
         """Wait for the running ask to finish; return False on timeout."""
@@ -230,21 +284,29 @@ class ContinuousMode:
         self,
         coordinator: AskCoordinator,
         *,
-        interval_s: float = 30,
-        max_asks: int = 20,
-        stop_on_error: bool = True,
+        interval_s: float = 4,
+        max_asks: int = 0,
+        stop_on_error: bool = False,
         context: str = "singleplayer",
         clock: Callable[[], float] = time.monotonic,
         threaded: bool = True,
+        probe: Callable[[], Frame | None] | None = None,
+        policy: CoachingPolicy | None = None,
+        backoff_s: float = 2.0,
     ) -> None:
         self.coordinator = coordinator
         self.interval_s = max(MIN_INTERVAL_S, min(MAX_INTERVAL_S, int(interval_s)))
-        self.max_asks = max(1, int(max_asks))
+        # 0 means "never stop on its own": the loop is the product, and only the player (or
+        # a typed automatic pause) may end it. A positive value is the player's explicit cap.
+        self.max_asks = max(0, int(max_asks))
         self.stop_on_error = stop_on_error
         self.context = context
-        # ``threaded=False`` leaves the ticking to the caller: the self-test uses
-        # it to assert the guards against a fake clock instead of a wall timer.
+        # ``threaded=False`` leaves the ticking to the caller: the self-test and the replay
+        # harness use it to assert the guards against a fake clock instead of a wall timer.
         self.threaded = threaded
+        self.probe = probe
+        self.policy = policy or (CoachingPolicy(clock=clock) if probe is not None else None)
+        self.backoff_s = max(0.5, float(backoff_s))
         self._clock = clock
         self._lock = threading.Lock()
         self._state = OFF
@@ -254,6 +316,8 @@ class ContinuousMode:
         self._question = ""
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
+        self._failures = 0
+        self._retry_at = 0.0
 
     @property
     def state(self) -> str:
@@ -302,9 +366,13 @@ class ContinuousMode:
             self._state = RUNNING
             self._reason = ""
             self._asks = 0
+            self._failures = 0
+            self._retry_at = 0.0
             self._question = question
             self._next_at = self._clock()
             self._stop.clear()
+            if self.policy is not None:
+                self.policy.resume()
             if self.threaded:
                 self._thread = threading.Thread(
                     target=self._loop, name="coachhud-continuous", daemon=True
@@ -312,19 +380,26 @@ class ContinuousMode:
                 self._thread.start()
         return AskResult(True, ASK_ACCEPTED, "continuous mode started", SOURCE_CONTINUOUS)
 
-    def pause(self) -> ContinuousStatus:
-        """Stop ticking without forgetting the run."""
-        with self._lock:
-            if self._state == RUNNING:
-                self._state = PAUSED
+    def pause(self, reason: str = PAUSE_USER) -> ContinuousStatus:
+        """Pause the loop with a typed reason the indicator shows.
+
+        One control stops the ticks, nothing is captured and no request is made until the
+        player resumes; the reason is part of the state, so a pause never looks like a crash
+        and never leaves a stale "thinking".
+        """
+        self._pause(reason)
         return self.status()
 
     def resume(self) -> ContinuousStatus:
-        """Continue a paused run, keeping the ask count."""
+        """Continue a paused run, keeping the ask count and the observation window."""
         with self._lock:
             if self._state == PAUSED:
                 self._state = RUNNING
+                self._reason = ""
+                self._retry_at = 0.0
                 self._next_at = self._clock()
+                if self.policy is not None:
+                    self.policy.resume()
         return self.status()
 
     def stop(self, reason: str = "stopped by the user") -> ContinuousStatus:
@@ -334,41 +409,84 @@ class ContinuousMode:
 
     def status(self) -> ContinuousStatus:
         """Return the current state for the UI, the CLI and the log."""
+        policy_status = self.policy.status() if self.policy is not None else None
+        if policy_status is not None and self._state in {RUNNING, PAUSED}:
+            display = policy_status.state
+            reason = policy_status.reason or (self._reason if self._state == PAUSED else "")
+            return ContinuousStatus(
+                self._state,
+                self._asks,
+                self.max_asks,
+                reason,
+                display,
+                policy_status.change,
+                policy_status.suppressed,
+                policy_status.dropped,
+                policy_status.last_advice,
+            )
         return ContinuousStatus(self._state, self._asks, self.max_asks, self._reason)
+
+    @property
+    def display(self) -> str:
+        """Return the coaching state the player sees, for the indicator and the log."""
+        return self.status().coaching
 
     def describe(self) -> str:
         """Return a one-line, printable description of the continuous trigger."""
-        if self._state == RUNNING:
+        if self._state in {RUNNING, PAUSED}:
+            status = self.status()
+            suffix = f", {status.suppressed} duplicate(s) suppressed" if status.suppressed else ""
+            suffix += f", {status.dropped} tick(s) dropped" if status.dropped else ""
+            cap = f", cap {self.max_asks}" if self.max_asks else ", no ask cap"
+            paused = f", paused: {self._reason}" if self._state == PAUSED else ""
             return (
-                f"running every {self.interval_s}s, {self._asks}/{self.max_asks} asks, "
-                f"profile {self.context}"
+                f"{status.coaching} every {self.interval_s}s, {self._asks} advice given"
+                f"{cap}{suffix}{paused}, profile {self.context}"
             )
-        if self._state == PAUSED:
-            return f"paused after {self._asks}/{self.max_asks} asks"
         if self._state == STOPPED:
             return f"stopped: {self._reason}"
         return f"off (profile {self.context})"
 
+    def pause_for(self, reason: str, *, retry_in_s: float = 0.0) -> ContinuousStatus:
+        """Enter a typed pause from the app (safe-mode, model unloaded, budget, fullscreen)."""
+        self._pause(reason, retry_in_s=retry_in_s)
+        return self.status()
+
+    def _pause(self, reason: str, *, retry_in_s: float = 0.0) -> None:
+        """Set the paused state and hand the typed reason to the policy."""
+        with self._lock:
+            if self._state == OFF:
+                return
+            self._state = PAUSED
+            self._reason = reason
+            self._retry_at = self._clock() + retry_in_s if retry_in_s > 0 else 0.0
+            if self.policy is not None:
+                self._reason = self.policy.pause(reason, retry_in_s=retry_in_s)
+
     def tick(self) -> AskResult:
-        """Ask once when the interval elapsed and the guards allow it."""
-        if self._state != RUNNING:
-            return AskResult(
-                False, ASK_REFUSED, f"continuous mode is {self._state}", SOURCE_CONTINUOUS
-            )
-
+        """Look at the screen once and speak only if the policy says it is worth it."""
         now = self._clock()
-        if self._asks >= self.max_asks:
-            self._finish(f"stopped after {self.max_asks} asks")
-            return AskResult(
-                False,
-                ASK_REFUSED,
-                f"continuous mode stopped after {self.max_asks} asks",
-                SOURCE_CONTINUOUS,
-            )
+        # A typed pause for an unreachable provider is not the end: the loop retries alone.
+        if self._state == PAUSED and (
+            (self._retry_at and now >= self._retry_at)
+            or (self.policy is not None and self.policy.due_for_resume(now))
+        ):
+            self.resume()
+        if self._state != RUNNING:
+            reason = self._reason or f"continuous mode is {self._state}"
+            return AskResult(False, ASK_REFUSED, reason, SOURCE_CONTINUOUS)
 
-        error = self.coordinator.last_error
-        if self.stop_on_error and error and not self.coordinator.busy:
-            self._finish(f"stopped after an error: {error}")
+        if not self.coordinator.busy:
+            error = self.coordinator.last_error
+            if error:
+                self._handle_error(error)
+                return AskResult(False, ASK_REFUSED, self._reason, SOURCE_CONTINUOUS)
+            if self.coordinator.last_ok:
+                # Only a request that really succeeded resets the exponential backoff.
+                self._failures = 0
+
+        if self.max_asks and self._asks >= self.max_asks:
+            self._finish(f"stopped after {self.max_asks} advice")
             return AskResult(False, ASK_REFUSED, self._reason, SOURCE_CONTINUOUS)
 
         if now < self._next_at:
@@ -379,6 +497,18 @@ class ContinuousMode:
                 SOURCE_CONTINUOUS,
             )
 
+        # One request in flight: a slow model must not build a backlog of stale advice, so
+        # the tick that fires meanwhile is dropped and counted, never queued.
+        if self.coordinator.busy:
+            if self.policy is not None:
+                self.policy.note_dropped()
+            return AskResult(
+                False, ASK_BUSY, "a request is already in flight: tick dropped", SOURCE_CONTINUOUS
+            )
+
+        if self.policy is not None and self.probe is not None:
+            return self._coach_tick(now)
+
         result = self.coordinator.request(self.question(), source=SOURCE_CONTINUOUS)
         if result.accepted:
             self._asks += 1
@@ -386,12 +516,67 @@ class ContinuousMode:
             return result
 
         if result.code == ASK_NO_TARGET:
-            self._finish(result.reason)
+            # Target lost is a typed pause, not the end of the coach: re-attaching resumes it.
+            self._pause(PAUSE_TARGET_LOST)
         elif result.code in {ASK_BUSY, ASK_DEBOUNCED}:
             self._next_at = now + 1.0
-        else:
+        elif self.stop_on_error:
             self._finish(result.reason)
+        else:
+            self._pause(pause_reason_for_error(result.reason), retry_in_s=self.backoff_s)
         return result
+
+    def _coach_tick(self, now: float) -> AskResult:
+        """Observe one frame, apply the policy, and ask only when it says yes."""
+        assert self.policy is not None and self.probe is not None
+        try:
+            frame = self.probe()
+        except Exception as exc:  # a capture backend failing is a typed pause, not a crash
+            self._pause(pause_reason_for_error(str(exc)), retry_in_s=self.backoff_s)
+            return AskResult(False, ASK_REFUSED, self._reason, SOURCE_CONTINUOUS)
+        if frame is None:
+            self._pause(PAUSE_TARGET_LOST)
+            return AskResult(False, ASK_REFUSED, self._reason, SOURCE_CONTINUOUS)
+
+        decision = self.policy.observe(frame.image, now)
+        if not decision.advise:
+            self._next_at = now + self.interval_s
+            return AskResult(False, ASK_REFUSED, decision.reason, SOURCE_CONTINUOUS)
+
+        self.policy.begin_thinking()
+        result = self.coordinator.request(
+            self.question(),
+            source=SOURCE_CONTINUOUS,
+            frame=frame,
+            advice_gate=self.policy.allow_advice,
+        )
+        if result.accepted:
+            self._asks += 1
+            self._next_at = now + self.interval_s
+            return result
+
+        self.policy.finished_thinking()
+        if result.code == ASK_NO_TARGET:
+            self._pause(PAUSE_TARGET_LOST)
+        elif result.code in {ASK_BUSY, ASK_DEBOUNCED}:
+            self.policy.note_dropped()
+            self._next_at = now + 1.0
+        else:
+            self._pause(pause_reason_for_error(result.reason))
+        return result
+
+    def _handle_error(self, error: str) -> None:
+        """Turn a provider failure into a typed pause with backoff, or stop if asked to."""
+        if self.stop_on_error:
+            self._finish(f"stopped after an error: {error}")
+            return
+        self._failures += 1
+        delay = min(120.0, self.backoff_s * (2 ** (self._failures - 1)))
+        reason = pause_reason_for_error(error)
+        if reason == PAUSE_PROVIDER:
+            reason = f"{PAUSE_PROVIDER} (retrying in {int(delay)}s)"
+        self.coordinator.clear_error()
+        self._pause(reason, retry_in_s=delay)
 
     def wait_idle(self, timeout: float = 5.0) -> bool:
         """Stop the timer and wait for its thread; return False on timeout."""
@@ -430,6 +615,7 @@ class TriggerController:
         hotkey_backend: HotkeyBackend | None = None,
         clock: Callable[[], float] = time.monotonic,
         threaded: bool = True,
+        probe: Callable[[], Frame | None] | None = None,
     ) -> None:
         self.config = config
         # Safe by default: with no injected probe, only an explicitly attached
@@ -441,16 +627,22 @@ class TriggerController:
             min_interval_s=float(config.get("triggers.ask_min_interval_s", 2.0)),
             clock=clock,
         )
+        self.policy = CoachingPolicy.from_config(config, clock=clock) if probe is not None else None
         self.continuous = ContinuousMode(
             self.coordinator,
-            interval_s=float(config.get("triggers.continuous_interval_s", 30)),
-            max_asks=int(config.get("triggers.continuous_max_asks", 20)),
-            stop_on_error=bool(config.get("triggers.continuous_stop_on_error", True)),
+            interval_s=float(config.get("triggers.continuous_interval_s", 4)),
+            max_asks=int(config.get("triggers.continuous_max_asks", 0)),
+            stop_on_error=bool(config.get("triggers.continuous_stop_on_error", False)),
             context=str(config.profile().get("context", "singleplayer")),
             clock=clock,
             # The window keeps the real timer; a test injects a clock and ticks by hand.
             threaded=threaded,
+            probe=probe,
+            policy=self.policy,
         )
+        # Safe mode is a typed pause, not a silent no-op: the indicator says why.
+        if bool(config.get("app.safe_mode", False)):
+            self.continuous.pause_for(PAUSE_SAFE_MODE)
         self.hotkey_backend = hotkey_backend or create_hotkey_backend()
         self.hotkey: Hotkey | None = None
         self.hotkey_error = ""
@@ -601,10 +793,13 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
         continuous += ", waits for an attached window"
     if context == "online":
         continuous += "; online profile warning shown"
+    cap = int(config.get("triggers.continuous_max_asks", 0) or 0)
+    cap_text = f"cap {cap} advice" if cap else "no ask cap"
     return (
         f"Ask now button; hotkey: {hotkey}; continuous: {continuous} "
-        f"({config.get('triggers.continuous_interval_s')}s, max "
-        f"{config.get('triggers.continuous_max_asks')} asks, profile {context})"
+        f"({config.get('triggers.continuous_interval_s')}s, {cap_text}, "
+        f"change threshold {config.get('triggers.change_threshold')}, "
+        f"min gap {config.get('triggers.advice_min_gap_s')}s, profile {context})"
     )
 
 

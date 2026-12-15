@@ -1056,6 +1056,44 @@ def _check_doctor() -> str:
     return "doctor offline returns 0"
 
 
+def _check_coach_policy() -> str:
+    """Prove the loop's silence rules without a display: change, cooldown, dedupe, pause."""
+    from PIL import Image, ImageDraw
+
+    from coachhud.triggers import PAUSE_USER, CoachingPolicy
+
+    def shot(marker: int) -> Image.Image:
+        image = Image.new("RGB", (240, 135), (20, 20, 20))
+        draw = ImageDraw.Draw(image)
+        left = 10 + (marker * 24) % 200
+        draw.rectangle([(left, 60), (left + 24, 84)], fill=(200, 200, 200))
+        return image
+
+    clock = _ManualClock()
+    policy = CoachingPolicy(warmup_frames=1, min_gap_s=10, fingerprint_ttl_s=60, clock=clock)
+    if policy.observe(shot(0)).advise:
+        raise AssertionError("the first frame was not treated as warm-up")
+    clock.advance(4)
+    if not policy.observe(shot(1)).advise:
+        raise AssertionError("a real change did not produce a decision to advise")
+    if not policy.allow_advice("turn left at the arch"):
+        raise AssertionError("the first advice was suppressed")
+    clock.advance(4)
+    if policy.observe(shot(2)).advise:
+        raise AssertionError("the cooldown floor did not keep the coach quiet")
+    clock.advance(10)
+    if not policy.observe(shot(3)).advise:
+        raise AssertionError("the coach stayed quiet after the cooldown elapsed")
+    if policy.allow_advice("Turn left at the arch."):
+        raise AssertionError("an identical advice was not suppressed")
+    policy.pause(PAUSE_USER)
+    if policy.observe(shot(4)).advise:
+        raise AssertionError("the coach advised while paused")
+    if policy.status(clock()).reason != PAUSE_USER:
+        raise AssertionError("the pause reason was not visible to the indicator")
+    return "warm-up, change, cooldown, dedupe and the typed pause all hold"
+
+
 CHECKS: tuple[tuple[str, Check], ...] = (
     ("config defaults", _check_defaults),
     ("config round-trip", _check_round_trip),
@@ -1068,6 +1106,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("fake grabber", _check_fake_grabber),
     ("window picker", _check_window_picker),
     ("triggers", _check_triggers),
+    ("coach policy", _check_coach_policy),
     ("delivery", _check_delivery),
     ("security", _check_security),
     ("prompt", _check_prompt),

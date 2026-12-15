@@ -36,11 +36,12 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
 
 ## Features
 
-- **It coaches while you play, on by default.** The loop reads the attached window every 30
-  seconds and answers a coaching question — the next thing to do, given what the screen shows now
-  and what was already advised — so consecutive answers describe what changed instead of echoing
-  the last one. It arms itself when a window is attached, one button stops it, and an `online`
-  profile runs it with a warning.
+- **It coaches while you play, on by default.** Every few seconds the loop reads the attached
+  window, compares it with the frame before, and speaks only when something meaningful changed —
+  the next thing to do, given what the screen shows now and what was already advised. It arms
+  itself when a window is attached, `online` profiles included (with a warning), one button pauses
+  it and the pause is remembered, a 45 s cooldown and a fingerprint keep it from repeating itself,
+  and every pause carries a typed reason.
 - **Window capture, nothing else.** An OBS-style picker with live preview and border; only the
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
   uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the

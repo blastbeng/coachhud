@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The coaching loop has a policy now, not just a timer.** Every tick captures one frame,
+  downscales it and compares it with the previous one; under `triggers.change_threshold` the
+  screen counts as static and the coach stays quiet. The first frames only warm the window, a
+  cooldown (`triggers.advice_min_gap_s`, 45 s) plus per-minute, per-hour and frames-per-minute
+  ceilings keep it from becoming a commentator, and an advice identical to a recent one is
+  suppressed by fingerprint before it reaches any channel, the history or memory. The same
+  captured frame goes to the model, so a tick grabs the window once, never twice.
+- **Typed pauses with a visible reason.** `user paused`, `target lost or minimised`,
+  `exclusive fullscreen`, `provider unreachable (retrying in Ns)`, `budget exhausted`,
+  `safe-mode`, `model unloaded` and `needs setup` are states the indicator paints, and a
+  provider failure backs off and resumes alone instead of stopping the loop. A pause is
+  remembered per profile (`triggers.paused_profiles`) and survives a restart.
+- The indicator reports `armed / observing / thinking / advising / paused`, with the change
+  signal, the advice count and the suppressed and dropped counters; the replay harness counts
+  suppressed duplicates in `report.json`.
+
+### Changed
+
+- The shipped cadence is 4 s with no ask cap (`triggers.continuous_max_asks = 0`): only the
+  player or a typed pause ends the coach. `triggers.continuous_stop_on_error` defaults to
+  `false`, because an unreachable provider is a pause with backoff.
+- The synthetic `fake` grabber animates a marker so the loop has a real change signal; it stays
+  static unless asked, which keeps the self-test's determinism check.
+
+### Fixed
+
+- The docs claimed `online` profiles force the coach off and that a run stops after 20 asks;
+  the code, the contract and the pages now agree that both contexts keep it armed and that the
+  cap is opt-in.
+
 ## [1.20.2] - 2026-12-15
 
 ### Fixed

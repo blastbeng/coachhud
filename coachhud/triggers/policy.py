@@ -1,0 +1,485 @@
+"""The coaching policy: when the coach speaks, when it stays quiet, and why it waits.
+
+This is the part that makes continuous coaching a coach instead of a timer. Every tick
+hands the policy one frame; the policy answers a single question — *is there anything worth
+saying now?* — and the loop only asks the model when the answer is yes.
+
+The rules, in the order they are applied:
+
+* **Warm-up** — a loading screen, a cutscene fade or the instant the window appears is not a
+  moment to coach: the first frames are observed and nothing is said until the screen has
+  produced at least one meaningful change.
+* **Change** — a downscaled grayscale thumbnail of the frame is compared with the previous
+  one. Under ``triggers.change_threshold`` the screen is considered static and the coach is
+  silent; a static screen for long enough is reported as *stuck*, which is information, not
+  an excuse to talk.
+* **Cooldown** — a floor on how often the coach speaks (``triggers.advice_min_gap_s``) plus a
+  per-minute and per-hour ceiling, so a fast-changing scene cannot turn the coach into a
+  commentator.
+* **Dedupe** — every advice is fingerprinted; the same advice inside
+  ``triggers.fingerprint_ttl_s`` is suppressed before it reaches any channel.
+* **Typed pauses** — paused is a state with a reason the UI shows, never a stale "thinking".
+  The reasons are the ones the product promises: user, target lost, exclusive fullscreen,
+  provider unreachable (with a retry delay), budget exhausted, safe-mode, model unloaded and
+  needs setup.
+
+Nothing here captures, sends or draws: the policy reads one already-captured frame and never
+keeps an image on disk. Its observation window is bounded by count and age and lives in
+memory only.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from PIL import Image
+
+#: The state machine the indicator paints.
+ARMED = "armed"
+OBSERVING = "observing"
+THINKING = "thinking"
+ADVISING = "advising"
+PAUSED = "paused"
+
+#: Typed pause reasons. A pause always names one of these, and the UI shows it verbatim.
+PAUSE_USER = "user paused"
+PAUSE_TARGET_LOST = "target lost or minimised"
+PAUSE_FULLSCREEN = "exclusive fullscreen"
+PAUSE_PROVIDER = "provider unreachable"
+PAUSE_BUDGET = "budget exhausted"
+PAUSE_SAFE_MODE = "safe-mode"
+PAUSE_MODEL_UNLOADED = "model unloaded"
+PAUSE_NEEDS_SETUP = "needs setup"
+
+PAUSE_REASONS = (
+    PAUSE_USER,
+    PAUSE_TARGET_LOST,
+    PAUSE_FULLSCREEN,
+    PAUSE_PROVIDER,
+    PAUSE_BUDGET,
+    PAUSE_SAFE_MODE,
+    PAUSE_MODEL_UNLOADED,
+    PAUSE_NEEDS_SETUP,
+)
+
+#: What the policy decided for one tick.
+ADVISE = "advise"
+WAIT = "wait"
+
+#: The thumbnail is small on purpose: the change signal is about *whether* the screen moved,
+#: not about reading it. 32x32 is 1024 bytes per observation, so a bounded window costs nothing.
+THUMB_SIZE = (32, 32)
+#: Per-channel difference under which a pixel is considered unchanged. Compression noise and
+#: a blinking cursor must not look like a new scene.
+PIXEL_DELTA = 16
+
+_WORDS = re.compile(r"[^0-9a-z\u00c0-\u024f ]+")
+
+
+def fingerprint(text: str) -> str:
+    """Return the stable fingerprint of one piece of advice.
+
+    Case, punctuation and spacing are normalised first: "Turn left at the arch." said twice is
+    a repeat, and two different sentences must not collide.
+    """
+    normalised = " ".join(_WORDS.sub(" ", text.lower()).split())
+    return hashlib.sha1(normalised.encode("utf-8")).hexdigest()[:16]
+
+
+def thumbnail(image: Image.Image) -> bytes:
+    """Return the downscaled grayscale signature of one frame."""
+    small = image.convert("L").resize(THUMB_SIZE, Image.Resampling.BILINEAR)
+    return small.tobytes()
+
+
+def change_ratio(previous: bytes | None, current: bytes) -> float:
+    """Return the share of pixels that changed beyond :data:`PIXEL_DELTA`.
+
+    1.0 when there is no previous frame: the first observation is, by definition, new.
+    """
+    if previous is None or len(previous) != len(current):
+        return 1.0
+    changed = sum(
+        1
+        for before, after in zip(previous, current, strict=False)
+        if abs(before - after) >= PIXEL_DELTA
+    )
+    return changed / len(current) if current else 0.0
+
+
+def difference_ratio(before: Image.Image, after: Image.Image) -> float:
+    """Return the same signal from two images, for callers that keep the frames."""
+    first = thumbnail(before)
+    second = thumbnail(after)
+    return change_ratio(first, second)
+
+
+@dataclass(frozen=True)
+class Decision:
+    """What one observation means: speak now, or wait with a reason."""
+
+    action: str
+    reason: str = ""
+    change: float = 0.0
+    changed: bool = False
+
+    @property
+    def advise(self) -> bool:
+        """Return True when the coach should ask the model."""
+        return self.action == ADVISE
+
+
+@dataclass(frozen=True)
+class Observation:
+    """One frame as the continuity window remembers it (never the pixels, only the signal)."""
+
+    at: float
+    change: float
+    changed: bool
+    size: tuple[int, int]
+    thumb: bytes = b""
+
+
+@dataclass(frozen=True)
+class AdviceRecord:
+    """One advice the coach gave, kept for dedupe and continuity."""
+
+    at: float
+    text: str
+    fingerprint: str
+
+
+@dataclass(frozen=True)
+class PolicyStatus:
+    """Everything the indicator and the log need to describe the coach in one shot."""
+
+    state: str
+    reason: str = ""
+    change: float = 0.0
+    advisories: int = 0
+    suppressed: int = 0
+    dropped: int = 0
+    last_advice: str = ""
+    window: int = 0
+
+    @property
+    def paused(self) -> bool:
+        """Return True while the coach is in a typed pause."""
+        return self.state == PAUSED
+
+
+@dataclass
+class CoachingPolicy:
+    """Decide whether a tick deserves advice, and remember what was already said."""
+
+    # Cadence (seconds). The tick interval is also the policy's clock granularity.
+    tick_interval_s: float = 4.0
+    change_threshold: float = 0.02
+    min_gap_s: float = 45.0
+    per_minute: int = 6
+    per_hour: int = 60
+    fingerprint_ttl_s: float = 900.0
+    warmup_frames: int = 2
+    stuck_after_s: float = 90.0
+    frames_per_minute: int = 6
+    # Bounds of the rolling window: count and age, never an image on disk.
+    window_size: int = 60
+    window_ttl_s: float = 600.0
+    clock: Callable[[], float] = time.monotonic
+
+    observations: deque[Observation] = field(default_factory=lambda: deque(maxlen=60))
+    advice: deque[AdviceRecord] = field(default_factory=lambda: deque(maxlen=60))
+    _previous: bytes | None = field(default=None, init=False)
+    _stable_since: float | None = field(default=None, init=False)
+    _last_advice_at: float = field(default=0.0, init=False)
+    _last_advice_text: str = field(default="", init=False)
+    _pause_reason: str = field(default="", init=False)
+    _resume_at: float = field(default=0.0, init=False)
+    _thinking: bool = field(default=False, init=False)
+    _suppressed: int = field(default=0, init=False)
+    _dropped: int = field(default=0, init=False)
+    _advisories: int = field(default=0, init=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+
+    @classmethod
+    def from_config(
+        cls, config: object, clock: Callable[[], float] = time.monotonic
+    ) -> CoachingPolicy:
+        """Build the policy from the ``triggers`` section, with the shipped defaults."""
+
+        def value(key: str, default: object) -> object:
+            getter = getattr(config, "get", None)
+            return getter(f"triggers.{key}", default) if callable(getter) else default
+
+        policy = cls(
+            tick_interval_s=float(value("continuous_interval_s", 4)),
+            change_threshold=float(value("change_threshold", 0.02)),
+            min_gap_s=float(value("advice_min_gap_s", 45)),
+            per_minute=int(value("advice_per_minute", 6)),
+            per_hour=int(value("advice_per_hour", 60)),
+            fingerprint_ttl_s=float(value("fingerprint_ttl_s", 900)),
+            warmup_frames=int(value("warmup_frames", 2)),
+            stuck_after_s=float(value("stuck_after_s", 90)),
+            frames_per_minute=int(value("frames_per_minute", 6)),
+            clock=clock,
+        )
+        policy.observations = deque(maxlen=max(1, int(value("observation_window", 60))))
+        return policy
+
+    # -- observation ----------------------------------------------------------
+
+    def observe(self, image: Image.Image, now: float | None = None) -> Decision:
+        """Read one frame and decide whether the coach should speak now."""
+        at = self.clock() if now is None else now
+        signature = thumbnail(image)
+        with self._lock:
+            change = change_ratio(self._previous, signature)
+            self._previous = signature
+            changed = change >= self.change_threshold
+            self.observations.append(
+                Observation(at, change, changed, (image.width, image.height), signature)
+            )
+            self._prune(at)
+            if self._pause_reason:
+                return Decision(WAIT, self._pause_reason, change, changed)
+            if len(self.observations) <= self.warmup_frames:
+                return Decision(
+                    WAIT,
+                    f"warming up: {len(self.observations)} of {self.warmup_frames} frames",
+                    change,
+                    changed,
+                )
+            if not changed:
+                if self._stable_since is None:
+                    self._stable_since = at
+                stable_for = at - self._stable_since
+                if stable_for >= self.stuck_after_s:
+                    return Decision(
+                        WAIT,
+                        f"the screen has not changed for {int(stable_for)}s",
+                        change,
+                        changed,
+                    )
+                return Decision(WAIT, "the screen has not changed", change, changed)
+            self._stable_since = None
+            if self._last_advice_at and at - self._last_advice_at < self.min_gap_s:
+                remaining = int(self.min_gap_s - (at - self._last_advice_at))
+                return Decision(WAIT, f"cooling down: {remaining}s", change, changed)
+            if self._count(self.advice, at, 60) >= self.per_minute:
+                return Decision(WAIT, "per-minute advice cap reached", change, changed)
+            if self._count(self.advice, at, 3600) >= self.per_hour:
+                return Decision(WAIT, "per-hour advice cap reached", change, changed)
+            if self._count(self.advice, at, 60) >= self.frames_per_minute:
+                return Decision(WAIT, "frames-per-minute cap reached", change, changed)
+            return Decision(ADVISE, "", change, changed)
+
+    # -- advice ---------------------------------------------------------------
+
+    def allow_advice(self, text: str, now: float | None = None) -> bool:
+        """Record one advice and return False when it repeats a recent one.
+
+        The pipeline calls this immediately before delivering, so a duplicate never reaches
+        the overlay, the voice or the history; it is counted instead and reported.
+        """
+        at = self.clock() if now is None else now
+        digest = fingerprint(text)
+        with self._lock:
+            self._thinking = False
+            for record in self.advice:
+                # A TTL of zero is the documented way to switch dedupe off.
+                if (
+                    self.fingerprint_ttl_s > 0
+                    and record.fingerprint == digest
+                    and at - record.at <= self.fingerprint_ttl_s
+                ):
+                    self._suppressed += 1
+                    return False
+            self.advice.append(AdviceRecord(at, text, digest))
+            self._last_advice_at = at
+            self._last_advice_text = text
+            self._advisories += 1
+            self._prune(at)
+            return True
+
+    def note_advice(self, text: str) -> None:
+        """Record an advice that was delivered outside :meth:`allow_advice` (the ask path)."""
+        self.allow_advice(text)
+
+    def begin_thinking(self) -> None:
+        """Mark that one request is now in flight."""
+        with self._lock:
+            self._thinking = True
+
+    def finished_thinking(self) -> None:
+        """Mark that the in-flight request ended, delivered or refused."""
+        with self._lock:
+            self._thinking = False
+
+    def note_dropped(self) -> int:
+        """Count a tick dropped because one request was still in flight; return the total."""
+        with self._lock:
+            self._dropped += 1
+            return self._dropped
+
+    # -- pause state ----------------------------------------------------------
+
+    def pause(self, reason: str, *, retry_in_s: float = 0.0) -> str:
+        """Enter a typed pause; return the reason the indicator shows."""
+        text = reason if reason in PAUSE_REASONS else reason.strip() or PAUSE_USER
+        with self._lock:
+            self._pause_reason = text
+            self._thinking = False
+            self._resume_at = self.clock() + retry_in_s if retry_in_s > 0 else 0.0
+        return text
+
+    def resume(self) -> None:
+        """Leave a typed pause; the previous observing state comes back on its own."""
+        with self._lock:
+            self._pause_reason = ""
+            self._resume_at = 0.0
+            self._stable_since = None
+
+    @property
+    def paused(self) -> bool:
+        """Return True while the coach is in a typed pause."""
+        return bool(self._pause_reason)
+
+    @property
+    def pause_reason(self) -> str:
+        """Return the typed pause reason, empty when the coach is running."""
+        return self._pause_reason
+
+    def due_for_resume(self, now: float | None = None) -> bool:
+        """Return True when a provider backoff elapsed and the coach may retry alone."""
+        at = self.clock() if now is None else now
+        return bool(self._resume_at and at >= self._resume_at)
+
+    @property
+    def resume_at(self) -> float:
+        """Return when the retry is due, zero when there is no retry pending."""
+        return self._resume_at
+
+    # -- window ---------------------------------------------------------------
+
+    def recent(self, limit: int = 0) -> tuple[Observation, ...]:
+        """Return the rolling window, oldest first, optionally only the last ``limit``."""
+        items = tuple(self.observations)
+        return items[-limit:] if limit and limit > 0 else items
+
+    def recent_advice(self, limit: int = 0) -> tuple[AdviceRecord, ...]:
+        """Return the advice already given, oldest first, optionally only the last ``limit``."""
+        items = tuple(self.advice)
+        return items[-limit:] if limit and limit > 0 else items
+
+    def status(self, now: float | None = None) -> PolicyStatus:
+        """Return the state the indicator paints, with the reason it is in it."""
+        at = self.clock() if now is None else now
+        with self._lock:
+            if self._pause_reason:
+                state = PAUSED
+            elif self._thinking:
+                state = THINKING
+            elif self._last_advice_at and at - self._last_advice_at < self.tick_interval_s:
+                state = ADVISING
+            elif self.observations:
+                state = OBSERVING
+            else:
+                state = ARMED
+            return PolicyStatus(
+                state=state,
+                reason=self._pause_reason,
+                change=self.observations[-1].change if self.observations else 0.0,
+                advisories=self._advisories,
+                suppressed=self._suppressed,
+                dropped=self._dropped,
+                last_advice=self._last_advice_text,
+                window=len(self.observations),
+            )
+
+    def reset(self) -> None:
+        """Forget the window, the advice and the counters, as a new target requires."""
+        with self._lock:
+            self.observations.clear()
+            self.advice.clear()
+            self._previous = None
+            self._stable_since = None
+            self._last_advice_at = 0.0
+            self._last_advice_text = ""
+            self._pause_reason = ""
+            self._resume_at = 0.0
+            self._thinking = False
+            self._suppressed = 0
+            self._dropped = 0
+            self._advisories = 0
+
+    # -- internals ------------------------------------------------------------
+
+    @staticmethod
+    def _count(records: deque[AdviceRecord], now: float, window_s: float) -> int:
+        """Return how many records fall inside the last ``window_s`` seconds."""
+        return sum(1 for record in records if now - record.at <= window_s)
+
+    def _prune(self, now: float) -> None:
+        """Drop observations and advice older than their TTL, keeping both bounded."""
+        while self.observations and now - self.observations[0].at > self.window_ttl_s:
+            self.observations.popleft()
+        while self.advice and now - self.advice[0].at > max(
+            self.fingerprint_ttl_s, self.window_ttl_s
+        ):
+            self.advice.popleft()
+
+
+def pause_reason_for_error(message: str) -> str:
+    """Map a provider failure onto the typed pause reason the UI shows.
+
+    A failure is never an exception in the loop: it becomes one of the states the product
+    promises, and the caller decides when to retry.
+    """
+    text = (message or "").lower()
+    if "budget" in text or "cap reached" in text or "spent" in text:
+        return PAUSE_BUDGET
+    if "none of the installed models" in text or "needs setup" in text or "no model" in text:
+        return PAUSE_NEEDS_SETUP
+    if "model unloaded" in text or "unloaded" in text:
+        return PAUSE_MODEL_UNLOADED
+    if "fullscreen" in text:
+        return PAUSE_FULLSCREEN
+    if "not attached" in text or "no window" in text or "minimi" in text:
+        return PAUSE_TARGET_LOST
+    return PAUSE_PROVIDER
+
+
+__all__ = [
+    "ADVISE",
+    "ADVISING",
+    "ARMED",
+    "OBSERVING",
+    "PAUSED",
+    "PAUSE_BUDGET",
+    "PAUSE_FULLSCREEN",
+    "PAUSE_MODEL_UNLOADED",
+    "PAUSE_NEEDS_SETUP",
+    "PAUSE_PROVIDER",
+    "PAUSE_REASONS",
+    "PAUSE_SAFE_MODE",
+    "PAUSE_TARGET_LOST",
+    "PAUSE_USER",
+    "THINKING",
+    "WAIT",
+    "AdviceRecord",
+    "CoachingPolicy",
+    "Decision",
+    "Observation",
+    "PolicyStatus",
+    "change_ratio",
+    "difference_ratio",
+    "fingerprint",
+    "pause_reason_for_error",
+    "thumbnail",
+]

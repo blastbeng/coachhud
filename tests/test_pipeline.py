@@ -974,3 +974,34 @@ def test_the_pipeline_leaves_the_writing_to_the_history_channel_it_enabled(tmp_p
     # The store the prompt reads is left for the channel to fill; the pipeline did not
     # append a second copy of the same turn.
     assert store.entries() == []
+
+
+def test_a_duplicate_advice_is_suppressed_before_any_channel_sees_it(tmp_path) -> None:
+    """The dedupe gate is consulted before delivery, history and memory: one pipeline."""
+    config = Config.defaults()
+    pipeline, _, channel = make_pipeline(tmp_path, config)
+
+    pipeline.ask("what next?")
+    assert channel.texts == ["Step left and block."]
+
+    outcome = pipeline.ask("what next?", advice_gate=lambda text: False)
+    assert outcome.suppressed is True
+    # Nothing was delivered a second time, and the suppression is visible in the notes.
+    assert channel.texts == ["Step left and block."]
+    assert any("suppressed" in note for note in outcome.notes)
+    assert outcome.memory.state == "off"
+
+
+def test_a_coaching_tick_uses_the_frame_it_already_judged(tmp_path) -> None:
+    """One capture per tick: the image the model receives is the one the policy observed."""
+    from coachhud.capture import Frame
+
+    config = Config.defaults()
+    pipeline, provider, _ = make_pipeline(tmp_path, config)
+    handed = Frame(
+        image=__import__("PIL.Image", fromlist=["Image"]).new("RGB", (100, 50)), source="policy"
+    )
+
+    outcome = pipeline.ask("what now?", frame=handed, advice_gate=lambda text: True)
+    assert outcome.frame_size == (100, 50)
+    assert provider.calls[-1]["images"], "the frame must have reached the provider"

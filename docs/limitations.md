@@ -54,8 +54,10 @@ process.
   synthesis is not implemented yet.
 - **No hotkey is required** for any feature; the hotkey is an optional accelerator and can be
   unbound.
-- **Continuous mode only re-asks.** It never plays, never decides an input and is off by default
-  on `online` profiles.
+- **The loop is textual evidence only.** It compares downscaled pixels and the text the model
+  reads; it does not run OCR locally, so "what changed" is a change signal plus what the model
+  reports, not a parsed HUD. It never plays and never decides an input; `online` profiles keep it
+  armed, with a warning.
 
 ## Search, memory and MCP
 

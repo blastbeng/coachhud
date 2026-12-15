@@ -57,6 +57,11 @@ DEFAULT_LINE_LIMIT = 12
 CHARS_PER_LINE = 120
 MAX_TOOL_ROUNDS = 3
 
+#: ``ask(frame=...)`` uses this sentinel to mean "capture the attached window yourself".
+#: A coaching tick passes the frame it just judged, so the model sees exactly the pixels the
+#: change detector did and one tick never grabs the window twice.
+AUTO_FRAME: object = object()
+
 SEARCH_TOOL = ToolSpec(
     name="web_search",
     description=(
@@ -118,6 +123,7 @@ class AskOutcome:
     budget: str = ""
     log_line: Mapping[str, object] | None = None
     memory: MemoryWrite = field(default_factory=MemoryWrite)
+    suppressed: bool = False
 
     @property
     def text(self) -> str:
@@ -315,8 +321,16 @@ class Pipeline:
         search: bool | None = None,
         memory: bool | None = None,
         tools: bool | None = None,
+        frame: Frame | object | None = AUTO_FRAME,
+        advice_gate: Callable[[str], bool] | None = None,
     ) -> AskOutcome:
-        """Answer one question about the attached window, or raise :class:`PipelineError`."""
+        """Answer one question about the attached window, or raise :class:`PipelineError`.
+
+        ``frame`` lets a coaching tick hand over the frame it already observed, so the image
+        the model sees is the one the change detector judged. ``advice_gate`` is consulted
+        with the produced advice just before delivery: a duplicate is not shown, not spoken,
+        not written to the history and not remembered — it is reported as suppressed.
+        """
         if not self._lock.acquire(blocking=False):
             raise PipelineBusy("a request is already in flight")
         try:
@@ -345,6 +359,8 @@ class Pipeline:
                 search=search,
                 memory=memory,
                 tools=tools,
+                frame=frame,
+                advice_gate=advice_gate,
             )
             self._last = outcome
             log.info("answer: %s", outcome.describe())
@@ -372,6 +388,8 @@ class Pipeline:
         search: bool | None,
         memory: bool | None,
         tools: bool | None,
+        frame: Frame | object | None = AUTO_FRAME,
+        advice_gate: Callable[[str], bool] | None = None,
     ) -> AskOutcome:
         started = self._clock()
         notes: list[str] = []
@@ -476,7 +494,8 @@ class Pipeline:
         except PromptError as exc:
             raise PipelineError(f"the system prompt is unusable: {exc}") from exc
 
-        frame = self._grab_frame() if include_frame else None
+        if frame is AUTO_FRAME:
+            frame = self._grab_frame() if include_frame else None
         if include_frame and frame is None:
             notes.append("no window attached: the answer is text only")
         if frame is not None and self.provider_is_text_only():
@@ -510,15 +529,24 @@ class Pipeline:
             model=completion.model or str(getattr(self.provider, "model", "")),
             notes=tuple(notes),
         )
-        report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
-        if delivery_note:
-            notes.append(delivery_note)
-        self._record_turn(answer, completion.text, notes)
-        write = (
-            self._remember_answer(question, completion.text, game, notes)
-            if memory_on
-            else MemoryWrite("off")
-        )
+        allowed = self._advice_allowed(advice_gate, completion.text, notes)
+        suppressed = not allowed
+        if suppressed:
+            notes.append(
+                "advice: suppressed — the same advice was already given recently, so nothing "
+                "was delivered, recorded or remembered"
+            )
+            report, write = DeliveryReport(), MemoryWrite("off")
+        else:
+            report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
+            if delivery_note:
+                notes.append(delivery_note)
+            self._record_turn(answer, completion.text, notes)
+            write = (
+                self._remember_answer(question, completion.text, game, notes)
+                if memory_on
+                else MemoryWrite("off")
+            )
         stored = 1 if write.state == "stored" else 0
         elapsed_ms = int((self._clock() - started) * 1000)
         record = self._log(
@@ -548,6 +576,7 @@ class Pipeline:
             budget=self.budget.describe(self._provider_label()),
             log_line=record,
             memory=write,
+            suppressed=suppressed,
         )
 
     def _record_turn(self, answer: Answer, text: str, notes: list[str]) -> None:
@@ -820,6 +849,15 @@ class Pipeline:
             return ""
         return fence(source, text, cap=int(self.config.get(key, default)))
 
+    def probe_frame(self) -> Frame | None:
+        """Capture one frame for the coaching policy, without asking anything.
+
+        The policy needs the same image the next ask will send; capturing here and handing
+        the frame to :meth:`ask` means one grab per tick, not two, and the change signal is
+        computed on the frame the model actually sees.
+        """
+        return self._grab_frame()
+
     def _grab_frame(self) -> Frame | None:
         """Capture the attached window, or return None when nothing is attached."""
         if self._grabber is not None:
@@ -837,6 +875,21 @@ class Pipeline:
             raise PipelineError(str(exc)) from exc
         except CaptureError as exc:
             raise PipelineError(f"cannot capture the attached window: {exc}") from exc
+
+    def _advice_allowed(
+        self,
+        gate: Callable[[str], bool] | None,
+        text: str,
+        notes: list[str],
+    ) -> bool:
+        """Consult the coaching dedupe gate; a broken gate never loses the answer."""
+        if gate is None:
+            return True
+        try:
+            return bool(gate(text))
+        except Exception as exc:  # a policy bug must not swallow a valid answer
+            notes.append(f"advice: the dedupe gate failed ({exc}); delivering anyway")
+            return True
 
     def _deliver(self, answer: Answer) -> tuple[DeliveryReport, str]:
         """Deliver the answer; a broken channel reports itself and loses nothing."""

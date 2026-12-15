@@ -81,45 +81,86 @@ window releases it, so the game gets the combination back.
 
 ## The coach loop
 
-The coach is what CoachHUD is for. While a window is attached it looks at the screen again on
-an interval and tells you the next thing to do — a quest step, a route, an item, where to stand,
+The coach is what CoachHUD is for. While a window is attached it observes the screen on its
+own cadence and says the next thing to do — a quest step, a route, an item, where to stand,
 which target to hit — grounded in what is on screen *now* and in the advice it already gave in
 this session. Typing a question is optional: it becomes an extra focus, never the thing that
 starts the coach.
 
 ```toml
 [triggers]
-continuous_enabled = true        # on by default, on every profile
-continuous_interval_s = 30       # minimum 5, maximum 600
-continuous_max_asks = 20         # one run stops after this many asks
-continuous_stop_on_error = true  # stop on the first failed ask
+continuous_enabled = true        # on by default, on every profile, online included
+continuous_interval_s = 4        # how often the screen is looked at; 1-600
+continuous_max_asks = 0          # 0 means the coach never stops on its own
+continuous_stop_on_error = false # an unreachable provider pauses and retries, it does not stop
+change_threshold = 0.02          # share of the frame that must change to count as a new scene
+advice_min_gap_s = 45            # floor between two pieces of advice
+advice_per_minute = 6
+advice_per_hour = 60
+frames_per_minute = 6            # hard ceiling on frames sent to a remote model
+fingerprint_ttl_s = 900          # how long an identical advice stays suppressed
+warmup_frames = 2                # no advice until the window has settled
+stuck_after_s = 90               # a static screen is reported as stuck, not narrated
 ```
 
-Each tick asks a coaching question ("look at the screen now, give the single next thing, build
-on the advice already given"), not the question you typed, so two ticks never produce two copies
-of the same sentence. The advice the coach already gave comes back as the history block; if the
-screen has not changed, the answer says which checkpoint is still open instead of repeating the
-plan.
+One tick is `observe → decide → advise → cooldown`:
+
+1. **Observe** — one frame of the attached window is captured, downscaled and compared with
+   the previous one. No image is written anywhere, and the frame is released after the tick.
+2. **Decide** — the change signal is compared with `change_threshold`; a static screen means
+   silence. The cooldown, the per-minute and per-hour ceilings and the frames-per-minute
+   ceiling are checked before the model is asked anything.
+3. **Advise** — one request goes to the model with the frame the policy just judged and the
+   advice already given; one short message reaches the active channels.
+4. **Cooldown** — the floor between two pieces of advice starts when one is produced.
 
 The guards are in the code, not in the documentation:
 
 | Guard | Behaviour |
 | --- | --- |
-| On by default | The coach arms itself as soon as a window is attached. |
-| One switch | *Stop the coach* on the first screen or on *Triggers* silences it; a stop is remembered, attaching another window does not talk over you. |
-| Online profiles | `context = "online"` runs the coach like any other profile, with a warning that it keeps reading the screen during a live match. |
-| Attached window | With no window attached the timer never starts and says why. |
-| Interval floor | Below 5 seconds the interval is raised to 5. |
-| Ask cap | The run stops after `continuous_max_asks` asks. |
-| Errors | The first failed ask stops the run by default, so a broken key does not burn the budget. |
-| One at a time | A tick while a request is still in flight is skipped, not queued. |
+| On by default | The coach arms itself as soon as a window is attached, on `singleplayer` and `online` profiles alike, cloud or bundled engine. |
+| One control | *Stop the coach* on the first screen or on *Triggers* pauses it immediately; the pause is remembered per profile and survives a restart. |
+| Warm-up | A loading screen, a cutscene fade or the moment the window appears gets no advice: the first frames only warm the window. |
+| Change | Under `change_threshold` the screen counts as static and nothing is said. |
+| Cooldown | At least `advice_min_gap_s` between two pieces of advice, plus the per-minute, per-hour and frames-per-minute ceilings. |
+| Dedupe | An advice identical to one given inside `fingerprint_ttl_s` is suppressed: it is not shown, spoken, recorded or remembered. |
+| One at a time | A tick while a request is still in flight is dropped and counted, never queued, so a slow model cannot build a backlog of stale advice. |
+| Typed pause | Every pause is a state with a visible reason, never a stale "thinking". |
+| Attached window | With no window attached nothing is captured and the coach waits. |
+| Online profiles | `context = "online"` keeps the coach armed, with a one-time warning that it reads the screen during a live match. |
+
+### The state the indicator shows
+
+| State | Meaning |
+| --- | --- |
+| `armed` | Running, nothing observed yet. |
+| `observing` | Frames are being compared; no advice was due. |
+| `thinking` | One request is in flight. |
+| `advising` | The last request produced advice. |
+| `paused` | A typed pause, with its reason on screen and in `--doctor`. |
+
+The pause reasons are fixed, because a pause must never look like a crash:
+
+| Reason shown | Cause | How it ends |
+| --- | --- | --- |
+| `user paused` | The Stop control was clicked. | Start, or the profile is resumed later. |
+| `target lost or minimised` | The attached window vanished or was minimised. | Re-attach the window. |
+| `exclusive fullscreen` | The game switched to exclusive fullscreen. | Switch the game to borderless. |
+| `provider unreachable (retrying in Ns)` | A typed provider failure. | The loop retries alone after the delay. |
+| `budget exhausted` | The session spend ceiling was reached. | Raise the ceiling or start a new session. |
+| `safe-mode` | Safe mode forces every optional subsystem off. | Leave safe mode. |
+| `model unloaded` | The bundled model was unloaded to free memory. | The next ask starts it again. |
+| `needs setup` | No usable model is configured. | Finish the model setup. |
 
 It is never an autopilot: it does not press keys, does not play, and the answer reaches you
-through the channels you chose. Pause and resume keep the ask count; stopping starts from zero
-next time. The loop is per run: closing the app ends it.
+through the channels you chose. The first screen shows the loop and its switch; the *Triggers*
+page shows the same state with the accelerator line, the advice count, the suppressed and
+dropped counters, and the exact pause reason.
 
-The first screen shows the loop and its switch; the *Triggers* page shows the same state with
-the accelerator line, the ask count (`{asks} of {max}`) and the exact reason it stopped.
+The loop has been proved on recorded footage: `scripts/coach-replay.py` runs it over a frame
+directory with a fake clock, and `coachhud --coach [--ticks N]` drives the same loop over the
+synthetic grabber. `--self-test` checks the warm-up, the change threshold, the cooldown, the
+dedupe and the typed pause without a display, a network or a real key.
 
 ## Inspect the configuration
 
@@ -130,13 +171,13 @@ coachhud --triggers
 ```
 ask         Ask now button (always available)
 hotkey      Ctrl+Alt+H configured, unavailable on this platform
-continuous  off (profile online)
-profile     default (online)
-interval    30s, max 20 asks
+continuous  observing every 4s, 0 advice given, no ask cap, profile singleplayer
+profile     default (singleplayer)
+interval    4s, no ask cap
 ```
 
 `--doctor` prints the same facts on one line, and `--self-test` exercises the parser, the
-debounce, the ask cap and the online refusal without a display, a network or a real key.
+debounce, the coach policy and the online warning without a display, a network or a real key.
 
 ## Fair play
 
@@ -151,8 +192,12 @@ residual risks that stay with you under each game's terms.
 | --- | --- |
 | `triggers.ask_hotkey` | Optional accelerator; empty means no hotkey. |
 | `triggers.ask_min_interval_s` | Minimum spacing between two asks; default 2 seconds. |
-| `triggers.continuous_enabled` | Whether the timer may start. |
-| `triggers.continuous_interval_s` | Seconds between asks; clamped to 5–600. |
-| `triggers.continuous_max_asks` | Asks in one continuous run. |
-| `triggers.continuous_stop_on_error` | Stop the run on the first failed ask. |
-| `profiles.<name>.context` | `singleplayer` (default) or `online`, which forces continuous mode off. |
+| `triggers.continuous_enabled` | Whether the coach may start. |
+| `triggers.continuous_interval_s` | Seconds between two looks at the screen; clamped to 1–600. |
+| `triggers.continuous_max_asks` | Advice in one run; `0` means the coach never stops on its own. |
+| `triggers.continuous_stop_on_error` | Stop on the first failed ask instead of a typed pause with backoff. |
+| `triggers.paused_profiles` | The profiles whose coach the player paused, remembered across restarts. |
+| `triggers.change_threshold` | Share of the frame that must change to count as a new scene. |
+| `triggers.advice_min_gap_s` | Cooldown floor between two pieces of advice. |
+| `triggers.fingerprint_ttl_s` | How long an identical advice stays suppressed; `0` switches dedupe off. |
+| `profiles.<name>.context` | `singleplayer` (default) or `online`; both keep the coach armed, with a warning on `online`. |

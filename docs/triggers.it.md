@@ -83,46 +83,86 @@ finestra la rilascia, e il gioco riottiene la combinazione.
 
 ## Il loop del coach
 
-Il coach è il motivo per cui esiste CoachHUD. Finché una finestra è allegata guarda lo schermo a
-intervalli e ti dice la prossima cosa da fare — un passo di quest, un percorso, un oggetto, dove
-mettersi, quale bersaglio colpire — sulla base di ciò che vede *adesso* e dei consigli che ha già
-dato in questa sessione. Scrivere una domanda è opzionale: diventa un focus aggiuntivo, mai la
-cosa che avvia il coach.
+Il coach è il motivo per cui esiste CoachHUD. Finché una finestra è allegata osserva lo schermo
+con la sua cadenza e ti dice la prossima cosa da fare — un passo di quest, un percorso, un
+oggetto, dove mettersi, quale bersaglio colpire — sulla base di ciò che vede *adesso* e dei
+consigli che ha già dato in questa sessione. Scrivere una domanda è opzionale: diventa un focus
+aggiuntivo, mai la cosa che avvia il coach.
 
 ```toml
 [triggers]
-continuous_enabled = true        # attiva di default, su ogni profilo
-continuous_interval_s = 30       # minimo 5, massimo 600
-continuous_max_asks = 20         # una esecuzione si ferma dopo tante richieste
-continuous_stop_on_error = true  # si ferma al primo errore
+continuous_enabled = true        # attiva di default, su ogni profilo, online compreso
+continuous_interval_s = 4        # ogni quanto si guarda lo schermo; 1-600
+continuous_max_asks = 0          # 0 significa che il coach non si ferma da solo
+continuous_stop_on_error = false # un provider irraggiungibile mette in pausa e riprova
+change_threshold = 0.02          # quota del frame che deve cambiare per essere una scena nuova
+advice_min_gap_s = 45            # distanza minima fra due consigli
+advice_per_minute = 6
+advice_per_hour = 60
+frames_per_minute = 6            # tetto massimo di frame inviati a un modello remoto
+fingerprint_ttl_s = 900          # per quanto un consiglio identico resta soppresso
+warmup_frames = 2                # nessun consiglio finché la finestra non si è stabilizzata
+stuck_after_s = 90               # uno schermo fermo viene segnalato come bloccato, non narrato
 ```
 
-Ogni tick fa una domanda da coach ("guarda lo schermo ora, dammi la prossima cosa da fare,
-costruisci sui consigli già dati"), non la domanda che hai scritto tu, così due tick non
-producono due copie della stessa frase. I consigli già dati tornano nel blocco della storia; se
-lo schermo non è cambiato, la risposta dice quale checkpoint è ancora aperto invece di ripetere
-il piano.
+Un tick è `osserva → decidi → consiglia → cooldown`:
+
+1. **Osserva** — un frame della finestra allegata viene catturato, ridotto e confrontato con il
+   precedente. Nessuna immagine viene scritta da nessuna parte e il frame viene rilasciato.
+2. **Decidi** — il segnale di cambiamento viene confrontato con `change_threshold`; uno schermo
+   fermo significa silenzio. Il cooldown e i tetti per minuto, per ora e per frame al minuto
+   vengono controllati prima di chiedere qualcosa al modello.
+3. **Consiglia** — una richiesta parte con il frame appena giudicato e i consigli già dati; un
+   messaggio breve raggiunge i canali attivi.
+4. **Cooldown** — la distanza minima fra due consigli parte quando un consiglio viene prodotto.
 
 Le guardie sono nel codice, non nella documentazione:
 
 | Guardia | Comportamento |
 | --- | --- |
-| Attiva di default | Il coach si arma appena colleghi una finestra. |
-| Un solo interruttore | *Ferma il coach* dalla prima schermata o da *Trigger* lo mette a tacere; lo stop viene ricordato, collegare un'altra finestra non ti parla sopra. |
-| Profili online | `context = "online"` esegue il coach come ogni altro profilo, con un avviso che continua a leggere lo schermo durante una partita live. |
-| Finestra allegata | Senza finestra allegata il timer non parte e dice perché. |
-| Intervallo minimo | Sotto i 5 secondi l'intervallo viene alzato a 5. |
-| Limite di richieste | L'esecuzione si ferma dopo `continuous_max_asks` richieste. |
-| Errori | La prima richiesta fallita ferma l'esecuzione, così una chiave rotta non brucia il budget. |
-| Una alla volta | Un tick mentre una richiesta è ancora in volo viene saltato, non accodato. |
+| Attiva di default | Il coach si arma appena colleghi una finestra, sui profili `singleplayer` e `online`, con motore cloud o incluso. |
+| Un solo comando | *Ferma il coach* dalla prima schermata o da *Trigger* lo mette subito in pausa; la pausa è ricordata per profilo e sopravvive al riavvio. |
+| Riscaldamento | Una schermata di caricamento, una dissolvenza o l'istante in cui la finestra appare non ricevono consigli: i primi frame scaldano solo la finestra. |
+| Cambiamento | Sotto `change_threshold` lo schermo conta come fermo e non si dice nulla. |
+| Cooldown | Almeno `advice_min_gap_s` fra due consigli, più i tetti per minuto, per ora e per frame al minuto. |
+| Deduplica | Un consiglio identico a uno dato entro `fingerprint_ttl_s` viene soppresso: non viene mostrato, letto, registrato né memorizzato. |
+| Una alla volta | Un tick mentre una richiesta è in volo viene scartato e contato, mai accodato, così un modello lento non accumula consigli vecchi. |
+| Pausa tipizzata | Ogni pausa è uno stato con un motivo visibile, mai un "sto pensando" stantio. |
+| Finestra allegata | Senza finestra allegata non si cattura nulla e il coach aspetta. |
+| Profili online | `context = "online"` tiene il coach armato, con un avviso una volta sola che legge lo schermo durante una partita live. |
+
+### Lo stato che mostra l'indicatore
+
+| Stato | Significato |
+| --- | --- |
+| `armed` | In esecuzione, nessun frame osservato. |
+| `observing` | I frame vengono confrontati; nessun consiglio era dovuto. |
+| `thinking` | Una richiesta è in volo. |
+| `advising` | L'ultima richiesta ha prodotto un consiglio. |
+| `paused` | Una pausa tipizzata, con il motivo a schermo e in `--doctor`. |
+
+I motivi di pausa sono fissi, perché una pausa non deve mai sembrare un crash:
+
+| Motivo mostrato | Causa | Come finisce |
+| --- | --- | --- |
+| `user paused` | È stato premuto il comando di stop. | Start, o il profilo viene ripreso più tardi. |
+| `target lost or minimised` | La finestra allegata è sparita o ridotta a icona. | Riallega la finestra. |
+| `exclusive fullscreen` | Il gioco è passato al fullscreen esclusivo. | Metti il gioco senza bordi. |
+| `provider unreachable (retrying in Ns)` | Un errore tipizzato del provider. | Il loop riprova da solo dopo l'attesa. |
+| `budget exhausted` | Raggiunto il tetto di spesa della sessione. | Alza il tetto o avvia una nuova sessione. |
+| `safe-mode` | La modalità sicura spegne ogni sottosistema opzionale. | Esci dalla modalità sicura. |
+| `model unloaded` | Il modello incluso è stato scaricato per liberare memoria. | La richiesta successiva lo riavvia. |
+| `needs setup` | Nessun modello utilizzabile è configurato. | Completa la configurazione del modello. |
 
 Non è mai un autopilota: non preme tasti, non gioca, e la risposta arriva dai canali che hai
-scelto. Pausa e ripresa mantengono il conteggio; fermarsi riparte da zero la volta successiva.
-Il loop vale per la singola esecuzione: chiudere l'app la termina.
+scelto. La prima schermata mostra il loop e il suo interruttore; la pagina *Trigger* mostra lo
+stesso stato con la riga della scorciatoia, il conteggio dei consigli, i contatori di soppressi e
+scartati e il motivo esatto della pausa.
 
-La prima schermata mostra il loop e il suo interruttore; la pagina *Trigger* mostra lo stesso
-stato con la riga della scorciatoia, il conteggio (`{asks}` su `{max}`) e il motivo esatto per cui
-si è fermato.
+Il loop è provato su footage registrato: `scripts/coach-replay.py` lo esegue su una cartella di
+frame con un orologio finto, e `coachhud --coach [--ticks N]` guida lo stesso loop sul grabber
+sintetico. `--self-test` verifica riscaldamento, soglia di cambiamento, cooldown, deduplica e
+pausa tipizzata senza display, senza rete e senza tasti veri.
 
 ## Ispezionare la configurazione
 
@@ -133,13 +173,13 @@ coachhud --triggers
 ```
 ask         Ask now button (always available)
 hotkey      Ctrl+Alt+H configured, unavailable on this platform
-continuous  off (profile online)
-profile     default (online)
-interval    30s, max 20 asks
+continuous  observing every 4s, 0 advice given, no ask cap, profile singleplayer
+profile     default (singleplayer)
+interval    4s, no ask cap
 ```
 
-`--doctor` stampa gli stessi fatti su una riga e `--self-test` prova il parser, il debounce, il
-limite di richieste e il rifiuto per i profili online senza display, senza rete e senza tasti
+`--doctor` stampa gli stessi fatti su una riga e `--self-test` prova il parser, il debounce, la
+politica del coach e l'avviso per i profili online senza display, senza rete e senza tasti
 veri.
 
 ## Fair play
@@ -155,8 +195,12 @@ residui che restano tuoi secondo i termini di ogni gioco.
 | --- | --- |
 | `triggers.ask_hotkey` | Acceleratore opzionale; vuoto significa nessuna hotkey. |
 | `triggers.ask_min_interval_s` | Distanza minima fra due richieste; 2 secondi di default. |
-| `triggers.continuous_enabled` | Se il timer può partire. |
-| `triggers.continuous_interval_s` | Secondi fra due richieste; limitato a 5–600. |
-| `triggers.continuous_max_asks` | Richieste in una esecuzione continua. |
-| `triggers.continuous_stop_on_error` | Ferma l'esecuzione alla prima richiesta fallita. |
-| `profiles.<name>.context` | `singleplayer` (default) o `online`, che forza la modalità continua spenta. |
+| `triggers.continuous_enabled` | Se il coach può partire. |
+| `triggers.continuous_interval_s` | Secondi fra due sguardi allo schermo; limitato a 1–600. |
+| `triggers.continuous_max_asks` | Consigli in una esecuzione; `0` significa che il coach non si ferma da solo. |
+| `triggers.continuous_stop_on_error` | Ferma alla prima richiesta fallita invece di una pausa tipizzata con attesa. |
+| `triggers.paused_profiles` | I profili in cui hai messo in pausa il coach, ricordati al riavvio. |
+| `triggers.change_threshold` | Quota del frame che deve cambiare per contare come scena nuova. |
+| `triggers.advice_min_gap_s` | Distanza minima fra due consigli. |
+| `triggers.fingerprint_ttl_s` | Per quanto un consiglio identico resta soppresso; `0` disattiva la deduplica. |
+| `profiles.<name>.context` | `singleplayer` (default) o `online`; entrambi tengono il coach armato, con avviso su `online`. |

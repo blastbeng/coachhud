@@ -52,6 +52,49 @@ def make_config(**overrides: object) -> Config:
     return config
 
 
+class ScriptedProvider:
+    """A vision-capable model with canned advice, one line per call.
+
+    The echo provider repeats the question, so it cannot prove continuity or dedupe: every
+    advisory would be the same sentence. This one answers from a list and then repeats its
+    last line, which is exactly the scripted sequence the contract asks for.
+    """
+
+    id = "scripted"
+    model = "scripted-1"
+    text_only = False
+
+    def __init__(self, texts: list[str]) -> None:
+        self.texts = list(texts)
+        self.calls = 0
+
+    def describe(self) -> dict[str, str]:
+        return {"id": self.id, "model": self.model}
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        from coachhud.providers import Completion, Usage
+
+        index = min(self.calls, len(self.texts) - 1)
+        self.calls += 1
+        return Completion(
+            text=self.texts[index],
+            usage=Usage(100, 20),
+            latency_ms=1,
+            model=self.model,
+        )
+
+
+def fast(config: Config) -> Config:
+    """Make a short clip produce advice on every change, with the shipped policy intact."""
+    for key, value in {
+        "triggers.warmup_frames": 0,
+        "triggers.advice_min_gap_s": 0,
+        "triggers.fingerprint_ttl_s": 600,
+    }.items():
+        config.set(key, value)
+    return config
+
+
 # --------------------------------------------------------------- the recording
 
 
@@ -127,9 +170,12 @@ def test_the_fingerprint_ignores_case_punctuation_and_spacing() -> None:
 
 
 def test_a_recording_produces_advice_with_prompts_timings_and_fingerprints(tmp_path) -> None:
-    config = make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10)
+    config = fast(make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10))
     out = tmp_path / "out"
-    report = run_replay(config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=out)
+    scripted = ScriptedProvider(["Turn left at the arch.", "Block, do not dodge."])
+    report = run_replay(
+        config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=out, provider=scripted
+    )
 
     assert report.frames == 12
     assert len(report.advisories) >= 2
@@ -151,8 +197,15 @@ def test_a_recording_produces_advice_with_prompts_timings_and_fingerprints(tmp_p
 
 def test_the_second_advice_sees_the_first_one_in_its_prompt(tmp_path) -> None:
     """Continuity, the core of the feature: advice two builds on advice one."""
-    config = make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10)
-    report = run_replay(config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=tmp_path / "out")
+    config = fast(make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10))
+    scripted = ScriptedProvider(["Turn left at the arch.", "Block, do not dodge."])
+    report = run_replay(
+        config,
+        _write_frames(tmp_path / "clip", 12),
+        fps=1.0,
+        out=tmp_path / "out",
+        provider=scripted,
+    )
     assert len(report.advisories) >= 2
     first, second = report.advisories[0], report.advisories[1]
     assert first.advice.strip()
@@ -160,13 +213,23 @@ def test_the_second_advice_sees_the_first_one_in_its_prompt(tmp_path) -> None:
     assert report.continuity >= 1
 
 
-def test_identical_advice_is_recorded_as_a_repeat_with_its_original(tmp_path) -> None:
-    """The echo provider repeats itself: the log must say so, not hide it."""
-    config = make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10)
-    report = run_replay(config, _write_frames(tmp_path / "clip", 12), fps=1.0, out=tmp_path / "out")
-    assert report.repeats >= 1
-    repeated = [advice for advice in report.advisories if advice.duplicated]
-    assert repeated[0].repeat_of == 1
+def test_a_repeated_advice_is_suppressed_instead_of_delivered_twice(tmp_path) -> None:
+    """The model repeating itself is a defect the policy must catch, not a log entry."""
+    config = fast(make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10))
+    scripted = ScriptedProvider(
+        ["Turn left at the arch.", "Turn left at the arch.", "Block instead."]
+    )
+    report = run_replay(
+        config,
+        _write_frames(tmp_path / "clip", 12),
+        fps=1.0,
+        out=tmp_path / "out",
+        provider=scripted,
+    )
+    assert report.suppressed >= 1
+    assert report.repeats == 0
+    fingerprints = [advice.fingerprint for advice in report.advisories]
+    assert len(fingerprints) == len(set(fingerprints))
 
 
 def test_two_runs_of_one_recording_agree(tmp_path) -> None:
@@ -186,10 +249,11 @@ def test_a_missing_recording_is_a_pending_reason_not_a_crash(tmp_path) -> None:
 
 
 def test_the_headless_loop_ticks_against_the_synthetic_grabber(tmp_path) -> None:
-    config = make_config(triggers__continuous_interval_s=5)
-    report = run_coach(config, ticks=2, out=tmp_path / "out")
+    config = make_config(triggers__continuous_interval_s=5, triggers__warmup_frames=0)
+    scripted = ScriptedProvider(["Turn left at the arch.", "Block, do not dodge."])
+    report = run_coach(config, ticks=2, out=tmp_path / "out", provider=scripted)
     assert len(report.advisories) == 2
-    assert report.provider == "echo"
+    assert report.provider == "scripted"
     assert (tmp_path / "out" / ADVICE_LOG).is_file()
 
 
@@ -205,7 +269,7 @@ def test_the_replay_never_reaches_the_network_or_the_memory_store(tmp_path, monk
         return original(self, question, **kwargs)
 
     monkeypatch.setattr(runner.Pipeline, "ask", spy)
-    config = make_config(triggers__continuous_interval_s=5)
+    config = fast(make_config(triggers__continuous_interval_s=5))
     run_replay(config, _write_frames(tmp_path / "clip", 6), fps=1.0, out=tmp_path / "out")
     assert seen
     assert all(item["search"] is False for item in seen)

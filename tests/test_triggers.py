@@ -200,7 +200,8 @@ def test_config_defaults_start_the_coach_and_leave_the_hotkey_off() -> None:
     assert config.get("triggers.ask_hotkey") == ""
     # The coach is the product: it is on out of the box, and the window switches it off.
     assert config.get("triggers.continuous_enabled") is True
-    assert config.get("triggers.continuous_max_asks") == 20
+    # 0 means the coach never stops on its own: only the player or a typed pause ends it.
+    assert config.get("triggers.continuous_max_asks") == 0
 
 
 # ----------------------------------------------------------------- coordinator
@@ -321,7 +322,7 @@ def test_continuous_mode_asks_on_the_interval_and_stops_at_the_cap() -> None:
     stopped = mode.tick()
     assert not stopped.accepted
     assert mode.state == STOPPED
-    assert "2 asks" in mode.reason
+    assert "2 advice" in mode.reason
 
 
 def test_each_tick_asks_the_coaching_question_not_the_last_one() -> None:
@@ -379,6 +380,11 @@ def test_continuous_mode_keeps_running_after_an_error_when_asked_to() -> None:
     mode.start()
     mode.tick()
     ask.wait_idle(2.0)
+    # The failure is a typed pause with a retry, never an exception in the loop and never a
+    # silent stop: the reason is visible and the loop resumes by itself.
+    mode.tick()
+    assert mode.state == PAUSED
+    assert "provider unreachable" in mode.reason
     clock.advance(31)
     assert mode.tick().accepted
     ask.wait_idle(2.0)
@@ -422,7 +428,10 @@ def test_continuous_mode_stops_when_the_window_goes_away() -> None:
     clock.advance(1)
     result = mode.tick()
     assert result.code == ASK_NO_TARGET
-    assert mode.state == STOPPED
+    # Target lost is a typed pause with a reason, not the end of the coach: re-attaching
+    # resumes it and nothing is captured while it is paused.
+    assert mode.state == PAUSED
+    assert "target lost" in mode.reason
 
 
 def test_the_threaded_timer_asks_once_and_stops_cleanly() -> None:

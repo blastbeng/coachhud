@@ -28,23 +28,21 @@ repeats when it repeats one, and the timings.
 
 from __future__ import annotations
 
-import hashlib
 import json
-import re
 import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from coachhud.capture import create_replay_grabber
+from coachhud.capture import FakeGrabber, create_replay_grabber
 from coachhud.capture.base import CaptureError, Grabber
-from coachhud.capture.factory import create_grabber
 from coachhud.config import Config
 from coachhud.delivery.history import HistoryStore
 from coachhud.pipeline import Pipeline
 from coachhud.pipeline.log import RequestLog
 from coachhud.triggers import COACH_QUESTION, TriggerController
+from coachhud.triggers.policy import fingerprint
 
 #: Where a run writes its log when the caller names no folder. It is inside ``artifacts/``,
 #: which is gitignored and purged by the harness, never part of the product path.
@@ -53,21 +51,9 @@ ARTIFACTS_DIR = Path(__file__).resolve().parents[1] / "artifacts" / "replay"
 ADVICE_LOG = "advice.jsonl"
 REPORT_FILE = "report.json"
 
-_WORDS = re.compile(r"[^0-9a-z\u00c0-\u024f ]+")
-
 
 class ReplayUnavailable(RuntimeError):
     """The run cannot start, with one of the PENDING reasons the report quotes verbatim."""
-
-
-def fingerprint(text: str) -> str:
-    """Return the stable fingerprint of one piece of advice.
-
-    Case, punctuation and spacing are normalised first: a coach that says "Turn left at the
-    arch." twice is repeating itself, and two different sentences must not collide.
-    """
-    normalised = " ".join(_WORDS.sub(" ", text.lower()).split())
-    return hashlib.sha1(normalised.encode("utf-8")).hexdigest()[:16]
 
 
 @dataclass(frozen=True)
@@ -122,6 +108,7 @@ class ReplayReport:
     state: str = ""
     reason: str = ""
     elapsed_s: float = 0.0
+    suppressed: int = 0
 
     @property
     def repeats(self) -> int:
@@ -152,7 +139,7 @@ class ReplayReport:
             + (f"/{self.model}" if self.model else "")
             + f", {len(self.advisories)} advisory(ies), {self.continuity} referencing an "
             "earlier one, "
-            f"{self.repeats} repeat(s)",
+            f"{self.repeats} repeat(s), {self.suppressed} duplicate(s) suppressed",
         ]
         if self.state:
             lines.append(
@@ -187,6 +174,7 @@ def _drive(
     provider: Any,
     out: Path | None,
     limit: int = 0,
+    step_s: float | None = None,
 ) -> ReplayReport:
     """Run the coaching loop over ``grabber`` with a fake clock; return what it advised."""
     clock_now = [0.0]
@@ -209,20 +197,29 @@ def _drive(
         request_log=RequestLog(work / "requests.jsonl", max_entries=1000),
     )
     provider_id, model = _provider_of(pipeline)
-    controller = TriggerController(
-        config,
-        lambda question: pipeline.ask(
+
+    def ask(question: str, **options: Any) -> Any:
+        """One ask through the real pipeline, with the tools a replay must never touch off."""
+        return pipeline.ask(
             question,
-            deliver=False,
             # A replay must be reproducible and offline: the tools that reach the network or
             # the user's memory store are off, and the JSONL log stays the harness's own.
             search=False,
             memory=False,
             tools=False,
-        ),
+            deliver=False,
+            **options,
+        )
+
+    controller = TriggerController(
+        config,
+        ask,
         attached=lambda: True,
         clock=clock,
         threaded=False,
+        # The policy observes the frame at the current position and the ask consumes the very
+        # same image, so a tick captures once and the model sees what the detector judged.
+        probe=getattr(grabber, "peek", None),
     )
     mode = controller.continuous
     mode.start()
@@ -231,9 +228,17 @@ def _drive(
 
     advisories: list[ReplayAdvice] = []
     fingerprints: dict[str, int] = {}
+    suppressed = 0
     ticks = 0
     started = time.monotonic()
-    for at_s, frame_index in _steps(grabber, fps=fps, interval=float(mode.interval_s), limit=limit):
+    steps = _steps(
+        grabber,
+        fps=fps,
+        interval=float(mode.interval_s),
+        limit=limit,
+        step_s=step_s,
+    )
+    for at_s, frame_index in steps:
         if limit and len(advisories) >= limit:
             break
         clock_now[0] = at_s
@@ -248,6 +253,10 @@ def _drive(
         controller.coordinator.wait_idle(timeout=120.0)
         outcome = pipeline.last
         if outcome is None:  # pragma: no cover - accepted asks always leave an outcome
+            continue
+        if getattr(outcome, "suppressed", False):
+            # The advice repeated one already given inside the TTL: the loop said nothing.
+            suppressed += 1
             continue
         advice = _advice_from(outcome, len(advisories) + 1, at_s, fingerprints)
         fingerprints.setdefault(advice.fingerprint, advice.index)
@@ -269,26 +278,34 @@ def _drive(
         state=final_state,
         reason=final_reason,
         elapsed_s=elapsed,
+        suppressed=suppressed,
     )
     _write(work, report)
     return report
 
 
 def _steps(
-    grabber: Grabber, *, fps: float, interval: float, limit: int
+    grabber: Grabber,
+    *,
+    fps: float,
+    interval: float,
+    limit: int,
+    step_s: float | None = None,
 ) -> list[tuple[float, int | None]]:
     """Return ``(seconds, frame index)`` for every observation the run performs.
 
     A recording defines the timeline: one step per frame, at ``1 / fps`` seconds apart, which
     is how a ten-minute clip produces the same number of observations whatever the cadence.
-    The synthetic grabber has no timeline, so the steps cover enough ticks for ``limit``
-    advisories at the configured interval.
+    The synthetic grabber has no timeline, so its clock advances by ``step_s`` — the cadence
+    and the cooldown — and covers enough ticks for ``limit`` advisories.
     """
     frames = _frame_count(grabber)
     if frames:
         return [(index / fps, index) for index in range(frames)]
     wanted = max(1, limit or 1)
-    return [(index * 1.0, None) for index in range(int(interval * (wanted + 1)) + 2)]
+    advance = max(1.0, float(step_s or interval))
+    horizon = int((interval + advance) * (wanted + 2)) + 2
+    return [(index * advance, None) for index in range(horizon)]
 
 
 def _seek(grabber: Grabber, index: int) -> None:
@@ -352,6 +369,7 @@ def _write(out: Path, report: ReplayReport) -> None:
         "advisories": len(report.advisories),
         "continuity_references": report.continuity,
         "repeats": report.repeats,
+        "suppressed": report.suppressed,
         "state": report.state,
         "reason": report.reason,
     }
@@ -374,11 +392,14 @@ def run_replay(
     offline: bool = True,
     out: Path | None = None,
     limit: int = 0,
+    provider: Any = None,
 ) -> ReplayReport:
     """Play one recording through the real coaching loop.
 
     ``offline`` keeps the run on the deterministic echo provider; ``offline=False`` uses the
-    configured profile, which is how a real model is judged on real footage. A missing
+    configured profile, which is how a real model is judged on real footage. ``provider``
+    injects a scripted model for a test: the canned answers let continuity and duplicate
+    suppression be asserted on distinct advice instead of one repeated sentence. A missing
     recording or a model that cannot be built raises :class:`ReplayUnavailable` carrying a
     PENDING reason from the report vocabulary, never a crash.
     """
@@ -388,12 +409,12 @@ def run_replay(
         raise ReplayUnavailable(f"no footage available: {exc}") from exc
     if not grabber.available():
         raise ReplayUnavailable(f"no footage available: {directory} holds no frames")
-    provider = _echo_provider(config) if offline else None
+    chosen = provider or (_echo_provider(config) if offline else None)
     return _drive(
         config,
         grabber,
         fps=fps,
-        provider=provider,
+        provider=chosen,
         out=default_out(directory) if out is None else out,
         limit=limit,
     )
@@ -405,6 +426,7 @@ def run_coach(
     ticks: int = 3,
     offline: bool = True,
     out: Path | None = None,
+    provider: Any = None,
 ) -> ReplayReport:
     """Tick the coaching loop against the synthetic grabber, with a fake clock.
 
@@ -412,8 +434,12 @@ def run_coach(
     account. It proves the scheduler, the debounce and the one-request-in-flight rule, and it
     prints what it advised, which a fixture-only test cannot.
     """
-    grabber = create_grabber(config, backend="fake")
-    provider = _echo_provider(config) if offline else None
+    grabber = FakeGrabber(animate=True)
+    provider = provider or (_echo_provider(config) if offline else None)
+    # The synthetic timeline advances by the shipped cooldown, so the run exercises the real
+    # cadence instead of asking on consecutive seconds and proving nothing.
+    gap = float(config.get("triggers.advice_min_gap_s", 45) or 45)
+    interval = float(config.get("triggers.continuous_interval_s", 4) or 4)
     report = _drive(
         config,
         grabber,
@@ -421,6 +447,7 @@ def run_coach(
         provider=provider,
         out=out,
         limit=max(1, int(ticks)),
+        step_s=max(interval, gap),
     )
     return report
 

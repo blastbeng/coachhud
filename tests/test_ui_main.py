@@ -22,12 +22,12 @@ try:
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
-from coachhud.capture import Frame, Identity, Target
+from coachhud.capture import FakeGrabber, Frame, Identity, Target
 from coachhud.config import Config, load
 from coachhud.config.schema import SCHEMA_VERSION
 from coachhud.i18n import translator as make_translator
 from coachhud.pipeline.availability import MCP, OFF
-from coachhud.triggers import RUNNING, STOPPED
+from coachhud.triggers import PAUSED, RUNNING
 from coachhud.ui.main_window import TAB_KEYS, MainWindow, attached_state, create_window
 
 GAME = Target(
@@ -649,6 +649,9 @@ def trigger_window(tmp_path, config=None, *, asker=None, backend=None, clock=Non
         asked.append(question)
         return Outcome()
 
+    # The coaching policy reads one frame per tick; a synthetic grabber produces a moving
+    # marker, so the loop has a real change signal without a display or a game.
+    probe = FakeGrabber(320, 180, animate=True)
     window = MainWindow(
         config if config is not None else attached_config(tmp_path),
         asker=asker or recording,
@@ -657,6 +660,7 @@ def trigger_window(tmp_path, config=None, *, asker=None, backend=None, clock=Non
         hotkey_backend=backend if backend is not None else RecordingHotkey(),
         trigger_threaded=False,
         trigger_clock=clock if clock is not None else ManualClock(),
+        coach_probe=probe.peek,
     )
     window.asked = asked  # the assertion handle of every test below
     return window
@@ -701,30 +705,34 @@ def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> No
     clock = ManualClock()
     window = trigger_window(tmp_path, clock=clock)
 
-    # The coach is the product: a window is attached, so it is already watching. Nothing
-    # had to be clicked for that, and the first screen says so.
+    # The coach is the product: a window is attached, so it is already armed. Nothing had to
+    # be clicked for that, and the first screen says so.
     assert window.trigger.continuous.state == RUNNING
     assert window.trigger_continuous_button.text() == "Stop the coach"
-    assert "watching this window" in window.coach_state.text()
+    assert "armed" in window.coach_state.text()
     assert window.coach_button.text() == "Stop the coach"
 
-    # The shipped interval, then one tick: the timer is the capability, so it is advanced
-    # by the injected clock and never by sleeping for thirty seconds.
-    clock.advance(30)
-    window.trigger.continuous.tick()
-    assert window.trigger.coordinator.wait_idle(5)
+    # Warm-up is two frames, then one real change: the timer is the capability, so it is
+    # advanced by the injected clock and never by sleeping four seconds.
+    for _ in range(3):
+        clock.advance(4)
+        window.trigger.continuous.tick()
+        assert window.trigger.coordinator.wait_idle(5)
     QApplication.processEvents()
 
     assert len(window.asked) == 1
     assert window.asked[0] == COACH_QUESTION
-    assert "1 of 20" in window.trigger_continuous_state.text()
+    assert "1 advice" in window.trigger_continuous_state.text()
 
     QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
 
-    assert window.trigger.continuous.state == STOPPED
+    # One control: the click pauses with a typed reason and the button now says what the
+    # next click does.
+    assert window.trigger.continuous.state == PAUSED
+    assert "user paused" in window.trigger.continuous.reason
     assert window.trigger_continuous_button.text() == "Start the coach"
-    assert window.trigger_continuous_state.text().startswith("Continuous mode stopped:")
-    assert window.coach_state.text().startswith("The coach stopped:")
+    assert window.trigger_continuous_state.text().startswith("Continuous mode is paused:")
+    assert window.coach_state.text().startswith("Paused:")
     assert window.coach_button.text() == "Start the coach"
 
     # The same switch from the first screen: one capability, two places to reach it.
@@ -795,7 +803,7 @@ def test_an_online_profile_coaches_and_shows_the_risk_warning(app, tmp_path) -> 
     assert not window.online_warning.isHidden()
 
     QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
-    assert window.trigger.continuous.state == STOPPED
+    assert window.trigger.continuous.state == PAUSED
     assert window.coach_button.text() == "Start the coach"
 
 
