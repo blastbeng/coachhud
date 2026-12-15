@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-15
+
 ### Changed
 
 - Memory keeps summaries for 30 days by default. `memory.ttl_days` was `0` — "keep
@@ -1556,7 +1558,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.13.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.14.0
 [1.13.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.1
 [1.13.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.0
 [1.12.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.12.0
