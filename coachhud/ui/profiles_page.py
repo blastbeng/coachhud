@@ -36,7 +36,7 @@ from coachhud.profiles import (
 )
 
 try:  # pragma: no cover - import guard for the headless gates
-    from PySide6.QtCore import QEvent, Signal
+    from PySide6.QtCore import QEvent, QTimer, Signal
     from PySide6.QtWidgets import (
         QAbstractItemView,
         QComboBox,
@@ -101,6 +101,7 @@ class ProfilesPage(QWidget):
         self.list.setMinimumHeight(160)
         self.list.setAccessibleName(text("profiles.column_name"))
         self.list.itemSelectionChanged.connect(self._on_selected)
+        self.list.installEventFilter(self)
 
         # --- the fields of the selected profile -----------------------------------
         self.game_edit = QLineEdit(self)
@@ -253,14 +254,16 @@ class ProfilesPage(QWidget):
         """
         self.list.resizeColumnsToContents()
 
-    def showEvent(self, event: Any) -> None:
-        super().showEvent(event)
-        self._fit_columns()
+    def eventFilter(self, watched: Any, event: Any) -> bool:
+        """Re-fit when the table is shown or its font changes.
 
-    def changeEvent(self, event: Any) -> None:
-        super().changeEvent(event)
-        if event.type() == QEvent.Type.FontChange:
-            self._fit_columns()
+        The font event belongs to the table, not to this page: a font set on the page, on the
+        dialog or by the platform's DPI reaches the table, and only a filter on the widget
+        itself sees it. The re-fit is deferred so it never runs inside the font event.
+        """
+        if watched is self.list and event.type() in (QEvent.Type.Show, QEvent.Type.FontChange):
+            QTimer.singleShot(0, self._fit_columns)
+        return super().eventFilter(watched, event)
 
     # ------------------------------------------------------------------- render
     def refresh(self, select: str = "") -> tuple[Profile, ...]:

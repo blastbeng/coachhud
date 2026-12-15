@@ -217,9 +217,11 @@ def test_the_context_column_fits_its_label_once_the_window_is_shown(app) -> None
     assert page.list.columnWidth(1) >= needed
 
     # A later font change (a scaled desktop, a theme with a bigger face) re-fits it again.
+    # The re-fit is deferred to the next event-loop turn, so the turn itself is drained here.
     font = page.list.font()
     font.setPointSize(font.pointSize() + 6)
     page.list.setFont(font)
-    app.processEvents()
+    for _ in range(2):
+        app.processEvents()
     assert page.list.columnWidth(1) >= page.list.sizeHintForColumn(1)
     page.close()
