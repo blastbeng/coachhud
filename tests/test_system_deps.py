@@ -273,6 +273,97 @@ def test_elevation_lives_only_in_the_dependency_script() -> None:
     assert '"scripts/system-deps.sh"' in source
 
 
+def _group_names(wanted: str) -> list[str]:
+    """Return the package names the manifest assigns to one group."""
+    names: list[str] = []
+    group = "required"
+    for line in MANIFEST.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            marker = re.match(r"#\s*group\s*:\s*(\w+)", stripped)
+            if marker:
+                group = marker.group(1)
+            continue
+        if not stripped:
+            continue
+        if group == wanted:
+            names.append(line.partition("#")[0].strip())
+    return names
+
+
+def test_the_optional_group_holds_the_system_voice() -> None:
+    optional = _group_names("optional")
+    assert "speech-dispatcher" in optional
+    assert "espeak-ng" in optional
+    # The optional packages are declared with a reason and a minimum version, like the rest.
+    for name, minimum, reason in _manifest_entries():
+        if name in optional:
+            assert reason and ">=" in reason, name
+            assert minimum, name
+
+
+def test_check_is_green_while_the_optional_group_is_absent(tmp_path: Path) -> None:
+    installed = _everything_installed()
+    optional = _group_names("optional")
+    for name in optional:
+        del installed[name]
+    env, _ = _harness(tmp_path, installed=installed)
+
+    result = _run(["--check"], env)
+
+    assert result.returncode == 0, result.stderr
+    assert "present" in result.stdout
+    assert "speech-dispatcher" not in result.stdout
+
+
+def test_optional_reports_a_missing_voice_and_still_passes(tmp_path: Path) -> None:
+    installed = _everything_installed()
+    for name in _group_names("optional"):
+        del installed[name]
+    env, _ = _harness(tmp_path, installed=installed)
+
+    result = _run(["--optional"], env)
+
+    assert result.returncode == 0, result.stderr
+    assert "optional: speech-dispatcher (needs >=0.9)" in result.stdout
+    assert "optional: espeak-ng" in result.stdout
+    assert "the app works without them" in result.stdout
+
+
+def test_optional_is_quiet_when_the_voice_is_installed(tmp_path: Path) -> None:
+    env, _ = _harness(tmp_path, installed=_everything_installed())
+
+    result = _run(["--optional"], env)
+
+    assert result.returncode == 0, result.stderr
+    assert "optional system packages: all" in result.stdout
+    assert "optional:" not in result.stdout
+
+
+def test_list_names_the_group_of_every_package(tmp_path: Path) -> None:
+    env, _ = _harness(tmp_path, installed=_everything_installed())
+
+    result = _run(["--list"], env)
+
+    assert result.returncode == 0
+    assert "GROUP" in result.stdout
+    required_row = next(line for line in result.stdout.splitlines() if line.startswith("libgl1 "))
+    optional_row = next(
+        line for line in result.stdout.splitlines() if line.startswith("speech-dispatcher ")
+    )
+    assert "required" in required_row
+    assert "optional" in optional_row
+
+
+def test_the_usage_names_the_optional_mode(tmp_path: Path) -> None:
+    env, _ = _harness(tmp_path, installed={})
+
+    result = _run(["--help"], env)
+
+    assert result.returncode == 0
+    assert "--optional" in result.stdout or "--optional" in result.stderr
+
+
 def _sudo_calls(tmp_path: Path) -> list[str]:
     log = tmp_path / "sudo.log"
     if not log.exists():
