@@ -364,7 +364,10 @@
 - id: remote.probe_linux
   name: scripts/probe-remote-linux.sh, the Linux half of the harness carve-out
   milestone: M5
-  state: missing
-  issue: 26
+  state: works
   tests:
-    - tests/test_remote_probe_script.py::test_the_script_carries_no_host_and_no_user_path
+    - tests/test_remote_probe_script.py::test_the_linux_dry_run_renders_both_payloads
+    - tests/test_remote_probe_script.py::test_a_passing_remote_probe_exits_zero
+    - tests/test_remote_probe_script.py::test_a_wayland_session_probes_the_portal_source_instead
+    - tests/test_remote_probe_script.py::test_a_failing_remote_probe_is_an_error_not_a_pending
+    - tests/test_remote_probe_script.py::test_the_linux_script_carries_no_host_and_no_user_path
