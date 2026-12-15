@@ -22,8 +22,8 @@ The first start is a short walkthrough on big cards, and it writes nothing until
    produced, and a CPU-only machine works but is slow. *External provider* needs no GPU, and sends
    the screenshot and the question to the provider you choose.
 4. **The model** — with the local branch, one download of the default model (`Ornith-1.5-9B`,
-   text-only) into your user data folder, with the licence stated on the card; **Download later**
-   leaves the walkthrough usable. With the external branch, the provider list, the masked key,
+   GGUF, with its projector) into your user data folder, with the licence stated on the card;
+   **Download later** leaves the walkthrough usable. With the external branch, the provider list, the masked key,
    *Test connection*, and the environment variable that wins when it is set. The key goes to the
    OS keyring, never into the configuration file.
 5. **Window** — the attachable windows, refreshed on demand.

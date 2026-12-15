@@ -468,7 +468,8 @@ def _check_local_model(config: Config) -> Result:
         parts.append(f"{active['quant']}")
     if active.get("layers"):
         parts.append(f"{active['layers']} layers")
-    parts.append(f"{active.get('context', 0)} ctx")
+    if active.get("context"):
+        parts.append(f"{active['context']} ctx")
     parts.append("vision" if active["vision"] else "text-only (no mmproj bound)")
     if active.get("estimate"):
         parts.append(str(active["estimate"]))
@@ -569,6 +570,55 @@ def _check_mcp_live(config: Config) -> Result:
         "mcp live",
         f"{len(results)} server(s) handshook in {elapsed:.2f}s: " + "; ".join(results),
     )
+
+
+def _check_llamacpp_live(config: Config) -> Result:
+    """Ask HuggingFace what the active entry would download, without downloading it.
+
+    This is the live test of the path that actually breaks in the field: the weights.
+    It resolves the default (or configured) entry through the same client the installer
+    uses — including the ``-GGUF`` fallback — and reports the files, the size and the
+    vision state. An unreachable HuggingFace is a SKIP (exit 0), never a failure: the
+    app still works with an installed model and no network.
+    """
+    from coachhud.llamacpp import ModelError, ModelManager
+
+    manager = ModelManager(config)
+    try:
+        entry = manager.entry("")
+    except ModelError as exc:
+        return Result(SKIP, "llamacpp live", str(exc))
+    installed = manager.model_path(entry)
+    if not entry.repo:
+        state = "installed" if installed else "missing"
+        return Result(
+            PASS if installed else WARN,
+            "llamacpp live",
+            f"{entry.id} is a local file: {state}, nothing to download",
+        )
+
+    started = time.monotonic()
+    try:
+        plan = manager.plan(entry.repo)
+    except Exception as exc:  # the network is not a gate: report it and go on
+        return Result(
+            SKIP,
+            "llamacpp live",
+            f"needs setup: HuggingFace did not answer for {entry.repo} ({exc}); exit 0",
+        )
+    elapsed = time.monotonic() - started
+    detail = (
+        f"{entry.id} → {plan.describe()}, "
+        f"{'installed' if installed else 'not downloaded yet'}, "
+        f"resolved in {elapsed:.2f}s"
+    )
+    if plan.redirected:
+        detail += f"; {plan.origin} has no GGUF, the repack does"
+    if installed is None:
+        detail += (
+            f"; run `coachhud --llamacpp add --llamacpp-repo {plan.repo} --llamacpp-accept-license`"
+        )
+    return Result(PASS, "llamacpp live", detail)
 
 
 def _check_live(config: Config, vision: bool) -> list[Result]:
@@ -707,6 +757,8 @@ def run(
             results.append(_check_memory_live(effective))
         if mcp:
             results.append(_check_mcp_live(effective))
+        if llamacpp:
+            results.append(_check_llamacpp_live(effective))
 
     stream(f"{APP_NAME} {__version__} doctor")
     for result in results:

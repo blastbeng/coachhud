@@ -61,7 +61,9 @@ server: stopped
 
 Ogni avvio e arresto è visibile in `--doctor --llamacpp`, che stampa anche il margine di
 VRAM lasciato al gioco (`llamacpp.vram_headroom_mb`, 2 GiB per default) e dice
-`needs setup` — mai un errore — finché non esiste un binario.
+`needs setup` — mai un errore — finché non esiste un binario. `--doctor --live --llamacpp`
+risolve la voce attiva su HuggingFace senza scaricare nulla e stampa i file, la dimensione e
+lo stato della visione; quando il problema è la rete è un `SKIP` e il codice di uscita resta 0.
 
 ## Hardware: due GPU, una GPU, nessuna GPU
 
@@ -92,11 +94,16 @@ esperti sono usati. La dimensione dei pesi viene da dove iniziano davvero i dati
 tensori, quindi la stima non dipende dal nome del file.
 
 La visione è una proprietà del file, mai della voce: una voce è capace di vedere solo
-quando ha un proiettore `mmproj` collegato. Il default spedito,
-`ornith-ai/Ornith-1.5-9B` (9B dense), è text-only — la sua model card pubblicizza la
-visione tramite adattatori LoRA, che llama.cpp non può caricare come proiettore — quindi
-l'app dice "text-only" e propone tre modelli di visione che il proiettore ce l'hanno
-davvero, invece di fingere di vedere lo schermo.
+quando ha un proiettore `mmproj` collegato. Il default spedito è la release GGUF di
+`Ornith-1.5-9B` (9B dense), `ornith-ai/Ornith-1.5-9B-GGUF`: llama.cpp carica solo GGUF,
+quindi il repository safetensors dello stesso modello non viene mai proposto come
+download. Quella release include un `mmproj` e l'app lo collega — la model card del
+repository originale pubblicizza la visione tramite adattatori LoRA, che llama.cpp non può
+caricare come proiettore, ma il repack GGUF ne porta uno vero, quindi `--doctor` dice
+"vision" solo quando il proiettore è su disco. Un repository senza alcun GGUF viene
+rifiutato con il comando di ricerca da eseguire, e uno che pubblica solo safetensors viene
+risolto nel suo repack `-GGUF`, con la sostituzione stampata: niente viene cambiato in
+silenzio.
 
 La stima di memoria è pesi + proiettore + cache KV al contesto scelto + 512 MB di buffer
 di calcolo, confrontata con la VRAM libera **meno** `llamacpp.vram_headroom_mb` (2 GiB

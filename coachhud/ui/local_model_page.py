@@ -27,6 +27,7 @@ from coachhud.llamacpp.models import (
     ModelError,
     ModelManager,
     RepoPlan,
+    slug_of,
     vision_suggestions,
 )
 from coachhud.llamacpp.runtime import LocalError, LocalRuntime
@@ -62,11 +63,6 @@ except ImportError as exc:  # pragma: no cover
 MIB = 1024 * 1024
 COMPLETED = 100
 POLICIES = ("auto", "manual", "split")
-
-
-def slug_of(repo: str) -> str:
-    """Return the entry id a repository installs as: its last path component, casefold."""
-    return repo.rsplit("/", 1)[-1].removesuffix("-GGUF").casefold().replace(" ", "-")
 
 
 def megabytes(value: float) -> str:
@@ -651,7 +647,7 @@ class LocalModelPage(QWidget):
         if plan is None or not self.license.isChecked():
             return None
         entry = ModelEntry(
-            id=slug_of(plan.repo),
+            id=self.models().id_for_repo(plan.repo),
             repo=plan.repo,
             context=DEFAULT_CONTEXT,
             license=self.translator.text("local.license_confirm"),

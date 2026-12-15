@@ -24,7 +24,8 @@ concludi:
    consiglio viene prodotto, e una macchina senza GPU funziona ma è lenta. *Provider esterno* non
    richiede GPU e manda la schermata e la domanda al provider che scegli.
 4. **Il modello** — con il ramo locale, un solo download del modello predefinito
-   (`Ornith-1.5-9B`, solo testo) nella cartella utente, con la licenza scritta sulla scheda;
+   (`Ornith-1.5-9B`, GGUF, con il suo proiettore) nella cartella utente, con la licenza scritta
+   sulla scheda;
    **Scarica dopo** lascia la procedura utilizzabile. Con il ramo esterno, l'elenco dei provider, la
    chiave mascherata, *Prova connessione* e la variabile d'ambiente che ha la precedenza. La chiave
    va nel keyring di sistema, mai nel file di configurazione.

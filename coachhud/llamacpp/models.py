@@ -31,7 +31,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from coachhud.config import Config
 from coachhud.config.paths import data_dir
@@ -57,8 +57,11 @@ DEFAULT_CONTEXT = 8192
 #: purpose: a model that only fits by pretending buffers are free does not fit.
 BUFFERS_MB = 512
 
-#: The starting model the brief names: 9B dense, text-only (no projector upstream).
-DEFAULT_MODEL_REPO = "ornith-ai/Ornith-1.5-9B"
+#: The starting model the brief names: 9B dense, quantified for llama.cpp. The repository
+#: that publishes the weights as safetensors is not loadable by ``llama-server``, so the
+#: default points at the GGUF release of the same model (and :func:`resolve` follows the
+#: same rule for any repository a user names).
+DEFAULT_MODEL_REPO = "ornith-ai/Ornith-1.5-9B-GGUF"
 DEFAULT_ENTRY = "ornith-1.5-9b"
 
 #: Real vision models that ship an ``mmproj``. The app re-checks the repository before
@@ -404,6 +407,9 @@ class RepoPlan:
     repo: str
     shards: tuple[HfFile, ...] = ()
     projector: HfFile | None = None
+    #: The repository the user asked for, when it is not the one that will be downloaded
+    #: (an upstream release of safetensors and its ``-GGUF`` repack).
+    origin: str = ""
 
     @property
     def files(self) -> tuple[HfFile, ...]:
@@ -417,12 +423,18 @@ class RepoPlan:
     def vision(self) -> bool:
         return self.projector is not None
 
+    @property
+    def redirected(self) -> bool:
+        return bool(self.origin) and self.origin != self.repo
+
     def describe(self) -> str:
         detail = f"{self.repo}: {len(self.shards)} file(s), {self.total_bytes / MIB:.0f} MB"
         if self.projector:
             detail += f", projector {self.projector.name}"
         else:
             detail += ", text-only (no mmproj in the repository)"
+        if self.redirected:
+            detail = f"{self.origin} publishes no GGUF; using {detail}"
         return detail
 
 
@@ -502,13 +514,33 @@ class HuggingFaceClient:
     def resolve(
         self, repo: str, *, prefer: str = "", files: Sequence[HfFile] | None = None
     ) -> RepoPlan:
-        """Return the files a launch needs: the model shards and the projector."""
+        """Return the files a launch needs: the model shards and the projector.
+
+        A repository that publishes its weights only as safetensors cannot feed
+        ``llama-server``. When the same owner publishes the ``-GGUF`` release, that is the
+        one planned, and ``RepoPlan.origin`` remembers what the user actually asked for so
+        the substitution is printed instead of hidden.
+        """
+        origin = ""
         available = list(files if files is not None else self.files(repo))
+        if files is None and not any(item.is_gguf for item in available):
+            sibling = gguf_sibling(repo)
+            if sibling:
+                try:
+                    alternative = list(self.files(sibling))
+                except Exception:  # a sibling lookup is best effort; keep the original error
+                    alternative = []
+                if any(item.is_gguf for item in alternative):
+                    origin, repo, available = repo, sibling, alternative
         shards = choose_shards(available, prefer=prefer)
         if not shards:
-            raise ModelError(f"{repo} publishes no GGUF file")
+            raise ModelError(
+                f"{origin or repo} publishes no GGUF file, and llama.cpp loads GGUF only: "
+                f"look for one with `coachhud --llamacpp search --llamacpp-query "
+                f"{slug_of(repo)!r}`, or pass a repository that ships .gguf files"
+            )
         projector = next((item for item in available if item.is_projector), None)
-        return RepoPlan(repo=repo, shards=tuple(shards), projector=projector)
+        return RepoPlan(repo=repo, shards=tuple(shards), projector=projector, origin=origin)
 
 
 def choose_shards(files: Sequence[HfFile], *, prefer: str = "") -> tuple[HfFile, ...]:
@@ -536,6 +568,42 @@ def choose_shards(files: Sequence[HfFile], *, prefer: str = "") -> tuple[HfFile,
 
     best = sorted(groups, key=score)[0]
     return tuple(sorted(groups[best], key=lambda item: item.path))
+
+
+def slug_of(repo: str) -> str:
+    """Return the entry id a repository installs as: its last path component, casefolded.
+
+    The ``-GGUF`` suffix names the format, not the model, so it is dropped: the entry for
+    ``ornith-ai/Ornith-1.5-9B-GGUF`` is ``ornith-1.5-9b``, the same id a configured entry
+    uses. One convention, so the CLI, the window and the manifest cannot disagree.
+    """
+    return (
+        repo.strip()
+        .rstrip("/")
+        .rsplit("/", 1)[-1]
+        .removesuffix("-GGUF")
+        .casefold()
+        .replace(" ", "-")
+    )
+
+
+def repo_key(repo: str) -> str:
+    """Return a repository name without its ``-GGUF`` suffix, for comparing the two forms."""
+    text = repo.strip().rstrip("/").casefold()
+    return text[:-5] if text.endswith("-gguf") else text
+
+
+def gguf_sibling(repo: str) -> str:
+    """Return the ``-GGUF`` release of ``repo`` when the name suggests one, else ``""``.
+
+    Most upstream releases publish safetensors only; llama.cpp loads GGUF only. The
+    repack lives under the same owner with a ``-GGUF`` suffix often enough that looking
+    for it costs one request and saves the user the search.
+    """
+    text = repo.strip().rstrip("/")
+    if not text or "/" not in text or text.casefold().endswith("-gguf"):
+        return ""
+    return f"{text}-GGUF"
 
 
 # --------------------------------------------------------------------- download
@@ -571,7 +639,7 @@ def download(
     destination.parent.mkdir(parents=True, exist_ok=True)
     part = destination.with_name(destination.name + ".part")
     if url.startswith("file://"):
-        source = Path(url.removeprefix("file://"))
+        source = Path(unquote(url.removeprefix("file://")))
         if not source.is_file():
             raise ModelError(f"the source does not exist: {source}")
         shutil.copyfile(source, part)
@@ -881,20 +949,44 @@ class ModelManager:
             return entries
         return (default_entry(),)
 
+    def id_for_repo(self, repo: str) -> str:
+        """Return the entry id a repository installs as.
+
+        A configured entry that names this repository — with or without the ``-GGUF``
+        suffix — wins, so adding the default repository records the default entry id and
+        ``--llamacpp start`` finds the weights it just downloaded. Otherwise the id is
+        :func:`slug_of`.
+        """
+        wanted = repo_key(repo)
+        for entry in self.entries():
+            if entry.repo and repo_key(entry.repo) == wanted:
+                return entry.id
+        return slug_of(repo)
+
     def entry(self, identifier: str = "") -> ModelEntry:
         """Return one entry by id, or the first one when no id is given.
 
-        An installed model is a usable entry even when the configuration does not
-        list it: the weights on disk are the fact, the config is the preference.
+        With no id the entry that has weights wins over the first configured one, in the
+        configuration order: starting a model means starting a file that exists. An
+        installed model is a usable entry even when the configuration does not list it —
+        the weights on disk are the fact, the config is the preference.
         """
         entries = self.entries()
         wanted = (identifier or "").strip()
+        records = self.records()
         if not wanted:
+            for entry in entries:
+                if self.model_path(entry) is not None:
+                    return entry
+            for record in records:
+                installed = ModelEntry(id=record.id, repo=record.repo, context=record.context)
+                if self.model_path(installed) is not None:
+                    return installed
             return entries[0]
         for entry in entries:
             if entry.id == wanted:
                 return entry
-        for record in self.records():
+        for record in records:
             if record.id == wanted:
                 return ModelEntry(id=record.id, repo=record.repo, context=record.context)
         known = ", ".join(item.id for item in entries) or "none"
@@ -1010,7 +1102,8 @@ class ModelManager:
         directory.mkdir(parents=True, exist_ok=True)
         files: list[tuple[str, int]] = []
         for item in target.files:
-            url = f"{self.client().base_url}/{target.repo}/resolve/main/{item.path}"
+            # A file name can carry a space: the URL needs it encoded, the path must not.
+            url = f"{self.client().base_url}/{target.repo}/resolve/main/{quote(item.path)}"
             destination = directory / item.path
             download(
                 url,
@@ -1185,7 +1278,10 @@ __all__ = [
     "default_entry",
     "download",
     "estimate",
+    "gguf_sibling",
     "parse_gguf",
+    "repo_key",
+    "slug_of",
     "validate_models",
     "vision_suggestions",
 ]

@@ -271,3 +271,32 @@ def test_a_passing_capture_probe_exits_zero(
     )
     assert main(["--capture-probe", "--probe-window", "fake"]) == EXIT_OK
     assert "capture-probe: PASS (window: fakegame.exe)" in capsys.readouterr().out
+
+
+def test_llamacpp_id_is_accepted_when_adding_a_model(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.cli import main
+
+    seen: list[object] = []
+    monkeypatch.setattr(
+        "coachhud.cli._llamacpp_action",
+        lambda config, args: seen.append(args) or EXIT_OK,
+    )
+
+    code = main(
+        [
+            "--config",
+            str(tmp_path / "config.toml"),
+            "--llamacpp",
+            "add",
+            "--llamacpp-repo",
+            "owner/model-GGUF",
+            "--llamacpp-id",
+            "mine",
+        ]
+    )
+
+    assert code == EXIT_OK
+    assert seen and seen[0].llamacpp_id == "mine"
+    assert "applies with" not in capsys.readouterr().err

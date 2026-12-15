@@ -28,6 +28,7 @@ from coachhud.llamacpp import (
     estimate,
     managed_spec,
     parse_gguf,
+    slug_of,
     vision_suggestions,
 )
 from coachhud.llamacpp.device import Device
@@ -562,3 +563,95 @@ def test_an_unreachable_search_is_a_model_error_not_a_crash() -> None:
 
     with pytest.raises(OSError):
         HuggingFaceClient(get_json=get_json).search("anything")
+
+
+# ------------------------------------------------- the format a server can actually load
+def test_the_shipped_default_points_at_a_gguf_release(tmp_path: Path) -> None:
+    assert DEFAULT_MODEL_REPO.endswith("-GGUF")
+    assert slug_of(DEFAULT_MODEL_REPO) == DEFAULT_ENTRY
+
+
+def test_a_repository_without_gguf_resolves_to_its_gguf_repack() -> None:
+    trees = {
+        "https://huggingface.co/api/models/owner/model/tree/main?recursive=true": [
+            {"type": "file", "path": "model-00001-of-00002.safetensors", "size": 100},
+            {"type": "file", "path": "tokenizer.json", "size": 10},
+        ],
+        "https://huggingface.co/api/models/owner/model-GGUF/tree/main?recursive=true": [
+            {"type": "file", "path": "model-Q4_K_M.gguf", "size": 200},
+            {"type": "file", "path": "mmproj-model-f16.gguf", "size": 50},
+        ],
+    }
+    client = HuggingFaceClient(base_url="https://huggingface.co", get_json=lambda url: trees[url])
+
+    plan = client.resolve("owner/model")
+
+    assert plan.repo == "owner/model-GGUF"
+    assert plan.origin == "owner/model"
+    assert plan.redirected is True
+    assert plan.vision is True
+    assert plan.describe().startswith("owner/model publishes no GGUF; using owner/model-GGUF")
+
+
+def test_a_repository_by_its_gguf_name_is_not_redirected_again() -> None:
+    tree = [{"type": "file", "path": "model-Q4_K_M.gguf", "size": 200}]
+    client = HuggingFaceClient(get_json=lambda _url: list(tree))
+
+    plan = client.resolve("owner/model-GGUF")
+
+    assert plan.repo == "owner/model-GGUF"
+    assert plan.redirected is False
+
+
+def test_a_repository_with_no_gguf_anywhere_says_what_to_do() -> None:
+    tree = [{"type": "file", "path": "model.safetensors", "size": 100}]
+    client = HuggingFaceClient(get_json=lambda _url: list(tree))
+
+    with pytest.raises(ModelError, match=r"publishes no GGUF file, and llama\.cpp loads GGUF only"):
+        client.resolve("owner/model")
+
+
+def test_a_repository_and_its_repack_share_the_configured_entry_id(tmp_path: Path) -> None:
+    manager = ModelManager(Config.defaults(), root=tmp_path / "models")
+
+    assert manager.id_for_repo(DEFAULT_MODEL_REPO) == DEFAULT_ENTRY
+    assert manager.id_for_repo(DEFAULT_MODEL_REPO.removesuffix("-GGUF")) == DEFAULT_ENTRY
+    assert manager.id_for_repo("some/Other-Model-GGUF") == "other-model"
+
+
+def test_the_entry_with_weights_wins_over_a_configured_one_without(tmp_path: Path) -> None:
+    config = Config.defaults()
+    config.data["llamacpp"]["models"] = [
+        ModelEntry(id="absent", repo="owner/absent").to_table(),
+        ModelEntry(id="present", repo="owner/present").to_table(),
+    ]
+    client = HuggingFaceClient(
+        base_url=f"file://{tmp_path}",
+        get_json=lambda _url: [{"type": "file", "path": "w-Q4_K_M.gguf", "size": 8}],
+    )
+    (tmp_path / "owner" / "present" / "resolve" / "main").mkdir(parents=True)
+    (tmp_path / "owner" / "present" / "resolve" / "main" / "w-Q4_K_M.gguf").write_bytes(b"x" * 8)
+    manager = ModelManager(config, root=tmp_path / "models", client=client)
+    manager.install(ModelEntry(id="present", repo="owner/present"), accept_license=True)
+
+    assert manager.entry("").id == "present"
+    assert manager.entry("absent").id == "absent"
+
+
+def test_an_installed_entry_the_config_does_not_list_is_still_the_entry(tmp_path: Path) -> None:
+    config = Config.defaults()
+    config.data["llamacpp"]["models"] = [ModelEntry(id="absent", repo="owner/absent").to_table()]
+    client = HuggingFaceClient(
+        base_url=f"file://{tmp_path}",
+        get_json=lambda _url: [{"type": "file", "path": "w-Q4_K_M.gguf", "size": 8}],
+    )
+    weights = tmp_path / "owner" / "downloaded" / "resolve" / "main" / "w-Q4_K_M.gguf"
+    weights.parent.mkdir(parents=True)
+    weights.write_bytes(b"x" * 8)
+    manager = ModelManager(config, root=tmp_path / "models", client=client)
+    manager.install(ModelEntry(id="downloaded", repo="owner/downloaded"), accept_license=True)
+
+    entry = manager.entry("")
+
+    assert entry.id == "downloaded"
+    assert manager.model_path(entry) is not None

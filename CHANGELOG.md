@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The bundled llama.cpp can download a model again. The shipped default pointed at
+  `ornith-ai/Ornith-1.5-9B`, which publishes safetensors only, so the first-run download failed with
+  "publishes no GGUF file" and the window, the CLI and the walkthrough had no weights to install. The
+  default is now the GGUF release of the same model (`ornith-ai/Ornith-1.5-9B-GGUF`), and
+  `resolve()` redirects any repository that ships no GGUF to its same-owner `-GGUF` repack, printing
+  the substitution (`RepoPlan.origin`) instead of hiding it; a repository with no GGUF anywhere is
+  refused with the search command to run.
+- `--llamacpp start` starts the model that is installed. `ModelManager.entry()` returned the first
+  *configured* entry, so after any download whose id differed from it the start failed with "no
+  weights" while the weights were on disk. It now prefers the configured entry that has a file, then
+  any installed record; `--llamacpp add` reuses the configured entry id for a repository and its
+  `-GGUF` repack (one `slug_of` in `llamacpp/models.py`, used by the CLI and the window), and
+  `--llamacpp-id` is accepted on `add`. The start error names the entries that do exist and shows
+  the real flag (`--llamacpp add --llamacpp-repo … --llamacpp-accept-license`).
+
+### Added
+
+- `--doctor --live --llamacpp` resolves the active entry against HuggingFace without downloading it:
+  files, size, vision state, whether it is on disk and the exact command to install it. An
+  unreachable network is a `SKIP` with exit 0. `--self-test` now checks the default is a GGUF
+  release and that a safetensors-only repository is redirected to its repack.
+
 ## [1.5.1] - 2026-12-15
 
 ### Fixed

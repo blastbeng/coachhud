@@ -76,6 +76,9 @@ class FakeModels:
     def records(self):
         return tuple(self._records)
 
+    def id_for_repo(self, repo: str) -> str:
+        return slug_of(repo)
+
     def entry(self, identifier: str = ""):
         if identifier and self._records:
             for item in self._records:

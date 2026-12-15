@@ -200,3 +200,47 @@ def test_memory_live_is_skipped_when_disabled(tmp_path) -> None:
     code, output = _lines(config, live=True, memory=True)
     assert code == 0
     assert any(line.startswith("SKIP memory live: disabled") for line in output)
+
+
+def test_live_llamacpp_resolves_what_the_default_entry_would_download(
+    monkeypatch, tmp_path
+) -> None:
+    from coachhud.llamacpp import HfFile, ModelManager, RepoPlan
+
+    plan = RepoPlan(
+        repo="ornith-ai/Ornith-1.5-9B-GGUF",
+        shards=(HfFile(path="Ornith-1.5-9B-Q4_K_M.gguf", size=5 * 1024**3),),
+        projector=HfFile(path="mmproj-Ornith-1.5-9B-BF16.gguf", size=900 * 1024**2),
+    )
+    monkeypatch.setattr(ModelManager, "plan", lambda self, repo, *, prefer="": plan, raising=True)
+    config = Config.defaults()
+    config.set("llamacpp.models_dir", str(tmp_path / "models"))
+
+    code, output = _lines(config, live=True, llamacpp=True)
+
+    assert code == 0
+    line = next(line for line in output if line.startswith("PASS llamacpp live"))
+    assert "ornith-1.5-9b" in line
+    assert "Ornith-1.5-9B-GGUF" in line
+    assert "not downloaded yet" in line
+    assert "--llamacpp add --llamacpp-repo ornith-ai/Ornith-1.5-9B-GGUF" in line
+
+
+def test_live_llamacpp_without_huggingface_is_a_skip_not_a_failure(monkeypatch, tmp_path) -> None:
+    from coachhud.llamacpp import ModelManager
+
+    def unreachable(self, repo: str, *, prefer: str = ""):
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(ModelManager, "plan", unreachable, raising=True)
+    config = Config.defaults()
+    config.set("llamacpp.models_dir", str(tmp_path / "models"))
+
+    code, output = _lines(config, live=True, llamacpp=True)
+
+    assert code == 0
+    assert any(
+        line.startswith("SKIP llamacpp live: needs setup: HuggingFace did not answer")
+        for line in output
+    )
+    assert "exit 0" in next(line for line in output if line.startswith("SKIP llamacpp live"))

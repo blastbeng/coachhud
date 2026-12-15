@@ -59,7 +59,10 @@ server: stopped
 
 Every start and stop is visible in `--doctor --llamacpp`, which also prints the VRAM
 headroom left to the game (`llamacpp.vram_headroom_mb`, 2 GiB by default) and says
-`needs setup` — never a failure — until a binary exists.
+`needs setup` — never a failure — until a binary exists. `--doctor --live --llamacpp`
+resolves the active entry against HuggingFace without downloading anything and prints the
+files, the size and the vision state it would get; when the network is the problem it is a
+`SKIP` and the exit code stays 0.
 
 ## Hardware: two GPUs, one GPU, no GPU
 
@@ -90,11 +93,15 @@ mixture-of-experts file, how many experts are used; the size of the weights come
 where the tensor data actually starts, so the estimate does not depend on the file name.
 
 Vision is a property of the file, never of the entry: an entry is vision-capable only
-when an `mmproj` projector is bound to it. The shipped default,
-`ornith-ai/Ornith-1.5-9B` (9B dense), is text-only — its model card advertises vision
-through LoRA adapters, which llama.cpp cannot load as a projector — so the app says
-"text-only" and offers three vision models that do ship a projector rather than
-pretending it can see the screen.
+when an `mmproj` projector is bound to it. The shipped default is the GGUF release of
+`Ornith-1.5-9B` (9B dense), `ornith-ai/Ornith-1.5-9B-GGUF`: llama.cpp loads GGUF only, so
+the safetensors repository of the same model is never offered as a download. That release
+ships an `mmproj`, and the app binds it — the model card of the upstream repository
+advertises vision through LoRA adapters, which llama.cpp cannot load as a projector, but
+the GGUF repack carries a real one, so `--doctor` reports "vision" only when the projector
+is on disk. A repository that publishes no GGUF anywhere is refused with the search
+command to run, and one that publishes safetensors only is resolved to its `-GGUF` repack,
+with the substitution printed: nothing is silently replaced.
 
 The memory estimate is weights + projector + KV cache at the chosen context + 512 MB of
 compute buffers, compared with the free VRAM **minus** `llamacpp.vram_headroom_mb`

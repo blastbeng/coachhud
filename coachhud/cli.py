@@ -297,7 +297,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--llamacpp-id",
         metavar="ID",
-        help="with --llamacpp models|start|rm: the model entry, default the first one",
+        help=(
+            "with --llamacpp models|start|rm|add: the model entry; on add it overrides "
+            "the id the repository would install as"
+        ),
     )
     parser.add_argument(
         "--llamacpp-query",
@@ -657,7 +660,8 @@ def _llamacpp_action(config: Config, args: Any) -> int:
             print(detail)
         if not status["ready"]:
             print(f"models: {status['reason']}")
-        if status["entries"] and not any(item["vision"] for item in status["entries"]):
+        installed_entries = [item for item in status["entries"] if item["installed"]]
+        if installed_entries and not any(item["vision"] for item in installed_entries):
             print(
                 "models: the active entry has no mmproj, so it is text-only. Vision models "
                 "that ship a projector:"
@@ -697,12 +701,6 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         if not repo:
             print("add: pass --llamacpp-repo <owner/name>", file=sys.stderr)
             return EXIT_USAGE
-        identifier = str(args.llamacpp_id or repo.rsplit("/", 1)[-1]).strip()
-        entry = ModelEntry(
-            id=identifier,
-            repo=repo,
-            license="",  # the refusal text says "see its model card"
-        )
         models = ModelManager(config)
         try:
             plan = models.plan(repo)
@@ -710,6 +708,14 @@ def _llamacpp_action(config: Config, args: Any) -> int:
             print(f"add failed: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
         print(plan.describe())
+        # The id follows the repository that is actually downloaded, so a safetensors
+        # release and its -GGUF repack end up under the same entry.
+        identifier = str(args.llamacpp_id or "").strip() or models.id_for_repo(plan.repo)
+        entry = ModelEntry(
+            id=identifier,
+            repo=plan.repo,
+            license="",  # the refusal text says "see its model card"
+        )
         last = [0]
 
         def report(done: int, total: int) -> None:
@@ -774,9 +780,15 @@ def _llamacpp_action(config: Config, args: Any) -> int:
             return EXIT_GATE_FAILED
         installed = models.model_path(entry)
         if installed is None:
+            on_disk = ", ".join(record.id for record in models.records())
+            hint = (
+                f"installed entries: {on_disk}"
+                if on_disk
+                else f"run `coachhud --llamacpp add --llamacpp-repo "
+                f"{entry.repo or '<owner/name>'} --llamacpp-accept-license`"
+            )
             print(
-                f"start failed: no weights for {entry.id}; run `coachhud --llamacpp add "
-                f"{entry.repo or '<owner/name>'}`",
+                f"start failed: no weights for {entry.id} ({hint})",
                 file=sys.stderr,
             )
             return EXIT_GATE_FAILED
@@ -1145,8 +1157,11 @@ def main(argv: list[str] | None = None) -> int:
         print("--llamacpp-purge only applies with --llamacpp rm", file=sys.stderr)
         return EXIT_USAGE
 
-    if args.llamacpp_id and args.llamacpp not in {"models", "start", "rm"}:
-        print("--llamacpp-id applies with --llamacpp models, start or rm", file=sys.stderr)
+    if args.llamacpp_id and args.llamacpp not in {"models", "start", "rm", "add"}:
+        print(
+            "--llamacpp-id applies with --llamacpp models, start, rm or add",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     if args.llamacpp and not args.doctor:

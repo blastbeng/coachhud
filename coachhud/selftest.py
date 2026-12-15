@@ -958,6 +958,8 @@ def _check_models() -> str:
     import struct
 
     from coachhud.llamacpp import (
+        DEFAULT_MODEL_REPO,
+        HuggingFaceClient,
         ModelEntry,
         ServerState,
         default_entry,
@@ -1004,8 +1006,25 @@ def _check_models() -> str:
         raise AssertionError("a valid model entry was rejected")
     if not validate_models([{"id": "a"}]):
         raise AssertionError("an entry without a repo or a path was accepted")
-    if default_entry().repo != "ornith-ai/Ornith-1.5-9B":
-        raise AssertionError("the shipped default entry is not the one the brief names")
+    if default_entry().repo != DEFAULT_MODEL_REPO or not DEFAULT_MODEL_REPO.endswith("-GGUF"):
+        raise AssertionError(
+            "the shipped default entry must be a GGUF release: llama.cpp cannot load safetensors"
+        )
+
+    def trees(url: str) -> object:
+        if url.endswith("/model-GGUF/tree/main?recursive=true"):
+            return [
+                {"type": "file", "path": "model-Q4_K_M.gguf", "size": 4},
+                {"type": "file", "path": "mmproj-f16.gguf", "size": 2},
+            ]
+        return [{"type": "file", "path": "model.safetensors", "size": 8}]
+
+    plan = HuggingFaceClient(get_json=trees).resolve("owner/model")
+    if (plan.repo, plan.origin, plan.vision) != ("owner/model-GGUF", "owner/model", True):
+        raise AssertionError("a safetensors-only repository was not redirected to its GGUF repack")
+    text_only = [{"type": "file", "path": "w-Q4_K_M.gguf", "size": 4}]
+    if HuggingFaceClient(get_json=lambda _url: list(text_only)).resolve("owner/model").vision:
+        raise AssertionError("a repository without a projector was reported as vision-capable")
     if managed_spec(ServerState(running=True, base_url="http://127.0.0.1:1/v1")).vision != "no":
         raise AssertionError("a model without a projector was reported as able to see the screen")
     expected = ["-c", "8192", "-b", "512", "--temp", "0.7", "--top-p", "0.95", "--top-k", "40"]

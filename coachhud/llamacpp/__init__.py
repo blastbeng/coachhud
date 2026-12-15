@@ -48,7 +48,10 @@ from coachhud.llamacpp.models import (
     default_entry,
     download,
     estimate,
+    gguf_sibling,
     parse_gguf,
+    repo_key,
+    slug_of,
     vision_suggestions,
 )
 from coachhud.llamacpp.provider import PROVIDER_ID, managed_spec
@@ -87,10 +90,13 @@ __all__ = [
     "enumerate_devices",
     "estimate",
     "fits",
+    "gguf_sibling",
     "managed_spec",
     "parse_gguf",
+    "repo_key",
     "resolve_build",
     "sha256_of",
+    "slug_of",
     "verify_sha256",
     "vision_suggestions",
 ]
