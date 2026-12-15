@@ -21,6 +21,7 @@ any other build and never downloads anything.
 
 ```sh
 coachhud --llamacpp install              # the pinned release built for this machine
+coachhud --llamacpp update               # replace it, only while no server is running
 coachhud --llamacpp install --llamacpp-from ./llama-server.zip --llamacpp-sha256 <hex>
 ```
 
@@ -29,6 +30,19 @@ this platform, backend and architecture, and takes the SHA256 from that same met
 digest is never a hash somebody typed. It refuses an archive without a digest, an archive
 whose digest does not match, and an archive that contains no `llama-server` binary — the
 three ways a bad download used to become a "successful" build that could not run.
+
+**The build.** Which llama.cpp backend is downloaded is decided by the cards, never by
+guesswork: an NVIDIA GPU gets the **CUDA** build — its own runtime, the fastest path there —
+and an AMD or an Intel one gets **Vulkan**, the only build those cards can run. On an NVIDIA
+machine Vulkan stays a choice, because a driver release can disagree with CUDA: it is the
+row `llamacpp.backend` in the Local model page, or the same key on the command line. A value
+the cards cannot execute is replaced by that default and the reason is printed, instead of a
+391 MB download that ends with no device. A CUDA build is linked against a runtime it does
+not ship, so the matching `cudart-…` archive is downloaded with it, verified like the server
+and placed beside `llama-server` — without it the server starts, lists no device and answers
+from the CPU while every status line says "GPU". The installed build is labelled from the
+archive that was really downloaded, so a Vulkan download can never land in a directory called
+`…-cpu`.
 
 **The device.** Enumeration is read-only and never touches a game process: `/sys/class/drm`
 on Linux (name, total and free VRAM from `mem_info_vram_*`) and `nvidia-smi` on
@@ -53,7 +67,8 @@ coachhud --llamacpp status
 devices: #0 NVIDIA GeForce RTX 4090: 23456 of 24564 MB free, nvidia, primary display; #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia
 selected: #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia (the GPU with the most free VRAM that is not the primary display)
 binary: mode managed, update notify, platform linux, machine x86_64
-binary: not installed; the pinned build is b13269-linux-cpu (llama-b13269-bin-ubuntu-x64.tar.gz)
+backend: cuda (auto: cuda is the build these cards want)
+binary: not installed; the pinned build is b13269-linux-cuda (llama-b13269-bin-ubuntu-cuda-13.5-x64.tar.gz)
 server: stopped
 idle: unloads after 300s idle
 ```
@@ -131,11 +146,10 @@ preference.
 
 ```sh
 coachhud --llamacpp models                      # entries, what is installed, the estimate
-coachhud --llamacpp search --llamacpp-query "qwen2.5-vl"
-coachhud --llamacpp add --llamacpp-repo ggml-org/Qwen2.5-VL-7B-Instruct-GGUF \
-                       --llamacpp-accept-license
+coachhud --llamacpp models search "qwen2.5-vl"  # or: --llamacpp search --llamacpp-query "..."
+coachhud --llamacpp models add ggml-org/Qwen2.5-VL-7B-Instruct-GGUF --llamacpp-accept-license
 coachhud --llamacpp start --llamacpp-id qwen2.5-vl-7b-instruct
-coachhud --llamacpp rm --llamacpp-id qwen2.5-vl-7b-instruct --llamacpp-purge
+coachhud --llamacpp models rm qwen2.5-vl-7b-instruct --llamacpp-purge
 ```
 
 ```text
@@ -184,7 +198,10 @@ becomes true. Nothing here needs the command line.
    A large file shows a progress bar, because a frozen window reads as a crash.
 4. **Hardware.** The detected GPUs with their free VRAM, then automatic / this device /
    split, the headroom left to the game and, on a single-GPU machine, the sentence about
-   frame drops — stated once, never blocking.
+   frame drops — stated once, never blocking. The **Build** row is the one that decides
+   which llama.cpp binary is downloaded: NVIDIA offers CUDA (the default) and Vulkan, an
+   AMD or Intel card offers Vulkan only, and the line under it says what the app resolved
+   and why.
 5. **The server.** Start, stop, and the last lines of `llama-server` output. In daily use
    you never press it: an ask starts the server, loads the model and resolves the
    loopback URL and the ephemeral key for that request.

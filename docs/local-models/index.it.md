@@ -22,6 +22,7 @@ altro build e non scarica nulla.
 
 ```sh
 coachhud --llamacpp install              # la release pinnata per questa macchina
+coachhud --llamacpp update               # la sostituisce, solo mentre nessun server gira
 coachhud --llamacpp install --llamacpp-from ./llama-server.zip --llamacpp-sha256 <hex>
 ```
 
@@ -31,6 +32,19 @@ metadati: il digest non è mai un hash digitato a mano. Rifiuta un archivio senz
 un archivio il cui digest non corrisponde e un archivio che non contiene nessun binario
 `llama-server`: i tre modi in cui un download sbagliato diventava una build "riuscita"
 che non partiva.
+
+**La build.** Quale backend di llama.cpp viene scaricato lo decidono le schede, mai un
+tentativo: una GPU NVIDIA prende la build **CUDA** — il suo runtime, la via più veloce lì — e
+una AMD o Intel prende **Vulkan**, l'unica build che quelle schede possono eseguire. Su una
+macchina NVIDIA Vulkan resta una scelta, perché un driver può non essere d'accordo con CUDA:
+è la riga `llamacpp.backend` nella pagina Local model, o la stessa chiave da riga di comando.
+Un valore che le schede non possono eseguire viene sostituito da quel default e il motivo
+viene stampato, invece di un download da 391 MB che finisce senza device. Una build CUDA è
+collegata a un runtime che non contiene, quindi l'archivio `cudart-…` corrispondente viene
+scaricato insieme, verificato come il server e messo accanto a `llama-server`: senza, il
+server parte, non elenca nessun device e risponde dalla CPU mentre ogni riga di stato dice
+"GPU". La build installata è etichettata dall'archivio realmente scaricato, quindi un
+download Vulkan non può finire in una cartella chiamata `…-cpu`.
 
 **Il dispositivo.** L'enumerazione è in sola lettura e non tocca mai un processo di
 gioco: `/sys/class/drm` su Linux (nome, VRAM totale e libera da `mem_info_vram_*`) e
@@ -55,7 +69,8 @@ coachhud --llamacpp status
 devices: #0 NVIDIA GeForce RTX 4090: 23456 of 24564 MB free, nvidia, primary display; #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia
 selected: #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia (the GPU with the most free VRAM that is not the primary display)
 binary: mode managed, update notify, platform linux, machine x86_64
-binary: not installed; the pinned build is b13269-linux-cpu (llama-b13269-bin-ubuntu-x64.tar.gz)
+backend: cuda (auto: cuda is the build these cards want)
+binary: not installed; the pinned build is b13269-linux-cuda (llama-b13269-bin-ubuntu-cuda-13.5-x64.tar.gz)
 server: stopped
 idle: unloads after 300s idle
 ```
@@ -133,11 +148,10 @@ errore di configurazione, non una preferenza.
 
 ```sh
 coachhud --llamacpp models                      # voci, cosa è installato, la stima
-coachhud --llamacpp search --llamacpp-query "qwen2.5-vl"
-coachhud --llamacpp add --llamacpp-repo ggml-org/Qwen2.5-VL-7B-Instruct-GGUF \
-                       --llamacpp-accept-license
+coachhud --llamacpp models search "qwen2.5-vl"  # oppure: --llamacpp search --llamacpp-query "..."
+coachhud --llamacpp models add ggml-org/Qwen2.5-VL-7B-Instruct-GGUF --llamacpp-accept-license
 coachhud --llamacpp start --llamacpp-id qwen2.5-vl-7b-instruct
-coachhud --llamacpp rm --llamacpp-id qwen2.5-vl-7b-instruct --llamacpp-purge
+coachhud --llamacpp models rm qwen2.5-vl-7b-instruct --llamacpp-purge
 ```
 
 `add` rifiuta di scaricare senza `--llamacpp-accept-license`: la licenza del modello che
@@ -177,7 +191,10 @@ in cui diventa vera. Qui non serve la riga di comando.
    grande mostra una barra di avanzamento, perché una finestra ferma sembra un crash.
 4. **Hardware.** Le GPU rilevate con la VRAM libera, poi automatico / questo dispositivo /
    diviso, la VRAM lasciata al gioco e, su una macchina con una sola GPU, la frase sui
-   cali di frame — detta una volta, mai bloccante.
+   cali di frame — detta una volta, mai bloccante. La riga **Build** è quella che decide
+   quale binario di llama.cpp viene scaricato: una NVIDIA offre CUDA (il default) e
+   Vulkan, una AMD o Intel offre solo Vulkan, e la riga sotto dice cosa l'app ha risolto
+   e perché.
 5. **Il server.** Avvia, ferma e le ultime righe di output di `llama-server`. Nell'uso
    quotidiano non lo premi mai: una domanda avvia il server, carica il modello e risolve
    per quella richiesta l'URL di loopback e la chiave effimera.

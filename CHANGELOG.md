@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The cards pick the llama.cpp build, and an NVIDIA card gets a choice.** One table decides it:
+  NVIDIA offers CUDA (the default) and Vulkan, an AMD or Intel card offers Vulkan only, an Apple
+  machine offers Metal, and a machine with no usable GPU ends on the CPU build. `llamacpp.backend`
+  is a row on the Local model screen and a key on the command line and in the config file; `auto`
+  means "whatever these cards want". A value the detected cards cannot run is replaced by the
+  default and the reason is printed — by the CLI, by `--doctor` and under the row — instead of
+  downloading a build that starts without a device. The answer comes from `resolve_backend()`, so
+  the three call sites cannot disagree.
+- **A CUDA build brings the runtime it does not contain.** The release publishes `cudart-…`
+  archives separately; the installer pairs the right one with the build, takes its SHA256 from the
+  same release metadata, verifies it before extraction and drops it flat beside `llama-server`.
+  Without it the server started, listed no device and answered from the CPU while the status lines
+  said "GPU". The installed build is also labelled from the asset that was really downloaded, so a
+  Vulkan download can no longer land in a folder called `…-cpu`.
+- Linux publishes a CUDA build after all (`llama-<tag>-bin-ubuntu-cuda-13.5-x64.tar.gz`), so the
+  backend table is filled from the real release instead of from an assumption.
+- `--llamacpp models add <repo>`, `models search <q>`, `models rm <id>`, plus `--llamacpp update`
+  and the bare verbs, now work as documented: the words after the flag used to reach argparse as
+  stray positionals and failed with `unrecognized arguments`.
+- The server is pinned to its device by name (`--device Vulkan0`) and the weights are offloaded
+  with `-ngl 99`, so a GPU that was enumerated but never used is now the GPU that runs the model.
+
 ### Fixed
 
 - A packed render in one language asked the executable for the wrong flag. `--binary PATH --locale

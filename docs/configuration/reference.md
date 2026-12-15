@@ -227,7 +227,7 @@ The managed llama-server: download, device, lifecycle. Weights are never shipped
 | `llamacpp.binary_mode` | enum (`managed`, `external`) | `"managed"` | managed downloads a pinned llama-server; external points at your own binary. |
 | `llamacpp.binary_path` | string | `""` | Path of the llama-server executable when binary_mode is external. |
 | `llamacpp.binary_update` | enum (`off`, `notify`, `auto`) | `"notify"` | off never checks, notify reports a newer build, auto updates when stopped. |
-| `llamacpp.backend` | enum (`auto`, `cuda`, `vulkan`, `rocm`, `metal`, `cpu`) | `"auto"` | Build to download: auto rides the detected devices, otherwise cuda/vulkan/rocm/cpu. |
+| `llamacpp.backend` | enum (`auto`, `cuda`, `vulkan`, `rocm`, `metal`, `cpu`) | `"auto"` | Build to download: auto picks the vendor's own (CUDA on NVIDIA, Vulkan on AMD and Intel); on an NVIDIA card both cuda and vulkan are accepted, while a build the cards cannot run is replaced by that default and reported. |
 | `llamacpp.device_policy` | enum (`auto`, `manual`, `split`) | `"auto"` | auto picks the GPU with the most free VRAM, manual uses device_index, split spreads the layers over several GPUs. |
 | `llamacpp.device_index` | integer — min -1 | `-1` | GPU index for the manual policy. |
 | `llamacpp.tensor_split` | list of strings | `[]` | Layer proportions for the split policy, one weight per GPU. |
