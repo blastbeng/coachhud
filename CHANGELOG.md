@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-15
+
+### Added
+
+- The remote level-3 visual run can render one language. `scripts/visual-check.py --locale`
+  existed, but neither remote helper could reach it, so a German or Russian layout was never
+  seen on a real desktop — the run always rendered the whole matrix. Both
+  `scripts/visual-remote-linux.sh` and `scripts/visual-remote-win.sh` now take `--locale CODE`
+  and hand it to the renderer on the host, and the code is checked before anything is
+  uploaded against the shipped catalogs through `coachhud.i18n` itself, so a typo is
+  `unknown locale 'xx-XX' (shipped: …)`, exit 1, and never a `dump failed` produced by the
+  host. Verified on the booted Linux host in the real GNOME Wayland session: `--locale de-DE`
+  and `--locale ru-RU` each render 8 PNGs and report `PASS`, with the Russian interface
+  legible and untruncated in
+  `artifacts/visual/remote-linux-20261215-113544/ru-RU/main-window.png`.
+
+- `scripts/build-remote.sh` has the three targets the project needs: `win`, `linux` and
+  `auto`. Only `win` existed, so the Linux release artifact had no remote path and the one
+  mode that matches a machine booted into a single OS at a time was missing. `linux` uploads
+  a payload that adopts or creates the workspace, builds its own `.venv`, installs
+  `-e ".[dev,packaging]"` there, runs `scripts/run_steps.py all`, `scripts/build-linux.sh`
+  and the packaged `--doctor`, then collects `coachhud-linux-x64.tar.gz` with its
+  `SHA256SUMS` into `dist/remote-linux-x64/`. `auto` probes both hosts, sequentially and with
+  short timeouts: no host up is `SKIP: no host up`, exit 3, `REMOTE: pending`; both answering
+  is `AMBIGUOUS`, exit 1, and nothing is chosen, because one machine cannot be booted twice.
+  `--dry-run` renders either payload without uploading anything, which is what makes the
+  shape testable offline. Verified end to end on the booted Linux host: the gate chain and
+  the PyInstaller build ran there, the packaged `--doctor` answered `11 PASS, 3 WARN, 0 FAIL,
+  3 SKIP`, and a 96 MB `coachhud-linux-x64.tar.gz` was collected with its checksum. The first
+  real round also found a defect no dry run could: the payload was uploaded inside the
+  checkout, and the hygiene step of the same run failed on it (`absolute home path`) — it now
+  lives in `/tmp` on the host and is removed on every exit path.
+
 ## [1.14.0] - 2026-12-15
 
 ### Changed
@@ -1558,7 +1591,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.15.0
 [1.14.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.14.0
 [1.13.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.1
 [1.13.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.0
