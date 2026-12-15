@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-15
+
 ### Added
 
 - The live capture probe can be run on a Linux host, inside the real session, without a desktop
@@ -1439,7 +1441,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.12.0
 [1.11.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.11.0
 [1.10.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.10.0
 [1.9.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.9.0

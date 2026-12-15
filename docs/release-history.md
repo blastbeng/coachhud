@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.12.0](https://github.com/blastbeng/coachhud/releases/tag/v1.12.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.11.0](https://github.com/blastbeng/coachhud/releases/tag/v1.11.0) | The voice says it is speaking | The answer header shows a `Speaking…` pill and enables `Stop speaking` while the answer is read; the button ends this utterance and the next answer speaks again, which keeps it distinct from the persistent mute, and the indicator turns off by itself when the answer ends. Stopping a cloud-spoken answer now really silences the player, which used to keep talking after the file was deleted. The window owns the delivery router it hands to the pipeline, so the button stops the same voice the ask speaks through; a disabled ghost button is dimmed instead of looking pressable, and the remote harness reads one dotenv chosen by `COACHHUD_BUILD_ENV`, so a developer's local host can no longer turn the offline gate red |
 | [1.10.0](https://github.com/blastbeng/coachhud/releases/tag/v1.10.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.9.0](https://github.com/blastbeng/coachhud/releases/tag/v1.9.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
