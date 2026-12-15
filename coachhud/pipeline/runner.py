@@ -405,17 +405,32 @@ class Pipeline:
 
         memory_on = memory_enabled(self.config) if memory is None else bool(memory)
         hits: list[MemoryHit] = []
+        lessons: list[MemoryHit] = []
         if memory_on and not memory_text.strip():
             try:
-                hits = list(self.memory.recall(question))
+                # What the player taught about this game is ground truth and is always
+                # sent; the rest is recalled by similarity. The minion problem lives in
+                # the first list, not in the second.
+                lessons = self.memory.teachings()
+                taught = {hit.entry.digest for hit in lessons}
+                hits = [
+                    hit for hit in self.memory.recall(question) if hit.entry.digest not in taught
+                ]
             except MemoryError as exc:
                 notes.append(f"memory: unavailable ({exc}); recalling nothing")
-        if hits:
+        if lessons or hits:
+            blocks = [self.memory.render(group) for group in (lessons, hits) if group]
             values["memory"] = self._fenced(
-                "memory", self.memory.render(hits), "pipeline.memory_char_cap", 3000
+                "memory", "\n".join(blocks), "pipeline.memory_char_cap", 3000
             )
-            collections = sorted({hit.entry.collection for hit in hits})
-            notes.append(f"memory: {len(hits)} recollection(s) from {', '.join(collections)}")
+            recalled = sorted({hit.entry.collection for hit in hits})
+            if lessons:
+                notes.append(
+                    f"memory: {len(lessons)} thing(s) the player taught about "
+                    f"{self.memory.game_name()}"
+                )
+            if hits:
+                notes.append(f"memory: {len(hits)} recollection(s) from {', '.join(recalled)}")
 
         search_on = search_enabled(self.config) if search is None else bool(search)
         service = self._search_service if self._search_service is not None else None
@@ -550,7 +565,10 @@ class Pipeline:
         try:
             entry = self.memory.remember(
                 summary,
-                collection=self.memory.profile_collection(),
+                # The sitting's own memory, not the long-term profile one: the coach
+                # should remember what it advised a minute ago, and stop remembering it
+                # when this run ends.
+                collection=self.memory.session_collection(),
                 meta={"kind": "autocapture", "game": game},
             )
         except MemoryError as exc:

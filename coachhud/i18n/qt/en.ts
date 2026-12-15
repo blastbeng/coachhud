@@ -1247,6 +1247,26 @@ Tool state: {notes}</translation>
         <translation>{shown} shown; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Teach the coach</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>The coach could not learn this: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>Memory is off, so the coach cannot learn this. Enable memory to teach it.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Tell the coach something it got wrong about this game…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Learned for {game} ({collection}): every later answer will know it.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Memories per request</translation>
     </message>

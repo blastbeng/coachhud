@@ -1247,6 +1247,26 @@ Werkzeugstatus: {notes}</translation>
         <translation>{shown} angezeigt; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Dem Coach beibringen</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>Der Coach konnte das nicht lernen: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>Der Speicher ist aus, der Coach kann das nicht lernen. Aktiviere den Speicher, um es ihm beizubringen.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Sag dem Coach, was er zu diesem Spiel falsch gemacht hat…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Für {game} gelernt ({collection}): jede spätere Antwort weiß es.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Erinnerungen pro Anfrage</translation>
     </message>

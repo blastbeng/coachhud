@@ -878,3 +878,45 @@ def test_switching_to_a_profile_that_does_not_exist_says_so_instead_of_raising(
     assert window.switch_profile("shooter") == ""
     assert "does not exist" in window.status.text()
     assert window.config.active_profile == "default"
+
+
+# ---------------------------------------------------- the coach can be taught (M11)
+def test_teaching_the_coach_stores_the_lesson_for_this_game(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window = make_window(tmp_path)
+    window.config.set("memory.enabled", True)
+    window.config.set("memory.autocapture", True)
+    window.config.set("memory.db_path", str(tmp_path / "memory.db"))
+    window.config.set("profiles.default.game", "Path of Exile 2")
+    window.config.require_valid()
+
+    QTest.mouseClick(window.teach_input, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(window.teach_input, "those four minions are mine")
+    QTest.mouseClick(window.teach_button, Qt.MouseButton.LeftButton)
+
+    assert "Learned for Path of Exile 2" in window.teach_status.text()
+    assert window.teach_input.text() == ""
+
+    from coachhud.memory import MemoryStore
+
+    store = MemoryStore(window.config)
+    lessons = store.teachings()
+    store.close()
+    assert [hit.entry.collection for hit in lessons] == ["game:path-of-exile-2"]
+    assert "those four minions are mine" in lessons[0].entry.text
+
+
+def test_teaching_with_memory_off_says_so_instead_of_dropping_it(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.config.set("memory.enabled", False)
+    window.config.require_valid()
+    window.teach_input.setText("the door on the left is locked")
+
+    message = window.teach_coach()
+
+    assert message.startswith("Memory is off")
+    assert window.teach_status.text() == message
+    # The text stays in the box: nothing was stored, and the player can enable memory.
+    assert window.teach_input.text() == "the door on the left is locked"

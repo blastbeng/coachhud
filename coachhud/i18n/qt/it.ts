@@ -1247,6 +1247,26 @@ Stato degli strumenti: {notes}</translation>
         <translation>{shown} mostrati; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Insegna al coach</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>Il coach non ha potuto impararlo: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>La memoria è spenta, quindi il coach non può impararlo. Attiva la memoria per insegnarglielo.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Di' al coach qualcosa che ha sbagliato su questo gioco…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Imparato per {game} ({collection}): ogni risposta successiva lo saprà.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Ricordi per richiesta</translation>
     </message>

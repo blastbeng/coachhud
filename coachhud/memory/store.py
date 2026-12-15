@@ -36,11 +36,22 @@ from coachhud.security.redaction import redact, redact_value
 EXPORT_VERSION = 1
 PROFILE_ALIAS = "profile"
 SESSION_ALIAS = "session"
+GAME_ALIAS = "game"
+
+#: One id per process: the coach's memory of "this sitting" is the run of the app that
+#: produced it, so the ask, the memory page and the teaching control all agree on it.
+PROCESS_SESSION_ID = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
 
 
 def memory_enabled(config: Config) -> bool:
     """Return True when this request may read and write memory."""
     return bool(config.get("memory.enabled", False))
+
+
+def slug_of(value: str) -> str:
+    """Return a stable collection fragment for a game or profile name."""
+    cleaned = "".join(char if char.isalnum() else "-" for char in str(value or "").lower())
+    return "-".join(part for part in cleaned.split("-") if part) or "unknown"
 
 
 def resolve_collection(name: str, profile: str) -> str:
@@ -114,11 +125,15 @@ class MemoryStore:
         backend: MemoryBackend | None = None,
         embedder: Embedder | None = None,
         clock=time.time,
+        game: str | None = None,
+        session_id: str | None = None,
     ) -> None:
         self.config = config.effective()
         self.backend = backend if backend is not None else build_backend(self.config)
         self.embedder = embedder if embedder is not None else build_embedder(self.config)
         self._clock = clock
+        self._game = game
+        self._session_id = session_id or PROCESS_SESSION_ID
 
     @classmethod
     def from_config(cls, config: Config, **kwargs: Any) -> MemoryStore:
@@ -136,11 +151,48 @@ class MemoryStore:
         """Return the collection explicit writes go to by default."""
         return f"{PROFILE_ALIAS}:{self.profile()}"
 
+    def session_id(self) -> str:
+        """Return the id of this sitting, shared by every component of the process."""
+        return self._session_id
+
+    def session_collection(self) -> str:
+        """Return the collection the coach's own advice for this sitting goes to.
+
+        A session is one run of the app: what the coach advised twenty minutes ago in
+        this game is worth more than what it advised last week, and it disappears from
+        the recall once the app is restarted instead of piling up forever.
+        """
+        return f"{SESSION_ALIAS}:{self.profile()}:{self.session_id()}"
+
+    def game_name(self) -> str:
+        """Return the game this store is coaching, or the profile name when none is set."""
+        if self._game:
+            return str(self._game)
+        return str(self.config.profile().get("game", "") or "") or self.profile()
+
+    def game_collection(self) -> str:
+        """Return the collection where the player's lessons for this game live."""
+        return f"{GAME_ALIAS}:{slug_of(self.game_name())}"
+
     def collections(self) -> list[str]:
-        """Return the recalled collections, aliases resolved."""
+        """Return the recalled collections, aliases resolved.
+
+        The session and the game come first and are never optional: they are the
+        coach's memory of *this* sitting and of *this* game, which is the whole point
+        of learning from a session. ``memory.collections`` still decides the extra
+        collections (``global``, ``profile``) that are read alongside them.
+        """
         names = [str(name) for name in (self.config.get("memory.collections") or [])]
         resolved = [resolve_collection(name, self.profile()) for name in names if str(name).strip()]
-        return resolved or ["global", self.profile_collection()]
+        intrinsic = [self.session_collection(), self.game_collection()]
+        if not resolved:
+            resolved = ["global", self.profile_collection()]
+        merged = intrinsic + [name for name in resolved if name not in intrinsic]
+        seen: list[str] = []
+        for name in merged:
+            if name not in seen:
+                seen.append(name)
+        return seen
 
     def weights(self) -> dict[str, float]:
         """Return per-collection weights with the aliases expanded."""
@@ -188,6 +240,33 @@ class MemoryStore:
         entry = self.backend.upsert(record)
         self._enforce_caps(where, now)
         return entry
+
+    def remember_teaching(self, text: str) -> MemoryEntry:
+        """Store a fact the player taught the coach, for this game and every session.
+
+        This is the answer to "those four minions are mine, stop telling me to kill
+        them": a lesson is written by the player, it lives in the game's collection so
+        it survives restarts, and it is injected on every ask instead of waiting to be
+        similar enough to a query.
+        """
+        cleaned = normalise_text(text)
+        if not cleaned:
+            raise MemoryError("nothing to learn: the note is empty")
+        game = self.game_name()
+        return self.remember(
+            f"The player told you, about {game}: {cleaned}",
+            collection=self.game_collection(),
+            meta={"kind": "teaching", "game": game},
+        )
+
+    def teachings(self, limit: int = 8) -> list[MemoryHit]:
+        """Return the newest lessons for this game, as hits the renderer understands.
+
+        They bypass the similarity floor on purpose: a lesson is ground truth about the
+        game, not something to be matched against the current question.
+        """
+        entries = self.backend.records([self.game_collection()], limit=max(1, int(limit)))
+        return [MemoryHit(entry=entry, score=1.0, weight=1.0) for entry in entries]
 
     def ttl_days(self) -> int:
         """Return the configured lifetime in days; 0 means keep forever."""
@@ -356,11 +435,15 @@ class MemoryStore:
 
 __all__ = [
     "EXPORT_VERSION",
+    "GAME_ALIAS",
+    "PROCESS_SESSION_ID",
     "PROFILE_ALIAS",
+    "SESSION_ALIAS",
     "MemoryStats",
     "MemoryStore",
     "build_backend",
     "memory_enabled",
     "parse_weights",
     "resolve_collection",
+    "slug_of",
 ]

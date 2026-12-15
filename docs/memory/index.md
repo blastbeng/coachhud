@@ -1,7 +1,7 @@
 # Shared memory
 
-Memory is **off by default**. When you turn it on, CoachHUD can recall what it learned about a
-game and write a short note after an answer. It stores **text only** — never a screenshot,
+Memory is **on by default**, on your machine only. CoachHUD recalls what it learned about a game,
+writes a short note after an answer, and keeps the lessons you taught it about the game. It stores **text only** — never a screenshot,
 never a frame — and it stays on your machine: a recalled memory leaves it only as prompt text
 to the provider you selected.
 
@@ -43,15 +43,37 @@ export COACH_CHROMA_URL="http://<chroma-url>:8000"
 
 ## Collections
 
-| Collection | Holds |
-| --- | --- |
-| `global` | preferences that apply everywhere |
-| `profile` | what the model learned about the active game (alias for `profile:<name>`) |
-| `session` | notes you want for one sitting, when you list it |
+| Collection | Holds | Recalled |
+| --- | --- | --- |
+| `game:<game>` | the lessons you taught the coach about that game | always, every ask |
+| `session:<profile>:<run>` | the advice it already gave in this sitting | always, every ask |
+| `global` | preferences that apply everywhere | when listed |
+| `profile` | what the model learned about the active game (alias for `profile:<name>`) | when listed |
 
-`memory.collections` lists what is recalled, in order. `memory.weights` ranks one collection
-above another (`global=1.5`, `profile=0.8`); an unlisted collection counts as 1.0 and a weight
-of 0 removes it from the ranking.
+The first two are not configuration: they are the coach's memory of *this game* and of *this
+sitting*, so they are read on every ask and listed first. `memory.collections` decides the extra
+collections recalled alongside them. `memory.weights` ranks one collection above another
+(`global=1.5`, `profile=0.8`); an unlisted collection counts as 1.0 and a weight of 0 removes it
+from the ranking.
+
+## The coach learns from the session
+
+The minion case is the reason this exists: a model that has never seen your character cannot tell
+your own summons from enemies, and it will keep telling you to kill them. Teaching it once fixes
+that for good:
+
+1. Type the correction in **Teach the coach** under the answer — "those four small creatures
+   around me are my minions" — and press the button (or Enter).
+2. It is stored in `game:<game>`, prefixed with *The player told you, about …*, redacted like
+   every other entry and deduplicated by content.
+3. From the next ask on it is injected **every time**, without waiting to be similar to the
+   question: a lesson is ground truth about the game, not a recollection. The prompt says so, and
+   the lesson still lives inside the untrusted block, so it can never act as an instruction.
+
+Advice written by `memory.autocapture` goes to the sitting's collection (`session:…`): it is
+recalled for the rest of the run and disappears when you restart instead of piling up forever.
+Lessons stay until you delete them from the Memory page, which lists them under the game
+collection like any other entry.
 
 ## Settings
 

@@ -1,7 +1,8 @@
 # Memoria condivisa
 
-La memoria è **disattivata per default**. Quando la attivi, CoachHUD può richiamare quello che ha
-imparato su un gioco e scrivere una breve nota dopo una risposta. Salva **solo testo** — mai uno
+La memoria è **attiva per default**, e solo sulla tua macchina. CoachHUD richiama quello che ha
+imparato su un gioco, scrive una breve nota dopo una risposta e conserva le lezioni che gli hai
+insegnato su quel gioco. Salva **solo testo** — mai uno
 screenshot, mai un frame — e resta sulla tua macchina: una memoria richiamata esce solo come testo
 del prompt verso il provider che hai scelto.
 
@@ -43,15 +44,37 @@ export COACH_CHROMA_URL="http://<chroma-url>:8000"
 
 ## Collezioni
 
-| Collezione | Contiene |
-| --- | --- |
-| `global` | preferenze valide ovunque |
-| `profile` | quello che il modello ha imparato sul gioco attivo (alias di `profile:<nome>`) |
-| `session` | note per una singola sessione, se la elenchi |
+| Collezione | Contiene | Richiamata |
+| --- | --- | --- |
+| `game:<gioco>` | le lezioni che hai insegnato al coach su quel gioco | sempre, a ogni richiesta |
+| `session:<profilo>:<esecuzione>` | i consigli già dati in questa sessione | sempre, a ogni richiesta |
+| `global` | preferenze valide ovunque | quando è elencata |
+| `profile` | quello che il modello ha imparato sul gioco attivo (alias di `profile:<nome>`) | quando è elencata |
 
-`memory.collections` elenca cosa viene richiamato, in ordine. `memory.weights` porta una
-collezione sopra un'altra (`global=1.5`, `profile=0.8`); una collezione non elencata vale 1.0 e un
-peso 0 la toglie dall'ordinamento.
+Le prime due non sono configurazione: sono la memoria del coach di *questo gioco* e di *questa
+sessione*, quindi vengono lette a ogni richiesta e messe per prime. `memory.collections` decide le
+collezioni extra richiamate insieme a loro. `memory.weights` porta una collezione sopra un'altra
+(`global=1.5`, `profile=0.8`); una collezione non elencata vale 1.0 e un peso 0 la toglie
+dall'ordinamento.
+
+## Il coach impara dalla sessione
+
+Il caso dei minion è il motivo per cui questa funzione esiste: un modello che non ha mai visto il
+tuo personaggio non distingue i tuoi servitori dai nemici e continuerà a dirti di ucciderli.
+Insegnarglielo una volta lo risolve per sempre:
+
+1. Scrivi la correzione in **Insegna al coach** sotto la risposta — "quelle quattro creature
+   piccole intorno a me sono i miei minion" — e premi il pulsante (o Invio).
+2. Viene salvata in `game:<gioco>`, con il prefisso *The player told you, about …*, redatta come
+   ogni altra voce e deduplicata sul contenuto.
+3. Dalla richiesta successiva viene iniettata **ogni volta**, senza aspettare di essere simile
+   alla domanda: una lezione è verità sul gioco, non un ricordo. Il prompt lo dice, e la lezione
+   resta comunque dentro il blocco non fidato, quindi non può mai agire come istruzione.
+
+I consigli scritti da `memory.autocapture` finiscono nella collezione della sessione (`session:…`):
+vengono richiamati per il resto dell'esecuzione e spariscono al riavvio invece di accumularsi. Le
+lezioni restano finché non le cancelli dalla pagina Memoria, che le elenca sotto la collezione del
+gioco come ogni altra voce.
 
 ## Impostazioni
 

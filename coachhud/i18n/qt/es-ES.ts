@@ -1247,6 +1247,26 @@ Estado de las herramientas: {notes}</translation>
         <translation>{shown} mostradas; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Enseñar al entrenador</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>El entrenador no pudo aprenderlo: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>La memoria está desactivada, así que el entrenador no puede aprenderlo. Actívala para enseñárselo.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Dile al entrenador algo que se equivocó sobre este juego…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Aprendido para {game} ({collection}): cada respuesta posterior lo sabrá.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Recuerdos por petición</translation>
     </message>

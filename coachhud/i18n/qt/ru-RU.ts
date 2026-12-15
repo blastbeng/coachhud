@@ -1263,6 +1263,26 @@
         <translation>показано: {shown}; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Научить тренера</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>Тренер не смог это усвоить: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>Память выключена, тренер не может это усвоить. Включите память, чтобы научить его.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Скажите тренеру, в чём он ошибся в этой игре…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Усвоено для {game} ({collection}): каждый следующий ответ это учтёт.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Воспоминаний на запрос</translation>
     </message>

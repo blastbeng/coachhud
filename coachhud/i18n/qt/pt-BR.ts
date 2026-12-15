@@ -1247,6 +1247,26 @@ Estado das ferramentas: {notes}</translation>
         <translation>{shown} exibidas; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Ensinar ao coach</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>O coach não conseguiu aprender: {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>A memória está desligada, então o coach não pode aprender isso. Ligue a memória para ensiná-lo.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Diga ao coach algo que ele errou sobre este jogo…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Aprendido para {game} ({collection}): toda resposta seguinte vai saber.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Memórias por pedido</translation>
     </message>

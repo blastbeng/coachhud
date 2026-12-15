@@ -363,6 +363,18 @@
   tests:
     - scripts/qa-walk.py#shell.shutdown
 
+- id: memory.coach_learns
+  name: The coach learns a lesson per game and remembers its own advice for the sitting
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_memory.py::test_the_session_and_the_game_are_always_recalled_first
+    - tests/test_memory.py::test_a_lesson_lives_in_the_game_collection_and_survives_a_new_run
+    - tests/test_memory.py::test_a_lesson_is_returned_even_when_the_question_shares_no_words
+    - tests/test_pipeline.py::test_a_lesson_the_player_taught_reaches_every_prompt
+    - tests/test_ui_main.py::test_teaching_the_coach_stores_the_lesson_for_this_game
+    - tests/test_ui_main.py::test_teaching_with_memory_off_says_so_instead_of_dropping_it
+
 - id: triggers.hotkey_and_continuous
   name: The coach runs by default, the accelerator is optional, and one switch silences both
   milestone: M7

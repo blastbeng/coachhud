@@ -505,7 +505,8 @@ def test_chroma_backend_creates_the_collection_and_queries_it() -> None:
     assert upsert["body"]["embeddings"][0]
 
     query = next(item for item in seen if item["path"].endswith("/query"))
-    assert query["body"]["where"] == {"collection": {"$in": ["global", "profile:default"]}}
+    # The sitting and the game are always recalled alongside the configured ones.
+    assert query["body"]["where"] == {"collection": {"$in": store.collections()}}
     assert "tenant=default_tenant" in seen[0]["query"]
     assert [hit.entry.text for hit in hits] == ["the alpha opener beats the beta wall"]
     assert hits[0].score == pytest.approx(0.9)
@@ -555,3 +556,61 @@ def test_build_backend_chroma_without_a_url_fails(tmp_path: Path, monkeypatch) -
     monkeypatch.delenv("COACH_CHROMA_URL", raising=False)
     with pytest.raises(MemoryUnavailable, match="no endpoint is set"):
         build_backend(make_config(tmp_path, backend="chroma"))
+
+
+# ------------------------------------------------- the coach learns, per game and per run
+def test_the_session_and_the_game_are_always_recalled_first(tmp_path) -> None:
+    store = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
+    assert store.session_collection() == "session:default:s1"
+    assert store.game_collection() == "game:path-of-exile-2"
+    collections = store.collections()
+    assert collections[:2] == ["session:default:s1", "game:path-of-exile-2"]
+    assert "global" in collections and "profile:default" in collections
+
+
+def test_the_game_collection_falls_back_to_the_profile_name(tmp_path) -> None:
+    store = MemoryStore(make_config(tmp_path), session_id="s1")
+    assert store.game_name() == "default"
+    assert store.game_collection() == "game:default"
+
+
+def test_a_lesson_lives_in_the_game_collection_and_survives_a_new_run(tmp_path) -> None:
+    first = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
+    entry = first.remember_teaching("the four small creatures around me are my minions")
+    assert entry.collection == "game:path-of-exile-2"
+    assert entry.meta["kind"] == "teaching"
+    assert "my minions" in entry.text
+    assert entry.text.startswith("The player told you, about Path of Exile 2:")
+    first.close()
+
+    # A new run has a new session id — the lesson is still there, the advice is not.
+    second = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s2")
+    lessons = second.teachings()
+    assert [hit.entry.text for hit in lessons] == [entry.text]
+    assert second.recall("what should I do now?") == [] or all(
+        "minions" not in hit.entry.text for hit in second.recall("what should I do now?")
+    )
+    second.close()
+
+
+def test_a_lesson_is_returned_even_when_the_question_shares_no_words(tmp_path) -> None:
+    store = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
+    store.remember_teaching("those four minions are mine")
+    # The similarity floor would drop it: the lesson bypasses it on purpose.
+    taught = store.teachings()
+    assert taught and taught[0].entry.text.endswith("those four minions are mine")
+    hit = taught[0]
+    assert hit.score == 1.0
+
+
+def test_an_empty_lesson_is_refused(tmp_path) -> None:
+    store = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
+    with pytest.raises(MemoryError):
+        store.remember_teaching("   ")
+
+
+def test_autocapture_advice_stays_in_the_sitting(tmp_path) -> None:
+    store = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
+    store.remember("Q: what now?\nA: take the left corridor", collection=store.session_collection())
+    assert store.entries("session:default:s1")
+    assert store.entries("profile:default") == []

@@ -801,8 +801,30 @@ def test_autocapture_reports_the_write_and_the_writing_state(tmp_path) -> None:
     outcome = pipeline.ask("what now?", deliver=False)
     assert observed == ["writing"]
     assert outcome.memory.state == "stored"
-    assert outcome.memory.collection == store.profile_collection()
+    # Advice goes to the sitting's own collection, not the long-term profile one.
+    assert outcome.memory.collection == store.session_collection()
     assert pipeline.memory_write_state == "stored"
+
+
+def test_a_lesson_the_player_taught_reaches_every_prompt(tmp_path) -> None:
+    """The minion case: a fact the player gave, sent even when the question shares no words."""
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.set("memory.autocapture", True)
+    config.set("profiles.default.game", "Path of Exile 2")
+    config.require_valid()
+    store = memory_store(config, tmp_path)
+    store.remember_teaching("those four small creatures around me are my minions, not enemies")
+
+    pipeline, provider, _ = make_pipeline(tmp_path, config, RecordingProvider(), memory_store=store)
+    outcome = pipeline.ask("what should I do now?", deliver=False)
+
+    prompt = str(provider.calls[0]["messages"][0]["content"]) if provider.calls else outcome.prompt
+    assert "those four small creatures around me are my minions" in prompt
+    assert "The player told you" in prompt
+    assert any("taught about Path of Exile 2" in note for note in outcome.notes)
+    # And the advice produced by this ask is remembered in the sitting, not the profile.
+    assert outcome.memory.collection.startswith("session:")
 
 
 def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
@@ -819,6 +841,12 @@ def test_a_broken_store_is_a_note_not_a_failure(tmp_path) -> None:
 
         def profile_collection(self):
             return "profile:default"
+
+        def session_collection(self):
+            return "session:default:s1"
+
+        def teachings(self):
+            raise MemoryError("the database is locked")
 
         def render(self, hits):
             raise AssertionError("render must not be reached")

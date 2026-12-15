@@ -1247,6 +1247,26 @@
         <translation>{shown} affichés ; {stats}</translation>
     </message>
     <message>
+        <source>memory.teach</source>
+        <translation>Apprendre au coach</translation>
+    </message>
+    <message>
+        <source>memory.teach_failed</source>
+        <translation>Le coach n'a pas pu l'apprendre : {detail}</translation>
+    </message>
+    <message>
+        <source>memory.teach_off</source>
+        <translation>La mémoire est désactivée, le coach ne peut pas l'apprendre. Activez la mémoire pour le lui apprendre.</translation>
+    </message>
+    <message>
+        <source>memory.teach_placeholder</source>
+        <translation>Dites au coach ce qu'il a raté sur ce jeu…</translation>
+    </message>
+    <message>
+        <source>memory.teach_stored</source>
+        <translation>Appris pour {game} ({collection}) : chaque réponse suivante le saura.</translation>
+    </message>
+    <message>
         <source>memory.top_k</source>
         <translation>Souvenirs par demande</translation>
     </message>

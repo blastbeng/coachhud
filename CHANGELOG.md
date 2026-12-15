@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The coach learns from the session, per game.** Two collections are now intrinsic and read
+  first on every ask: `game:<game>` holds the lessons the player taught, `session:<profile>:<run>`
+  holds the advice the coach already gave in this sitting. A lesson is written from **Teach the
+  coach** under the answer ("those four minions are mine, stop telling me to kill them"), survives
+  restarts, is deduplicated and redacted like any other entry, and is injected every time instead
+  of waiting to be similar enough to the question — the minion case is exactly the one similarity
+  search misses. `memory.autocapture` now writes to the sitting's collection, so last run's advice
+  no longer piles up in the long-term one. Memory off is reported when you try to teach, never a
+  silent drop.
+
 ### Changed
 
 - **The coach runs by default, on every profile.** `triggers.continuous_enabled` now ships as

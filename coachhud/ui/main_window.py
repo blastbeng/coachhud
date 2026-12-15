@@ -463,11 +463,32 @@ class MainWindow(QWidget):
         self.ask_status.setWordWrap(True)
         self.ask_status.setProperty("role", "muted")
 
+        # The way to correct the coach: one sentence it must not forget ("those four
+        # minions are mine"). It is stored for this game, so every later session knows.
+        self.teach_input = QLineEdit(answer_card)
+        self.teach_input.setObjectName("teachInput")
+        self.teach_input.setPlaceholderText(self.translator.text("memory.teach_placeholder"))
+        self.teach_input.setAccessibleName(self.translator.text("memory.teach"))
+        self.teach_input.returnPressed.connect(lambda: self.teach_coach())
+        self.teach_button = QPushButton(self.translator.text("memory.teach"), answer_card)
+        self.teach_button.setProperty("variant", "ghost")
+        self.teach_button.clicked.connect(lambda: self.teach_coach())
+        teach_row = QHBoxLayout()
+        teach_row.setSpacing(8)
+        teach_row.addWidget(self.teach_input, 1)
+        teach_row.addWidget(self.teach_button)
+        self.teach_status = QLabel(answer_card)
+        self.teach_status.setObjectName("teachStatus")
+        self.teach_status.setWordWrap(True)
+        self.teach_status.setProperty("role", "muted")
+
         body = QVBoxLayout(answer_card)
         body.setContentsMargins(16, 14, 16, 14)
         body.setSpacing(9)
         body.addLayout(head)
         body.addWidget(self.answer, 1)
+        body.addLayout(teach_row)
+        body.addWidget(self.teach_status)
         body.addWidget(self.ask_status)
 
         # The coach is the product, so it owns a control on the first screen: a line
@@ -1685,6 +1706,43 @@ class MainWindow(QWidget):
             self._pipeline.config = self.config
             self._pipeline.reset_provider()
         return self._pipeline.ask(question, **toggles)
+
+    def teach_coach(self) -> str:
+        """Store a fact the coach must remember about this game; return the sentence shown.
+
+        This is the correction path the product needs: the player sees the coach call
+        their own minions enemies, says so once, and every later answer — in this run and
+        in the next ones — carries the lesson. Memory off is reported, never silently
+        dropped.
+        """
+        from coachhud.memory import MemoryError, MemoryStore, memory_enabled
+
+        text = self.teach_input.text().strip()
+        if not text:
+            return ""
+        if not memory_enabled(self.config.effective()):
+            message = self.translator.text("memory.teach_off")
+            self.teach_status.setText(message)
+            return message
+        store: MemoryStore | None = None
+        try:
+            store = MemoryStore(self.config)
+            entry = store.remember_teaching(text)
+        except MemoryError as exc:
+            message = self.translator.text("memory.teach_failed", detail=str(exc))
+            self.teach_status.setText(message)
+            self._log.info("teach failed: %s", exc)
+            return message
+        finally:
+            if store is not None:
+                store.close()
+        self.teach_input.clear()
+        message = self.translator.text(
+            "memory.teach_stored", game=entry.meta.get("game", ""), collection=entry.collection
+        )
+        self.teach_status.setText(message)
+        self._log.info("taught the coach: %s", entry.collection)
+        return message
 
     # ----------------------------------------------------------------- triggers
     def _build_triggers(self) -> TriggerController:
