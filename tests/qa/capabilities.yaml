@@ -175,6 +175,24 @@
     - tests/test_i18n.py::test_the_tier_one_locales_ship
     - tests/test_i18n.py::test_no_ui_module_shows_a_literal_that_bypasses_the_translator
 
+- id: i18n.plurals
+  name: A counted sentence reads correctly in every shipped language
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_i18n.py::test_a_count_selects_the_form_the_language_needs
+    - tests/test_i18n.py::test_a_plural_sentence_reads_correctly_for_a_single_item
+    - tests/test_i18n.py::test_every_shipped_catalog_has_the_plural_forms_its_language_needs
+    - tests/test_mcp_ui.py::test_the_tool_matrix_shows_access_and_policy
+
+- id: i18n.no_tofu
+  name: Every character a shipped catalog shows has a glyph in the interface font
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_visual.py::test_a_glyph_no_font_has_is_detected_as_tofu
+    - tests/test_visual.py::test_the_visual_check_renders_every_surface
+
 - id: capture.fake
   name: The synthetic capture backend produces deterministic frames
   milestone: M1
