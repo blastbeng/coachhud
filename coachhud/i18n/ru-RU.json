@@ -141,8 +141,6 @@
   "local.search_none": "Ничего не найдено: попробуйте другое имя",
   "local.search_pick": "Сначала выберите репозиторий",
   "local.search_placeholder": "Поиск, например Qwen3-VL 8B GGUF",
-  "local.search_results_few": "{count} репозитория найдено",
-  "local.search_results_many": "{count} репозиториев найдено",
   "local.search_title": "3 · Добавить модель",
   "local.searching": "Запрос к Hugging Face…",
   "local.server_lead": "Запуск загружает модель; остановка освобождает память. Приложение запускает его само, когда вы спрашиваете.",

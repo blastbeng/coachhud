@@ -573,14 +573,6 @@
         <translation>Поиск, например Qwen3-VL 8B GGUF</translation>
     </message>
     <message>
-        <source>local.search_results_few</source>
-        <translation>{count} репозитория найдено</translation>
-    </message>
-    <message>
-        <source>local.search_results_many</source>
-        <translation>{count} репозиториев найдено</translation>
-    </message>
-    <message>
         <source>local.search_title</source>
         <translation>3 · Добавить модель</translation>
     </message>
