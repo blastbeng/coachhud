@@ -67,19 +67,40 @@ con `--self-test` e, con codice di uscita zero, impacchetta `dist\coachhud-win64
 Git Bash in Windows esegue `build-exe.ps1`. Su macOS si ferma con un messaggio chiaro, perché non
 esiste un target di release macOS.
 
-Compilare il binario Windows su un vero host Windows è uno script separato:
+Compilare il binario su un vero host dell'uno o dell'altro sistema è un solo script con tre target:
 
 ```sh
-BUILD_HOST=<windows-host> scripts/build-remote.sh win --ref main
+BUILD_HOST=<windows-host> scripts/build-remote.sh win   --ref main
+BUILD_HOST_LINUX=<linux-host> scripts/build-remote.sh linux --ref main
+scripts/build-remote.sh auto --ref main
 ```
 
-`BUILD_HOST` arriva dall'ambiente, da `.build.env` o da `~/.config/coachhud/build.env` (entrambi
-gitignored), e l'host non entra mai nel repository. Lo script remoto tiene checkout, `.venv`,
-artefatti e log sotto `G:\coachhud-build`, ripiega su `%TEMP%\coachhud-build` quando manca il drive
-`G:`, esegue `scripts/check.ps1`, `build-exe.ps1` e i test `--self-test`/`--doctor` sul binario
-impacchettato, poi copia `coachhud-win64.zip` e `SHA256SUMS` in `dist/remote-win64/`. Un host
-irraggiungibile è uno skip dichiarato — `SKIP: host unreachable`, exit 3, `REMOTE: pending` — mai un
-successo silenzioso.
+L'host arriva dall'ambiente (`BUILD_HOST_WIN`, `BUILD_HOST_LINUX`, oppure `BUILD_HOST`, che vale per
+entrambi i ruoli), da `.build.env` o da `~/.config/coachhud/build.env` — entrambi gitignored — e non
+entra mai nel repository. `auto` esiste perché i due host sono un'unica macchina dual-boot: sonda
+entrambi, in sequenza e con timeout brevi, e compila su quello che risponde. Nessun host su è
+`SKIP: no host up`, exit 3, `REMOTE: pending`; entrambi che rispondono è `AMBIGUOUS`, exit 1, e non
+viene scelto nulla — una macchina non può essere accesa due volte. Una credenziale rifiutata o una
+porta chiusa significano che è acceso l'altro sistema: è lo stesso skip dichiarato, mai un errore.
+
+I due giri tengono tutto sotto la directory di build — checkout, `.venv`, artefatti e log — e
+caricano un payload che viene cancellato su ogni via d'uscita:
+
+- **Windows** (`G:\coachhud-build`, `%TEMP%\coachhud-build` quando manca il drive `G:`) esegue
+  `scripts/check.ps1`, `build-exe.ps1` e i test `--self-test`/`--doctor` sul binario impacchettato,
+  poi raccoglie `coachhud-win64.zip` e `SHA256SUMS` in `dist/remote-win64/`.
+- **Linux** (`$HOME/coachhud-build`) adotta o crea il workspace, costruisce il proprio `.venv`,
+  installa lì `-e ".[dev,packaging]"`, esegue `scripts/run_steps.py all`, `scripts/build-linux.sh` e
+  `dist/coachhud/coachhud --doctor`, poi raccoglie `coachhud-linux-x64.tar.gz` e `SHA256SUMS` in
+  `dist/remote-linux-x64/`.
+
+Un host irraggiungibile è uno skip dichiarato — `SKIP: host unreachable`, exit 3, `REMOTE: pending` —
+mai un successo silenzioso. `--dry-run` stampa l'host e il payload esatto senza caricare nulla: è
+così che l'intera forma è verificata offline.
+
+Il payload Linux controlla l'interprete prima di tutto e si rifiuta di installarne uno: un host con
+solo Python 3.11 stampa `SKIP: Python 3.12+ is required; …`, `REMOTE: pending`, exit 3, perché
+installare pacchetti sulla macchina di test è fuori dai limiti.
 
 Imposta `COACHHUD_BUILD_ENV` per indicare agli script un solo dotenv invece delle due posizioni
 predefinite, oppure alla stringa vuota per non leggerne nessuno: un'esecuzione automatica lo usa

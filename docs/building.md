@@ -66,19 +66,40 @@ Extract it anywhere outside `Program Files` and run `CoachHUD.exe`.
 on Windows runs `build-exe.ps1`. On macOS it stops with a clear message, because there is no macOS
 release target.
 
-Building the Windows binary on a real Windows host is a separate script:
+Building the binary on a real host of either OS is one script with three targets:
 
 ```sh
-BUILD_HOST=<windows-host> scripts/build-remote.sh win --ref main
+BUILD_HOST=<windows-host> scripts/build-remote.sh win   --ref main
+BUILD_HOST_LINUX=<linux-host> scripts/build-remote.sh linux --ref main
+scripts/build-remote.sh auto --ref main
 ```
 
-`BUILD_HOST` comes from the environment, `.build.env` or `~/.config/coachhud/build.env` (both
-gitignored), and the host never enters the repository. The remote script keeps the checkout, the
-`.venv`, the artefacts and the logs under `G:\coachhud-build`, falls back to `%TEMP%\coachhud-build`
-when the `G:` drive is missing, runs `scripts/check.ps1`, `build-exe.ps1` and the packaged
-`--self-test`/`--doctor`, then copies `coachhud-win64.zip` and `SHA256SUMS` into
-`dist/remote-win64/`. An unreachable host is a reported skip — `SKIP: host unreachable`, exit 3,
-`REMOTE: pending` — never a silent success.
+The host comes from the environment (`BUILD_HOST_WIN`, `BUILD_HOST_LINUX`, or `BUILD_HOST`, which
+either role accepts), `.build.env` or `~/.config/coachhud/build.env` — both gitignored — and never
+enters the repository. `auto` exists because the two hosts are one dual-boot machine: it probes both,
+sequentially and with short timeouts, and builds on the one that answers. No host up is
+`SKIP: no host up`, exit 3, `REMOTE: pending`; both answering is `AMBIGUOUS`, exit 1, and nothing is
+chosen — one machine cannot be booted twice. A refused credential or a closed port means the other OS
+is booted, which is that same reported skip and never an error.
+
+The two rounds keep everything under the build directory — the checkout, the `.venv`, the artefacts
+and the logs — and upload a payload that is deleted on every exit path:
+
+- **Windows** (`G:\coachhud-build`, `%TEMP%\coachhud-build` when the `G:` drive is missing) runs
+  `scripts/check.ps1`, `build-exe.ps1` and the packaged `--self-test`/`--doctor`, then collects
+  `coachhud-win64.zip` and `SHA256SUMS` into `dist/remote-win64/`.
+- **Linux** (`$HOME/coachhud-build`) adopts or creates the workspace, builds its own `.venv`,
+  installs `-e ".[dev,packaging]"` there, runs `scripts/run_steps.py all`, `scripts/build-linux.sh`
+  and `dist/coachhud/coachhud --doctor`, then collects `coachhud-linux-x64.tar.gz` and `SHA256SUMS`
+  into `dist/remote-linux-x64/`.
+
+An unreachable host is a reported skip — `SKIP: host unreachable`, exit 3, `REMOTE: pending` — never
+a silent success. `--dry-run` prints the host and the exact payload without uploading anything, which
+is how the whole shape is tested offline.
+
+The Linux payload checks the interpreter before anything else and refuses to install one: a host with
+only Python 3.11 prints `SKIP: Python 3.12+ is required; …`, `REMOTE: pending`, exit 3, because
+installing packages on the test machine is out of bounds.
 
 Set `COACHHUD_BUILD_ENV` to point the scripts at one specific dotenv instead of the two default
 locations, or to the empty string to read none: an automated run uses that to keep a developer's

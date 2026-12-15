@@ -149,10 +149,16 @@ def test_build_scripts_stay_inside_the_project_environment() -> None:
     remote = _text(BUILD_REMOTE)
     assert os.access(BUILD_REMOTE, os.X_OK)
     assert "BatchMode=yes" in remote
-    assert "SKIP: host unreachable" in remote
+    # Both rounds report an unreachable host the same way: the message is built by
+    # pending_skip, which is also what prints the REMOTE: pending line and exits 3.
+    assert 'pending_skip "host unreachable"' in remote
     assert "exit 3" in remote
     assert "REMOTE: pending" in remote
     assert "build-remote.ps1" in remote
+    # One script, three targets, and a dry run that renders both payloads offline.
+    assert "win | linux | auto" in remote
+    assert "scripts/build-linux.sh" in remote
+    assert "--dry-run" in remote
 
     ps1 = _text(BUILD_REMOTE_PS1)
     assert "require-venv" not in ps1  # check.ps1 is the gate owner
