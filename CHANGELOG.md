@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-15
+
 ### Changed
 
 - `coachhud --doctor` resolves the overlay and popup themes on its `delivery` line, so a panel that
@@ -1700,7 +1702,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.17.1...HEAD
+[1.17.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.1
 [1.17.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.17.0
 [1.16.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.16.0
 [1.15.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.15.1
