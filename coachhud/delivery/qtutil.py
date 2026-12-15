@@ -70,6 +70,31 @@ def paint_styled_background(widget: Any) -> None:
     widget.style().drawPrimitive(QStyle.PrimitiveElement.PE_Widget, option, painter, widget)
 
 
+def paint_surface(
+    widget: Any, background: str, border: str, radius: float, *, opacity: float = 0.95
+) -> None:
+    """Paint a rounded surface from theme tokens, without asking the style engine.
+
+    ``WA_TranslucentBackground`` makes Qt skip the styled background, and drawing
+    ``PE_Widget`` back in works only once the stylesheet has been resolved: a widget
+    rendered in that window comes out fully transparent, which on a real desktop reads
+    as unreadable text over a bright scene. The surface is a rounded rectangle and its
+    colours are tokens, so it is painted here, deterministically, on every platform.
+    """
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QPainter, QPen
+
+    painter = QPainter(widget)
+    try:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        rect = QRectF(widget.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setBrush(qcolor(background, opacity))
+        painter.setPen(QPen(qcolor(border), 1.0))
+        painter.drawRoundedRect(rect, radius, radius)
+    finally:
+        painter.end()
+
+
 def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIMEOUT_S) -> T:
     """Run ``function`` on the thread that owns the Qt application; return its result.
 
@@ -106,6 +131,7 @@ def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIME
 __all__ = [
     "GUI_TIMEOUT_S",
     "paint_styled_background",
+    "paint_surface",
     "qcolor",
     "rgba",
     "run_in_gui_thread",

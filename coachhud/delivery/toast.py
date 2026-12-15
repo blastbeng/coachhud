@@ -15,7 +15,7 @@ from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from coachhud.delivery.anchors import Rect, stack_positions
-from coachhud.delivery.qtutil import paint_styled_background, rgba
+from coachhud.delivery.qtutil import paint_surface
 from coachhud.theme import Theme, surface_theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -85,12 +85,10 @@ class Toast(QWidget):
         self.resize(self._width(), 1)
 
     def _stylesheet(self) -> str:
+        # The surface itself is painted in paintEvent from the same tokens: the style
+        # engine is the wrong place for it, because WA_TranslucentBackground makes Qt
+        # skip a stylesheet background until the sheet has been resolved.
         return (
-            "QWidget#toast {"
-            f" background-color: {rgba(self.theme.color('elevated'), 0.95)};"
-            f" border: 1px solid {self.theme.color('border')};"
-            f" border-radius: {RADIUS}px;"
-            " }"
             "QLabel#answer {"
             f" color: {self.theme.color('text_strong')};"
             " background: transparent;"
@@ -120,7 +118,7 @@ class Toast(QWidget):
 
     def paintEvent(self, event: Any) -> None:
         del event
-        paint_styled_background(self)
+        paint_surface(self, self.theme.color("elevated"), self.theme.color("border"), RADIUS)
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()

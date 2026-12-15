@@ -270,6 +270,35 @@ def test_the_toast_paints_its_elevated_surface(app) -> None:
         manager.clear()
 
 
+def test_the_toast_paints_its_surface_from_the_tokens_without_a_resolved_stylesheet(
+    app,
+) -> None:
+    """The surface is a rounded rectangle painted from tokens, not a style artefact.
+
+    A toast rendered before Qt resolved its stylesheet used to come back fully
+    transparent on windows-latest, Python 3.14: the widget is translucent, so the style
+    engine skipped the background until the sheet was polished. The painter draws it
+    now, and this render is taken once, with no event loop turn in between.
+    """
+    toast = Toast(make_config(delivery__toast_duration_ms=60_000), AnswerPanel(make_config()).theme)
+    try:
+        toast.show_text("Hold the corner")
+        image = _painted(toast)
+        pixel = image.pixelColor(image.width() // 2, 4)
+        from coachhud.theme import resolve_theme
+
+        theme, _ = resolve_theme("")
+        elevated = theme.color("elevated")
+        expected = (int(elevated[1:3], 16), int(elevated[3:5], 16), int(elevated[5:7], 16))
+        assert pixel.alpha() >= 235
+        for channel, target in zip(
+            (pixel.red(), pixel.green(), pixel.blue()), expected, strict=True
+        ):
+            assert abs(channel - target) <= 3
+    finally:
+        toast.close()
+
+
 def test_the_toast_never_takes_focus_or_a_click(app) -> None:
     toast = Toast(make_config(), AnswerPanel(make_config()).theme)
     try:

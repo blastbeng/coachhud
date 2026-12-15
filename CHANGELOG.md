@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mmproj` and the reason, and `--llamacpp search` prints them as `listed read-only`.
 - The first-run local-model step no longer calls the default Ornith entry "text-only": it
   states that vision is required and that the quant is downloaded with its projector.
+- **A toast paints its surface from the theme tokens instead of waiting for the style
+  engine.** The popup is translucent, so Qt skipped a stylesheet background until the
+  sheet had been resolved; a render taken in that window came back fully transparent,
+  which over a bright scene is unreadable text. The rounded rectangle and its border are
+  drawn from the same tokens, and a test takes the render once, with no event-loop turn.
 
 ## [1.21.0] - 2026-12-15
 
