@@ -405,8 +405,16 @@ Tool state: {notes}</translation>
         <translation>State</translation>
     </message>
     <message>
+        <source>local.column_verdict</source>
+        <translation>Verdict</translation>
+    </message>
+    <message>
         <source>local.column_vision</source>
         <translation>Vision</translation>
+    </message>
+    <message>
+        <source>local.column_why</source>
+        <translation>Why</translation>
     </message>
     <message>
         <source>local.device_index</source>
@@ -435,6 +443,22 @@ Tool state: {notes}</translation>
     <message>
         <source>local.failed_generic</source>
         <translation>The operation failed</translation>
+    </message>
+    <message>
+        <source>local.fit_cpu</source>
+        <translation>Estimate {estimate} against {budget} of RAM left after the system reserve: on the CPU, inference will be slow.</translation>
+    </message>
+    <message>
+        <source>local.fit_ok</source>
+        <translation>Estimate {estimate} against {budget} left for the model.</translation>
+    </message>
+    <message>
+        <source>local.fit_over</source>
+        <translation>Estimate {estimate} against {budget}: it will not fit alongside the game.</translation>
+    </message>
+    <message>
+        <source>local.fit_unknown</source>
+        <translation>Estimate {estimate}; this machine does not report how much memory it has.</translation>
     </message>
     <message>
         <source>local.hardware_lead</source>
@@ -509,12 +533,24 @@ Tool state: {notes}</translation>
         <translation>{model} deleted ({mb} MB freed)</translation>
     </message>
     <message>
+        <source>local.search_assessed</source>
+        <translation>{count} assessed · {offered} offered · {hidden} hidden</translation>
+    </message>
+    <message>
         <source>local.search_button</source>
         <translation>Search</translation>
     </message>
     <message>
+        <source>local.search_cpu</source>
+        <translation>No GPU: the size test uses the installed RAM and inference will be slow.</translation>
+    </message>
+    <message>
         <source>local.search_empty</source>
         <translation>Type something to search for</translation>
+    </message>
+    <message>
+        <source>local.search_hidden</source>
+        <translation>Hidden models cannot see the screen or do not fit this machine: {count} hidden. The two switches above show them.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -533,14 +569,6 @@ Tool state: {notes}</translation>
         <translation>Search, for example Qwen3-VL 8B GGUF</translation>
     </message>
     <message>
-        <source>local.search_results</source>
-        <translation>{count} repositories found</translation>
-    </message>
-    <message>
-        <source>local.search_results_one</source>
-        <translation>{count} repository found</translation>
-    </message>
-    <message>
         <source>local.search_title</source>
         <translation>3 · Add a model</translation>
     </message>
@@ -555,6 +583,14 @@ Tool state: {notes}</translation>
     <message>
         <source>local.server_title</source>
         <translation>5 · The server</translation>
+    </message>
+    <message>
+        <source>local.show_oversized</source>
+        <translation>Show models that do not fit</translation>
+    </message>
+    <message>
+        <source>local.show_text_only</source>
+        <translation>Show text-only models</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -591,6 +627,22 @@ Tool state: {notes}</translation>
     <message>
         <source>local.use</source>
         <translation>Use this model</translation>
+    </message>
+    <message>
+        <source>local.verdict.no-gguf</source>
+        <translation>no GGUF</translation>
+    </message>
+    <message>
+        <source>local.verdict.offered</source>
+        <translation>fits</translation>
+    </message>
+    <message>
+        <source>local.verdict.oversized</source>
+        <translation>does not fit</translation>
+    </message>
+    <message>
+        <source>local.verdict.text-only</source>
+        <translation>text only</translation>
     </message>
     <message>
         <source>local.verdict_detail</source>
@@ -1409,6 +1461,134 @@ Tool state: {notes}</translation>
         <translation>Choose the window to attach</translation>
     </message>
     <message>
+        <source>profiles.column_context</source>
+        <translation>Context</translation>
+    </message>
+    <message>
+        <source>profiles.column_name</source>
+        <translation>Profile</translation>
+    </message>
+    <message>
+        <source>profiles.column_state</source>
+        <translation>State</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_body</source>
+        <translation>“{name}” will start with continuous mode off and will be excluded from every automated validation. Re-asking on a timer in a competitive game is the automation CoachHUD does not do. You can still ask whenever you want.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_title</source>
+        <translation>Mark this profile as online?</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_body</source>
+        <translation>“{name}” will be removed from the configuration, together with its prompt override. This cannot be undone.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_title</source>
+        <translation>Remove this profile?</translation>
+    </message>
+    <message>
+        <source>profiles.context</source>
+        <translation>Play context</translation>
+    </message>
+    <message>
+        <source>profiles.context.online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>profiles.context.singleplayer</source>
+        <translation>Single-player</translation>
+    </message>
+    <message>
+        <source>profiles.context_set</source>
+        <translation>“{name}” is now {context}.</translation>
+    </message>
+    <message>
+        <source>profiles.create</source>
+        <translation>Create</translation>
+    </message>
+    <message>
+        <source>profiles.create_title</source>
+        <translation>Add a profile</translation>
+    </message>
+    <message>
+        <source>profiles.created</source>
+        <translation>Profile “{name}” created. Save to keep it.</translation>
+    </message>
+    <message>
+        <source>profiles.failed</source>
+        <translation>Not saved: {detail}</translation>
+    </message>
+    <message>
+        <source>profiles.game</source>
+        <translation>Game name</translation>
+    </message>
+    <message>
+        <source>profiles.lead</source>
+        <translation>One profile per game: its name, whether it is single-player or online, and its own prompt. Provider, captured window and channels stay shared.</translation>
+    </message>
+    <message>
+        <source>profiles.new_name</source>
+        <translation>name of the new profile</translation>
+    </message>
+    <message>
+        <source>profiles.online_warning</source>
+        <translation>“{name}” is an online profile: continuous mode is off and the game is excluded from every automated validation. You can still ask whenever you want.</translation>
+    </message>
+    <message>
+        <source>profiles.remove</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>profiles.removed</source>
+        <translation>Profile “{name}” removed. Save to keep it.</translation>
+    </message>
+    <message>
+        <source>profiles.rename</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>profiles.rename_hint</source>
+        <translation>new name for the selected profile</translation>
+    </message>
+    <message>
+        <source>profiles.renamed</source>
+        <translation>“{old}” is now “{new}”. Save to keep it.</translation>
+    </message>
+    <message>
+        <source>profiles.state_active</source>
+        <translation>active</translation>
+    </message>
+    <message>
+        <source>profiles.state_idle</source>
+        <translation>inactive</translation>
+    </message>
+    <message>
+        <source>profiles.switch_cancelled</source>
+        <translation>Profile not switched.</translation>
+    </message>
+    <message>
+        <source>profiles.switched</source>
+        <translation>Profile “{name}” is now in use.</translation>
+    </message>
+    <message>
+        <source>profiles.switcher</source>
+        <translation>Profile</translation>
+    </message>
+    <message>
+        <source>profiles.switcher_hint</source>
+        <translation>The game profile in use. Switching re-applies the configuration and is saved.</translation>
+    </message>
+    <message>
+        <source>profiles.title</source>
+        <translation>Game profiles</translation>
+    </message>
+    <message>
+        <source>profiles.use</source>
+        <translation>Use this profile</translation>
+    </message>
+    <message>
         <source>prompt.diff</source>
         <translation>Diff against the default</translation>
     </message>
@@ -1765,6 +1945,10 @@ Tool state: {notes}</translation>
         <translation>Popup</translation>
     </message>
     <message>
+        <source>tab.profiles</source>
+        <translation>Profiles</translation>
+    </message>
+    <message>
         <source>tab.prompt</source>
         <translation>Prompt</translation>
     </message>
@@ -1829,8 +2013,60 @@ Tool state: {notes}</translation>
         <translation>Colour tokens</translation>
     </message>
     <message>
+        <source>triggers.continuous_off</source>
+        <translation>Continuous mode is off.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_paused</source>
+        <translation>Continuous mode is paused after {asks} of {max} asks.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_refused</source>
+        <translation>Continuous mode cannot start: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_running</source>
+        <translation>Continuous mode is running: {asks} of {max} asks sent.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_stopped</source>
+        <translation>Continuous mode stopped: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_bound</source>
+        <translation>Hotkey {combo} is bound through {backend}.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_configured</source>
+        <translation>Hotkey {combo} is configured for {backend}; it is bound when the window opens.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_invalid</source>
+        <translation>The configured hotkey is invalid: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_none</source>
+        <translation>No hotkey configured: Ask now always works.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_refused</source>
+        <translation>Hotkey {combo} was refused: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_unavailable</source>
+        <translation>Hotkey {combo} is configured but unavailable here: {reason}</translation>
+    </message>
+    <message>
         <source>triggers.online</source>
         <translation>This profile is marked online: continuous mode stays off until you enable it deliberately.</translation>
+    </message>
+    <message>
+        <source>triggers.start</source>
+        <translation>Start continuous mode</translation>
+    </message>
+    <message>
+        <source>triggers.stop</source>
+        <translation>Stop continuous mode</translation>
     </message>
     <message>
         <source>unit.chars</source>

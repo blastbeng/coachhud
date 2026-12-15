@@ -405,8 +405,16 @@
         <translation>Состояние</translation>
     </message>
     <message>
+        <source>local.column_verdict</source>
+        <translation>Вердикт</translation>
+    </message>
+    <message>
         <source>local.column_vision</source>
         <translation>Зрение</translation>
+    </message>
+    <message>
+        <source>local.column_why</source>
+        <translation>Почему</translation>
     </message>
     <message>
         <source>local.device_index</source>
@@ -435,6 +443,22 @@
     <message>
         <source>local.failed_generic</source>
         <translation>Операция не удалась</translation>
+    </message>
+    <message>
+        <source>local.fit_cpu</source>
+        <translation>Оценка {estimate} против {budget} памяти, оставшейся после системного резерва: на CPU вывод будет медленным.</translation>
+    </message>
+    <message>
+        <source>local.fit_ok</source>
+        <translation>Оценка {estimate} против {budget}, доступных для модели.</translation>
+    </message>
+    <message>
+        <source>local.fit_over</source>
+        <translation>Оценка {estimate} против {budget}: не помещается рядом с игрой.</translation>
+    </message>
+    <message>
+        <source>local.fit_unknown</source>
+        <translation>Оценка {estimate}; эта машина не сообщает объём памяти.</translation>
     </message>
     <message>
         <source>local.hardware_lead</source>
@@ -509,12 +533,24 @@
         <translation>{model} удалена (освобождено {mb} МБ)</translation>
     </message>
     <message>
+        <source>local.search_assessed</source>
+        <translation>{count} проверено · {offered} предложено · {hidden} скрыто</translation>
+    </message>
+    <message>
         <source>local.search_button</source>
         <translation>Найти</translation>
     </message>
     <message>
+        <source>local.search_cpu</source>
+        <translation>Нет GPU: проверка размера использует установленную память, и вывод будет медленным.</translation>
+    </message>
+    <message>
         <source>local.search_empty</source>
         <translation>Введите запрос</translation>
+    </message>
+    <message>
+        <source>local.search_hidden</source>
+        <translation>Скрытые модели не видят экран или не помещаются на этой машине: {count} скрыто. Два переключателя выше показывают их.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -533,20 +569,12 @@
         <translation>Поиск, например Qwen3-VL 8B GGUF</translation>
     </message>
     <message>
-        <source>local.search_results</source>
-        <translation>{count} репозиториев найдено</translation>
-    </message>
-    <message>
         <source>local.search_results_few</source>
         <translation>{count} репозитория найдено</translation>
     </message>
     <message>
         <source>local.search_results_many</source>
         <translation>{count} репозиториев найдено</translation>
-    </message>
-    <message>
-        <source>local.search_results_one</source>
-        <translation>{count} репозиторий найден</translation>
     </message>
     <message>
         <source>local.search_title</source>
@@ -563,6 +591,14 @@
     <message>
         <source>local.server_title</source>
         <translation>5 · Сервер</translation>
+    </message>
+    <message>
+        <source>local.show_oversized</source>
+        <translation>Показать модели, которые не помещаются</translation>
+    </message>
+    <message>
+        <source>local.show_text_only</source>
+        <translation>Показать текстовые модели</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -599,6 +635,22 @@
     <message>
         <source>local.use</source>
         <translation>Использовать эту модель</translation>
+    </message>
+    <message>
+        <source>local.verdict.no-gguf</source>
+        <translation>нет GGUF</translation>
+    </message>
+    <message>
+        <source>local.verdict.offered</source>
+        <translation>помещается</translation>
+    </message>
+    <message>
+        <source>local.verdict.oversized</source>
+        <translation>не помещается</translation>
+    </message>
+    <message>
+        <source>local.verdict.text-only</source>
+        <translation>только текст</translation>
     </message>
     <message>
         <source>local.verdict_detail</source>
@@ -1441,6 +1493,134 @@
         <translation>Выберите окно для присоединения</translation>
     </message>
     <message>
+        <source>profiles.column_context</source>
+        <translation>Контекст</translation>
+    </message>
+    <message>
+        <source>profiles.column_name</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>profiles.column_state</source>
+        <translation>Состояние</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_body</source>
+        <translation>«{name}» запустится с выключенным непрерывным режимом и будет исключён из любой автоматической проверки. Повторные вопросы по таймеру в соревновательной игре — та автоматизация, которой CoachHUD не занимается. Спрашивать можно в любой момент.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_title</source>
+        <translation>Отметить профиль как онлайн?</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_body</source>
+        <translation>«{name}» будет удалён из конфигурации вместе со своим промптом. Отменить это нельзя.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_title</source>
+        <translation>Удалить этот профиль?</translation>
+    </message>
+    <message>
+        <source>profiles.context</source>
+        <translation>Контекст игры</translation>
+    </message>
+    <message>
+        <source>profiles.context.online</source>
+        <translation>Онлайн</translation>
+    </message>
+    <message>
+        <source>profiles.context.singleplayer</source>
+        <translation>Одиночная игра</translation>
+    </message>
+    <message>
+        <source>profiles.context_set</source>
+        <translation>«{name}» теперь {context}.</translation>
+    </message>
+    <message>
+        <source>profiles.create</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>profiles.create_title</source>
+        <translation>Добавить профиль</translation>
+    </message>
+    <message>
+        <source>profiles.created</source>
+        <translation>Профиль «{name}» создан. Сохраните, чтобы оставить его.</translation>
+    </message>
+    <message>
+        <source>profiles.failed</source>
+        <translation>Не сохранено: {detail}</translation>
+    </message>
+    <message>
+        <source>profiles.game</source>
+        <translation>Название игры</translation>
+    </message>
+    <message>
+        <source>profiles.lead</source>
+        <translation>Один профиль на игру: название, одиночная игра или онлайн, и свой системный промпт. Провайдер, захватываемое окно и каналы общие.</translation>
+    </message>
+    <message>
+        <source>profiles.new_name</source>
+        <translation>имя нового профиля</translation>
+    </message>
+    <message>
+        <source>profiles.online_warning</source>
+        <translation>«{name}» — онлайн-профиль: непрерывный режим выключен, а игра исключена из любой автоматической проверки. Спрашивать можно в любой момент.</translation>
+    </message>
+    <message>
+        <source>profiles.remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>profiles.removed</source>
+        <translation>Профиль «{name}» удалён. Сохраните, чтобы оставить изменение.</translation>
+    </message>
+    <message>
+        <source>profiles.rename</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <source>profiles.rename_hint</source>
+        <translation>новое имя выбранного профиля</translation>
+    </message>
+    <message>
+        <source>profiles.renamed</source>
+        <translation>«{old}» теперь «{new}». Сохраните, чтобы оставить.</translation>
+    </message>
+    <message>
+        <source>profiles.state_active</source>
+        <translation>активен</translation>
+    </message>
+    <message>
+        <source>profiles.state_idle</source>
+        <translation>неактивен</translation>
+    </message>
+    <message>
+        <source>profiles.switch_cancelled</source>
+        <translation>Профиль не переключён.</translation>
+    </message>
+    <message>
+        <source>profiles.switched</source>
+        <translation>Профиль «{name}» теперь используется.</translation>
+    </message>
+    <message>
+        <source>profiles.switcher</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>profiles.switcher_hint</source>
+        <translation>Используемый профиль игры. Переключение заново применяет конфигурацию и сохраняется.</translation>
+    </message>
+    <message>
+        <source>profiles.title</source>
+        <translation>Профили игр</translation>
+    </message>
+    <message>
+        <source>profiles.use</source>
+        <translation>Использовать этот профиль</translation>
+    </message>
+    <message>
         <source>prompt.diff</source>
         <translation>Разница с версией по умолчанию</translation>
     </message>
@@ -1805,6 +1985,10 @@
         <translation>Уведомления</translation>
     </message>
     <message>
+        <source>tab.profiles</source>
+        <translation>Профили</translation>
+    </message>
+    <message>
         <source>tab.prompt</source>
         <translation>Инструкция</translation>
     </message>
@@ -1869,8 +2053,60 @@
         <translation>Цветовые токены</translation>
     </message>
     <message>
+        <source>triggers.continuous_off</source>
+        <translation>Непрерывный режим выключен.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_paused</source>
+        <translation>Непрерывный режим приостановлен после {asks} из {max} запросов.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_refused</source>
+        <translation>Непрерывный режим не может запуститься: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_running</source>
+        <translation>Непрерывный режим работает: отправлено {asks} из {max} запросов.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_stopped</source>
+        <translation>Непрерывный режим остановлен: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_bound</source>
+        <translation>Сочетание {combo} зарегистрировано через {backend}.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_configured</source>
+        <translation>Сочетание {combo} настроено для {backend}; оно регистрируется при открытии окна.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_invalid</source>
+        <translation>Настроенное сочетание клавиш неверно: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_none</source>
+        <translation>Сочетание клавиш не настроено: кнопка «Спросить сейчас» работает всегда.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_refused</source>
+        <translation>Сочетание {combo} отклонено: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_unavailable</source>
+        <translation>Сочетание {combo} настроено, но здесь недоступно: {reason}</translation>
+    </message>
+    <message>
         <source>triggers.online</source>
         <translation>Профиль помечен как онлайн: непрерывный режим остаётся выключенным, пока вы не включите его намеренно.</translation>
+    </message>
+    <message>
+        <source>triggers.start</source>
+        <translation>Запустить непрерывный режим</translation>
+    </message>
+    <message>
+        <source>triggers.stop</source>
+        <translation>Остановить непрерывный режим</translation>
     </message>
     <message>
         <source>unit.chars</source>

@@ -36,6 +36,27 @@ coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "cosa faccio?"
 ```
 
+## La schermata Profili
+
+Impostazioni → Profili è lo stesso strato sottile, con i widget al posto dell'editor di testo.
+Elenca ogni profilo con il nome del gioco, il flag `context` e quale è attivo, e può:
+
+- creare un profilo da un nome (`a-z`, `0-9`, `-`, `_`; il nome del gioco è facoltativo e segue il
+  nome finché non lo cambi);
+- rinominarne uno (il profilo `default` non si può rinominare — è il fallback in cui finisce ogni
+  nome sconosciuto);
+- rimuoverne uno (il profilo `default` e quello attivo non si possono rimuovere; eliminare un
+  altro profilo non cambia mai cosa viene catturato);
+- impostare `context` a `singleplayer` o `online` — scegliere `online` chiede prima conferma e
+  solo dopo cambia il flag e mostra l'avviso;
+- cambiare il profilo attivo, salvando prima la pagina corrente così le modifiche non salvate non
+  vanno perse.
+
+Anche il piè di pagina della finestra principale ha un selettore di profilo accanto allo stato:
+scegliere un profilo segue lo stesso percorso salva-poi-cambia, quindi cambiare profilo non è mai
+una modifica silenziosa del file. Passare a un profilo `online` dal piè di pagina chiede la stessa
+conferma della schermata.
+
 ## Il flag `context`
 
 `context` è un'impostazione di fair play, non un'etichetta:

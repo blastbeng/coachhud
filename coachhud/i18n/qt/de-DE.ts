@@ -405,8 +405,16 @@ Werkzeugstatus: {notes}</translation>
         <translation>Status</translation>
     </message>
     <message>
+        <source>local.column_verdict</source>
+        <translation>Urteil</translation>
+    </message>
+    <message>
         <source>local.column_vision</source>
         <translation>Sehen</translation>
+    </message>
+    <message>
+        <source>local.column_why</source>
+        <translation>Warum</translation>
     </message>
     <message>
         <source>local.device_index</source>
@@ -435,6 +443,22 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>local.failed_generic</source>
         <translation>Der Vorgang ist fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>local.fit_cpu</source>
+        <translation>Schätzung {estimate} gegenüber {budget} Arbeitsspeicher nach der Systemreserve: auf der CPU wird die Inferenz langsam sein.</translation>
+    </message>
+    <message>
+        <source>local.fit_ok</source>
+        <translation>Schätzung {estimate} gegenüber {budget}, die für das Modell frei sind.</translation>
+    </message>
+    <message>
+        <source>local.fit_over</source>
+        <translation>Schätzung {estimate} gegenüber {budget}: passt nicht neben dem Spiel.</translation>
+    </message>
+    <message>
+        <source>local.fit_unknown</source>
+        <translation>Schätzung {estimate}; dieser Rechner meldet nicht, wie viel Speicher er hat.</translation>
     </message>
     <message>
         <source>local.hardware_lead</source>
@@ -509,12 +533,24 @@ Werkzeugstatus: {notes}</translation>
         <translation>{model} gelöscht ({mb} MB frei)</translation>
     </message>
     <message>
+        <source>local.search_assessed</source>
+        <translation>{count} geprüft · {offered} angeboten · {hidden} ausgeblendet</translation>
+    </message>
+    <message>
         <source>local.search_button</source>
         <translation>Suchen</translation>
     </message>
     <message>
+        <source>local.search_cpu</source>
+        <translation>Keine GPU: die Größenprüfung nutzt den Arbeitsspeicher, und die Inferenz wird langsam sein.</translation>
+    </message>
+    <message>
         <source>local.search_empty</source>
         <translation>Gib etwas zum Suchen ein</translation>
+    </message>
+    <message>
+        <source>local.search_hidden</source>
+        <translation>Ausgeblendete Modelle sehen den Bildschirm nicht oder passen nicht auf diese Maschine: {count} ausgeblendet. Die beiden Schalter oben zeigen sie.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -533,14 +569,6 @@ Werkzeugstatus: {notes}</translation>
         <translation>Suchen, zum Beispiel Qwen3-VL 8B GGUF</translation>
     </message>
     <message>
-        <source>local.search_results</source>
-        <translation>{count} Repositories gefunden</translation>
-    </message>
-    <message>
-        <source>local.search_results_one</source>
-        <translation>{count} Repository gefunden</translation>
-    </message>
-    <message>
         <source>local.search_title</source>
         <translation>3 · Modell hinzufügen</translation>
     </message>
@@ -555,6 +583,14 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>local.server_title</source>
         <translation>5 · Der Server</translation>
+    </message>
+    <message>
+        <source>local.show_oversized</source>
+        <translation>Modelle anzeigen, die nicht passen</translation>
+    </message>
+    <message>
+        <source>local.show_text_only</source>
+        <translation>Nur-Text-Modelle anzeigen</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -591,6 +627,22 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>local.use</source>
         <translation>Dieses Modell verwenden</translation>
+    </message>
+    <message>
+        <source>local.verdict.no-gguf</source>
+        <translation>kein GGUF</translation>
+    </message>
+    <message>
+        <source>local.verdict.offered</source>
+        <translation>passt</translation>
+    </message>
+    <message>
+        <source>local.verdict.oversized</source>
+        <translation>passt nicht</translation>
+    </message>
+    <message>
+        <source>local.verdict.text-only</source>
+        <translation>nur Text</translation>
     </message>
     <message>
         <source>local.verdict_detail</source>
@@ -1409,6 +1461,134 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wähle das anzuhängende Fenster</translation>
     </message>
     <message>
+        <source>profiles.column_context</source>
+        <translation>Kontext</translation>
+    </message>
+    <message>
+        <source>profiles.column_name</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>profiles.column_state</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_body</source>
+        <translation>„{name}“ startet mit ausgeschaltetem Dauerbetrieb und wird von jeder automatischen Prüfung ausgeschlossen. Zeitgesteuertes Nachfragen in einem Wettkampfspiel ist die Automatisierung, die CoachHUD nicht macht. Fragen kannst du jederzeit.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_title</source>
+        <translation>Dieses Profil als online markieren?</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_body</source>
+        <translation>„{name}“ wird aus der Konfiguration entfernt, samt eigenem Prompt. Das lässt sich nicht rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_title</source>
+        <translation>Dieses Profil entfernen?</translation>
+    </message>
+    <message>
+        <source>profiles.context</source>
+        <translation>Spielkontext</translation>
+    </message>
+    <message>
+        <source>profiles.context.online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>profiles.context.singleplayer</source>
+        <translation>Einzelspieler</translation>
+    </message>
+    <message>
+        <source>profiles.context_set</source>
+        <translation>„{name}“ ist jetzt {context}.</translation>
+    </message>
+    <message>
+        <source>profiles.create</source>
+        <translation>Anlegen</translation>
+    </message>
+    <message>
+        <source>profiles.create_title</source>
+        <translation>Profil hinzufügen</translation>
+    </message>
+    <message>
+        <source>profiles.created</source>
+        <translation>Profil „{name}“ angelegt. Zum Behalten speichern.</translation>
+    </message>
+    <message>
+        <source>profiles.failed</source>
+        <translation>Nicht gespeichert: {detail}</translation>
+    </message>
+    <message>
+        <source>profiles.game</source>
+        <translation>Spielname</translation>
+    </message>
+    <message>
+        <source>profiles.lead</source>
+        <translation>Ein Profil pro Spiel: Name, Einzelspieler oder online und ein eigenes Prompt. Provider, Aufnahmefenster und Kanäle bleiben gemeinsam.</translation>
+    </message>
+    <message>
+        <source>profiles.new_name</source>
+        <translation>Name des neuen Profils</translation>
+    </message>
+    <message>
+        <source>profiles.online_warning</source>
+        <translation>„{name}“ ist ein Online-Profil: der Dauerbetrieb ist aus und das Spiel ist von jeder automatischen Prüfung ausgeschlossen. Fragen kannst du jederzeit.</translation>
+    </message>
+    <message>
+        <source>profiles.remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>profiles.removed</source>
+        <translation>Profil „{name}“ entfernt. Zum Behalten speichern.</translation>
+    </message>
+    <message>
+        <source>profiles.rename</source>
+        <translation>Umbenennen</translation>
+    </message>
+    <message>
+        <source>profiles.rename_hint</source>
+        <translation>neuer Name für das gewählte Profil</translation>
+    </message>
+    <message>
+        <source>profiles.renamed</source>
+        <translation>„{old}“ heißt jetzt „{new}“. Zum Behalten speichern.</translation>
+    </message>
+    <message>
+        <source>profiles.state_active</source>
+        <translation>aktiv</translation>
+    </message>
+    <message>
+        <source>profiles.state_idle</source>
+        <translation>inaktiv</translation>
+    </message>
+    <message>
+        <source>profiles.switch_cancelled</source>
+        <translation>Profil nicht gewechselt.</translation>
+    </message>
+    <message>
+        <source>profiles.switched</source>
+        <translation>Profil „{name}“ ist jetzt aktiv.</translation>
+    </message>
+    <message>
+        <source>profiles.switcher</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>profiles.switcher_hint</source>
+        <translation>Das aktive Spielprofil. Ein Wechsel wendet die Konfiguration neu an und wird gespeichert.</translation>
+    </message>
+    <message>
+        <source>profiles.title</source>
+        <translation>Spielprofile</translation>
+    </message>
+    <message>
+        <source>profiles.use</source>
+        <translation>Dieses Profil verwenden</translation>
+    </message>
+    <message>
         <source>prompt.diff</source>
         <translation>Vergleich mit der Standardvorlage</translation>
     </message>
@@ -1765,6 +1945,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Popup</translation>
     </message>
     <message>
+        <source>tab.profiles</source>
+        <translation>Profile</translation>
+    </message>
+    <message>
         <source>tab.prompt</source>
         <translation>Vorlage</translation>
     </message>
@@ -1829,8 +2013,60 @@ Werkzeugstatus: {notes}</translation>
         <translation>Farb-Tokens</translation>
     </message>
     <message>
+        <source>triggers.continuous_off</source>
+        <translation>Der Dauerbetrieb ist aus.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_paused</source>
+        <translation>Der Dauerbetrieb ist nach {asks} von {max} Anfragen pausiert.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_refused</source>
+        <translation>Der Dauerbetrieb kann nicht starten: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_running</source>
+        <translation>Der Dauerbetrieb läuft: {asks} von {max} Anfragen gesendet.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_stopped</source>
+        <translation>Der Dauerbetrieb wurde beendet: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_bound</source>
+        <translation>Die Tastenkombination {combo} ist über {backend} gebunden.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_configured</source>
+        <translation>Die Tastenkombination {combo} ist für {backend} konfiguriert; sie wird beim Öffnen des Fensters gebunden.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_invalid</source>
+        <translation>Die konfigurierte Tastenkombination ist ungültig: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_none</source>
+        <translation>Keine Tastenkombination konfiguriert: „Jetzt fragen“ funktioniert immer.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_refused</source>
+        <translation>Die Tastenkombination {combo} wurde abgelehnt: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_unavailable</source>
+        <translation>Die Tastenkombination {combo} ist konfiguriert, hier aber nicht verfügbar: {reason}</translation>
+    </message>
+    <message>
         <source>triggers.online</source>
         <translation>Dieses Profil ist als online markiert: Der Dauerbetrieb bleibt aus, bis du ihn bewusst aktivierst.</translation>
+    </message>
+    <message>
+        <source>triggers.start</source>
+        <translation>Dauerbetrieb starten</translation>
+    </message>
+    <message>
+        <source>triggers.stop</source>
+        <translation>Dauerbetrieb beenden</translation>
     </message>
     <message>
         <source>unit.chars</source>

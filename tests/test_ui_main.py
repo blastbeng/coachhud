@@ -89,6 +89,7 @@ def test_the_settings_open_on_the_sections_in_order(app, tmp_path) -> None:
     # The daily window is not a wall of tabs any more: the settings dialog is one
     # button away and lists the same screens, grouped.
     assert tuple(window.tab_titles()) == (
+        "Profiles",
         "Language",
         "Theme",
         "Window",
@@ -104,14 +105,14 @@ def test_the_settings_open_on_the_sections_in_order(app, tmp_path) -> None:
         "Tools",
         "Advanced",
     )
-    assert len(TAB_KEYS) == 14
-    assert window.settings_dialog.current_key() == "language"
+    assert len(TAB_KEYS) == 15
+    assert window.settings_dialog.current_key() == "profiles"
     assert window.open_settings("memory").current_key() == "memory"
 
 
 def test_the_tab_labels_follow_the_ui_language(app, tmp_path) -> None:
     window = make_window(tmp_path, translator=make_translator("it"))
-    assert window.tab_titles()[:3] == ["Lingua", "Tema", "Finestra"]
+    assert window.tab_titles()[:4] == ["Profili", "Lingua", "Tema", "Finestra"]
 
 
 def test_the_provider_tab_opens_on_the_configured_provider(app, tmp_path) -> None:
@@ -714,3 +715,73 @@ def test_an_online_profile_refuses_to_start_continuous_mode_from_the_page(app, t
     assert text.startswith("Continuous mode cannot start:")
     assert "online profiles" in text
     assert window.trigger_continuous_button.text() == "Start continuous mode"
+
+
+# ---------------------------------------------------------------- profiles (issue #57)
+def test_the_footer_switcher_lists_the_profiles_and_switches_the_active_one(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.config.set("profiles.arpg.game", "Sample ARPG")
+    window.refresh_profiles()
+
+    labels = [window.profile_combo.itemText(index) for index in range(window.profile_combo.count())]
+    assert labels == ["default", "Sample ARPG"]
+
+    index = window.profile_combo.findData("arpg")
+    window.profile_combo.setCurrentIndex(index)
+    window.profile_combo.activated.emit(index)
+
+    assert window.config.active_profile == "arpg"
+    assert "arpg" in window.status.text()
+    # Switching is a save, not a second way to write the file.
+    assert load(tmp_path / "config.toml").active_profile == "arpg"
+
+
+def test_switching_to_an_online_profile_asks_first_and_can_be_refused(app, tmp_path) -> None:
+    asked: list[str] = []
+    window = make_window(tmp_path, confirm=lambda title, body: asked.append(title) or False)
+    window.config.set("profiles.arpg.context", "online")
+    window.refresh_profiles()
+
+    window.switch_profile("arpg")
+
+    assert asked and "Mark this profile as online?" in asked[0]
+    assert window.config.active_profile == "default"
+    assert "not switched" in window.status.text()
+
+
+def test_an_accepted_online_switch_shows_the_warning_and_persists(app, tmp_path) -> None:
+    window = make_window(tmp_path, confirm=lambda title, body: True)
+    window.config.set("profiles.arpg.context", "online")
+    window.refresh_profiles()
+
+    window.switch_profile("arpg")
+
+    assert window.config.active_profile == "arpg"
+    assert not window.online_warning.isHidden()
+    assert load(tmp_path / "config.toml").active_profile == "arpg"
+
+
+def test_a_profile_created_on_its_page_lands_in_the_file_after_a_save(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window = make_window(tmp_path)
+    window.profiles_page.config = window.config
+    window.profiles_page.name_edit.setText("arpg")
+
+    QTest.mouseClick(window.profiles_page.create_button, Qt.MouseButton.LeftButton)
+    saved = window.save()
+
+    assert saved is not None
+    assert "arpg" in load(tmp_path / "config.toml").profiles()
+    assert window.profile_combo.findData("arpg") >= 0
+
+
+def test_switching_to_a_profile_that_does_not_exist_says_so_instead_of_raising(
+    app, tmp_path
+) -> None:
+    window = make_window(tmp_path)
+
+    assert window.switch_profile("shooter") == ""
+    assert "does not exist" in window.status.text()
+    assert window.config.active_profile == "default"

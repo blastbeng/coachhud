@@ -36,6 +36,26 @@ coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "what now?"
 ```
 
+## The Profiles screen
+
+Settings → Profiles is the same thin layer, with widgets instead of a text editor. It lists every
+profile with its game name, its `context` flag and which one is active, and it can:
+
+- create a profile from a name (`a-z`, `0-9`, `-`, `_`; the game name is optional and follows the
+  name until you change it);
+- rename one (the `default` profile cannot be renamed — it is the fallback every unknown name
+  resolves to);
+- remove one (the `default` profile and the active profile cannot be removed; deleting another
+  profile never changes what is captured);
+- set `context` to `singleplayer` or `online` — picking `online` first asks for confirmation and
+  only then flips the flag and shows the warning;
+- switch the active profile, which saves the current page first so unsaved edits are not lost.
+
+The footer of the main window also carries a profile switcher next to the state label: choosing a
+profile runs the same save-then-switch path, so a profile change is never a silent mutation of the
+file. Switching to an `online` profile from the footer asks for the same confirmation as the
+screen.
+
 ## The `context` flag
 
 `context` is a fair-play setting, not a label:

@@ -39,7 +39,7 @@ except ImportError as exc:  # pragma: no cover
 
 #: Group label key, then the section keys it holds, in the order a user thinks about them.
 SECTION_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("settings.group.general", ("language", "theme", "capture")),
+    ("settings.group.general", ("profiles", "language", "theme", "capture")),
     ("settings.group.answer", ("provider", "local_model", "prompt", "triggers")),
     ("settings.group.look", ("overlay", "popup", "voice")),
     ("settings.group.tools", ("search", "memory", "mcp")),

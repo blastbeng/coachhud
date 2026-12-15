@@ -405,8 +405,16 @@ Estado de las herramientas: {notes}</translation>
         <translation>Estado</translation>
     </message>
     <message>
+        <source>local.column_verdict</source>
+        <translation>Veredicto</translation>
+    </message>
+    <message>
         <source>local.column_vision</source>
         <translation>Visión</translation>
+    </message>
+    <message>
+        <source>local.column_why</source>
+        <translation>Por qué</translation>
     </message>
     <message>
         <source>local.device_index</source>
@@ -435,6 +443,22 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>local.failed_generic</source>
         <translation>La operación ha fallado</translation>
+    </message>
+    <message>
+        <source>local.fit_cpu</source>
+        <translation>Estimación {estimate} frente a {budget} de RAM tras la reserva del sistema: en la CPU la inferencia será lenta.</translation>
+    </message>
+    <message>
+        <source>local.fit_ok</source>
+        <translation>Estimación {estimate} frente a {budget} disponibles para el modelo.</translation>
+    </message>
+    <message>
+        <source>local.fit_over</source>
+        <translation>Estimación {estimate} frente a {budget}: no cabe junto al juego.</translation>
+    </message>
+    <message>
+        <source>local.fit_unknown</source>
+        <translation>Estimación {estimate}; esta máquina no indica cuánta memoria tiene.</translation>
     </message>
     <message>
         <source>local.hardware_lead</source>
@@ -509,12 +533,24 @@ Estado de las herramientas: {notes}</translation>
         <translation>{model} borrado ({mb} MB liberados)</translation>
     </message>
     <message>
+        <source>local.search_assessed</source>
+        <translation>{count} evaluados · {offered} ofrecidos · {hidden} ocultos</translation>
+    </message>
+    <message>
         <source>local.search_button</source>
         <translation>Buscar</translation>
     </message>
     <message>
+        <source>local.search_cpu</source>
+        <translation>Sin GPU: la prueba de tamaño usa la RAM instalada y la inferencia será lenta.</translation>
+    </message>
+    <message>
         <source>local.search_empty</source>
         <translation>Escribe algo que buscar</translation>
+    </message>
+    <message>
+        <source>local.search_hidden</source>
+        <translation>Los modelos ocultos no ven la pantalla o no caben en esta máquina: {count} ocultos. Los dos interruptores de arriba los muestran.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -533,14 +569,6 @@ Estado de las herramientas: {notes}</translation>
         <translation>Busca, por ejemplo Qwen3-VL 8B GGUF</translation>
     </message>
     <message>
-        <source>local.search_results</source>
-        <translation>{count} repositorios encontrados</translation>
-    </message>
-    <message>
-        <source>local.search_results_one</source>
-        <translation>{count} repositorio encontrado</translation>
-    </message>
-    <message>
         <source>local.search_title</source>
         <translation>3 · Añadir un modelo</translation>
     </message>
@@ -555,6 +583,14 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>local.server_title</source>
         <translation>5 · El servidor</translation>
+    </message>
+    <message>
+        <source>local.show_oversized</source>
+        <translation>Mostrar los modelos que no caben</translation>
+    </message>
+    <message>
+        <source>local.show_text_only</source>
+        <translation>Mostrar los modelos solo texto</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -591,6 +627,22 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>local.use</source>
         <translation>Usar este modelo</translation>
+    </message>
+    <message>
+        <source>local.verdict.no-gguf</source>
+        <translation>sin GGUF</translation>
+    </message>
+    <message>
+        <source>local.verdict.offered</source>
+        <translation>cabe</translation>
+    </message>
+    <message>
+        <source>local.verdict.oversized</source>
+        <translation>no cabe</translation>
+    </message>
+    <message>
+        <source>local.verdict.text-only</source>
+        <translation>solo texto</translation>
     </message>
     <message>
         <source>local.verdict_detail</source>
@@ -1409,6 +1461,134 @@ Estado de las herramientas: {notes}</translation>
         <translation>Elige la ventana que vincular</translation>
     </message>
     <message>
+        <source>profiles.column_context</source>
+        <translation>Contexto</translation>
+    </message>
+    <message>
+        <source>profiles.column_name</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <source>profiles.column_state</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_body</source>
+        <translation>«{name}» empezará con el modo continuo desactivado y quedará excluido de toda validación automática. Preguntar cada cierto tiempo en un juego competitivo es la automatización que CoachHUD no hace. Puedes preguntar cuando quieras.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_online_title</source>
+        <translation>¿Marcar este perfil como en línea?</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_body</source>
+        <translation>«{name}» se quitará de la configuración junto con su prompt. No se puede deshacer.</translation>
+    </message>
+    <message>
+        <source>profiles.confirm_remove_title</source>
+        <translation>¿Eliminar este perfil?</translation>
+    </message>
+    <message>
+        <source>profiles.context</source>
+        <translation>Contexto de juego</translation>
+    </message>
+    <message>
+        <source>profiles.context.online</source>
+        <translation>En línea</translation>
+    </message>
+    <message>
+        <source>profiles.context.singleplayer</source>
+        <translation>Un jugador</translation>
+    </message>
+    <message>
+        <source>profiles.context_set</source>
+        <translation>«{name}» ahora es {context}.</translation>
+    </message>
+    <message>
+        <source>profiles.create</source>
+        <translation>Crear</translation>
+    </message>
+    <message>
+        <source>profiles.create_title</source>
+        <translation>Añadir un perfil</translation>
+    </message>
+    <message>
+        <source>profiles.created</source>
+        <translation>Perfil «{name}» creado. Guarda para conservarlo.</translation>
+    </message>
+    <message>
+        <source>profiles.failed</source>
+        <translation>No guardado: {detail}</translation>
+    </message>
+    <message>
+        <source>profiles.game</source>
+        <translation>Nombre del juego</translation>
+    </message>
+    <message>
+        <source>profiles.lead</source>
+        <translation>Un perfil por juego: su nombre, si es para un jugador o en línea, y su propio prompt. El proveedor, la ventana capturada y los canales se comparten.</translation>
+    </message>
+    <message>
+        <source>profiles.new_name</source>
+        <translation>nombre del nuevo perfil</translation>
+    </message>
+    <message>
+        <source>profiles.online_warning</source>
+        <translation>«{name}» es un perfil en línea: el modo continuo está desactivado y el juego queda excluido de toda validación automática. Puedes preguntar cuando quieras.</translation>
+    </message>
+    <message>
+        <source>profiles.remove</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>profiles.removed</source>
+        <translation>Perfil «{name}» eliminado. Guarda para conservarlo.</translation>
+    </message>
+    <message>
+        <source>profiles.rename</source>
+        <translation>Renombrar</translation>
+    </message>
+    <message>
+        <source>profiles.rename_hint</source>
+        <translation>nuevo nombre para el perfil seleccionado</translation>
+    </message>
+    <message>
+        <source>profiles.renamed</source>
+        <translation>«{old}» ahora es «{new}». Guarda para conservarlo.</translation>
+    </message>
+    <message>
+        <source>profiles.state_active</source>
+        <translation>activo</translation>
+    </message>
+    <message>
+        <source>profiles.state_idle</source>
+        <translation>inactivo</translation>
+    </message>
+    <message>
+        <source>profiles.switch_cancelled</source>
+        <translation>Perfil sin cambiar.</translation>
+    </message>
+    <message>
+        <source>profiles.switched</source>
+        <translation>El perfil «{name}» es ahora el activo.</translation>
+    </message>
+    <message>
+        <source>profiles.switcher</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <source>profiles.switcher_hint</source>
+        <translation>El perfil de juego en uso. Cambiarlo reaplica la configuración y se guarda.</translation>
+    </message>
+    <message>
+        <source>profiles.title</source>
+        <translation>Perfiles de juego</translation>
+    </message>
+    <message>
+        <source>profiles.use</source>
+        <translation>Usar este perfil</translation>
+    </message>
+    <message>
         <source>prompt.diff</source>
         <translation>Diferencia con la versión por defecto</translation>
     </message>
@@ -1765,6 +1945,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Aviso</translation>
     </message>
     <message>
+        <source>tab.profiles</source>
+        <translation>Perfiles</translation>
+    </message>
+    <message>
         <source>tab.prompt</source>
         <translation>Instrucción</translation>
     </message>
@@ -1829,8 +2013,60 @@ Estado de las herramientas: {notes}</translation>
         <translation>Tokens de color</translation>
     </message>
     <message>
+        <source>triggers.continuous_off</source>
+        <translation>El modo continuo está desactivado.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_paused</source>
+        <translation>El modo continuo está en pausa tras {asks} de {max} preguntas.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_refused</source>
+        <translation>El modo continuo no puede iniciarse: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_running</source>
+        <translation>El modo continuo está activo: {asks} de {max} preguntas enviadas.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_stopped</source>
+        <translation>El modo continuo se detuvo: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_bound</source>
+        <translation>El atajo {combo} está registrado mediante {backend}.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_configured</source>
+        <translation>El atajo {combo} está configurado para {backend}; se registra al abrir la ventana.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_invalid</source>
+        <translation>El atajo configurado no es válido: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_none</source>
+        <translation>No hay ningún atajo configurado: el botón Preguntar ahora funciona siempre.</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_refused</source>
+        <translation>El atajo {combo} fue rechazado: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.hotkey_unavailable</source>
+        <translation>El atajo {combo} está configurado pero no está disponible aquí: {reason}</translation>
+    </message>
+    <message>
         <source>triggers.online</source>
         <translation>Este perfil está marcado como en línea: el modo continuo permanece desactivado hasta que lo actives a propósito.</translation>
+    </message>
+    <message>
+        <source>triggers.start</source>
+        <translation>Iniciar el modo continuo</translation>
+    </message>
+    <message>
+        <source>triggers.stop</source>
+        <translation>Detener el modo continuo</translation>
     </message>
     <message>
         <source>unit.chars</source>

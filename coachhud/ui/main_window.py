@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from coachhud import applog
+from coachhud import profiles as profile_rules
 from coachhud.capture import CaptureError, Frame, Identity, Target, is_portal_target
 from coachhud.config import Config, ConfigError
 from coachhud.delivery import DeliveryRouter
@@ -42,6 +43,7 @@ from coachhud.ui.local_model_page import LocalModelPage
 from coachhud.ui.log_panel import LogPanel
 from coachhud.ui.mcp_settings import MCPSettings
 from coachhud.ui.memory_settings import MemoryBrowser, MemorySettings
+from coachhud.ui.profiles_page import ProfilesPage
 from coachhud.ui.prompt_editor import PromptEditor
 from coachhud.ui.provider_settings import ProviderSettings
 from coachhud.ui.search_settings import SearchSettings
@@ -55,11 +57,13 @@ try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtWidgets import (
         QApplication,
         QCheckBox,
+        QComboBox,
         QFrame,
         QHBoxLayout,
         QInputDialog,
         QLabel,
         QLineEdit,
+        QMessageBox,
         QPlainTextEdit,
         QPushButton,
         QScrollArea,
@@ -135,6 +139,7 @@ class MainWindow(QWidget):
         trigger_threaded: bool = True,
         trigger_clock: Callable[[], float] | None = None,
         path: str | Path | None = None,
+        confirm: Callable[[str, str], bool] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -166,6 +171,10 @@ class MainWindow(QWidget):
         # the pipeline speaks through: two routers would be two speakers, and stopping one
         # would leave the other talking.
         self._delivery = delivery or DeliveryRouter(self.config)
+        # One confirmation rule for a destructive or fair-play-relevant choice: the delete
+        # of a profile and the switch to an online one ask the same question, and a test
+        # injects the answer instead of clicking a modal.
+        self._confirm = confirm or self._ask_confirm
         self._editors: list[Any] = []
         self._tool_states: dict[str, ToolState] | None = None
         self._sheet = ""
@@ -226,6 +235,7 @@ class MainWindow(QWidget):
         self._speech_timer.setInterval(SPEECH_REFRESH_MS)
         self._speech_timer.timeout.connect(self.refresh_speech)
         self._speech_timer.start()
+        self.refresh_profiles()
         self.refresh_state()
         self._log.info("window ready")
 
@@ -490,11 +500,105 @@ class MainWindow(QWidget):
         self.status = QLabel(footer)
         self.status.setWordWrap(True)
         self.status.setProperty("role", "muted")
+        # The profile switcher lives outside the settings dialog on purpose: changing game
+        # is the one configuration change a player makes mid-session, and it must not
+        # require finding a modal.
+        self.profile_label = QLabel(self.translator.text("profiles.switcher"), footer)
+        self.profile_label.setProperty("role", "muted")
+        self.profile_combo = QComboBox(footer)
+        self.profile_combo.setObjectName("profileCombo")
+        self.profile_combo.setAccessibleName(self.translator.text("profiles.switcher"))
+        self.profile_combo.setToolTip(self.translator.text("profiles.switcher_hint"))
+        self.profile_combo.activated.connect(self._on_profile_chosen)
         layout = QHBoxLayout(footer)
         layout.setContentsMargins(20, 8, 20, 8)
         layout.setSpacing(12)
+        layout.addWidget(self.profile_label)
+        layout.addWidget(self.profile_combo)
         layout.addWidget(self.status, 1)
         return footer
+
+    # ---------------------------------------------------------------- profiles
+    def refresh_profiles(self) -> tuple[object, ...]:
+        """Show the configured profiles in the footer switcher and on the profiles page.
+
+        The combo is rebuilt rather than edited, so a renamed or removed profile cannot leave
+        a stale entry behind; the signal is blocked while it fills, because a rebuild is not
+        a user choice.
+        """
+        rows = self.profiles_page.refresh(self.config.active_profile)
+        self.profile_combo.blockSignals(True)
+        self.profile_combo.clear()
+        for profile in rows:
+            label = profile.label if profile.label != profile.name else profile.name
+            self.profile_combo.addItem(f"{label}", profile.name)
+            index = self.profile_combo.count() - 1
+            self.profile_combo.setItemData(index, profile.describe(), Qt.ItemDataRole.ToolTipRole)
+        active = self.profile_combo.findData(self.config.active_profile)
+        if active >= 0:
+            self.profile_combo.setCurrentIndex(active)
+        self.profile_combo.blockSignals(False)
+        return rows
+
+    def switch_profile(self, name: str) -> str:
+        """Make a profile active, persist it and re-apply the configuration to the window.
+
+        Switching is a save, not a second way to write the file: the pages are collected
+        first, so a name typed on the profiles page is not thrown away by the switch. An
+        online profile asks for confirmation, because the flag is a fair-play choice and
+        never a one-click accident.
+        """
+        try:
+            wanted = profile_rules.find(self.config, name)
+        except profile_rules.ProfileError as exc:
+            self.status.setText(self.translator.text("save.failed", detail=str(exc)))
+            return ""
+        if wanted.name == self.config.active_profile:
+            self.refresh_profiles()
+            return wanted.name
+        if wanted.online and not self._confirm(
+            self.translator.text("profiles.confirm_online_title"),
+            self.translator.text("profiles.confirm_online_body", name=wanted.name),
+        ):
+            self.refresh_profiles()
+            self.status.setText(self.translator.text("profiles.switch_cancelled"))
+            return ""
+        try:
+            self.apply_to_config()
+            profile_rules.switch(self.config, wanted.name)
+        except (profile_rules.ProfileError, ConfigError) as exc:
+            self.refresh_profiles()
+            self.status.setText(self.translator.text("save.failed", detail=str(exc)))
+            return ""
+        if self.save() is None:
+            self.refresh_profiles()
+            return ""
+        # The profile layer is read by the prompt and by the ask switches: the window shows
+        # the new layer now, not after a restart.
+        self.prompt_editor.load_from_config(self.config)
+        self.prompt_editor.refresh()
+        self.sync_toggles()
+        self._refresh_online_warning()
+        self.refresh_profiles()
+        self.status.setText(self.translator.text("profiles.switched", name=wanted.name))
+        self._log.info("profile switched to %s", wanted.name)
+        return wanted.name
+
+    def _on_profile_chosen(self, _index: int) -> None:
+        name = str(self.profile_combo.currentData() or "")
+        if name:
+            self.switch_profile(name)
+
+    def _ask_confirm(self, title: str, body: str) -> bool:  # pragma: no cover - a modal
+        """Ask a yes/no question with the shipped button order and the safe default."""
+        answer = QMessageBox.question(
+            self,
+            title,
+            body,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     # ----------------------------------------------------------------- settings
     def open_settings(self, section: str = "") -> SettingsDialog:
@@ -661,6 +765,15 @@ class MainWindow(QWidget):
         )
         self.mcp_settings = MCPSettings(self.config, translator=self.translator, parent=self)
 
+        # The profile is the first thing a player changes between games: the list is a page
+        # in the dialog, and the same switcher sits in the footer so it stays reachable while
+        # the window is behind a game.
+        self.profiles_page = ProfilesPage(
+            self.config, translator=self.translator, confirm=self._confirm, parent=self
+        )
+        self.profiles_page.changed.connect(self.refresh_config_preview)
+        self.profiles_page.switchRequested.connect(self.switch_profile)
+
         self.prompt_editor = PromptEditor(
             self.config, translator=self.translator, path=self.path, parent=self
         )
@@ -733,6 +846,7 @@ class MainWindow(QWidget):
         memory_layout.addWidget(self.memory_browser, 1)
 
         self._pages: dict[str, QWidget] = {
+            "profiles": self.profiles_page,
             "language": language_page,
             "provider": self.provider_settings,
             "local_model": self.local_model_page,
@@ -750,6 +864,7 @@ class MainWindow(QWidget):
         }
 
         self._editors = [
+            self.profiles_page,
             self.language_form,
             self.provider_settings,
             # After the provider page, so the model the local page selected is the one
@@ -1457,6 +1572,10 @@ class MainWindow(QWidget):
         # The settings just changed the defaults: the ask switches follow them instead of
         # keeping a state that no longer matches what the app will do.
         self.sync_toggles()
+        # A profile created, renamed or marked online is a saved change like any other, and
+        # the footer switcher is the visible half of it.
+        self.refresh_profiles()
+        self._refresh_online_warning()
         self._remember_toggles()
         # A saved accelerator or interval is the one the application must use from now on:
         # re-binding here is what makes the Triggers page describe the running process.

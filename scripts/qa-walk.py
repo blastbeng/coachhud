@@ -582,6 +582,7 @@ class Walk:
             window.settings_dialog,
         )
 
+        self.switch_profile(window)
         self.switch_language(window)
         self.click(window.settings_dialog.close_button)
 
@@ -739,6 +740,36 @@ class Walk:
             f"the history panel lists {panel.list.count()} stored answer(s), searches, "
             "copies and exports it",
             panel,
+        )
+
+    def switch_profile(self, window: Any) -> None:
+        """Create a game profile on its screen and switch to it from the footer.
+
+        The online confirmation is a modal and stays out of the walk: the QTest suite
+        answers it with an injected confirmation, and a walk that clicked a modal would be
+        proving the modal, not the profile.
+        """
+        self.open_section(window, "profiles")
+        page = window.profiles_page
+        self.type_text(page.name_edit, "walkthrough")
+        self.click(page.create_button)
+        if "walkthrough" not in [profile.name for profile in page.rows()]:
+            raise WalkError("Create added no profile to the list")
+        if not page.use_button.isEnabled():
+            raise WalkError("the new profile cannot be put to use")
+        self.click(page.use_button)
+        if window.config.active_profile != "walkthrough":
+            raise WalkError(f"using the profile left {window.config.active_profile!r} active")
+        saved = window.config.source_path
+        if saved is None or "walkthrough" not in Path(saved).read_text(encoding="utf-8"):
+            raise WalkError("the switch was not written to the configuration file")
+        if window.profile_combo.currentData() != "walkthrough":
+            raise WalkError("the footer switcher does not show the profile in use")
+        self.record(
+            "shell.profiles",
+            "keyboard",
+            "a profile is created on its screen, put to use and stored in the file",
+            window.settings_dialog,
         )
 
     def switch_language(self, window: Any) -> None:

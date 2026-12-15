@@ -459,3 +459,20 @@
     - tests/test_ui_local_model.py::test_an_unknown_ram_budget_is_declared_instead_of_guessed
     - tests/test_cli.py::test_llamacpp_search_offers_only_models_that_see_and_fit
     - tests/test_llamacpp_policy.py::test_a_repository_the_manager_refuses_gets_an_honest_no_gguf_verdict
+
+- id: profiles.screen
+  name: Game profiles can be created, renamed, removed, marked online and switched from the window
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_profiles.py::test_the_page_lists_the_fallback_profile_and_says_it_is_the_one_in_use
+    - tests/test_ui_profiles.py::test_typing_a_name_and_clicking_create_adds_the_profile
+    - tests/test_ui_profiles.py::test_an_accepted_online_choice_sets_the_flag_and_shows_the_warning
+    - tests/test_ui_profiles.py::test_choosing_online_asks_first_and_leaves_the_flag_alone_when_refused
+    - tests/test_ui_profiles.py::test_removing_a_profile_asks_and_honours_the_answer
+    - tests/test_ui_profiles.py::test_renaming_through_the_widget_moves_the_row_and_follows_the_active_profile
+    - tests/test_ui_main.py::test_the_footer_switcher_lists_the_profiles_and_switches_the_active_one
+    - tests/test_ui_main.py::test_switching_to_an_online_profile_asks_first_and_can_be_refused
+    - tests/test_ui_main.py::test_a_profile_created_on_its_page_lands_in_the_file_after_a_save
+    - tests/test_profiles.py::test_the_fallback_profile_cannot_be_renamed_or_removed
+    - scripts/qa-walk.py#shell.profiles
