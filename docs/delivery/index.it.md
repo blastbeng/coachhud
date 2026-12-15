@@ -5,10 +5,10 @@ gioco?* Cinque canali condividono lo stesso contratto. Ogni risposta è testo se
 non mostra nulla quando non c'è una finestra allegata e nessun canale toglie mai il focus al gioco
 né intercetta un click destinato a lui.
 
-![Pannello in alto a destra e toast in basso a destra sopra una finestra segnaposto sintetica](../assets/screenshots/overlay-panel.png)
+![Pannello in alto a destra e toast in basso a destra sopra Path of Exile 2](../assets/screenshots/overlay-panel.png)
 
-*Il pannello e un toast della build pubblicata, sopra una finestra segnaposto sintetica — non un
-gioco.*
+*Il pannello e un toast della build pubblicata, sopra una sessione reale in single player: il
+consiglio risponde al quest tracker visibile a destra, e il gioco ha mantenuto tastiera e mouse.*
 
 ## Canali
 

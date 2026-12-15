@@ -5,10 +5,10 @@ the game?* Five channels share one contract. Every answer is plain text, every c
 nothing when no window is attached, and no channel ever takes focus from the game or intercepts
 a click meant for it.
 
-![Panel top-right and toast bottom-right over a synthetic placeholder window](../assets/screenshots/overlay-panel.png)
+![Panel top-right and toast bottom-right over Path of Exile 2](../assets/screenshots/overlay-panel.png)
 
-*The panel and one toast from the shipped build, over a synthetic placeholder window — not a
-game.*
+*The panel and one toast from the shipped build, over a real single-player session: the advice
+answers the quest tracker visible on the right, and the game kept the keyboard and the mouse.*
 
 ## Channels
 

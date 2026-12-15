@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   transcript instead of advice; `auto` and `on` stay available, and `--llamacpp status` prints the
   mode in use.
 
+### Changed
+
+- The README and the site show a real session instead of a placeholder: the Ask page answering a
+  quest-tracker question from a single-player Path of Exile 2 session with the bundled model, and
+  the same answer on the panel and a toast drawn over the running game. No player name, no chat, no
+  window title of anything private, no absolute path.
+
 ### Fixed
 
 - **Search reports `needs setup` instead of failing twice per request.** A chain made only of

@@ -9,12 +9,13 @@ a un toast, a un messaggio parlato o alla cronologia — senza mai togliere il f
 generica rispetto al gioco e al provider: qualsiasi finestra, qualsiasi modello supportato, il tuo
 prompt.
 
-![La pagina Chiedi di CoachHUD: finestra agganciata con anteprima dal vivo, la casella della domanda, Chiedi ora e la risposta](assets/screenshots/app-window.png)
+![La pagina Chiedi di CoachHUD su una sessione reale di Path of Exile 2: finestra agganciata con anteprima dal vivo, la casella della domanda, Chiedi ora e i consigli sulle quest del modello incluso](assets/screenshots/app-window.png)
 
-*La pagina Chiedi: la finestra agganciata con anteprima dal vivo e stato, una casella per la
-domanda, un pulsante **Chiedi ora**, i tre interruttori validi per la prossima richiesta, la
-risposta e il modello che ha risposto. L'anteprima mostra un fotogramma segnaposto sintetico —
-nessun gioco era in esecuzione.*
+*La pagina Chiedi su una sessione reale: la finestra agganciata con anteprima dal vivo e stato, una
+casella per la domanda, un pulsante **Chiedi ora**, i tre interruttori validi per la prossima
+richiesta, la risposta che il modello llama.cpp incluso ha dato per il quest tracker sullo schermo e
+il modello che ha risposto. La ricerca dice `needs setup` perché non c'è né un'istanza SearXNG né un
+provider con chiave; la risposta è stata prodotta senza quella funzione.*
 
 ![La pagina Modello: l'elenco del catalogo a sinistra, la scheda di connessione con endpoint, modello e Prova connessione a destra](assets/screenshots/app-model-tab.png)
 
@@ -22,10 +23,10 @@ nessun gioco era in esecuzione.*
 e modificabile, l'elenco dei modelli viene dai preset e **Prova connessione** chiede al server i
 suoi modelli reali.*
 
-![Il pannello overlay con un consiglio e un toast sopra una finestra di esempio](assets/screenshots/overlay-panel.png)
+![Il pannello delle risposte e un toast sopra Path of Exile 2](assets/screenshots/overlay-panel.png)
 
-*Consegna senza rubare il focus: il pannello delle risposte in alto a destra, un toast in basso a
-destra, sopra la stessa finestra segnaposto sintetica.*
+*Consegna senza rubare il focus: la stessa risposta nel pannello in alto a destra e in un toast in
+basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse.*
 
 !!! warning "Prima il fair play"
     CoachHUD resta nella categoria di *un secondo monitor con un modello linguistico dietro*.

@@ -19,16 +19,18 @@ model is allowed to look at; the app reads only those pixels and delivers the an
 panel, a toast, a spoken message or the history — never taking focus away from the game. It is
 game-agnostic and provider-agnostic: any window, any supported model, your own prompt.
 
-![The CoachHUD Ask page: attached window with live preview, the question box, Ask now and the answer](docs/assets/screenshots/app-window.png)
+![The CoachHUD Ask page over a live Path of Exile 2 session: attached window with live preview, the question box, Ask now and quest advice from the bundled model](docs/assets/screenshots/app-window.png)
 
-*The Ask page: the attached window with its live preview and state, one question box, one
-**Ask now** button, the three switches that apply to the next ask, the answer, and the model that
-answered. The preview shows a synthetic placeholder frame — no game was running.*
+*The Ask page on a real session: the attached window with its live preview and state, one question
+box, one **Ask now** button, the three switches that apply to the next ask, the answer the bundled
+llama.cpp model gave for the quest tracker on screen, and the model that answered. The badge reads
+search `needs setup` because no SearXNG instance or keyed provider is configured — the answer was
+produced without it, which is the point of reporting the state instead of failing.*
 
-![The CoachHUD overlay panel and a toast over a sample window](docs/assets/screenshots/overlay-panel.png)
+![The CoachHUD answer panel and a toast over Path of Exile 2](docs/assets/screenshots/overlay-panel.png)
 
-*Delivery without focus stealing: the answer panel top-right, a toast bottom-right, over the same
-synthetic placeholder window.*
+*Delivery without focus stealing: the same answer on the panel top-right and a toast bottom-right,
+drawn over the running game. The game keeps the keyboard and the mouse; nothing here takes focus.*
 
 ## Features
 
