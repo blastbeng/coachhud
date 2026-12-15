@@ -2,10 +2,10 @@
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
 PY ?= ./.venv/bin/python
 
-.PHONY: help env deps check i18n lint test selftest doctor gendocs docs hygiene qa visual format run clean release-check
+.PHONY: help env deps check i18n lint test selftest doctor config gendocs docs hygiene qa visual format run clean release-check
 
 help: ## Show the available targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
 env: ## Create or refresh ./.venv (never global installs)
 	scripts/dev-env.sh
@@ -32,6 +32,9 @@ selftest: ## deterministic headless self-test
 
 doctor: ## environment, config, provider and capture checks
 	$(PY) scripts/run_steps.py doctor
+
+config: ## config round-trip: dump, load and dump again is stable
+	$(PY) scripts/run_steps.py config
 
 hygiene: ## Public-content and fair-play hygiene gate
 	$(PY) scripts/run_steps.py hygiene

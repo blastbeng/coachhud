@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- One chokepoint starts children, and the allowlist is the whole list. The architecture
+  said `coachhud/security/spawn.py` was the only module allowed to import `subprocess`,
+  but that module did not exist and five sites imported it directly — clipboard reads in
+  `pipeline/context.py`, clipboard writes in `delivery/clipboard.py`, the system voice and
+  the audio player in `delivery/tts.py`, and `llama-server` plus `nvidia-smi` in
+  `llamacpp/server.py` and `llamacpp/device.py`. `spawn` now holds the five helpers the app
+  may run (`start_server`, `start_speaker`, `start_player`, `run` for the short
+  read-only ones and `reap` for a server left by a crash), the Windows no-console flag and
+  the child's stdin policy live in one place instead of being repeated per call site, a
+  helper never inherits the app's stdin so it cannot hang waiting for input, and the
+  quarantine of every helper error is one tuple (`spawn.HELPER_ERRORS`). `tests/test_spawn.py`
+  fails when another module imports `subprocess`, `scripts/check-hygiene.py` now flags a
+  spawn call outside that one file instead of allowlisting five paths, and the contributing
+  page states the rule. No behaviour change is intended: the same commands run with the same
+  arguments, and the tests that pin the clipboard, the voice, the server and the GPU
+  enumeration are unchanged and green.
+
+### Fixed
+
+- `make help` advertises the whole gate chain. The grep filter matched `^[a-zA-Z_-]+:` and
+  silently dropped `i18n`, whose target name contains digits, and the `config` stage had no
+  target at all, so a contributor saw a help text that disagreed with `run_steps.py` — the
+  very drift the Makefile is supposed to prevent. The filter accepts digits, `make config`
+  runs the round-trip step, and `tests/test_make_help.py` compares the advertised targets
+  with the chain the executor declares.
+
 ## [1.13.1] - 2026-12-15
 
 ### Fixed
