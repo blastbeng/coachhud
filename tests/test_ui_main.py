@@ -22,6 +22,7 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 
 from coachhud.capture import Frame, Identity, Target
 from coachhud.config import load
+from coachhud.config.schema import SCHEMA_VERSION
 from coachhud.i18n import translator as make_translator
 from coachhud.pipeline.availability import MCP, OFF
 from coachhud.ui.main_window import TAB_KEYS, MainWindow, attached_state, create_window
@@ -340,7 +341,7 @@ def test_a_save_failure_is_reported_in_the_footer(app, tmp_path) -> None:
 
 def test_the_advanced_tab_previews_the_effective_configuration(app, tmp_path) -> None:
     window = make_window(tmp_path)
-    assert "schema_version = 2" in window.config_preview.toPlainText()
+    assert f"schema_version = {SCHEMA_VERSION}" in window.config_preview.toPlainText()
     window.app_form.choose("language", "it")
     window.apply_to_config()
     assert 'language = "it"' in window.refresh_config_preview()

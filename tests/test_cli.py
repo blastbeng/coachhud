@@ -6,6 +6,7 @@ import pytest
 
 from coachhud import __version__
 from coachhud.cli import EXIT_OK, EXIT_USAGE, main
+from coachhud.config.schema import SCHEMA_VERSION
 
 
 def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
@@ -58,7 +59,7 @@ def test_dump_config_prints_the_effective_tree(
     config_path = tmp_path / "config.toml"
     assert main(["--config", str(config_path), "--dump-config"]) == EXIT_OK
     output = capsys.readouterr().out
-    assert "schema_version = 2" in output
+    assert f"schema_version = {SCHEMA_VERSION}" in output
     assert "[provider]" in output
     assert 'id = "echo"' in output
     # Printing must not create the file behind the user's back.
