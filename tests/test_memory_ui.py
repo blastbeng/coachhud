@@ -196,6 +196,65 @@ def test_browser_reports_a_broken_store(app, tmp_path) -> None:
     assert browser.table.rowCount() == 0
 
 
+def test_an_unconfirmed_limit_shows_the_count_and_deletes_only_when_accepted(app, tmp_path) -> None:
+    """The upgrade path, driven through the widget: nothing goes until the button is clicked.
+
+    The factory hands out a fresh store per call, exactly as the window's own factory does,
+    because the panel closes what it opens.
+    """
+    from PySide6.QtTest import QTest
+
+    config = make_config(tmp_path, enabled=True, ttl_days=30, ttl_confirmed=False)
+    clock = [1_700_000_000.0]
+
+    def factory() -> MemoryStore:
+        return MemoryStore(config, clock=lambda: clock[0])
+
+    opening = factory()
+    opening.remember("an old summary")
+    opening.close()
+    clock[0] += 86_400 * 40
+
+    panel = memory_settings.MemorySettings(config, store_factory=factory)
+    panel.show()
+    QApplication.processEvents()
+    assert panel.ttl_confirm.isVisible() is True
+    assert "1" in panel.ttl_pending.text()
+    assert "30" in panel.ttl_confirm.text()
+
+    QTest.mouseClick(panel.ttl_confirm, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    after = factory()
+    try:
+        assert after.count() == 0, "the accepted limit did not delete the old entry"
+    finally:
+        after.close()
+    assert config.get("memory.ttl_confirmed") is True
+    assert panel.ttl_confirm.isVisible() is False
+    panel.close()
+
+
+def test_a_confirmed_limit_shows_no_confirmation_row(app, tmp_path) -> None:
+    panel = memory_settings.MemorySettings(make_config(tmp_path, ttl_days=30, ttl_confirmed=True))
+    panel.show()
+    QApplication.processEvents()
+    assert panel.ttl_confirm.isVisible() is False
+    assert panel.ttl_pending.isVisible() is False
+    panel.close()
+
+
+def test_confirming_without_a_store_still_records_the_choice(app, tmp_path) -> None:
+    """The button is not decorative when the backend cannot open: the config still changes."""
+    config = make_config(tmp_path, ttl_days=30, ttl_confirmed=False)
+    panel = memory_settings.MemorySettings(config)
+    panel.show()
+    QApplication.processEvents()
+    panel._confirm_ttl()
+    assert config.get("memory.ttl_confirmed") is True
+    assert panel.ttl_status.isVisible() is True
+    panel.close()
+
+
 def test_the_panels_speak_the_ui_language(app, tmp_path) -> None:
     """Both memory widgets take the translator: no English tag is left in a German window."""
     from coachhud.i18n import translator

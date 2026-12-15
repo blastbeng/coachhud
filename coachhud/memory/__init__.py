@@ -27,7 +27,12 @@ from coachhud.memory.embeddings import (
     ProviderEmbedder,
     build_embedder,
 )
-from coachhud.memory.sqlite_backend import SQLiteMemory, probe_readable, read_stats
+from coachhud.memory.sqlite_backend import (
+    SQLiteMemory,
+    count_older,
+    probe_readable,
+    read_stats,
+)
 from coachhud.memory.store import (
     EXPORT_VERSION,
     PROFILE_ALIAS,
@@ -59,6 +64,7 @@ __all__ = [
     "build_backend",
     "build_embedder",
     "content_hash",
+    "count_older",
     "memory_enabled",
     "normalise_text",
     "parse_weights",

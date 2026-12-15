@@ -13,7 +13,7 @@ from typing import Any
 from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
 from coachhud.i18n import available_languages
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 
@@ -709,10 +709,18 @@ SECTIONS: tuple[Section, ...] = (
             Field(
                 "ttl_days",
                 "int",
-                0,
+                30,
                 "Memories older than this are dropped on write; 0 keeps them forever.",
                 minimum=0,
                 maximum=3650,
+            ),
+            Field(
+                "ttl_confirmed",
+                "bool",
+                True,
+                "The TTL has been accepted. While false — which is what an upgraded "
+                "configuration with no expiry gets — old entries are counted and reported, "
+                "never deleted, until the user confirms the limit once.",
             ),
             Field(
                 "dedupe",

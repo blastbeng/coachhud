@@ -1037,6 +1037,18 @@ Stato degli strumenti: {notes}</translation>
         <translation>Scadenza (giorni, 0 = mai)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Cancellale e applica il limite di {days} giorni</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>Cancellate {count} memorie vecchie; il limite ora vale per le nuove scritture.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} memorie sono più vecchie di {days} giorni. Restano finché non accetti il limite: nulla è stato cancellato quando è stata installata questa versione.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>memoria non disponibile: {detail}</translation>
     </message>

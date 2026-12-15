@@ -6,6 +6,7 @@ import pytest
 
 from coachhud import doctor
 from coachhud.config import Config
+from coachhud.doctor import _pending_expiry
 
 
 @pytest.fixture(autouse=True)
@@ -181,6 +182,34 @@ def test_a_corrupt_memory_database_fails_the_doctor(tmp_path) -> None:
     line = next(line for line in output if line.startswith("FAIL memory"))
     assert "memory.db" in line
     assert "cannot read" in line
+
+
+def test_an_unconfirmed_ttl_is_a_warning_with_the_count(tmp_path) -> None:
+    """The upgrade path in --doctor: the count is named, nothing is deleted, no FAIL."""
+    from coachhud.memory import MemoryStore
+
+    config = Config.defaults()
+    config.data["memory"]["enabled"] = True
+    config.data["memory"]["db_path"] = str(tmp_path / "memory.db")
+    config.data["memory"]["ttl_days"] = 30
+    config.data["memory"]["ttl_confirmed"] = False
+    config.require_valid()
+    clock = [1_700_000_000.0]
+    store = MemoryStore(config, clock=lambda: clock[0])
+    store.remember("an old summary")
+    store.close()
+
+    # The entry carries a 2023 timestamp, so the 30-day limit covers it: the count is what
+    # the doctor has to name, and nothing has been deleted to produce it.
+    pending = _pending_expiry(config, tmp_path / "memory.db")
+    assert pending == 1
+
+    code, output = _lines(config)
+    assert code == 0
+    line = next(line for line in output if line.startswith("WARN memory"))
+    assert "not confirmed" in line
+    assert "1 older entries" in line
+    assert "coachhud --set memory.ttl_confirmed=true" in line
 
 
 def test_memory_with_provider_embeddings_and_echo_fails(tmp_path) -> None:

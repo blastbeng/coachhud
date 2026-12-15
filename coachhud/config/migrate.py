@@ -28,7 +28,32 @@ def _v0_to_v1(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
-MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {0: _v0_to_v1}
+def _v1_to_v2(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 2 = a 30-day TTL by default.
+
+    Until 1.14 the default was ``memory.ttl_days = 0``, meaning "keep forever", and every
+    configuration written by those releases carries that value whether or not the user ever
+    touched it. Silently switching to 30 would delete an existing user's old summaries on
+    the first write, so the migration sets the new default together with
+    ``memory.ttl_confirmed = false``: nothing is dropped, the count is reported by
+    ``--doctor`` and in the memory settings, and the deletion happens once the user
+    accepts the limit. A configuration that already had a finite TTL needs no ceremony.
+    """
+    memory = raw.get("memory")
+    if not isinstance(memory, dict):
+        return raw
+    days = memory.get("ttl_days", 0)
+    finite = isinstance(days, int) and not isinstance(days, bool) and days > 0
+    if not finite:
+        memory["ttl_days"] = 30
+    memory.setdefault("ttl_confirmed", finite)
+    return raw
+
+
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    0: _v0_to_v1,
+    1: _v1_to_v2,
+}
 
 
 def migrate(raw: dict[str, Any]) -> dict[str, Any]:

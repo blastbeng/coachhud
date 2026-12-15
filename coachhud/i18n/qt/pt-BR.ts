@@ -1037,6 +1037,18 @@ Estado das ferramentas: {notes}</translation>
         <translation>Validade (dias, 0 = nunca)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Apagá-las e aplicar o limite de {days} dias</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>{count} memórias antigas apagadas; o limite agora vale para novas gravações.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} memórias são mais antigas que {days} dias. Elas ficam até você aceitar o limite: nada foi apagado ao instalar esta versão.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>memória indisponível: {detail}</translation>
     </message>

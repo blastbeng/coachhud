@@ -63,10 +63,12 @@ class MemorySettings(QWidget):
         config: Config | None = None,
         *,
         translator: Translator | None = None,
+        store_factory: Callable[[], MemoryStore] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.config = config or Config.defaults()
+        self._store_factory = store_factory
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
         self._weights: dict[str, float] = {}
         text = self.translator.text
@@ -92,6 +94,15 @@ class MemorySettings(QWidget):
         self.min_similarity = self._double(0.0, 1.0, 2)
         self.max_entries = self._spin(10, 100_000)
         self.ttl_days = self._spin(0, 3650)
+        # Only shown when an upgraded configuration still has to accept the limit: the
+        # count is a real one, read from the store, and the button is the confirmation.
+        self.ttl_pending = QLabel()
+        self.ttl_pending.setWordWrap(True)
+        self.ttl_confirm = QPushButton(text("memory.ttl_confirm"))
+        self.ttl_confirm.clicked.connect(self._confirm_ttl)
+        self.ttl_status = QLabel()
+        self.ttl_status.setWordWrap(True)
+        self.ttl_status.setVisible(False)
         self.dedupe = QCheckBox(text("memory.dedupe"))
         self.autocapture = QCheckBox(text("memory.autocapture"))
 
@@ -110,6 +121,9 @@ class MemorySettings(QWidget):
         form.addRow(text("memory.min_similarity"), self.min_similarity)
         form.addRow(text("memory.max_entries"), self.max_entries)
         form.addRow(text("memory.ttl"), self.ttl_days)
+        form.addRow(self.ttl_pending)
+        form.addRow(self.ttl_confirm)
+        form.addRow(self.ttl_status)
         form.addRow(self.dedupe)
         form.addRow(self.autocapture)
 
@@ -206,6 +220,54 @@ class MemorySettings(QWidget):
             self.collections.addItem(item)
         self.collections.blockSignals(False)
 
+    # ---------------------------------------------------------------------- ttl
+    def _open_store(self) -> MemoryStore | None:
+        """Open the store on demand; a backend that cannot open is not an error here."""
+        if self._store_factory is None:
+            return None
+        try:
+            return self._store_factory()
+        except MemoryError:
+            return None
+
+    def _refresh_ttl_pending(self) -> None:
+        """Show the confirmation row only while an upgraded configuration needs it."""
+        text = self.translator.text
+        days = int(self.config.get("memory.ttl_days", 0) or 0)
+        confirmed = bool(self.config.get("memory.ttl_confirmed", True))
+        visible = days > 0 and not confirmed
+        self.ttl_pending.setVisible(visible)
+        self.ttl_confirm.setVisible(visible)
+        if not visible:
+            return
+        pending = 0
+        store = self._open_store()
+        if store is not None:
+            store.config.set("memory.ttl_days", days)
+            try:
+                pending = store.pending_expiry()
+            finally:
+                store.close()
+        self.ttl_pending.setText(text("memory.ttl_pending", count=pending, days=days))
+        self.ttl_confirm.setText(text("memory.ttl_confirm", days=days))
+
+    def _confirm_ttl(self) -> None:
+        """Apply the limit once, for real: expire now and remember the choice."""
+        self.apply_to_config()
+        self.config.set("memory.ttl_confirmed", True)
+        removed = 0
+        store = self._open_store()
+        if store is not None:
+            store.config.set("memory.ttl_days", self.ttl_days.value())
+            try:
+                removed = store.apply_expiry()
+            finally:
+                store.close()
+        self.ttl_status.setText(self.translator.text("memory.ttl_confirmed", count=removed))
+        self.ttl_status.setVisible(True)
+        self._refresh_ttl_pending()
+        self.changed.emit()
+
     # ------------------------------------------------------------------ binding
     def load_from_config(self, config: Config) -> None:
         """Show the values of ``config`` without changing them."""
@@ -221,6 +283,7 @@ class MemorySettings(QWidget):
         self.min_similarity.setValue(float(config.get("memory.min_similarity", 0.2)))
         self.max_entries.setValue(int(config.get("memory.max_entries", 5000)))
         self.ttl_days.setValue(int(config.get("memory.ttl_days", 0)))
+        self._refresh_ttl_pending()
         self.dedupe.setChecked(bool(config.get("memory.dedupe", True)))
         self.autocapture.setChecked(bool(config.get("memory.autocapture", False)))
         self._weights = {}

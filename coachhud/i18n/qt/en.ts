@@ -1037,6 +1037,18 @@ Tool state: {notes}</translation>
         <translation>Expire after (days, 0 = never)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Delete them and apply the {days}-day limit</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>Deleted {count} old memories; the limit now applies to new writes.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} memories are older than {days} days. They are kept until you accept the limit: nothing was deleted when this version was installed.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>memory unavailable: {detail}</translation>
     </message>

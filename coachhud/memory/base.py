@@ -152,6 +152,9 @@ class MemoryBackend(Protocol):
     def expire(self, before: float, collections: Sequence[str] | None = None) -> int:
         """Delete entries not updated since ``before``; return the count."""
 
+    def older_than(self, before: float, collections: Sequence[str] | None = None) -> int:
+        """Count the entries ``expire`` would remove, without removing them."""
+
     def count(self, collection: str | None = None) -> int:
         """Return the number of stored entries."""
 

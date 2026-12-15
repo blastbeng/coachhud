@@ -65,7 +65,7 @@ peso 0 la toglie dall'ordinamento.
 | `memory.collections` | `["global", "profile"]` | collezioni richiamate |
 | `memory.weights` | `[]` | ordinamento `nome=peso` |
 | `memory.max_entries` | `5000` | tetto per collezione, le più vecchie escono |
-| `memory.ttl_days` | `0` | elimina le voci più vecchie; 0 le tiene |
+| `memory.ttl_days` | `30` | elimina le voci più vecchie; 0 le tiene |
 | `memory.dedupe` | `true` | una riga per ogni testo distinto |
 | `memory.autocapture` | `true` | salva un breve riassunto, già ripulito, dopo ogni risposta |
 | `memory.embeddings` | `local` | hashing deterministico, o l'endpoint del provider |
@@ -75,6 +75,19 @@ La scheda Memoria modifica le stesse chiavi e aggiunge un browser su ciò che è
 testo, cambia collezione, elimina una voce o tutte, cancella tutto, esporta e importa JSON, più un
 indicatore di dimensione. "Cosa il modello ha ricordato di questo gioco" è quel browser con la
 collezione `profile` selezionata.
+
+### Il limite di 30 giorni, e perché un aggiornamento non cancella alle tue spalle
+
+Le voci restano 30 giorni per default. Una configurazione scritta da una release precedente aveva
+`ttl_days = 0`, cioè "tieni per sempre", e ogni file di quel tipo porta quel valore che tu l'abbia
+mai scelto o no. Portarlo a 30 giorni cancellerebbe i riassunti alla prima scrittura, quindi
+l'aggiornamento scrive `30` insieme a `memory.ttl_confirmed = false`: non viene tolto nulla, la
+scheda Memoria dice quante voci sono più vecchie del limite e `--doctor` riporta lo stesso numero
+come avviso. La cancellazione avviene quando accetti, con il pulsante nella scheda Memoria o con
+`coachhud --set memory.ttl_confirmed=true`: è l'unico momento in cui qualcosa viene eliminato, ed
+elimina esattamente il numero che ti è stato mostrato. Un'installazione nuova non ha nulla da
+confermare, e un file che aveva già un `ttl_days` finito non ha bisogno di cerimonie. Impostare
+`ttl_days = 0` continua a significare "tieni per sempre", per tutti.
 
 ## Scrivere memorie
 

@@ -33,7 +33,7 @@ configurazione a metà.
 ## Struttura
 
 ```toml
-schema_version = 1
+schema_version = 2
 active_profile = "default"
 
 [app]

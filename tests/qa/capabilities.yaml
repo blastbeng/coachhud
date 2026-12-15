@@ -143,6 +143,16 @@
     - tests/test_memory.py::test_remember_recall_and_forget_round_trip
     - tests/test_memory.py::test_the_same_text_is_stored_once_and_refreshed
 
+- id: memory.ttl_confirmation
+  name: A 30-day limit that an upgrade never applies without being accepted
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_config.py::test_a_configuration_with_no_expiry_gains_thirty_days_without_deleting
+    - tests/test_memory.py::test_an_unconfirmed_ttl_counts_but_never_deletes
+    - tests/test_memory_ui.py::test_an_unconfirmed_limit_shows_the_count_and_deletes_only_when_accepted
+    - tests/test_doctor.py::test_an_unconfirmed_ttl_is_a_warning_with_the_count
+
 - id: theme.live_repaint
   name: Choosing a theme repaints the whole application without a restart
   milestone: M13

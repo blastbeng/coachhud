@@ -619,7 +619,12 @@ class MainWindow(QWidget):
         voice_page = self._build_voice_page()
 
         self.search_settings = SearchSettings(self.config, translator=self.translator, parent=self)
-        self.memory_settings = MemorySettings(self.config, translator=self.translator, parent=self)
+        self.memory_settings = MemorySettings(
+            self.config,
+            translator=self.translator,
+            store_factory=self._memory_store_factory or (lambda: MemoryStore(self.config)),
+            parent=self,
+        )
         self.memory_browser = MemoryBrowser(
             store_factory=self._memory_store_factory or (lambda: MemoryStore(self.config)),
             translator=self.translator,

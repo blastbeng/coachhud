@@ -1061,6 +1061,18 @@
         <translation>Срок (дней, 0 = никогда)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Удалить их и применить ограничение в {days} дней</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>Удалено старых записей: {count}; ограничение теперь действует для новых.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} записей памяти старше {days} дней. Они сохраняются, пока вы не примете ограничение: при установке этой версии ничего не удалялось.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>память недоступна: {detail}</translation>
     </message>

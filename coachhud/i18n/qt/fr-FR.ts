@@ -1037,6 +1037,18 @@
         <translation>Expiration (jours, 0 = jamais)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Les supprimer et appliquer la limite de {days} jours</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>{count} anciens souvenirs supprimés ; la limite s'applique désormais aux nouveaux.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} souvenirs sont plus anciens que {days} jours. Ils restent jusqu'à ce que vous acceptiez la limite : rien n'a été supprimé lors de l'installation de cette version.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>mémoire indisponible : {detail}</translation>
     </message>

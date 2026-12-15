@@ -239,6 +239,21 @@ class SQLiteMemory:
             self._db.commit()
         return int(cursor.rowcount)
 
+    def older_than(self, before: float, collections: Sequence[str] | None = None) -> int:
+        with self._lock:
+            if collections:
+                placeholders = ", ".join("?" for _ in collections)
+                row = self._db.execute(
+                    f"SELECT COUNT(*) FROM memories WHERE updated_at < ? "
+                    f"AND collection IN ({placeholders})",
+                    (before, *collections),
+                ).fetchone()
+            else:
+                row = self._db.execute(
+                    "SELECT COUNT(*) FROM memories WHERE updated_at < ?", (before,)
+                ).fetchone()
+        return int(row[0]) if row else 0
+
     def evict(self, collection: str, keep: int) -> int:
         keep = max(0, int(keep))
         with self._lock:
@@ -317,4 +332,22 @@ def read_stats(path: str | Path) -> dict[str, int]:
     return {"entries": int(row[0]) if row else 0, "size_bytes": target.stat().st_size}
 
 
-__all__ = ["SQLiteMemory", "probe_readable", "read_stats"]
+def count_older(path: str | Path, before: float) -> int:
+    """Count the entries a TTL would drop, without creating or writing the database."""
+    target = Path(path)
+    if not target.exists():
+        return 0
+    connection = _open_readonly(target)
+    try:
+        try:
+            row = connection.execute(
+                "SELECT COUNT(*) FROM memories WHERE updated_at < ?", (float(before),)
+            ).fetchone()
+        except sqlite3.Error:  # the schema has not been created yet
+            row = None
+    finally:
+        connection.close()
+    return int(row[0]) if row else 0
+
+
+__all__ = ["SQLiteMemory", "count_older", "probe_readable", "read_stats"]

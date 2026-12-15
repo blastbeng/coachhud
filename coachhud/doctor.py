@@ -364,7 +364,29 @@ def _check_memory(config: Config) -> Result:
     ttl = int(config.get("memory.ttl_days", 0) or 0)
     if ttl:
         detail += f"; ttl {ttl} d"
+    if ttl and not bool(config.get("memory.ttl_confirmed", True)):
+        pending = _pending_expiry(config, path)
+        return Result(
+            WARN,
+            "memory",
+            f"{detail}; the {ttl}-day limit is not confirmed yet: {pending} older "
+            "entries are kept until you accept it, in the memory settings or with "
+            "`coachhud --set memory.ttl_confirmed=true`",
+        )
     return Result(PASS, "memory", detail)
+
+
+def _pending_expiry(config: Config, path: Path) -> int:
+    """Count what the unconfirmed TTL would remove, without creating the database."""
+    from coachhud.memory.sqlite_backend import count_older
+
+    days = max(0, int(config.get("memory.ttl_days", 0) or 0))
+    if days <= 0:
+        return 0
+    try:
+        return count_older(path, time.time() - days * 86_400)
+    except Exception:  # pragma: no cover - a file that cannot be read is reported above
+        return 0
 
 
 def _check_memory_live(config: Config) -> Result:

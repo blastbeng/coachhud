@@ -58,7 +58,7 @@ def test_dump_config_prints_the_effective_tree(
     config_path = tmp_path / "config.toml"
     assert main(["--config", str(config_path), "--dump-config"]) == EXIT_OK
     output = capsys.readouterr().out
-    assert "schema_version = 1" in output
+    assert "schema_version = 2" in output
     assert "[provider]" in output
     assert 'id = "echo"' in output
     # Printing must not create the file behind the user's back.

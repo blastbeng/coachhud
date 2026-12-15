@@ -189,10 +189,37 @@ class MemoryStore:
         self._enforce_caps(where, now)
         return entry
 
+    def ttl_days(self) -> int:
+        """Return the configured lifetime in days; 0 means keep forever."""
+        return max(0, int(self.config.get("memory.ttl_days", 0) or 0))
+
+    def ttl_confirmed(self) -> bool:
+        """Return whether the lifetime may be applied to what is already stored.
+
+        An upgraded configuration starts unconfirmed, because switching the old "keep
+        forever" default to 30 days would delete the user's summaries behind their back.
+        While it is unconfirmed nothing expires: the count is reported instead.
+        """
+        return bool(self.config.get("memory.ttl_confirmed", True))
+
+    def pending_expiry(self) -> int:
+        """Return how many entries the TTL would remove right now, without removing them."""
+        days = self.ttl_days()
+        if days <= 0:
+            return 0
+        return self.backend.older_than(self.now() - days * 86_400, self.collections())
+
+    def apply_expiry(self) -> int:
+        """Expire what the TTL covers now and return the count; called on confirmation."""
+        days = self.ttl_days()
+        if days <= 0:
+            return 0
+        return self.backend.expire(self.now() - days * 86_400, self.collections())
+
     def _enforce_caps(self, collection: str, now: float) -> None:
-        ttl_days = int(self.config.get("memory.ttl_days", 0) or 0)
-        if ttl_days > 0:
-            self.backend.expire(now - ttl_days * 86_400, [collection])
+        days = self.ttl_days()
+        if days > 0 and self.ttl_confirmed():
+            self.backend.expire(now - days * 86_400, [collection])
         limit = max(10, int(self.config.get("memory.max_entries", 5000)))
         if self.backend.count(collection) > limit:
             self.backend.evict(collection, limit)

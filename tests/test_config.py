@@ -108,6 +108,32 @@ def test_migration_of_versionless_file() -> None:
     assert migrate({}).get("schema_version") == SCHEMA_VERSION
 
 
+def test_a_configuration_with_no_expiry_gains_thirty_days_without_deleting() -> None:
+    """The old default was "keep forever"; switching it must not drop a user's summaries.
+
+    Every file written by 1.13 carries ``ttl_days = 0``, so the migration moves those to
+    30 days *and* marks the limit unconfirmed: the store counts what is older than a month
+    and reports it, and deletes only once the user accepts, in the settings or with
+    ``--set memory.ttl_confirmed=true``.
+    """
+    migrated = migrate({"schema_version": 1, "memory": {"ttl_days": 0}})
+    assert migrated["schema_version"] == SCHEMA_VERSION
+    assert migrated["memory"]["ttl_days"] == 30
+    assert migrated["memory"]["ttl_confirmed"] is False
+
+
+def test_a_configuration_that_already_had_a_limit_needs_no_confirmation() -> None:
+    migrated = migrate({"schema_version": 1, "memory": {"ttl_days": 7}})
+    assert migrated["memory"]["ttl_days"] == 7
+    assert migrated["memory"]["ttl_confirmed"] is True
+
+
+def test_the_factory_configuration_applies_its_ttl_immediately() -> None:
+    config = Config.defaults()
+    assert config.get("memory.ttl_days") == 30
+    assert config.get("memory.ttl_confirmed") is True
+
+
 def test_newer_schema_is_refused() -> None:
     with pytest.raises(MigrationError):
         migrate({"schema_version": SCHEMA_VERSION + 1})
@@ -122,7 +148,7 @@ def test_save_is_atomic_and_leaves_no_temp_files(tmp_path) -> None:
     path = Config.defaults().save(tmp_path / "config.toml")
     assert path.exists()
     assert sorted(item.name for item in tmp_path.iterdir()) == ["config.toml"]
-    assert path.read_text(encoding="utf-8").startswith("schema_version = 1")
+    assert path.read_text(encoding="utf-8").startswith(f"schema_version = {SCHEMA_VERSION}")
 
 
 def test_reload_if_changed_picks_up_edits(tmp_path) -> None:

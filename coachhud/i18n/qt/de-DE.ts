@@ -1037,6 +1037,18 @@ Werkzeugstatus: {notes}</translation>
         <translation>Ablauf (Tage, 0 = nie)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Löschen und das Limit von {days} Tagen anwenden</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>{count} alte Erinnerungen gelöscht; das Limit gilt jetzt für neue Einträge.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} Erinnerungen sind älter als {days} Tage. Sie bleiben erhalten, bis du das Limit annimmst: beim Installieren dieser Version wurde nichts gelöscht.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>Speicher nicht verfügbar: {detail}</translation>
     </message>

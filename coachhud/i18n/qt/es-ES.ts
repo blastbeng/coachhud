@@ -1037,6 +1037,18 @@ Estado de las herramientas: {notes}</translation>
         <translation>Caducidad (días, 0 = nunca)</translation>
     </message>
     <message>
+        <source>memory.ttl_confirm</source>
+        <translation>Bórralos y aplica el límite de {days} días</translation>
+    </message>
+    <message>
+        <source>memory.ttl_confirmed</source>
+        <translation>Se borraron {count} recuerdos antiguos; el límite ya se aplica a lo nuevo.</translation>
+    </message>
+    <message>
+        <source>memory.ttl_pending</source>
+        <translation>{count} recuerdos son más antiguos que {days} días. Se conservan hasta que aceptes el límite: no se borró nada al instalar esta versión.</translation>
+    </message>
+    <message>
         <source>memory.unavailable</source>
         <translation>memoria no disponible: {detail}</translation>
     </message>

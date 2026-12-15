@@ -32,7 +32,7 @@ moved into place: an interrupted write never leaves half a configuration.
 ## Shape of the file
 
 ```toml
-schema_version = 1
+schema_version = 2
 active_profile = "default"
 
 [app]

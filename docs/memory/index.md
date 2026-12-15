@@ -65,7 +65,7 @@ of 0 removes it from the ranking.
 | `memory.collections` | `["global", "profile"]` | recalled collections |
 | `memory.weights` | `[]` | `name=weight` ranking |
 | `memory.max_entries` | `5000` | per-collection cap, oldest evicted |
-| `memory.ttl_days` | `0` | drop entries older than this; 0 keeps them |
+| `memory.ttl_days` | `30` | drop entries older than this; 0 keeps them |
 | `memory.dedupe` | `true` | one row per distinct text |
 | `memory.autocapture` | `true` | store a short, redacted summary after each answer |
 | `memory.embeddings` | `local` | deterministic hashing, or the provider's endpoint |
@@ -75,6 +75,19 @@ The Memory tab edits the same keys and adds a browser over what is stored: filte
 switch collection, delete one entry or all of them, delete everything, export and import JSON,
 and a size indicator. "What the model remembered about this game" is just that browser with the
 `profile` collection selected.
+
+### The 30-day limit, and why an upgrade never deletes behind your back
+
+Entries are kept for 30 days by default. A configuration written by an older release had
+`ttl_days = 0`, meaning "keep forever", and every one of those files carries that value whether
+or not you ever chose it. Switching such a file to 30 days would delete summaries on the first
+write, so the upgrade fills in `30` together with `memory.ttl_confirmed = false`: nothing is
+removed, the Memory tab says how many entries are older than the limit, and `--doctor` reports
+the same count as a warning. The deletion happens once you accept, with the button in the Memory
+tab or `coachhud --set memory.ttl_confirmed=true` — that is the only moment anything is dropped,
+and it drops exactly the number that was shown. A fresh install has nothing to confirm, and a
+file that already had a finite `ttl_days` needs no ceremony either. Setting `ttl_days = 0` still
+means "keep forever", for everyone.
 
 ## Writing memories
 

@@ -215,6 +215,40 @@ def test_ttl_drops_old_memories_on_the_next_write(tmp_path: Path) -> None:
     assert texts == ["today's note"]
 
 
+def test_an_unconfirmed_ttl_counts_but_never_deletes(tmp_path: Path) -> None:
+    clock = Clock()
+    store = make_store(tmp_path, clock, ttl_days=30, ttl_confirmed=False)
+    store.remember("a month-old note")
+    clock.advance(86_400 * 40)
+    store.remember("today's note")
+    # Nothing was removed, and the count says exactly what confirming would delete.
+    assert store.count() == 2
+    assert store.pending_expiry() == 1
+    removed = store.apply_expiry()
+    assert removed == 1
+    assert [entry.text for entry in store.entries()] == ["today's note"]
+    assert store.pending_expiry() == 0
+
+
+def test_a_confirmed_ttl_expires_on_the_next_write(tmp_path: Path) -> None:
+    clock = Clock()
+    store = make_store(tmp_path, clock, ttl_days=30)
+    store.remember("a month-old note")
+    clock.advance(86_400 * 40)
+    store.remember("today's note")
+    assert [entry.text for entry in store.entries()] == ["today's note"]
+
+
+def test_a_ttl_of_zero_counts_nothing(tmp_path: Path) -> None:
+    clock = Clock()
+    store = make_store(tmp_path, clock, ttl_days=0)
+    store.remember("an old note")
+    clock.advance(86_400 * 400)
+    assert store.pending_expiry() == 0
+    assert store.apply_expiry() == 0
+    assert store.count() == 1
+
+
 def test_eviction_keeps_the_newest_entries(tmp_path: Path) -> None:
     clock = Clock()
     store = make_store(tmp_path, clock, max_entries=10)

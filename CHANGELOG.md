@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Memory keeps summaries for 30 days by default. `memory.ttl_days` was `0` — "keep
+  forever" — and the write path only expired entries when the value was positive, so a
+  collection grew until `memory.max_entries` evicted by age. The default is now `30`,
+  which is what the product rules describe. An upgrade does **not** delete anything
+  behind the user's back: every configuration written before this release carries
+  `ttl_days = 0` whether or not anyone chose it, so the schema step from 1 to 2 fills in
+  `30` together with the new `memory.ttl_confirmed = false`. While that flag is false
+  nothing expires — the Memory tab shows how many entries are older than the limit, with
+  a button that deletes exactly that number and records the choice, and `--doctor`
+  reports the same count as a warning naming
+  `coachhud --set memory.ttl_confirmed=true`. A fresh install and a configuration that
+  already had a finite `ttl_days` are confirmed from the start, `ttl_days = 0` still means
+  "keep forever", and `pending_expiry()`/`apply_expiry()` make the count and the deletion
+  two separate, testable steps (`MemoryBackend.older_than` counts without removing, in
+  both the SQLite and the Chroma backend).
+
 - One chokepoint starts children, and the allowlist is the whole list. The architecture
   said `coachhud/security/spawn.py` was the only module allowed to import `subprocess`,
   but that module did not exist and five sites imported it directly — clipboard reads in

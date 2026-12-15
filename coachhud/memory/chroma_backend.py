@@ -328,6 +328,13 @@ class ChromaMemory:
         self._request("POST", path, json={"ids": [entry.id for entry in stale]})
         return len(stale)
 
+    def older_than(self, before: float, collections: Sequence[str] | None = None) -> int:
+        return sum(
+            1
+            for entry in self._get(collections, limit=10_000)
+            if entry.updated_at and entry.updated_at < before
+        )
+
     def evict(self, collection: str, keep: int) -> int:
         entries = self._get(None, limit=10_000, where={"collection": collection})
         entries.sort(key=lambda entry: entry.updated_at, reverse=True)

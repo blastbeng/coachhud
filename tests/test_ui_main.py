@@ -317,7 +317,7 @@ def test_a_save_failure_is_reported_in_the_footer(app, tmp_path) -> None:
 
 def test_the_advanced_tab_previews_the_effective_configuration(app, tmp_path) -> None:
     window = make_window(tmp_path)
-    assert "schema_version = 1" in window.config_preview.toPlainText()
+    assert "schema_version = 2" in window.config_preview.toPlainText()
     window.app_form.choose("language", "it")
     window.apply_to_config()
     assert 'language = "it"' in window.refresh_config_preview()
