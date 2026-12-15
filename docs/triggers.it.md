@@ -8,9 +8,9 @@ I trigger sono tre:
 
 | Trigger | Cos'è | Default |
 | --- | --- | --- |
-| *Chiedi ora* | Un pulsante nella finestra dell'app. Un click, una richiesta. | Sempre disponibile |
+| Il loop del coach | Guarda la finestra allegata a intervalli e dice la prossima cosa da fare, dentro guardie fisse. | Attivo |
+| *Chiedi ora* | Un pulsante nella finestra dell'app. Un click, una richiesta, in qualsiasi momento. | Sempre disponibile |
 | Hotkey | Acceleratore globale opzionale che fa lo stesso del pulsante. | Spento |
-| Modalità continua | Richiede di nuovo a intervalli, dentro guardie fisse. | Spenta |
 
 Nessuna funzione richiede una hotkey: il pulsante e l'overlay funzionano senza acceleratore.
 
@@ -81,39 +81,48 @@ Salvare le impostazioni registra subito l'acceleratore: la vecchia combinazione 
 la nuova registrata, così la pagina non descrive un processo che non esiste più. Chiudere la
 finestra la rilascia, e il gioco riottiene la combinazione.
 
-## Modalità continua
+## Il loop del coach
 
-La modalità continua richiede di nuovo la stessa domanda a intervalli. È una comodità per giochi
-lenti, a turni o in singolo — mai un autopilota: non preme tasti, non gioca, e la risposta del
-modello arriva comunque dai canali che hai scelto.
+Il coach è il motivo per cui esiste CoachHUD. Finché una finestra è allegata guarda lo schermo a
+intervalli e ti dice la prossima cosa da fare — un passo di quest, un percorso, un oggetto, dove
+mettersi, quale bersaglio colpire — sulla base di ciò che vede *adesso* e dei consigli che ha già
+dato in questa sessione. Scrivere una domanda è opzionale: diventa un focus aggiuntivo, mai la
+cosa che avvia il coach.
 
 ```toml
 [triggers]
-continuous_enabled = false       # spenta di default
+continuous_enabled = true        # attiva di default, su ogni profilo
 continuous_interval_s = 30       # minimo 5, massimo 600
 continuous_max_asks = 20         # una esecuzione si ferma dopo tante richieste
 continuous_stop_on_error = true  # si ferma al primo errore
 ```
 
+Ogni tick fa una domanda da coach ("guarda lo schermo ora, dammi la prossima cosa da fare,
+costruisci sui consigli già dati"), non la domanda che hai scritto tu, così due tick non
+producono due copie della stessa frase. I consigli già dati tornano nel blocco della storia; se
+lo schermo non è cambiato, la risposta dice quale checkpoint è ancora aperto invece di ripetere
+il piano.
+
 Le guardie sono nel codice, non nella documentazione:
 
 | Guardia | Comportamento |
 | --- | --- |
-| Spenta di default | Nulla avvia un timer se non lo abiliti. |
-| Profili online | Un profilo con `context = "online"` ha la modalità continua forzata spenta, con un avviso: chiedere a timer durante una partita live non è un pattern che questo prodotto supporta. |
-| Finestra allegata | Senza finestra allegata il timer si ferma e dice perché. |
+| Attiva di default | Il coach si arma appena colleghi una finestra. |
+| Un solo interruttore | *Ferma il coach* dalla prima schermata o da *Trigger* lo mette a tacere; lo stop viene ricordato, collegare un'altra finestra non ti parla sopra. |
+| Profili online | `context = "online"` esegue il coach come ogni altro profilo, con un avviso che continua a leggere lo schermo durante una partita live. |
+| Finestra allegata | Senza finestra allegata il timer non parte e dice perché. |
 | Intervallo minimo | Sotto i 5 secondi l'intervallo viene alzato a 5. |
 | Limite di richieste | L'esecuzione si ferma dopo `continuous_max_asks` richieste. |
 | Errori | La prima richiesta fallita ferma l'esecuzione, così una chiave rotta non brucia il budget. |
 | Una alla volta | Un tick mentre una richiesta è ancora in volo viene saltato, non accodato. |
 
-Pausa e ripresa mantengono il conteggio; fermarsi riparte da zero la volta successiva. La
-modalità continua vale per la singola esecuzione: chiudere l'app la termina.
+Non è mai un autopilota: non preme tasti, non gioca, e la risposta arriva dai canali che hai
+scelto. Pausa e ripresa mantengono il conteggio; fermarsi riparte da zero la volta successiva.
+Il loop vale per la singola esecuzione: chiudere l'app la termina.
 
-La pagina *Trigger* possiede l'esecuzione: *Avvia la modalità continua* la arma con la
-domanda scritta nella casella, lo stesso pulsante poi legge *Ferma la modalità continua*, e la
-riga sotto riporta il conteggio (`{asks}` su `{max}`), una pausa o il motivo esatto per cui non
-è partita — compreso il rifiuto su un profilo `online`.
+La prima schermata mostra il loop e il suo interruttore; la pagina *Trigger* mostra lo stesso
+stato con la riga della scorciatoia, il conteggio (`{asks}` su `{max}`) e il motivo esatto per cui
+si è fermato.
 
 ## Ispezionare la configurazione
 

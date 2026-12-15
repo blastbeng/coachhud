@@ -422,7 +422,8 @@ def test_the_online_profile_shows_the_continuous_mode_warning(app, tmp_path) -> 
     config.profile()["context"] = "online"
     window._refresh_online_warning()
     assert not window.online_warning.isHidden()
-    assert "continuous mode stays off" in window.online_warning.text()
+    assert "marked online" in window.online_warning.text()
+    assert "your responsibility" in window.online_warning.text()
 
 
 def test_attached_state_is_none_without_an_identity(app, tmp_path) -> None:
@@ -691,23 +692,21 @@ def test_the_accelerator_asks_through_the_same_path_as_the_button(app, tmp_path)
     assert window.ask_status.text()
 
 
-def test_the_continuous_button_starts_and_stops_the_timer(app, tmp_path) -> None:
+def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
+    from coachhud.triggers import COACH_QUESTION
+
     clock = ManualClock()
     window = trigger_window(tmp_path, clock=clock)
-    window.question.setText("What now?")
-    assert window.trigger_continuous_state.text() == "Continuous mode is off."
-    assert window.trigger_continuous_button.text() == "Start continuous mode"
 
-    QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
-
+    # The coach is the product: a window is attached, so it is already watching. Nothing
+    # had to be clicked for that, and the first screen says so.
     assert window.trigger.continuous.state == RUNNING
-    assert (
-        window.trigger_continuous_state.text() == "Continuous mode is running: 0 of 20 asks sent."
-    )
-    assert window.trigger_continuous_button.text() == "Stop continuous mode"
+    assert window.trigger_continuous_button.text() == "Stop the coach"
+    assert "watching this window" in window.coach_state.text()
+    assert window.coach_button.text() == "Stop the coach"
 
     # The shipped interval, then one tick: the timer is the capability, so it is advanced
     # by the injected clock and never by sleeping for thirty seconds.
@@ -716,14 +715,22 @@ def test_the_continuous_button_starts_and_stops_the_timer(app, tmp_path) -> None
     assert window.trigger.coordinator.wait_idle(5)
     QApplication.processEvents()
 
-    assert window.asked == ["What now?"]
+    assert len(window.asked) == 1
+    assert window.asked[0] == COACH_QUESTION
     assert "1 of 20" in window.trigger_continuous_state.text()
 
     QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
 
     assert window.trigger.continuous.state == STOPPED
-    assert window.trigger_continuous_button.text() == "Start continuous mode"
+    assert window.trigger_continuous_button.text() == "Start the coach"
     assert window.trigger_continuous_state.text().startswith("Continuous mode stopped:")
+    assert window.coach_state.text().startswith("The coach stopped:")
+    assert window.coach_button.text() == "Start the coach"
+
+    # The same switch from the first screen: one capability, two places to reach it.
+    QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
+    assert window.trigger.continuous.state == RUNNING
+    assert window.coach_button.text() == "Stop the coach"
 
 
 def test_a_refused_accelerator_is_explained_and_ask_now_keeps_working(app, tmp_path) -> None:
@@ -772,7 +779,7 @@ def test_saving_a_changed_accelerator_rebinds_the_window(app, tmp_path) -> None:
     assert "Ctrl+Alt+H is bound" not in window.trigger_hotkey_state.text()
 
 
-def test_an_online_profile_refuses_to_start_continuous_mode_from_the_page(app, tmp_path) -> None:
+def test_an_online_profile_coaches_and_shows_the_risk_warning(app, tmp_path) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
@@ -780,13 +787,27 @@ def test_an_online_profile_refuses_to_start_continuous_mode_from_the_page(app, t
     config.profile()["context"] = "online"
     window = trigger_window(tmp_path, config)
 
-    QTest.mouseClick(window.trigger_continuous_button, Qt.MouseButton.LeftButton)
+    # The player owns the decision: the coach runs on an online profile too, and the
+    # warning is the price of that choice, not a refusal.
+    assert window.trigger.continuous.state == RUNNING
+    assert window.trigger.continuous.warning()
+    window._refresh_online_warning()
+    assert not window.online_warning.isHidden()
 
-    assert window.trigger.continuous.state != RUNNING
-    text = window.trigger_continuous_state.text()
-    assert text.startswith("Continuous mode cannot start:")
-    assert "online profiles" in text
-    assert window.trigger_continuous_button.text() == "Start continuous mode"
+    QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
+    assert window.trigger.continuous.state == STOPPED
+    assert window.coach_button.text() == "Start the coach"
+
+
+def test_a_configuration_with_the_coach_off_does_not_start_it(app, tmp_path) -> None:
+    config = attached_config(tmp_path, **{"triggers.continuous_enabled": False})
+    window = trigger_window(tmp_path, config)
+
+    assert window.trigger.continuous.state == OFF
+    assert (
+        window.coach_state.text() == "The coach is stopped. Start it to be coached while you play."
+    )
+    assert window.coach_button.text() == "Start the coach"
 
 
 # ---------------------------------------------------------------- profiles (issue #57)

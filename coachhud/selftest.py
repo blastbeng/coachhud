@@ -106,9 +106,14 @@ def _check_online_profile() -> str:
     config = Config.defaults()
     config.data["profiles"]["default"]["context"] = "online"
     config.data["triggers"]["continuous_enabled"] = True
+    # The online context warns instead of overriding the player: the coach keeps running,
+    # and safe mode is the switch that really stops it.
+    if not config.effective().get("triggers.continuous_enabled"):
+        raise AssertionError("an online profile switched the coach off behind the player")
+    config.data["app"]["safe_mode"] = True
     if config.effective().get("triggers.continuous_enabled"):
-        raise AssertionError("continuous mode stayed on for an online profile")
-    return "continuous mode off for online profiles"
+        raise AssertionError("safe mode left the coach running")
+    return "the coach runs on online profiles and safe mode stops it"
 
 
 def _check_echo_provider() -> str:
@@ -203,7 +208,7 @@ class _RecordingHotkey:
 def _check_triggers() -> str:
     from coachhud.triggers import (
         ASK_NO_TARGET,
-        ONLINE_REFUSAL,
+        COACH_QUESTION,
         STOPPED,
         AskCoordinator,
         ContinuousMode,
@@ -270,9 +275,18 @@ def _check_triggers() -> str:
         raise AssertionError("continuous mode ignored the ask cap")
 
     online = ContinuousMode(coordinator, context="online", clock=clock, threaded=False)
-    refusal = online.start("what now?")
-    if refusal.accepted or refusal.reason != ONLINE_REFUSAL:
-        raise AssertionError("continuous mode started on an online profile")
+    if not online.warning():
+        raise AssertionError("an online profile runs the coach with no risk warning")
+    if not online.start("").accepted:
+        raise AssertionError("continuous mode refused to start on an online profile")
+    if online.question() != COACH_QUESTION:
+        raise AssertionError("an empty focus did not fall back to the coaching question")
+    online.stop()
+    if not online.start("focus on the boss").accepted:
+        raise AssertionError("the coach did not restart after a stop")
+    if COACH_QUESTION not in online.question() or "focus on the boss" not in online.question():
+        raise AssertionError("the player's focus was not carried into the coaching question")
+    online.stop()
 
     config = Config.defaults()
     config.set("triggers.ask_hotkey", "Ctrl+Alt+H")
@@ -293,7 +307,7 @@ def _check_triggers() -> str:
         raise AssertionError("closing the controller left the hotkey bound")
     return (
         f"{len(asked)} asks: hotkey bound and released, debounce kept, "
-        f"continuous capped at {continuous.max_asks}, online refused"
+        f"continuous capped at {continuous.max_asks}, online warned"
     )
 
 

@@ -13,9 +13,8 @@ from coachhud.triggers import (
     ASK_BUSY,
     ASK_DEBOUNCED,
     ASK_NO_TARGET,
-    ASK_REFUSED,
-    OFF,
-    ONLINE_REFUSAL,
+    COACH_QUESTION,
+    ONLINE_WARNING,
     PAUSED,
     RUNNING,
     STOPPED,
@@ -196,10 +195,11 @@ def test_config_rejects_a_plain_key_as_a_hotkey() -> None:
     assert "plain key" in str(error.value)
 
 
-def test_config_defaults_keep_every_trigger_off() -> None:
+def test_config_defaults_start_the_coach_and_leave_the_hotkey_off() -> None:
     config = Config.defaults()
     assert config.get("triggers.ask_hotkey") == ""
-    assert config.get("triggers.continuous_enabled") is False
+    # The coach is the product: it is on out of the box, and the window switches it off.
+    assert config.get("triggers.continuous_enabled") is True
     assert config.get("triggers.continuous_max_asks") == 20
 
 
@@ -274,14 +274,18 @@ def test_a_failing_ask_is_recorded_and_does_not_raise() -> None:
 # -------------------------------------------------------------- continuous mode
 
 
-def test_continuous_mode_is_refused_on_an_online_profile() -> None:
+def test_an_online_profile_coaches_with_a_warning_instead_of_a_refusal() -> None:
     mode = ContinuousMode(coordinator(), context="online", threaded=False)
+    assert mode.warning() == ONLINE_WARNING
     result = mode.start()
-    assert not result.accepted
-    assert result.code == ASK_REFUSED
-    assert result.reason == ONLINE_REFUSAL
-    assert mode.state == OFF
+    assert result.accepted
+    assert mode.state == RUNNING
     assert "online" in mode.describe()
+
+
+def test_a_single_player_profile_carries_no_warning() -> None:
+    mode = ContinuousMode(coordinator(), context="singleplayer", threaded=False)
+    assert mode.warning() == ""
 
 
 def test_continuous_mode_needs_an_attached_window() -> None:
@@ -318,6 +322,28 @@ def test_continuous_mode_asks_on_the_interval_and_stops_at_the_cap() -> None:
     assert not stopped.accepted
     assert mode.state == STOPPED
     assert "2 asks" in mode.reason
+
+
+def test_each_tick_asks_the_coaching_question_not_the_last_one() -> None:
+    """The loop must move with the screen, not replay the same sentence."""
+    asked: list[str] = []
+    clock = ManualClock()
+    ask = coordinator(asked, clock=clock, min_interval_s=0.0)
+    mode = ContinuousMode(ask, interval_s=30, clock=clock, threaded=False)
+
+    assert mode.start("").accepted
+    assert mode.tick().accepted
+    ask.wait_idle(2.0)
+    assert asked == [COACH_QUESTION]
+
+
+def test_the_players_focus_rides_along_with_the_coaching_question() -> None:
+    asked: list[str] = []
+    mode = ContinuousMode(coordinator(asked, min_interval_s=0.0), interval_s=30, threaded=False)
+    assert mode.start("  how do I\n finish the race?  ").accepted
+    question = mode.question()
+    assert question.startswith(COACH_QUESTION)
+    assert "how do I finish the race?" in question
 
 
 def test_continuous_mode_stops_on_the_first_error() -> None:
@@ -408,7 +434,9 @@ def test_the_threaded_timer_asks_once_and_stops_cleanly() -> None:
         if asked:
             break
         deadline.wait(0.02)
-    assert asked == ["what now?"]
+    assert len(asked) == 1
+    assert asked[0].startswith(COACH_QUESTION)
+    assert "what now?" in asked[0]
     assert mode.stop().state == STOPPED
 
 
@@ -478,12 +506,15 @@ def test_controller_starts_continuous_mode_only_when_enabled() -> None:
     assert controller.continuous.state == STOPPED
 
 
-def test_controller_on_an_online_profile_refuses_continuous_mode() -> None:
+def test_controller_on_an_online_profile_runs_the_coach_and_warns() -> None:
     config = make_config(profiles__default__context="online", triggers__continuous_enabled=True)
     controller = TriggerController(config, lambda question: None, attached=lambda: True)
-    effective = config.effective()
-    assert effective.get("triggers.continuous_enabled") is False
-    assert controller.continuous.refusal() == ONLINE_REFUSAL
+    # The profile no longer switches the coach off; the window shows the risk instead.
+    assert config.effective().get("triggers.continuous_enabled") is True
+    assert controller.continuous.refusal() == ""
+    assert controller.continuous.warning() == ONLINE_WARNING
+    assert controller.continuous.start("").accepted
+    controller.close()
 
 
 def test_the_default_attachment_probe_follows_the_stored_identity() -> None:

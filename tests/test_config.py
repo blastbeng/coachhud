@@ -199,15 +199,17 @@ def test_safe_mode_disables_optional_subsystems() -> None:
         config.data[section]["enabled"] = True
     effective = config.effective()
     assert not any(effective.get(f"{section}.enabled") for section in ("search", "memory", "mcp"))
+    # The coaching loop is an optional subsystem too: safe mode stops it.
+    assert effective.get("triggers.continuous_enabled") is False
     # The original object is untouched: effective() returns a copy.
     assert config.get("search.enabled") is True
 
 
-def test_online_profile_never_starts_in_continuous_mode() -> None:
+def test_an_online_profile_keeps_the_coach_the_player_switched_on() -> None:
+    """The online context warns; it no longer overrides the player's own setting."""
     config = Config.defaults()
     config.data["profiles"]["default"]["context"] = "online"
-    config.data["triggers"]["continuous_enabled"] = True
-    assert config.effective().get("triggers.continuous_enabled") is False
+    assert config.effective().get("triggers.continuous_enabled") is True
 
 
 def test_config_error_lists_every_problem() -> None:

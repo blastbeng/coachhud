@@ -60,11 +60,10 @@ screen.
 
 `context` is a fair-play setting, not a label:
 
-- `singleplayer` — **the default**. Continuous mode is available, because there is nobody else
-  in the game to gain an advantage over.
-- `online` — continuous mode is forced **off** and the app shows the warning: re-asking on a
-  timer in a competitive game is the kind of automation CoachHUD does not do. You can still ask
-  whenever you want, with the button, the optional hotkey or `--ask`.
+- `singleplayer` — **the default**. The coach loop watches the window and gives advice, because
+  there is nobody else in the game to gain an advantage over.
+- `online` — the same coach loop runs, and the app shows the warning: it keeps reading the screen
+  during a live match. It never plays for you, and the game's terms remain your responsibility.
 
 Switching the flag never disables asking, and it never changes what is captured: the pipeline is
 the same. It only removes the feature that would play the game for you in the background.

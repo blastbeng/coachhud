@@ -1,12 +1,14 @@
 # CoachHUD
 
-**A read-only desktop gaming coach.** Pick a window with the mouse, ask a vision model a
-question, and read the answer on the channel you chose — without leaving the game.
+**A read-only desktop gaming coach.** Pick a window with the mouse and it watches it and tells
+you what to do next, on the channel you chose — without leaving the game.
 
 CoachHUD is a Windows and Linux desktop application. You choose with the mouse the window the
-model is allowed to look at; the app reads only those pixels and delivers the answer to an overlay
-panel, a toast, a spoken message or the history — never taking focus away from the game. It is
-game-agnostic and provider-agnostic: any window, any supported model, your own prompt.
+model is allowed to look at; from then on the coach reads those pixels on an interval and delivers
+the next move to an overlay panel, a toast, a spoken message or the history, never taking focus
+away from the game. Advice builds on what it already told you in the session. A question box is
+there when you want to ask something specific. It is game-agnostic and provider-agnostic: any
+window, any supported model, your own prompt.
 
 ![The CoachHUD Ask page over a live Path of Exile 2 session: attached window with live preview, the question box, Ask now and quest advice from the bundled model](assets/screenshots/app-window.png)
 
@@ -34,6 +36,11 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
 
 ## Features
 
+- **It coaches while you play, on by default.** The loop reads the attached window every 30
+  seconds and answers a coaching question — the next thing to do, given what the screen shows now
+  and what was already advised — so consecutive answers describe what changed instead of echoing
+  the last one. It arms itself when a window is attached, one button stops it, and an `online`
+  profile runs it with a warning.
 - **Window capture, nothing else.** An OBS-style picker with live preview and border; only the
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
   uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the

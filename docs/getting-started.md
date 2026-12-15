@@ -129,7 +129,7 @@ WARN keyring: no OS keyring backend available; keys fall back to the environment
 PASS provider: echo/echo-1 — offline, no key required
 SKIP capture: mss region, no window attached, downscaled to 1280px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
-PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: off (30s, max 20 asks, profile singleplayer)
+PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: on (coaching loop), waits for an attached window (30s, max 20 asks, profile singleplayer)
 PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24
 PASS prompt: shipped default (1.1.0)
 PASS search: chain: duckduckgo; cache 900s, 16 MB; 0 KB cached; skipped: searxng: no SearXNG URL

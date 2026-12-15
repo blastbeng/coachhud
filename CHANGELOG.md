@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The coach runs by default, on every profile.** `triggers.continuous_enabled` now ships as
+  `true`, and the window arms the loop by itself as soon as a window is attached. It is the
+  product: the app watches the attached window and keeps telling you the next thing to do, while
+  the question box on the first screen stays optional. One button — *Stop the coach*, on the first
+  screen or on *Triggers* — silences it, and the stop is remembered, so attaching another window
+  does not start talking again.
+- **An `online` profile no longer switches the coach off.** It runs the same loop and shows the
+  risk warning instead of refusing: the player owns the decision, the app still only reads pixels,
+  and the game's terms remain the player's responsibility. Safe mode still stops the loop.
+
+### Fixed
+
+- **The coach stopped repeating itself.** Each tick asked the question you typed, and the prompt
+  replayed the last four question/answer pairs, so a second tick fed the model its own previous
+  answer and it paraphrased it forever. The loop now asks a coaching question ("look at the screen
+  now, give the single next thing, build on the advice already given"), the coaching question is
+  dropped from the history block while its advice is kept, and the shipped prompt tells the model
+  to name the checkpoint instead of restating the plan when the screen has not changed.
+
 ## [1.18.0] - 2026-12-15
 
 ### Added

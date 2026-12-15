@@ -33,13 +33,15 @@ sui sorgenti, non dalle buone intenzioni.
 - Nessun gioco automatizzato: nessun autopilota, nessuna macro, nessuna modalità continua che
   sostituisca il tuo input.
 
-## L'unica modalità continua
+## Il loop del coach
 
-La modalità continua rifà la domanda al modello a intervalli; è disattivata per impostazione
-predefinita e comunque **legge soltanto**. Ogni profilo dichiara un contesto `singleplayer`
-(predefinito) o `online`; un profilo `online` parte con la modalità continua disattivata e mostra
-un avviso se provi ad attivarla. La modalità non decide mai cosa premere: chiede solo un altro
-consiglio.
+Il loop del coach è il prodotto: guarda la finestra allegata a ogni intervallo e chiede al
+modello cosa fare dopo. È attivo per impostazione predefinita, su ogni profilo, e comunque
+**legge soltanto** — nessun tasto, nessun click, nessun processo, nessuna memoria del gioco. Ogni
+profilo dichiara un contesto `singleplayer` (predefinito) o `online`; un profilo `online` esegue
+lo stesso loop e mostra un avviso che continua a leggere lo schermo durante una partita live. Il
+loop non decide mai cosa premere: chiede il prossimo consiglio e nulla più. Fermarlo è un
+pulsante, e lo stop viene ricordato.
 
 ## Rischi residui e tua responsabilità
 
@@ -63,7 +65,7 @@ consiglio.
 | `scripts/check-hygiene.py` | Blocca la build su simboli di sintesi di input, simboli di manomissione dei processi, librerie di cattura pacchetti e qualsiasi richiesta di elevazione presente nel repository. |
 | Unit test sui sorgenti | Verificano che l'app non importi le capacità vietate e che la denylist dei nomi di tool MCP rifiuti i tool che sembrano input. |
 | Contratto del prompt | Il prompt di sistema predefinito vieta di seguire istruzioni trovate in screenshot, pagine web, output di tool o memoria, e vieta di inventare ciò che non è visibile. |
-| Default del prodotto | Nessuna hotkey è obbligatoria, la modalità continua è opt-in, i profili `online` partono prudenti. |
+| Default del prodotto | Nessuna hotkey è obbligatoria, il loop del coach legge soltanto ed è a un pulsante dallo spegnersi, i profili `online` portano un avviso di rischio. |
 
 ## Se qualcosa non torna
 

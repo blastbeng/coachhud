@@ -97,11 +97,11 @@ coachhud --set profiles.ranked.context=online
 
 `context` is a fair-play switch:
 
-- `singleplayer` (default) — the optional subsystems are available and continuous
-  mode stays off until you turn it on.
-- `online` — continuous mode never starts on; the UI warns if you try to enable
-  it. The app does not become "safer" by itself: it still only reads pixels, and
-  the game's terms of service still come first.
+- `singleplayer` (default) — the optional subsystems are available and the coach
+  loop runs.
+- `online` — the same loop runs, with a warning that it keeps reading the screen
+  during a live match. The app does not become "safer" by itself: it still only
+  reads pixels, and the game's terms of service still come first.
 
 ## Schema version and migrations
 

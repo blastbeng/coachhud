@@ -176,18 +176,30 @@ def clipboard_block(config: Config, reader: ClipboardReader | None = None) -> tu
     return block, f"clipboard: {len(text)} characters from {chosen.name}"
 
 
-def history_block(config: Config, store: HistoryStore | None = None) -> str:
-    """Fence the last few question/answer pairs, oldest first."""
+def history_block(
+    config: Config,
+    store: HistoryStore | None = None,
+    *,
+    skip_questions: Iterable[str] = (),
+) -> str:
+    """Fence the last few question/answer pairs, oldest first.
+
+    ``skip_questions`` drops the question line of a turn whose question is a
+    coaching tick: the loop asks the same long question every interval, so only the
+    advice it produced is worth sending back to the model. The player's own
+    questions are never dropped.
+    """
     turns = int(config.get("pipeline.history_turns", 4))
     if turns <= 0:
         return ""
     chosen = store or HistoryStore(max_entries=int(config.get("delivery.history_max_entries", 500)))
     records = list(reversed(chosen.entries(limit=turns)))
+    skipped = {text.strip() for text in skip_questions if text.strip()}
     lines: list[str] = []
     for record in records:
         question = str(record.get("question", "")).strip()
         answer = str(record.get("answer", "")).strip()
-        if question:
+        if question and question not in skipped:
             lines.append(f"Q: {question[:HISTORY_QUESTION_CHARS]}")
         if answer:
             lines.append(f"A: {answer[:HISTORY_ANSWER_CHARS]}")
@@ -203,6 +215,7 @@ def build_context(
     include_clipboard: bool | None = None,
     clipboard: ClipboardReader | None = None,
     history: HistoryStore | None = None,
+    skip_history_questions: Iterable[str] = (),
 ) -> tuple[dict[str, str], tuple[str, ...]]:
     """Return the prompt context values and the notes collected while reading them."""
     notes: list[str] = []
@@ -218,7 +231,7 @@ def build_context(
     values = {
         "question": question,
         "context": "\n\n".join(blocks),
-        "history": history_block(config, history),
+        "history": history_block(config, history, skip_questions=skip_history_questions),
     }
     return values, tuple(notes)
 

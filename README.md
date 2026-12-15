@@ -11,13 +11,16 @@
 **[Getting started](https://blastbeng.github.io/coachhud/getting-started/)** ·
 **[Sponsor this project](https://github.com/sponsors/blastbeng)**
 
-**A read-only desktop gaming coach: pick a window, ask a vision model for advice, read the answer
-without leaving the game.**
+**A read-only desktop gaming coach: pick a window, and it watches it and tells you what to do
+next, without leaving the game.**
 
 CoachHUD is a Windows and Linux desktop application. You choose with the mouse the window the
-model is allowed to look at; the app reads only those pixels and delivers the answer to an overlay
-panel, a toast, a spoken message or the history — never taking focus away from the game. It is
-game-agnostic and provider-agnostic: any window, any supported model, your own prompt.
+model is allowed to look at; from then on the coach reads those pixels on an interval and delivers
+the next move — a quest step, a route, an item, where to stand — to an overlay panel, a toast, a
+spoken message or the history, never taking focus away from the game. Each piece of advice builds
+on what it already told you in the session, so it moves with the screen instead of repeating
+itself. A question box is there when you want to ask something specific. It is game-agnostic and
+provider-agnostic: any window, any supported model, your own prompt.
 
 ![The CoachHUD Ask page over a live Path of Exile 2 session: attached window with live preview, the question box, Ask now and quest advice from the bundled model](docs/assets/screenshots/app-window.png)
 
@@ -49,6 +52,13 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
   queue, text-to-speech, an append-only history you can search, copy and export from inside the
   window, and a clipboard copy that only writes the answer you just asked for. None of them takes
   focus or intercepts a click meant for the game.
+- **It coaches while you play, on by default.** The loop reads the attached window every 30
+  seconds and answers a coaching question — "what is the next thing to do, given what you already
+  advised" — so consecutive answers describe what changed instead of echoing the last one. It arms
+  itself when a window is attached, one button stops it (and the stop is remembered), and an
+  `online` profile runs it with a warning; the hotkey stays optional and *Ask now* is always
+  there. Guardrails in code: attached window required, 5–600 s interval, a bounded ask count and a
+  stop on the first error.
 - **Web search, on by default.** SearXNG first (JSON, then HTML), optional keyed engines, a disk
   cache, and results injected as untrusted blocks with plain-text citations.
 - **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global
@@ -76,8 +86,8 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
 
 ## What it is
 
-- A second monitor with a language model behind it: screenshots of **your** window, a question, a
-  concise answer in your language, on the channel you chose.
+- A second monitor with a language model behind it: screenshots of **your** window, a coach that
+  keeps giving the next step in your language, on the channel you chose.
 - Read-only by construction: pixels of the attached window, and on explicit request clipboard text
   you copied yourself. It never generates input.
 - Local-first: keys in the OS keyring, memory in a local database, no telemetry, no account.

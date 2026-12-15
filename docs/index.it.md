@@ -1,13 +1,14 @@
 # CoachHUD
 
-**Un coach da scrivania in sola lettura.** Scegli una finestra con il mouse, fai una domanda a un
-modello vision e leggi la risposta sul canale che hai scelto — senza uscire dal gioco.
+**Un coach da scrivania in sola lettura.** Scegli una finestra con il mouse e lui la guarda e ti
+dice la prossima cosa da fare, sul canale che hai scelto — senza uscire dal gioco.
 
 CoachHUD è un'applicazione desktop per Windows e Linux. Scegli con il mouse la finestra che il
-modello può guardare; l'app legge solo quei pixel e consegna la risposta a un pannello in overlay,
-a un toast, a un messaggio parlato o alla cronologia — senza mai togliere il focus al gioco. È
-generica rispetto al gioco e al provider: qualsiasi finestra, qualsiasi modello supportato, il tuo
-prompt.
+modello può guardare; da quel momento il coach legge quei pixel a intervalli e consegna la prossima
+mossa a un pannello in overlay, a un toast, a un messaggio parlato o alla cronologia, senza mai
+togliere il focus al gioco. I consigli si costruiscono su quelli già dati nella sessione. Una
+casella per le domande c'è quando vuoi chiedere qualcosa di preciso. È generica rispetto al gioco e
+al provider: qualsiasi finestra, qualsiasi modello supportato, il tuo prompt.
 
 ![La pagina Chiedi di CoachHUD su una sessione reale di Path of Exile 2: finestra agganciata con anteprima dal vivo, la casella della domanda, Chiedi ora e i consigli sulle quest del modello incluso](assets/screenshots/app-window.png)
 
@@ -35,6 +36,11 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
 
 ## Funzioni
 
+- **Fa il coach mentre giochi, attivo di default.** Il loop legge la finestra allegata ogni 30
+  secondi e risponde a una domanda da coach — la prossima cosa da fare, viste le condizioni attuali
+  e i consigli già dati — così le risposte consecutive descrivono cosa è cambiato invece di
+  ripetere l'ultima. Si arma da solo quando colleghi una finestra, un pulsante lo ferma, e un
+  profilo `online` lo esegue con un avviso.
 - **Cattura della finestra, nient'altro.** Selettore in stile OBS con anteprima dal vivo e bordo;
   viene letta solo l'area client della finestra che agganci, tramite le stesse API user-mode che usa
   un programma di registrazione — Windows Graphics Capture su Windows, `mss` su X11, e `mss` come

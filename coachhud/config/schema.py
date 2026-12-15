@@ -548,8 +548,9 @@ SECTIONS: tuple[Section, ...] = (
             Field(
                 "continuous_enabled",
                 "bool",
-                False,
-                "Re-ask on a timer. Off by default, also for online profiles.",
+                True,
+                "Coach the player on a timer: look at the window again and say what to do next. "
+                "On by default, on every profile, and switched off from the main window.",
             ),
             Field(
                 "continuous_interval_s",

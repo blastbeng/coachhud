@@ -364,16 +364,20 @@
     - scripts/qa-walk.py#shell.shutdown
 
 - id: triggers.hotkey_and_continuous
-  name: The optional accelerator and continuous timer, live on the Triggers page
+  name: The coach runs by default, the accelerator is optional, and one switch silences both
   milestone: M7
   state: works
   tests:
     - tests/test_ui_main.py::test_the_window_registers_the_configured_stored_accelerator
     - tests/test_ui_main.py::test_the_accelerator_asks_through_the_same_path_as_the_button
-    - tests/test_ui_main.py::test_the_continuous_button_starts_and_stops_the_timer
+    - tests/test_ui_main.py::test_the_coach_starts_itself_and_the_button_silences_it
     - tests/test_ui_main.py::test_a_refused_accelerator_is_explained_and_ask_now_keeps_working
     - tests/test_ui_main.py::test_saving_a_changed_accelerator_rebinds_the_window
-    - tests/test_ui_main.py::test_an_online_profile_refuses_to_start_continuous_mode_from_the_page
+    - tests/test_ui_main.py::test_an_online_profile_coaches_and_shows_the_risk_warning
+    - tests/test_ui_main.py::test_a_configuration_with_the_coach_off_does_not_start_it
+    - tests/test_triggers.py::test_each_tick_asks_the_coaching_question_not_the_last_one
+    - tests/test_triggers.py::test_the_players_focus_rides_along_with_the_coaching_question
+    - tests/test_pipeline.py::test_history_block_drops_a_coaching_tick_but_keeps_its_advice
     - scripts/qa-walk.py#shell.triggers
 
 - id: tts.stop_control
@@ -426,6 +430,25 @@
     - tests/test_ui_history.py::test_delete_all_needs_two_clicks_and_removes_the_file
     - tests/test_ui_history.py::test_the_window_opens_the_history_from_its_button
     - scripts/qa-walk.py#shell.history
+
+- id: settings.config_transfer
+  name: Export, import and reset the configuration from the window, and a safe-mode switch
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_config_transfer.py::test_export_writes_a_file_the_loader_accepts
+    - tests/test_config_transfer.py::test_import_rejects_a_typo_instead_of_ignoring_it
+    - tests/test_config_transfer.py::test_reset_keeps_the_consents_and_nothing_else
+    - tests/test_ui_config_transfer.py::test_export_writes_the_configuration_the_window_shows
+    - tests/test_ui_config_transfer.py::test_import_adopts_the_file_and_writes_it_over_the_running_one
+    - tests/test_ui_config_transfer.py::test_a_broken_import_names_the_problem_and_changes_nothing
+    - tests/test_ui_config_transfer.py::test_the_pages_show_what_was_imported_and_a_save_keeps_it
+    - tests/test_ui_config_transfer.py::test_reset_returns_the_shipped_defaults_and_keeps_the_consents
+    - tests/test_ui_config_transfer.py::test_the_safe_mode_switch_persists_and_explains_itself
+    - tests/test_ui_config_transfer.py::test_the_three_buttons_are_reachable_with_the_keyboard
+    - scripts/qa-walk.py#shell.config_export
+    - scripts/qa-walk.py#shell.config_import
+    - scripts/qa-walk.py#shell.config_reset
 
 - id: capture.probe_consent_ui
   name: The probe allowlist and its consent have a control in the window

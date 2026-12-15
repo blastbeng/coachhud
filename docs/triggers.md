@@ -7,9 +7,9 @@ There are three triggers:
 
 | Trigger | What it is | Default |
 | --- | --- | --- |
-| *Ask now* | A button in the app window. One click, one request. | Always available |
+| The coach loop | Looks at the attached window on an interval and says the next thing to do, inside fixed guards. | On |
+| *Ask now* | A button in the app window. One click, one request, any time. | Always available |
 | Hotkey | An optional system-wide accelerator that does the same as the button. | Off |
-| Continuous mode | Re-asks on a timer, inside fixed guards. | Off |
 
 No feature needs a hotkey. The button and the overlay work with no accelerator configured.
 
@@ -79,39 +79,47 @@ Saving the settings re-registers the accelerator immediately: the old combinatio
 and the new one bound, so the page never describes a process that no longer exists. Closing the
 window releases it, so the game gets the combination back.
 
-## Continuous mode
+## The coach loop
 
-Continuous mode re-asks the same question on a timer. It is a convenience for slow, turn-based
-or single-player games — never an autopilot: it does not press keys, does not play, and the
-model's answer still reaches you through the channels you chose.
+The coach is what CoachHUD is for. While a window is attached it looks at the screen again on
+an interval and tells you the next thing to do — a quest step, a route, an item, where to stand,
+which target to hit — grounded in what is on screen *now* and in the advice it already gave in
+this session. Typing a question is optional: it becomes an extra focus, never the thing that
+starts the coach.
 
 ```toml
 [triggers]
-continuous_enabled = false       # off by default
+continuous_enabled = true        # on by default, on every profile
 continuous_interval_s = 30       # minimum 5, maximum 600
 continuous_max_asks = 20         # one run stops after this many asks
 continuous_stop_on_error = true  # stop on the first failed ask
 ```
 
+Each tick asks a coaching question ("look at the screen now, give the single next thing, build
+on the advice already given"), not the question you typed, so two ticks never produce two copies
+of the same sentence. The advice the coach already gave comes back as the history block; if the
+screen has not changed, the answer says which checkpoint is still open instead of repeating the
+plan.
+
 The guards are in the code, not in the documentation:
 
 | Guard | Behaviour |
 | --- | --- |
-| Off by default | Nothing starts a timer unless you enable it. |
-| Online profiles | A profile with `context = "online"` has continuous mode forced off, with a warning: re-asking on a timer during a live match is not a pattern this product supports. |
-| Attached window | With no window attached the timer stops and says why. |
+| On by default | The coach arms itself as soon as a window is attached. |
+| One switch | *Stop the coach* on the first screen or on *Triggers* silences it; a stop is remembered, attaching another window does not talk over you. |
+| Online profiles | `context = "online"` runs the coach like any other profile, with a warning that it keeps reading the screen during a live match. |
+| Attached window | With no window attached the timer never starts and says why. |
 | Interval floor | Below 5 seconds the interval is raised to 5. |
 | Ask cap | The run stops after `continuous_max_asks` asks. |
 | Errors | The first failed ask stops the run by default, so a broken key does not burn the budget. |
 | One at a time | A tick while a request is still in flight is skipped, not queued. |
 
-Pause and resume keep the ask count; stopping starts from zero next time. Continuous mode is
-per run: closing the app ends it.
+It is never an autopilot: it does not press keys, does not play, and the answer reaches you
+through the channels you chose. Pause and resume keep the ask count; stopping starts from zero
+next time. The loop is per run: closing the app ends it.
 
-The *Triggers* page owns the run: *Start continuous mode* arms it with the question in the
-box, the same button then reads *Stop continuous mode*, and the line under it names the ask
-count (`{asks} of {max}`), a pause, or the exact reason it could not start — including the
-refusal on an `online` profile.
+The first screen shows the loop and its switch; the *Triggers* page shows the same state with
+the accelerator line, the ask count (`{asks} of {max}`) and the exact reason it stopped.
 
 ## Inspect the configuration
 

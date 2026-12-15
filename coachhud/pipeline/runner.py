@@ -47,8 +47,12 @@ from coachhud.providers.budget import BudgetExceeded, SessionBudget
 from coachhud.providers.registry import create as create_provider
 from coachhud.search import SearchError, SearchService, search_enabled
 from coachhud.security.untrusted import fence
+from coachhud.triggers.controller import COACH_QUESTION
 
-DEFAULT_QUESTION = "What should I do now? Look at the screen and tell me the next move."
+DEFAULT_QUESTION = (
+    "You are the player's coach. Look at the screen now and tell the player the single next "
+    "thing to do, building on the advice already given in the recent history."
+)
 DEFAULT_LINE_LIMIT = 12
 CHARS_PER_LINE = 120
 MAX_TOOL_ROUNDS = 3
@@ -381,6 +385,9 @@ class Pipeline:
             include_clipboard=include_clipboard,
             clipboard=self._clipboard,
             history=self._history,
+            # The coaching tick repeats the same long question every interval: replaying
+            # it verbatim crowds out the advice, which is the part worth remembering.
+            skip_history_questions=(COACH_QUESTION, DEFAULT_QUESTION),
         )
         notes.extend(context_notes)
         values.update(

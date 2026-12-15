@@ -61,11 +61,11 @@ conferma della schermata.
 
 `context` è un'impostazione di fair play, non un'etichetta:
 
-- `singleplayer` — **il default**. La modalità continua è disponibile, perché non c'è nessun
-  altro nel gioco che possa trarne vantaggio.
-- `online` — la modalità continua è forzata **spenta** e l'app mostra l'avviso: richiedere a
-  intervalli in un gioco competitivo è il tipo di automazione che CoachHUD non fa. Puoi comunque
-  chiedere quando vuoi, con il pulsante, la hotkey opzionale o `--ask`.
+- `singleplayer` — **il default**. Il loop del coach guarda la finestra e dà consigli, perché non
+  c'è nessun altro nel gioco che possa trarne vantaggio.
+- `online` — lo stesso loop è attivo e l'app mostra l'avviso: continua a leggere lo schermo
+  durante una partita live. Non gioca mai al posto tuo, e le condizioni del gioco restano una tua
+  responsabilità.
 
 Cambiare il flag non disattiva mai la possibilità di chiedere e non cambia cosa viene catturato:
 la pipeline è la stessa. Toglie solo la funzione che giocherebbe al posto tuo in background.

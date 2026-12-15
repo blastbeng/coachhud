@@ -276,6 +276,22 @@ def test_history_block_is_oldest_first_and_fenced(tmp_path) -> None:
     assert block.index("question 1") < block.index("question 2")
 
 
+def test_history_block_drops_a_coaching_tick_but_keeps_its_advice(tmp_path) -> None:
+    """The loop asks the same long question every interval: only its advice comes back."""
+    from coachhud.delivery import Answer
+    from coachhud.triggers import COACH_QUESTION
+
+    store = HistoryStore(tmp_path / "history.jsonl", max_entries=10)
+    store.append(Answer(text="take the left corridor", question=COACH_QUESTION))
+    store.append(Answer(text="open the map", question="where is the quest?"))
+    config = make_config(tmp_path)
+    config.set("pipeline.history_turns", 2)
+    block = history_block(config, store, skip_questions=(COACH_QUESTION,))
+    assert "take the left corridor" in block
+    assert COACH_QUESTION[:40] not in block
+    assert "where is the quest?" in block
+
+
 # -- request log -------------------------------------------------------------
 
 

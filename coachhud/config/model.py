@@ -375,20 +375,24 @@ class Config:
 
     # -------------------------------------------------------------------- effective
     def effective(self) -> Config:
-        """Return the configuration after safe mode and profile rules are applied.
+        """Return the configuration after safe mode is applied.
 
         Safe mode is a promise, not a hint: it disables every optional subsystem
-        before anything else reads the config. An online profile never starts with
-        continuous mode on, regardless of what the file says.
+        before anything else reads the config. It also stops the coach: a safe-mode
+        run asks nothing on a timer. The ``online`` context no longer forces
+        continuous mode off — the window shows the risk warning instead, and the
+        player keeps the switch.
         """
         data = _clone(self.data)
         if data.get("app", {}).get("safe_mode"):
             for section in ("search", "memory", "mcp"):
                 if isinstance(data.get(section), dict):
                     data[section]["enabled"] = False
-        profile = self.profile()
-        if profile.get("context") == "online":
-            data["triggers"]["continuous_enabled"] = False
+            # Safe mode is a promise about what runs, not only about what is sent: the
+            # coaching loop stops too, so a diagnostic session asks nothing on a timer.
+            triggers = data.get("triggers")
+            if isinstance(triggers, dict):
+                triggers["continuous_enabled"] = False
         return Config(data, self.source_path, self._mtime_ns)
 
     # ---------------------------------------------------------------------- persist

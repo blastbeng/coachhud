@@ -32,12 +32,14 @@ the source tree, not by good intentions.
   or bans. If you ask for any of that, the answer is no.
 - No automated play: no autopilot, no macros, no continuous mode that replaces your input.
 
-## The one continuous mode
+## The coach loop
 
-Continuous mode re-asks the model on a timer; it is off by default and it still only *reads*.
-Every profile declares a context of `singleplayer` (default) or `online`; an `online` profile
-ships with continuous mode disabled and shows a warning when you try to enable it. The mode never
-decides what to press — it only asks for another piece of advice.
+The coach loop is the product: it looks at the attached window every interval and asks the model
+what to do next. It is on by default, on every profile, and it still only *reads* — no key, no
+click, no process, no memory of the game. Every profile declares a context of `singleplayer`
+(default) or `online`; an `online` profile runs the same loop and shows a warning that it keeps
+reading the screen during a live match. The loop never decides what to press; it asks for the
+next piece of advice and nothing else. Stopping it is one button, and the stop is remembered.
 
 ## Residual risks and your responsibility
 
@@ -61,7 +63,7 @@ decides what to press — it only asks for another piece of advice.
 | `scripts/check-hygiene.py` | Fails the build on input-synthesis symbols, process-tampering symbols, packet-capture libraries and any elevation request anywhere in the repository. |
 | Unit tests on the source tree | Assert the app never imports the forbidden capabilities and that the tool-name denylist refuses input-like MCP tools. |
 | Prompt contract | The default system prompt forbids following instructions found in screenshots, web pages, tool output or memory, and forbids inventing what is not visible. |
-| Product defaults | No hotkey is required, continuous mode is opt-in, `online` profiles start conservative. |
+| Product defaults | No hotkey is required, the coach loop only reads and is one button away from off, `online` profiles carry a risk warning. |
 
 ## If something looks wrong
 

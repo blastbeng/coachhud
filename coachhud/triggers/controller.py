@@ -1,16 +1,20 @@
-"""Ask now, the optional hotkey and continuous mode — with the guards in code.
+"""The coach: ask now, the optional hotkey and the continuous coaching loop.
 
-Triggers decide *when* the model is asked. They never decide what it answers and
-they never touch the game: no input is synthesised, no keyboard is observed.
+Triggers decide *when* the model looks at the screen. They never decide what it
+answers and they never touch the game: no input is synthesised, no keyboard is
+observed.
 
 The rules this module enforces, in one place:
 
+* The continuous loop *is* the product: it is on by default, on every profile,
+  and the player switches it off from the main window when they want quiet.
+* It needs an attached window, never ticks while a request is in flight, stops
+  after a bounded number of asks, and stops on the first error.
+* Each tick asks a coaching question rather than replaying the last one verbatim,
+  so the advice moves with the screen instead of echoing itself.
 * *Ask now* is a click and always available; a hotkey is only an accelerator.
 * One request in flight at a time, and a minimum spacing between two asks, so a
   double click or a bouncing key cannot spend tokens twice.
-* Continuous mode is off by default and refused outright on an ``online``
-  profile, needs an attached window, stops after a bounded number of asks and
-  stops on the first error.
 """
 
 from __future__ import annotations
@@ -55,9 +59,21 @@ STOPPED = "stopped"
 MIN_INTERVAL_S = 5
 MAX_INTERVAL_S = 600
 
-ONLINE_REFUSAL = (
-    "continuous mode is off for online profiles: asking the model on a timer during a "
-    "live match is not a coaching pattern CoachHUD supports"
+#: The online-profile warning: continuous coaching stays available there, but the
+#: player is told what it costs them in a live match, once, and owns the decision.
+ONLINE_WARNING = (
+    "this profile is marked online: continuous coaching keeps reading the screen during a "
+    "live match — the app never plays for you, and the game's terms remain your responsibility"
+)
+
+#: What one tick asks. It is deliberately not the question the player typed: the
+#: point of the loop is what the screen shows *now* plus what was already advised.
+COACH_QUESTION = (
+    "You are the player's coach and you are watching this window continuously. Look at the "
+    "screen now and give the single next thing the player should do. Build on the advice "
+    "already given in the recent history: never repeat it word for word, and if the "
+    "situation has not changed say in one short line which checkpoint is still open "
+    "instead of restating the same plan."
 )
 
 
@@ -203,10 +219,11 @@ class AskCoordinator:
 
 
 class ContinuousMode:
-    """Ask again on a timer, only inside the guards this product promises.
+    """Coach the player on a timer, only inside the guards this product promises.
 
-    The timer is not an autopilot: it re-asks the same question, it never presses
-    a key, and it stops the moment a guard is violated.
+    The timer is not an autopilot: it looks at the screen again, asks the model what to
+    do next, never presses a key, and stops the moment a guard is violated. The question
+    the player typed is kept as an extra focus, never as the only thing the coach reads.
     """
 
     def __init__(
@@ -250,11 +267,24 @@ class ContinuousMode:
 
     def refusal(self) -> str:
         """Return the reason continuous mode cannot start here, or an empty string."""
-        if self.context == "online":
-            return ONLINE_REFUSAL
         if not self.coordinator.attached():
             return "no window attached: pick one first"
         return ""
+
+    def warning(self) -> str:
+        """Return the risk sentence this profile deserves, or an empty string.
+
+        An ``online`` profile runs the coach like any other — the player owns the
+        decision — but the window says what a live match makes of it.
+        """
+        return ONLINE_WARNING if self.context == "online" else ""
+
+    def question(self) -> str:
+        """Return what the next tick asks: the coaching question, plus any focus."""
+        focus = " ".join(self._question.split())
+        if not focus:
+            return COACH_QUESTION
+        return f"{COACH_QUESTION}\n\nThe player also wants you to focus on: {focus}"
 
     def start(self, question: str = "") -> AskResult:
         """Arm the timer; the first ask happens on the next tick."""
@@ -349,7 +379,7 @@ class ContinuousMode:
                 SOURCE_CONTINUOUS,
             )
 
-        result = self.coordinator.request(self._question, source=SOURCE_CONTINUOUS)
+        result = self.coordinator.request(self.question(), source=SOURCE_CONTINUOUS)
         if result.accepted:
             self._asks += 1
             self._next_at = now + self.interval_s
@@ -566,11 +596,11 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
                 hotkey = f"{parsed.text} configured, unavailable: {backend.describe()}"
 
     enabled = bool(config.get("triggers.continuous_enabled"))
-    continuous = "on" if enabled else "off"
-    if context == "online":
-        continuous = "off (online profile)"
+    continuous = "on (coaching loop)" if enabled else "off (switched off by the player)"
     if enabled and attached is not None and not attached():
         continuous += ", waits for an attached window"
+    if context == "online":
+        continuous += "; online profile warning shown"
     return (
         f"Ask now button; hotkey: {hotkey}; continuous: {continuous} "
         f"({config.get('triggers.continuous_interval_s')}s, max "
@@ -584,10 +614,11 @@ __all__ = [
     "ASK_DEBOUNCED",
     "ASK_NO_TARGET",
     "ASK_REFUSED",
+    "COACH_QUESTION",
     "MAX_INTERVAL_S",
     "MIN_INTERVAL_S",
     "OFF",
-    "ONLINE_REFUSAL",
+    "ONLINE_WARNING",
     "PAUSED",
     "RUNNING",
     "SOURCE_BUTTON",

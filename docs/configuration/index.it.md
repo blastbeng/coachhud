@@ -99,10 +99,10 @@ coachhud --set profiles.ranked.context=online
 
 `context` è un interruttore di fair play:
 
-- `singleplayer` (predefinito) — tutto l'opzionale è disponibile, la modalità
-  continua resta spenta finché non la attivi.
-- `online` — la modalità continua non parte mai attiva; l'interfaccia mostra un
-  avviso se provi ad accenderla. L'app non diventa più sicura da sola: legge
+- `singleplayer` (predefinito) — tutto l'opzionale è disponibile e il loop del
+  coach è attivo.
+- `online` — lo stesso loop è attivo, con un avviso che continua a leggere lo
+  schermo durante una partita live. L'app non diventa più sicura da sola: legge
   comunque solo pixel, e i termini di servizio del gioco vengono comunque prima.
 
 ## Versione dello schema e migrazioni
