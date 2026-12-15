@@ -30,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CI on Windows went red for a reason that was not the product: the offscreen platform
+  found no font directory inside the PySide6 wheel, painted no text at all, and then every
+  character looked like a missing glyph — while a toast rendered as an empty image. The
+  gate chain and `tests/conftest.py` now point the basic font database at the system fonts
+  (`QT_QPA_FONTDIR`), and the tofu check asks a control character whether the platform
+  paints text before it accuses a catalog, so a font-less environment reports that instead
+  of failing every locale.
 - `scripts/gen-ts.py` dropped the keys a locale has and English does not, so the compiled
   catalog the interface actually reads carried no Russian plural form: the window would
   have said `3 серверов` for every count. Both the generator and the reader now take the

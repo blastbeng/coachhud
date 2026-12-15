@@ -158,6 +158,9 @@ PSEUDO_MIN_DIFF = 0.05
 UNMAPPED_CODEPOINT = "\U0010ffff"
 #: Every glyph is drawn on the same canvas, so the tofu box and a real glyph are comparable.
 GLYPH_CANVAS = (48, 48)
+#: A character every font is expected to have: if this one paints nothing, the platform
+#: has no font database and the tofu check cannot mean anything.
+_GLYPH_CONTROL = "M"
 
 
 def _difference(image, other, size: tuple[int, int]) -> float:
@@ -491,6 +494,16 @@ def _assert_no_tofu(code: str, failures: list[str]) -> None:
     characters = sorted(
         {char for value in strings.values() for char in value if not char.isspace()}
     )
+    if not _text_paints():
+        # A platform without a font database paints no text at all, so every character
+        # would look like a missing glyph. Saying it once is honest; failing every locale
+        # is a false red, and skipping in silence is worse than both.
+        print(
+            f"{code}: the offscreen platform paints no text (no font database), so the "
+            "tofu check cannot run here — level 2 and level 3, on a real display, are where "
+            "glyphs are proven"
+        )
+        return
     box = _glyph_pixels(UNMAPPED_CODEPOINT)
     missing = [char for char in characters if _glyph_pixels(char) == box]
     if missing:
@@ -500,6 +513,15 @@ def _assert_no_tofu(code: str, failures: list[str]) -> None:
         )
         return
     print(f"{code}: {len(characters)} distinct characters render, no tofu")
+
+
+def _text_paints() -> bool:
+    """Return whether this platform paints text into an image at all.
+
+    It is the control the tofu check needs: a ``QPainter`` with no font database draws
+    nothing, and comparing nothing against nothing reports the whole catalog as tofu.
+    """
+    return _glyph_pixels(_GLYPH_CONTROL) != _glyph_pixels(" ")
 
 
 def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:

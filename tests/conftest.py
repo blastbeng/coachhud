@@ -14,6 +14,7 @@ things make that true and both live here:
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -21,6 +22,18 @@ import pytest
 
 # The platform must be decided before any test imports PySide6.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# The offscreen plugin finds no fonts inside a PySide6 wheel on Windows and then paints no
+# text at all: every render would be textless and every character would look like a
+# missing glyph. The basic font database reads `QT_QPA_FONTDIR`, so point it at the system
+# fonts — same rule as the platform, a default the developer can override.
+if sys.platform == "win32":
+    os.environ.setdefault(
+        "QT_QPA_FONTDIR",
+        str(
+            Path(os.environ.get("WINDIR") or os.environ.get("SYSTEMROOT") or r"C:\Windows")
+            / "Fonts"
+        ),
+    )
 
 #: The two folders the app owns on a real machine; the suite must not touch them.
 REAL_DIRS: tuple[Path, ...] = (

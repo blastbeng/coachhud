@@ -95,6 +95,11 @@ ORDER = [
 ]
 
 
+def _windows_font_dir() -> Path:
+    """Return the folder Windows keeps its fonts in, without importing anything exotic."""
+    return Path(os.environ.get("WINDIR") or os.environ.get("SYSTEMROOT") or r"C:\Windows") / "Fonts"
+
+
 def _environment(home: Path | None = None) -> dict[str, str]:
     """Return the child environment: headless Qt, throwaway data, no bytecode noise.
 
@@ -105,6 +110,13 @@ def _environment(home: Path | None = None) -> dict[str, str]:
     """
     env = dict(os.environ)
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
+    # The offscreen plugin looks for its font directory inside the Qt package, and a
+    # PySide6 wheel on Windows can ship without one: the platform then has no fonts, every
+    # render comes out textless and every character looks like a missing glyph. Pointing
+    # the basic font database at the system fonts is the documented knob, and it is only a
+    # default like the platform above.
+    if sys.platform == "win32":
+        env.setdefault("QT_QPA_FONTDIR", str(_windows_font_dir()))
     # No gate may open a window: a bare ``coachhud`` invocation stays headless here.
     env["COACHHUD_NO_GUI"] = "1"
     env.setdefault("PYTHONIOENCODING", "utf-8")

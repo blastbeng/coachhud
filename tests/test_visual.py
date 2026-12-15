@@ -174,6 +174,9 @@ def test_a_glyph_no_font_has_is_detected_as_tofu() -> None:
         pytest.skip(reason)
     module = _visual_module()
 
+    if not module._text_paints():
+        pytest.skip("this offscreen platform has no font database and paints no text")
+
     box = module._glyph_pixels(module.UNMAPPED_CODEPOINT)
     assert module._glyph_pixels("A") != box
     # The noncharacters of plane 16 all paint the same box: that is what makes the
@@ -195,6 +198,29 @@ def test_a_glyph_no_font_has_is_detected_as_tofu() -> None:
     assert len(failures) == 1
     assert "no glyph" in failures[0]
     assert "U+10FFFD" in failures[0]
+
+
+def test_a_platform_that_paints_no_text_does_not_accuse_every_locale(monkeypatch, capsys) -> None:
+    """A font-less offscreen platform must say so once, not report tofu for 83 characters.
+
+    The Windows offscreen plugin paints no text when the wheel ships no font directory, and
+    every character then looks like the missing-glyph box: that red was about the runner, not
+    about the catalog. The control character is what tells the two apart.
+    """
+    pytest.importorskip("PySide6")
+    from coachhud.delivery.qtapp import ensure_app
+
+    application, reason = ensure_app()
+    if application is None:  # pragma: no cover - a machine with no Qt runtime
+        pytest.skip(reason)
+    module = _visual_module()
+
+    monkeypatch.setattr(module, "_text_paints", lambda: False)
+    failures: list[str] = []
+    module._assert_no_tofu("en", failures)
+
+    assert failures == []
+    assert "paints no text" in capsys.readouterr().out
 
 
 def test_out_writes_every_locale_where_it_was_told_to(tmp_path) -> None:
