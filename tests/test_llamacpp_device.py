@@ -83,7 +83,6 @@ def test_no_device_still_works_on_the_cpu() -> None:
     choice = choose_device(DevicesReport(notes=("no GPU detected",)))
     assert choice.cpu_only is True
     assert choice.indices == ()
-    assert choice.device_args == ()
     assert "CPU" in choice.describe()
 
 
@@ -120,7 +119,7 @@ def test_split_needs_two_devices_and_weights() -> None:
     devices = parse_nvidia_smi(NVIDIA_TWO)
     choice = choose_device(devices, "split", tensor_split=[0.7, 0.3])
     assert choice.indices == (0, 1)
-    assert choice.device_args == ("--device", "0,1", "--tensor-split", "0.7,0.3")
+    assert choice.tensor_split == (0.7, 0.3)
     with pytest.raises(DeviceError):
         choose_device(parse_nvidia_smi(NVIDIA_ONE), "split", tensor_split=[1.0])
 
@@ -152,4 +151,34 @@ def test_enumeration_takes_an_injected_source() -> None:
 
 def test_a_choice_with_one_device_has_no_split_flag() -> None:
     choice: Choice = choose_device(parse_nvidia_smi(NVIDIA_ONE))
-    assert choice.device_args == ("--device", "0")
+    assert choice.indices == (0,)
+    assert choice.tensor_split == ()
+
+
+# --------------------------------------------------------- the build, per vendor
+def test_each_vendor_names_its_own_build_first() -> None:
+    """CUDA for NVIDIA, Vulkan for AMD and Intel: one table, so they cannot drift."""
+    from coachhud.llamacpp.device import VENDOR_CHOICES, recommended_backend
+
+    assert VENDOR_CHOICES["nvidia"][0] == "cuda"
+    assert VENDOR_CHOICES["amd"] == ("vulkan",)
+    assert VENDOR_CHOICES["intel"] == ("vulkan",)
+    nvidia = (Device(index=0, name="RTX 3060", total_mb=12288, free_mb=11000, backend="nvidia"),)
+    amd = (Device(index=0, name="RX 7800 XT", total_mb=16368, free_mb=15000, backend="amd"),)
+    assert recommended_backend(nvidia, system="win32") == "cuda"
+    assert recommended_backend(amd, system="win32") == "vulkan"
+
+
+def test_a_machine_with_no_gpu_gets_the_build_that_runs_there() -> None:
+    from coachhud.llamacpp.device import recommended_backend
+
+    assert recommended_backend((), system="win32") == "cpu"
+    # macOS publishes no CPU build: its fallback is Metal, and the answer says so.
+    assert recommended_backend((), system="darwin") == "metal"
+
+
+def test_a_build_the_platform_does_not_publish_falls_through() -> None:
+    from coachhud.llamacpp.device import recommended_backend
+
+    nvidia = (Device(index=0, name="RTX 3060", total_mb=12288, free_mb=11000, backend="nvidia"),)
+    assert recommended_backend(nvidia, system="darwin") == "metal"

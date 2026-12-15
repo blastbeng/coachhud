@@ -79,17 +79,6 @@ class Choice:
     cpu_only: bool = False
     coexistence: bool = False
 
-    @property
-    def device_args(self) -> tuple[str, ...]:
-        """Return the ``llama-server`` flags that pin this choice."""
-        args: list[str] = []
-        if self.indices:
-            args += ["--device", ",".join(str(index) for index in self.indices)]
-        if len(self.indices) > 1 and self.tensor_split:
-            split = ",".join(f"{weight:g}" for weight in self.tensor_split)
-            args += ["--tensor-split", split]
-        return tuple(args)
-
     def describe(self) -> str:
         if self.cpu_only:
             return f"CPU only: {self.reason}"
@@ -380,17 +369,74 @@ def total_ram_mb() -> int:
     return _meminfo_ram_mb() or _win32_ram_mb()
 
 
+#: Which builds each vendor's cards can run, default first. CUDA is NVIDIA's own runtime and
+#: the fastest path there; Vulkan is the portable build, and on an NVIDIA card it stays a
+#: real choice because a driver release can disagree with CUDA. AMD and Intel have no CUDA
+#: at all, so Vulkan is the only build offered on those cards. One table, so the default of
+#: a vendor and the choices it offers can never drift apart.
+VENDOR_CHOICES = {
+    "nvidia": ("cuda", "vulkan"),
+    "amd": ("vulkan",),
+    "intel": ("vulkan",),
+    "apple": ("metal",),
+}
+
+#: The build a vendor's cards want when nobody chose one: the first entry above.
+VENDOR_BACKENDS = {vendor: builds[0] for vendor, builds in VENDOR_CHOICES.items()}
+
+
+def recommended_backend(
+    devices: Sequence[Device] | DevicesReport, *, system: str | None = None
+) -> str:
+    """Return the build this machine should download: CUDA for NVIDIA, Vulkan for the rest.
+
+    ``auto`` is not a build: it is this function. The vendor decides, because CUDA cannot
+    run an AMD card and a Vulkan build leaves NVIDIA performance on the table; the platform
+    decides next, because a build that is not published cannot be downloaded whatever the
+    vendor says; and a machine with no GPU at all gets the CPU build, which always works.
+    """
+    from coachhud.llamacpp.binary import available_backends
+
+    found = devices.devices if isinstance(devices, DevicesReport) else tuple(devices)
+    published = available_backends(system)
+    for device in found:
+        wanted = VENDOR_BACKENDS.get((device.backend or "").casefold(), "")
+        if wanted and wanted in published:
+            return wanted
+    if not found:
+        # macOS publishes no CPU build at all: its "no GPU" fallback is Metal, so the
+        # answer has to come from the platform, not from the word "cpu".
+        return "cpu" if "cpu" in published else (published[-1] if published else "cpu")
+    for fallback in ("vulkan", "cpu"):
+        if fallback in published:
+            return fallback
+    return published[0] if published else "cpu"
+
+
+def backend_reason(devices: Sequence[Device] | DevicesReport, backend: str) -> str:
+    """Return the sentence that explains a backend choice, for ``--llamacpp`` and the UI."""
+    found = devices.devices if isinstance(devices, DevicesReport) else tuple(devices)
+    if not found:
+        return "no GPU was detected, so the CPU build is the one that runs"
+    vendors = ", ".join(sorted({(device.backend or "unknown").casefold() for device in found}))
+    return f"{backend} is the build these cards want ({vendors})"
+
+
 __all__ = [
+    "VENDOR_BACKENDS",
+    "VENDOR_CHOICES",
     "Choice",
     "Device",
     "DeviceError",
     "DevicesReport",
+    "backend_reason",
     "budget_mb",
     "choose_device",
     "enumerate_devices",
     "fits",
     "parse_nvidia_smi",
     "parse_sysfs_drm",
+    "recommended_backend",
     "split_weights",
     "total_ram_mb",
 ]

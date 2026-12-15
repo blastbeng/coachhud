@@ -83,7 +83,9 @@ def test_the_command_stays_on_loopback_with_an_ephemeral_key(tmp_path: Path) -> 
     key = argv[argv.index("--api-key") + 1]
     assert len(key) >= 16
     assert argv[argv.index("-m") + 1] == "/models/x.gguf"
-    assert "--device" in argv and argv[argv.index("--device") + 1] == "0"
+    # The GPU is a real one here, so the layers are offloaded; the device *name* needs the
+    # binary's own listing, which this stub cannot produce, and is covered further down.
+    assert argv[argv.index("-ngl") + 1] == "99"
 
 
 def test_every_start_gets_a_new_key(tmp_path: Path) -> None:
@@ -326,3 +328,110 @@ def _clock(values: list[float]):
         return values[index]
 
     return read
+
+
+# ------------------------------------------------------- the GPU is really used
+#: What ``llama-server --list-devices`` printed on the machine this was found on: the
+#: names are the binary's own, and they are what ``--device`` accepts.
+LISTING = """Available devices:
+  Vulkan0: NVIDIA GeForce RTX 3060 (12113 MiB, 11345 MiB free)
+  Vulkan1: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)
+"""
+
+
+def gpu_manager(tmp_path: Path, *, listing: str = LISTING) -> ServerManager:
+    """A manager whose binary "lists" fixed devices instead of spawning anything."""
+    from coachhud.llamacpp.server import parse_devices
+
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    manager.list_devices = lambda: parse_devices(listing)  # type: ignore[assignment]
+    return manager
+
+
+def test_the_device_is_pinned_with_the_name_the_binary_lists(tmp_path: Path) -> None:
+    """``--device 0`` made the server print its usage and exit: it wants ``Vulkan0``."""
+    from coachhud.llamacpp.device import Choice
+
+    manager = gpu_manager(tmp_path)
+    choice = Choice(
+        devices=(Device(index=0, name="NVIDIA GeForce RTX 3060", total_mb=12288, free_mb=12113),),
+        indices=(0,),
+    )
+
+    argv = manager.command("/models/x.gguf", choice=choice)
+
+    assert argv[argv.index("--device") + 1] == "Vulkan0"
+
+
+def test_the_layers_are_offloaded_so_the_gpu_does_the_work(tmp_path: Path) -> None:
+    """Naming a device does not move the weights: ``-ngl`` is what does."""
+    from coachhud.llamacpp.device import Choice
+    from coachhud.llamacpp.models import ModelEntry
+
+    manager = gpu_manager(tmp_path)
+    choice = Choice(
+        devices=(Device(index=0, name="NVIDIA GeForce RTX 3060", total_mb=1, free_mb=1),),
+        indices=(0,),
+    )
+
+    argv = manager.command("/models/x.gguf", choice=choice)
+    assert argv[argv.index("-ngl") + 1] == "99"
+
+    quiet = manager.command(
+        "/models/x.gguf", choice=choice, entry=ModelEntry(id="m", gpu_layers=12)
+    )
+    assert quiet[quiet.index("-ngl") + 1] == "12"
+    assert quiet.count("-ngl") == 1
+
+
+def test_a_cpu_only_choice_offloads_nothing(tmp_path: Path) -> None:
+    from coachhud.llamacpp.device import Choice
+
+    manager = gpu_manager(tmp_path)
+    argv = manager.command("/models/x.gguf", choice=Choice(cpu_only=True))
+
+    assert "--device" not in argv
+    assert "-ngl" not in argv
+
+
+def test_a_device_the_binary_does_not_list_leaves_the_flag_out(tmp_path: Path) -> None:
+    """A wrong name is worse than no name: the server then takes its default card."""
+    from coachhud.llamacpp.device import Choice
+
+    manager = gpu_manager(tmp_path, listing="")
+    choice = Choice(
+        devices=(Device(index=7, name="Unknown Card", total_mb=1, free_mb=1),), indices=(7,)
+    )
+
+    argv = manager.command("/models/x.gguf", choice=choice)
+
+    assert "--device" not in argv
+    assert argv[argv.index("-ngl") + 1] == "99"
+
+
+def test_the_listing_is_parsed_into_names_and_descriptions() -> None:
+    from coachhud.llamacpp.server import ServerDevice, parse_devices
+
+    devices = parse_devices(LISTING + "not a device line\n")
+
+    assert [device.name for device in devices] == ["Vulkan0", "Vulkan1"]
+    assert devices[0] == ServerDevice(name="Vulkan0", label="NVIDIA GeForce RTX 3060")
+
+
+def test_two_gpus_get_both_names_and_the_split(tmp_path: Path) -> None:
+    from coachhud.llamacpp.device import Choice
+
+    manager = gpu_manager(tmp_path)
+    choice = Choice(
+        devices=(
+            Device(index=0, name="NVIDIA GeForce RTX 3060", total_mb=12288, free_mb=12113),
+            Device(index=1, name="AMD Radeon RX 7800 XT", total_mb=16368, free_mb=15408),
+        ),
+        indices=(0, 1),
+        tensor_split=(0.45, 0.55),
+    )
+
+    argv = manager.command("/models/x.gguf", choice=choice)
+
+    assert argv[argv.index("--device") + 1] == "Vulkan0,Vulkan1"
+    assert argv[argv.index("--tensor-split") + 1] == "0.45,0.55"

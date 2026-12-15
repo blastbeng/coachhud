@@ -46,6 +46,57 @@ LOOPBACK = "127.0.0.1"
 #: hand to a widget without thinking about it.
 LOG_LINES = 400
 MAX_RESTARTS = 3
+#: ``-ngl`` when nothing else says how many layers to move: every one of them, and
+#: llama.cpp keeps on the CPU only what the card cannot hold.
+OFFLOAD_ALL_LAYERS = 99
+
+
+@dataclass(frozen=True)
+class ServerDevice:
+    """One device as ``llama-server`` itself names it."""
+
+    name: str
+    label: str = ""
+
+    def describe(self) -> str:
+        return f"{self.name}: {self.label}" if self.label else self.name
+
+
+def parse_devices(text: str) -> tuple[ServerDevice, ...]:
+    """Return the devices from ``llama-server --list-devices`` output.
+
+    The shape is ``  Vulkan0: NVIDIA GeForce RTX 3060 (12113 MiB, 11345 MiB free)``; a
+    line that does not look like that is skipped instead of becoming a device.
+    """
+    found: list[ServerDevice] = []
+    for line in text.splitlines():
+        head, separator, rest = line.partition(":")
+        if not separator:
+            continue
+        name = head.strip()
+        if not name or " " in name or not name[-1:].isdigit():
+            continue
+        label = rest.split("(", 1)[0].strip()
+        found.append(ServerDevice(name=name, label=label))
+    return tuple(found)
+
+
+def match_device(name: str, devices: Sequence[ServerDevice]) -> str:
+    """Return the ``llama-server`` device name for the adapter ``name``, or an empty string.
+
+    The two enumerations come from different places — DXGI, ``nvidia-smi``, sysfs — and
+    they spell a card differently: ``NVIDIA GeForce RTX 3060`` is described as
+    ``Vulkan0: NVIDIA GeForce RTX 3060 (…)``. Matching on the description ties them
+    together without inventing an ordinal table that would be wrong on the next machine.
+    """
+    wanted = " ".join((name or "").casefold().split())
+    if not wanted:
+        return ""
+    for device in devices:
+        label = " ".join(device.label.casefold().split())
+        if label and (label == wanted or wanted in label or label in wanted):
+            return device.name
+    return ""
 
 
 class ServerError(RuntimeError):
@@ -133,6 +184,7 @@ class ServerManager:
         self._last_used = 0.0
         self._registered = False
         self._holds_lock = False
+        self._devices: tuple[ServerDevice, ...] | None = None
 
     # ------------------------------------------------------------------ layout
     @property
@@ -204,9 +256,67 @@ class ServerManager:
             argv += ["-m", model]
         if entry is not None:
             argv += entry.server_args(projector)
-        argv += list(chosen.device_args)
+        argv += self._device_flags(chosen, entry)
         argv += [str(arg) for arg in (self.config.get("llamacpp.extra_args") or [])]
         return argv
+
+    def list_devices(self) -> tuple[ServerDevice, ...]:
+        """Return the device names this ``llama-server`` reports, in its own order.
+
+        ``--device`` takes the names the binary prints (``Vulkan0``, ``CUDA0``), never the
+        index a DXGI or ``nvidia-smi`` probe returned: those are two different lists, and
+        passing our index made the server exit at startup printing its usage. The answer
+        is read once and cached, because it is a property of the binary, not of a start.
+        """
+        if self._devices is not None:
+            return self._devices
+        try:
+            result = spawn.run([str(self.binary.executable()), "--list-devices"], timeout=30)
+        except (*spawn.HELPER_ERRORS, BinaryError) as exc:
+            self._log(f"devices: the binary did not list them: {exc}")
+            return ()
+        self._devices = parse_devices(result.out())
+        return self._devices
+
+    def pinned_devices(self, chosen: Choice) -> tuple[str, ...]:
+        """Return the ``llama-server`` names of the GPUs ``chosen`` selects, in its order."""
+        if chosen.cpu_only or not chosen.devices:
+            return ()
+        listing = self.list_devices()
+        pinned: list[str] = []
+        for device in chosen.devices:
+            match = match_device(device.name, listing)
+            if match and match not in pinned:
+                pinned.append(match)
+        if not pinned and listing:
+            # Nothing matched: a server that refuses to start over a device name is worse
+            # than one that takes the backend's default card, so the flag is left out and
+            # the log says why.
+            names = ", ".join(device.describe() for device in listing)
+            self._log(f"devices: none of {names} matches {chosen.describe()}")
+        return tuple(pinned)
+
+    def _device_flags(self, chosen: Choice, entry: ModelEntry | None) -> list[str]:
+        """Return the flags that make the selected GPU actually do the work.
+
+        ``--device`` only names the backend; the weights move with ``-ngl``, and without it
+        ``llama-server`` stays on the CPU while the status line talks about a GPU. Every
+        layer is offloaded by default, which is what llama.cpp degrades from on its own when
+        the card cannot hold them; an entry that set its own layer count keeps it.
+        """
+        if chosen.cpu_only:
+            return []
+        pinned = self.pinned_devices(chosen)
+        flags: list[str] = []
+        if pinned:
+            flags += ["--device", ",".join(pinned)]
+            if len(pinned) > 1 and chosen.tensor_split:
+                split = ",".join(f"{weight:g}" for weight in chosen.tensor_split)
+                flags += ["--tensor-split", split]
+        if entry is not None and entry.gpu_layers >= 0:
+            # The entry already spoke: a second ``-ngl`` would fight the first one.
+            return flags
+        return [*flags, "-ngl", str(OFFLOAD_ALL_LAYERS)]
 
     def choose_device(self) -> Choice:
         """Return the device the configuration asks for, with the reason for it."""

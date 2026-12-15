@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from coachhud.llamacpp import HfFile, RepoPlan
-from coachhud.llamacpp.device import Device, _meminfo_ram_mb, total_ram_mb
+from coachhud.llamacpp.device import Device, DevicesReport, _meminfo_ram_mb, total_ram_mb
 from coachhud.llamacpp.policy import (
     CPU_HEADROOM_MB,
     KV_SHARE,
@@ -208,3 +208,106 @@ def test_the_target_falls_back_to_the_ram_when_no_device_is_visible() -> None:
     assert devices == ()
     assert headroom == 2048  # the default, because the config says nothing
     assert ram == 8192
+
+
+# ------------------------------------------------- the build, chosen from the cards
+def card(vendor: str, index: int = 0, name: str = "Test Card") -> Device:
+    """Return a device as the enumeration reports one, tagged with its vendor."""
+    return Device(index=index, name=name, total_mb=12288, free_mb=11000, backend=vendor)
+
+
+def test_an_nvidia_machine_offers_cuda_as_the_default_and_vulkan_as_the_alternative() -> None:
+    """The user asked for exactly this: CUDA by default on NVIDIA, Vulkan still pickable."""
+    from coachhud.llamacpp.policy import backend_choices
+
+    assert backend_choices(DevicesReport(devices=(card("nvidia"),)), system="win32") == (
+        "cuda",
+        "vulkan",
+    )
+
+
+def test_an_amd_machine_offers_vulkan_and_nothing_else() -> None:
+    """CUDA cannot run an AMD card, so offering it would be a download that fails."""
+    from coachhud.llamacpp.policy import backend_choices
+
+    choices = backend_choices(
+        DevicesReport(devices=(card("amd", name="RX 7800 XT"),)), system="win32"
+    )
+    assert choices == ("vulkan",)
+    assert "cuda" not in choices
+
+
+def test_a_mixed_machine_puts_the_nvidia_build_first() -> None:
+    from coachhud.llamacpp.policy import backend_choices
+
+    report = DevicesReport(devices=(card("amd", index=1), card("nvidia", index=0)))
+    assert backend_choices(report, system="win32") == ("cuda", "vulkan")
+
+
+def test_a_machine_with_no_gpu_offers_the_cpu_build() -> None:
+    from coachhud.llamacpp.policy import backend_choices
+
+    assert backend_choices(DevicesReport(), system="win32") == ("cpu",)
+    assert backend_choices(DevicesReport(), system="darwin") == ("metal",)
+
+
+def test_a_build_the_platform_does_not_publish_is_not_offered() -> None:
+    """macOS has no Vulkan asset: the picker must not name a build nobody can download."""
+    from coachhud.llamacpp.policy import backend_choices
+
+    report = DevicesReport(devices=(card("nvidia"),))
+    assert backend_choices(report, system="darwin") == ("metal",)
+
+
+def test_auto_resolves_to_the_vendor_default_and_says_so() -> None:
+    from coachhud.config.model import Config
+    from coachhud.llamacpp.policy import resolve_backend
+
+    config = Config(data={"llamacpp": {"backend": "auto"}})
+    backend, reason = resolve_backend(
+        config, devices=DevicesReport(devices=(card("nvidia"),)), system="win32"
+    )
+
+    assert backend == "cuda"
+    assert "cuda" in reason and "auto" in reason
+
+
+def test_vulkan_chosen_by_hand_on_an_nvidia_card_is_used() -> None:
+    from coachhud.config.model import Config
+    from coachhud.llamacpp.policy import resolve_backend
+
+    config = Config(data={"llamacpp": {"backend": "vulkan"}})
+    backend, reason = resolve_backend(
+        config, devices=DevicesReport(devices=(card("nvidia"),)), system="win32"
+    )
+
+    assert backend == "vulkan"
+    assert "chosen" in reason
+
+
+def test_cuda_set_by_hand_on_an_amd_card_falls_back_with_a_reason() -> None:
+    """A configuration that cannot run must not fail a 391 MB download halfway."""
+    from coachhud.config.model import Config
+    from coachhud.llamacpp.policy import resolve_backend
+
+    config = Config(data={"llamacpp": {"backend": "cuda"}})
+    backend, reason = resolve_backend(
+        config, devices=DevicesReport(devices=(card("amd"),)), system="win32"
+    )
+
+    assert backend == "vulkan"
+    assert "cannot run" in reason and "vulkan" in reason
+
+
+def test_a_backend_the_platform_never_publishes_says_that_instead() -> None:
+    """On a platform with no CUDA asset the reason is the platform, not the cards."""
+    from coachhud.config.model import Config
+    from coachhud.llamacpp.policy import resolve_backend
+
+    config = Config(data={"llamacpp": {"backend": "rocm"}})
+    backend, reason = resolve_backend(
+        config, devices=DevicesReport(devices=(card("amd"),)), system="win32"
+    )
+
+    assert backend == "vulkan"
+    assert "not published" in reason

@@ -55,7 +55,14 @@ def test_every_platform_has_a_cpu_fallback_last() -> None:
 
 
 def test_auto_and_an_unknown_backend_end_on_the_cpu_build() -> None:
+    """``auto`` here has no hardware to look at: the build that runs everywhere is the CPU.
+
+    The vendor-aware answer is ``policy.resolve_backend``; this function is the last resort,
+    so it must never fail over a missing GPU and never claim a build it did not resolve.
+    """
     assert resolve_build("auto", "linux", "b1", machine="x86_64").backend == "cpu"
+    assert resolve_build("auto", "win32", "b1", machine="AMD64").backend == "cpu"
+    assert resolve_build("auto", "darwin", "b1", machine="arm64").backend == "metal"
     assert resolve_build("not-a-backend", "linux", "b1", machine="x86_64").backend == "cpu"
     assert (
         resolve_build("vulkan", "linux", "b1", machine="x86_64").asset
@@ -248,3 +255,94 @@ def test_install_from_release_refuses_a_digest_that_does_not_match(tmp_path: Pat
         manager.install_from_release(
             backend="vulkan", fetch_json=lambda _url: payload, tag="b13269", machine="x86_64"
         )
+
+
+def test_linux_publishes_cuda_too_so_an_nvidia_card_uses_it_there() -> None:
+    """The release has ``llama-<tag>-bin-ubuntu-cuda-13.5-x64``: leaving it out of the table
+    pushed every Linux NVIDIA machine onto Vulkan for no reason."""
+    assert "cuda" in available_backends("linux")
+    assert "cuda" in available_backends("windows")
+    build = resolve_build("cuda", "linux", "b1", machine="x86_64")
+    assert build.asset.endswith("ubuntu-cuda-13.5-x64.tar.gz")
+
+
+def cuda_payload(tmp_path: Path, *, runtime: bool = True) -> dict:
+    """Return the saved release answer with both real archives bound to files on disk."""
+    import json
+
+    fixture = Path(__file__).parent / "fixtures" / "llamacpp_release.json"
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    server = make_archive(tmp_path / "llama-b13269-bin-win-cuda-13.5-x64.zip", folder="build")
+    bound = {
+        "llama-b13269-bin-win-cuda-13.5-x64.zip": server,
+    }
+    if runtime:
+        runtime_zip = tmp_path / "cudart-llama-b13269-bin-win-cuda-13.5-x64.zip"
+        with zipfile.ZipFile(runtime_zip, "w") as archive:
+            archive.writestr("cudart/bin/cudart64_13.dll", "runtime")
+            archive.writestr("cudart/bin/cublas64_13.dll", "runtime")
+        bound["cudart-llama-b13269-bin-win-cuda-13.5-x64.zip"] = runtime_zip
+    for asset in payload["assets"]:
+        path = bound.get(asset["name"])
+        if path is None:
+            continue
+        asset["digest"] = f"sha256:{sha256_of(path)}"
+        asset["browser_download_url"] = f"file://{path}"
+        asset["size"] = path.stat().st_size
+    if not runtime:
+        # A release that publishes no runtime: the entry is gone, not merely unbound.
+        payload["assets"] = [item for item in payload["assets"] if "cudart" not in item["name"]]
+    return payload
+
+
+def test_a_cuda_install_brings_its_runtime_beside_the_server(tmp_path: Path) -> None:
+    """Without the runtime a CUDA server starts, lists no device and answers on the CPU."""
+    payload = cuda_payload(tmp_path)
+    config = Config.defaults()
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="windows")
+
+    installed = manager.install_from_release(
+        backend="cuda", fetch_json=lambda _url: payload, tag="b13269", machine="x86_64"
+    )
+
+    assert installed.build_id.endswith("windows-cuda")
+    # The DLLs sit flat beside the executable, which is the only place the loader looks:
+    # an archive that nests its files into ``build/`` must not get them one level up.
+    beside = installed.executable.parent
+    assert (beside / "cudart64_13.dll").is_file()
+    assert (beside / "cublas64_13.dll").is_file()
+    assert installed.executable.name == "llama-server.exe"
+
+
+def test_a_cuda_install_without_a_published_runtime_still_installs(tmp_path: Path) -> None:
+    """A release that ships no cudart is not an error: the build is installed as it is."""
+    payload = cuda_payload(tmp_path, runtime=False)
+    config = Config.defaults()
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="windows")
+
+    installed = manager.install_from_release(
+        backend="cuda", fetch_json=lambda _url: payload, tag="b13269", machine="x86_64"
+    )
+
+    assert installed.executable.is_file()
+    assert [entry.name for entry in installed.directory.glob("*.dll")] == []
+
+
+def test_the_runtime_is_verified_before_it_touches_a_build(tmp_path: Path) -> None:
+    config = Config.defaults()
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="windows")
+    build = resolve_build("cuda", "win32", "b1", machine="x86_64")
+    server = make_archive(tmp_path / "server.zip", folder="build")
+    installed = manager.install(server, build=build, expected_sha256=sha256_of(server))
+    archive = tmp_path / "cudart.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("cudart64_13.dll", "runtime")
+
+    with pytest.raises(BinaryError, match="does not match"):
+        manager.install_runtime(archive, directory=installed.directory, expected_sha256="2" * 64)
+
+    assert not (installed.directory / "cudart64_13.dll").exists()
+    placed = manager.install_runtime(
+        archive, directory=installed.directory, expected_sha256=sha256_of(archive)
+    )
+    assert [path.name for path in placed] == ["cudart64_13.dll"]

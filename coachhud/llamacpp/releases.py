@@ -87,7 +87,10 @@ def parse_release(payload: Mapping[str, Any]) -> tuple[ReleaseAsset, ...]:
         if not isinstance(item, Mapping):
             continue
         name = str(item.get("name", ""))
-        if not name.startswith("llama-"):
+        # The CUDA runtime ships as ``cudart-…`` and is part of a CUDA install: the server
+        # archive is built against it but does not contain it, so dropping it here would
+        # leave a CUDA build that silently finds no device.
+        if not name.startswith(("llama-", "cudart-")):
             continue
         if name.endswith("-ui.tar.gz") or "xcframework" in name:
             continue
@@ -182,6 +185,56 @@ def choice_for(
     )
 
 
+def cudart_for(
+    assets: tuple[ReleaseAsset, ...], server: ReleaseAsset, *, machine: str = ""
+) -> ReleaseAsset | None:
+    """Return the CUDA runtime archive the server build needs, when the release ships one.
+
+    A ``llama-…-cuda-12.4-x64`` archive is built against CUDA but does not carry its
+    runtime: without ``cublas``/``cudart`` next to it, ``llama-server`` starts, finds no
+    device and runs on the CPU — which looks like "the GPU is used" until you read the
+    device list. The release publishes the matching ``cudart-…-cuda-12.4-x64`` file, and
+    this is what pairs the two: same CUDA version token, same platform, same architecture,
+    and the tag is left out because that asset name does not carry one.
+    """
+    lowered = server.name.casefold()
+    token = re.search(r"cuda-\d+(?:\.\d+)*", lowered)
+    if token is None:
+        return None
+    platform_token = next(
+        (marker for marker in ("-win-", "-ubuntu-", "-macos-") if marker in lowered), ""
+    )
+    arch = _arch_of(machine or platform_module.machine())
+    for candidate in assets:
+        name = candidate.name.casefold()
+        if not name.startswith("cudart-"):
+            continue
+        if token.group(0) not in name or f"-{arch}" not in name:
+            continue
+        if platform_token and platform_token not in name:
+            continue
+        return candidate
+    return None
+
+
+def backend_of(asset_name: str, platform: str = "") -> str:
+    """Return the backend an asset is built for; an asset without a token is the CPU one.
+
+    ``choice_for`` decides by name, and its answer is the only trustworthy one: a release
+    may rename, add or drop a backend, and the archive that was actually downloaded is what
+    the installed build has to be called. Labelling it from a guess instead is how a Vulkan
+    download ends up in a directory called ``…-windows-cpu``.
+    """
+    name = asset_name.casefold()
+    for backend, token in sorted(BACKEND_TOKENS.items(), key=lambda item: -len(item[1])):
+        if f"-{token}-" in name:
+            return backend
+    if (platform or "").casefold() == "macos":
+        # macOS has one published server build and it is Metal: no token to read.
+        return "metal"
+    return "cpu"
+
+
 def json_dumps(payload: Mapping[str, Any]) -> str:  # pragma: no cover - debugging aid
     return json.dumps(payload, indent=2, sort_keys=True)
 
@@ -192,7 +245,9 @@ __all__ = [
     "TOKEN_ENV",
     "ReleaseAsset",
     "ReleaseError",
+    "backend_of",
     "choice_for",
+    "cudart_for",
     "list_assets",
     "parse_release",
 ]

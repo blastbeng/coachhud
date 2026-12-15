@@ -224,6 +224,73 @@ class SelectionPolicy:
         return tuple(kept), tuple(hidden)
 
 
+def backend_choices(
+    devices: Sequence[Device] | DevicesReport, *, system: str | None = None
+) -> tuple[str, ...]:
+    """Return the backends a user may pick with these cards, best first.
+
+    The rule the product ships with: an NVIDIA card runs CUDA, which is its own runtime and
+    the fastest path, with Vulkan still allowed because a driver can disagree with us; an
+    AMD card has no CUDA at all, so Vulkan is the only thing offered; a machine with no GPU
+    offers the CPU build and nothing else. ``auto`` is not in this tuple — it is the option
+    that picks the default below, and it is what the factory configuration holds.
+    """
+    from coachhud.llamacpp.binary import available_backends
+    from coachhud.llamacpp.device import VENDOR_CHOICES, recommended_backend
+
+    found = devices.devices if isinstance(devices, DevicesReport) else tuple(devices)
+    published = available_backends(system)
+    if not found:
+        return ("cpu",) if "cpu" in published else tuple(published[:1])
+    vendors = {(device.backend or "").casefold() for device in found}
+    wanted: list[str] = []
+    for vendor, builds in VENDOR_CHOICES.items():
+        if vendor not in vendors:
+            continue
+        for backend in builds:
+            if backend not in wanted:
+                wanted.append(backend)
+    usable = [backend for backend in wanted if backend in published]
+    # A recognised vendor whose build this platform does not publish (a Linux NVIDIA box
+    # has no CUDA asset in the pinned release) is not an error: the recommended build is.
+    return tuple(usable) or (recommended_backend(found, system=system),)
+
+
+def resolve_backend(
+    config: Config,
+    *,
+    devices: DevicesReport | None = None,
+    system: str | None = None,
+) -> tuple[str, str]:
+    """Return the backend to install or run, and the sentence that explains it.
+
+    This is the one place that answers the question, so ``--llamacpp``, the local model
+    page, ``--doctor`` and the server manager cannot drift: ``auto`` means the vendor's own
+    build, an explicit value that the selected cards cannot run is replaced by that default
+    instead of failing a download halfway, and the reason travels with the answer so the
+    user is never left guessing why the app chose something else.
+    """
+    from coachhud.llamacpp.binary import available_backends
+    from coachhud.llamacpp.device import recommended_backend
+
+    report = devices if devices is not None else enumerate_devices()
+    allowed = backend_choices(report, system=system)
+    default = recommended_backend(report, system=system)
+    wanted = str(config.get("llamacpp.backend", "auto") or "auto").strip().lower()
+    if wanted in {"", "auto"}:
+        return default, f"auto: {default} is the build these cards want"
+    if wanted in allowed:
+        return wanted, f"{wanted} was chosen for these cards"
+    if wanted not in available_backends(system):
+        return default, (
+            f"{wanted} is not published for this platform, so {default} is the build that runs here"
+        )
+    return default, (
+        f"{wanted} cannot run these cards: {' or '.join(allowed)} is what they support, "
+        f"so {default} is used"
+    )
+
+
 __all__ = [
     "CPU_HEADROOM_MB",
     "KV_SHARE",
@@ -233,8 +300,10 @@ __all__ = [
     "TEXT_ONLY",
     "Candidate",
     "SelectionPolicy",
+    "backend_choices",
     "budget_for",
     "judge",
+    "resolve_backend",
     "rough_estimate",
     "target",
     "unavailable",

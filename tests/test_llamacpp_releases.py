@@ -30,16 +30,50 @@ def assets():
     return parse_release(payload())
 
 
-def test_only_server_archives_with_a_published_digest_are_listed() -> None:
+def test_server_and_runtime_archives_with_a_published_digest_are_listed() -> None:
     names = [asset.name for asset in assets()]
     assert "llama-b13269-bin-win-cpu-x64.zip" in names
-    # The UI archive, the xcframework, the CUDA runtime bundle and the nightly marker
-    # are not the server, and a file without a digest is never installed silently.
+    # The CUDA runtime is part of a CUDA install and carries a digest of its own: leaving
+    # it out of the list is what made a CUDA build start with no device at all.
+    assert "cudart-llama-b13269-bin-win-cuda-13.5-x64.zip" in names
+    # The UI archive, the xcframework and the nightly marker are not the server, and a file
+    # without a digest is never installed silently.
     assert not any("ui.tar.gz" in name for name in names)
     assert not any("xcframework" in name for name in names)
-    assert not any("cudart" in name for name in names)
     assert not any(name.startswith("nightly") for name in names)
     assert all(len(asset.sha256) == 64 for asset in assets())
+
+
+def test_the_runtime_is_never_offered_as_the_server() -> None:
+    for platform, machine in (("windows", "x64"), ("windows", "amd64")):
+        chosen = choice_for(assets(), platform=platform, backend="auto", machine=machine)
+        assert "cudart" not in chosen.name
+
+
+def test_the_cuda_runtime_is_paired_with_the_build_that_needs_it() -> None:
+    from coachhud.llamacpp.releases import cudart_for
+
+    server = choice_for(assets(), platform="windows", backend="cuda", machine="x64")
+    runtime = cudart_for(assets(), server, machine="x64")
+
+    assert runtime is not None
+    assert runtime.name == "cudart-llama-b13269-bin-win-cuda-13.5-x64.zip"
+    assert runtime.sha256.startswith("d")
+    # A Vulkan build needs no CUDA runtime, and a CPU one needs nothing at all.
+    vulkan = choice_for(assets(), platform="windows", backend="vulkan", machine="x64")
+    assert cudart_for(assets(), vulkan, machine="x64") is None
+    cpu = choice_for(assets(), platform="windows", backend="cpu", machine="x64")
+    assert cudart_for(assets(), cpu, machine="x64") is None
+
+
+def test_the_backend_of_an_asset_is_read_from_the_asset_not_from_the_request() -> None:
+    from coachhud.llamacpp.releases import backend_of
+
+    assert backend_of("llama-b13269-bin-win-cuda-13.5-x64.zip", "windows") == "cuda"
+    assert backend_of("llama-b13269-bin-win-vulkan-x64.zip", "windows") == "vulkan"
+    assert backend_of("llama-b13269-bin-ubuntu-rocm-10.0-x64.tar.gz", "linux") == "rocm"
+    assert backend_of("llama-b13269-bin-ubuntu-x64.tar.gz", "linux") == "cpu"
+    assert backend_of("llama-b13269-bin-macos-arm64.tar.gz", "macos") == "metal"
 
 
 def test_windows_auto_takes_vulkan_and_its_digest() -> None:

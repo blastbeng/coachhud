@@ -907,7 +907,9 @@ SECTIONS: tuple[Section, ...] = (
                 "backend",
                 "enum",
                 "auto",
-                "Build to download: auto rides the detected devices, otherwise cuda/vulkan/rocm/cpu.",
+                "Build to download: auto picks the vendor's own (CUDA on NVIDIA, Vulkan on "
+                "AMD and Intel); on an NVIDIA card both cuda and vulkan are accepted, while "
+                "a build the cards cannot run is replaced by that default and reported.",
                 choices=("auto", "cuda", "vulkan", "rocm", "metal", "cpu"),
             ),
             Field(

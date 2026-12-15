@@ -87,6 +87,7 @@ _ASSETS: dict[str, dict[str, str]] = {
         "cpu": "llama-{tag}-bin-win-cpu-x64.zip",
     },
     "linux": {
+        "cuda": "llama-{tag}-bin-ubuntu-cuda-13.5-x64.tar.gz",
         "vulkan": "llama-{tag}-bin-ubuntu-vulkan-x64.tar.gz",
         "rocm": "llama-{tag}-bin-ubuntu-rocm-10.0-x64.tar.gz",
         "cpu": "llama-{tag}-bin-ubuntu-x64.tar.gz",
@@ -140,6 +141,11 @@ def resolve_build(
             "point llamacpp.binary_mode at external and use your own build"
         )
     wanted = (backend or "auto").strip().lower()
+    if wanted == "auto":
+        # ``auto`` on its own has no hardware to look at, and a build that runs everywhere is
+        # the CPU one. The vendor-aware answer is ``policy.resolve_backend``, which is what
+        # the CLI, the doctor and the local model page call before they get here.
+        wanted = _CPU_BACKEND.get(key, "cpu")
     if wanted not in builds:
         wanted = _CPU_BACKEND.get(key, "cpu")
     return Build(
@@ -425,6 +431,36 @@ class BinaryManager:
         part.replace(destination)
         return destination
 
+    def install_runtime(
+        self, archive: Path, *, directory: Path, expected_sha256: str
+    ) -> tuple[Path, ...]:
+        """Verify a runtime archive and lay its files beside an installed build.
+
+        The CUDA runtime archive holds DLLs that ``llama-server.exe`` loads from its own
+        folder: they are copied flat, name by name, because a nested ``bin/`` inside the
+        archive is not a path the loader follows. Everything is verified first, so a
+        mismatched download never touches an installed build.
+        """
+        archive = Path(archive)
+        if not archive.is_file():
+            raise BinaryError(f"the archive does not exist: {archive}")
+        verify_sha256(archive, expected_sha256)
+        staging = Path(tempfile.mkdtemp(prefix="runtime-", dir=self.bin_dir))
+        try:
+            try:
+                shutil.unpack_archive(str(archive), str(staging))
+            except (shutil.ReadError, OSError) as exc:
+                raise BinaryError(f"{archive.name} could not be extracted: {exc}") from exc
+            placed: list[Path] = []
+            for entry in sorted(staging.rglob("*")):
+                if entry.is_file():
+                    target = directory / entry.name
+                    shutil.copy2(entry, target)
+                    placed.append(target)
+            return tuple(placed)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+
     def install_from_release(
         self,
         *,
@@ -440,7 +476,13 @@ class BinaryManager:
         The asset name and its SHA256 come from the release metadata, never from a name
         this code guesses, and the digest is checked before anything is extracted.
         """
-        from coachhud.llamacpp.releases import ReleaseError, choice_for, list_assets
+        from coachhud.llamacpp.releases import (
+            ReleaseError,
+            backend_of,
+            choice_for,
+            cudart_for,
+            list_assets,
+        )
 
         wanted_tag = (tag or PINNED_RELEASE).strip()
         try:
@@ -455,10 +497,35 @@ class BinaryManager:
             )
         except ReleaseError as exc:
             raise BinaryError(str(exc)) from exc
+        # The asset that was chosen names the install: the release decides which backend
+        # it built, and ``auto`` may have fallen back to another one than it asked for.
+        build = Build(
+            platform=build.platform,
+            backend=backend_of(asset.name, build.platform),
+            tag=wanted_tag,
+            asset=asset.name,
+        )
         archive = self.fetch(asset.url, self.root / asset.name, progress=progress)
         installed = self.install(archive, build=build, expected_sha256=asset.sha256)
         if not keep_archive:
             archive.unlink(missing_ok=True)
+        if build.backend == "cuda":
+            # A CUDA build is linked against a runtime it does not ship: without it the
+            # server starts, lists no device and answers from the CPU while every status
+            # line says "GPU". The matching cudart archive is therefore part of the same
+            # install, and its digest is verified like the server's own.
+            runtime = cudart_for(assets, asset, machine=machine or "")
+            if runtime is not None:
+                extra = self.fetch(runtime.url, self.root / runtime.name, progress=progress)
+                # The folder the loader searches is the executable's own, which is not the
+                # build root when an archive nests its files.
+                self.install_runtime(
+                    extra,
+                    directory=installed.executable.parent,
+                    expected_sha256=runtime.sha256,
+                )
+                if not keep_archive:
+                    extra.unlink(missing_ok=True)
         return installed
 
     # ----------------------------------------------------------------- status
