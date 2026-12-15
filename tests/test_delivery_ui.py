@@ -92,6 +92,27 @@ def rendered(widget) -> QImage:
     return image
 
 
+def surface_pixel(widget, x_ratio: float = 0.5, y: int = 4, *, alpha: int = 235):
+    """Return the pixel at ``(x_ratio * width, y)`` once the surface is really painted.
+
+    ``rendered()`` retries on a blank *corner*, which is the right probe for a rounded
+    frame — but a toast whose stylesheet lands late paints its corners first and the
+    middle of the top edge last, and a runner that renders in that window measured a
+    transparent pixel and failed on a platform artefact (windows-latest, Python 3.12).
+    Showing the widget is what gives the platform something to expose, and the loop is
+    bounded, so the assertion stays about what the widget paints and nothing else.
+    """
+    for attempt in range(16):
+        image = rendered(widget)
+        pixel = image.pixelColor(int(image.width() * x_ratio), y)
+        if pixel.alpha() >= alpha:
+            return pixel
+        if attempt == 0:
+            widget.show()
+        QApplication.processEvents()
+    return pixel
+
+
 # ------------------------------------------------------------------------ panel
 def test_the_panel_never_takes_focus_or_a_click(app) -> None:
     panel = AnswerPanel(make_config())
@@ -234,7 +255,7 @@ def test_the_toast_paints_its_elevated_surface(app) -> None:
         QApplication.processEvents()
         image = rendered(toast)
         assert image.width() > 8 and image.height() > 8
-        pixel = image.pixelColor(image.width() // 2, 4)
+        pixel = surface_pixel(toast)
         from coachhud.theme import resolve_theme
 
         theme, _ = resolve_theme("")
