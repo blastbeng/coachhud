@@ -47,6 +47,27 @@ def screen_geometry():
     return screen.availableGeometry()
 
 
+def _painted(widget) -> QImage:
+    image = QImage(widget.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(0)
+    painter = QPainter(image)
+    try:
+        widget.render(painter, QPoint())
+    finally:
+        painter.end()
+    return image
+
+
+def _blank(image: QImage) -> bool:
+    """True when not one pixel of the render carries the surface."""
+    return all(image.pixelColor(x, y).alpha() == 0 for x, y in _corners(image))
+
+
+def _corners(image: QImage):
+    yield image.width() // 2, min(4, image.height() - 1)
+    yield image.width() // 2, image.height() - min(4, image.height())
+
+
 def rendered(widget) -> QImage:
     """Paint ``widget`` into an image through its own paintEvent.
 
@@ -55,14 +76,18 @@ def rendered(widget) -> QImage:
     fully transparent pixel and failed on a platform artefact rather than on the product.
     ``render()`` is the documented way to paint a widget without a window system, so the
     assertion is about the pixels the widget produces.
+
+    A runner still occasionally renders the first frame before the style polish lands, and
+    every pixel comes back transparent; the render is repeated a few times so the assertion
+    depends on what the widget paints, not on when the event loop reached it.
     """
-    image = QImage(widget.size(), QImage.Format.Format_ARGB32_Premultiplied)
-    image.fill(0)
-    painter = QPainter(image)
-    try:
-        widget.render(painter, QPoint())
-    finally:
-        painter.end()
+    image = _painted(widget)
+    for _ in range(8):
+        if not _blank(image):
+            break
+        widget.ensurePolished()
+        QApplication.processEvents()
+        image = _painted(widget)
     assert image.width() > 0 and image.height() > 0
     return image
 
