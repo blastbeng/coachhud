@@ -30,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Windows reference images are gone. `tests/visual/baseline/*-win32-*.png` were
+  rendered by a CI runner whose offscreen plugin had no font directory: they recorded a
+  textless render, not the product, which is why the panel baseline was 245 px tall for a
+  panel that is 133 px once text is measured. A reference image is only meaningful for the
+  machine and Qt build that rendered it, and no Windows display exists here to render a
+  correct one, so Windows is verified by the level-3 run on a real session — where the
+  gate asserts, reports the size of every surface, and never diffs against a stale image.
 - CI on Windows went red for a reason that was not the product: the offscreen platform
   found no font directory inside the PySide6 wheel, painted no text at all, and then every
   character looked like a missing glyph — while a toast rendered as an empty image. The

@@ -30,6 +30,14 @@ sono `tests/visual/baseline/{superficie}-{locale}-{piattaforma}.png` ed esistono
 resta piccola. `--update-baseline` richiede una giustificazione nel messaggio di commit, e
 mai da un render che il display ha ridotto.
 
+Un'immagine di riferimento ha senso solo per la macchina e la build di Qt che l'hanno
+prodotta, quindi il repository tiene il set offscreen Linux con cui il progetto viene
+sviluppato. Windows non ha un'immagine di riferimento: quella che c'era era stata prodotta
+da un runner CI il cui plugin offscreen non aveva font, quindi registrava un render senza
+testo e non il prodotto. Windows si verifica con la corsa di livello 3 su una sessione
+vera, che controlla ogni superficie, ne riporta la dimensione e non confronta mai con
+un'immagine vecchia.
+
 ## La passeggiata scriptata
 
 `scripts/qa-walk.py` avvia l'applicazione vera — onboarding, finestra principale, picker,

@@ -30,6 +30,13 @@ drifts from its reference image. The reference images are
 `--update-baseline` needs a justification in the commit message, and never from a render
 the display clamped.
 
+A reference image is only meaningful for the machine and Qt build that rendered it, so
+the repository keeps the Linux offscreen set with which the project is developed. Windows
+has no reference image: the one that existed had been rendered by a CI runner whose
+offscreen plugin had no fonts, so it recorded a textless render rather than the product.
+Windows is verified by the level-3 run on a real session, which asserts every surface,
+reports its size and never diffs against a stale image.
+
 ## The scripted walkthrough
 
 `scripts/qa-walk.py` starts the real application — the walkthrough, the main window, the
