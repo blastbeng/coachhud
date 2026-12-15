@@ -15,6 +15,9 @@ modo supportato per installarle.
   di ogni catena di gate e non installa mai niente.
 - `make deps` (`scripts/system-deps.sh --install`) è l'azione esplicita, una volta per
   sessione, che installa in locale i pacchetti mancanti.
+- `scripts/system-deps.sh --optional` riporta il gruppo **optional** — la voce di sistema —
+  ed **esce sempre con 0**: un gate non deve mai fallire per un pacchetto di cui l'app può
+  fare a meno.
 - Su Windows non si installa nulla di tutto questo: lì l'ambiente virtuale basta.
 
 ```console
@@ -47,6 +50,37 @@ Il *backend* del portale del desktop (`xdg-desktop-portal-gnome`,
 deliberatamente nel manifest: nominare un backend sarebbe sbagliato su ogni altro desktop.
 Se `--doctor` segnala che il portale non è raggiungibile, installa il backend della tua
 sessione.
+
+## Il gruppo optional: la voce di sistema
+
+Il manifest dichiara i pacchetti in gruppi con una riga di commento `# group: <nome>`;
+tutto ciò che non ha un marcatore è `required`, ed è quello che coprono `--check` e
+`make deps`. Un blocco è marcato `optional` e contiene i due pacchetti che servono alla voce
+**di sistema** su Linux:
+
+| Pacchetto | Perché serve |
+| --- | --- |
+| `speech-dispatcher` | `spd-say`, il motore vocale che il backend TTS `system` chiama su Linux. |
+| `espeak-ng` | Il sintetizzatore che `speech-dispatcher` usa quando non c'è un'altra voce. |
+
+Sono volutamente fuori dal gate. L'app funziona senza: la scheda Voice riporta *system voice
+unavailable: install speech-dispatcher (spd-say)*, il pallino di stato resta grigio e ogni
+altro canale continua a funzionare. Solo `--optional` guarda questo gruppo, e non fallisce mai
+una build:
+
+```console
+$ scripts/system-deps.sh --optional
+optional: speech-dispatcher (needs >=0.9) — spd-say: the Linux system TTS engine the voice settings call, >=0.9
+optional: espeak-ng (needs >=1.49) — the synthesizer speech-dispatcher drives by default, >=1.49
+optional system packages: 2 not installed — the app works without them, and
+  the voice settings say so; install them with your package manager when you want the system voice
+$ echo $?
+0
+```
+
+Installali con il tuo gestore di pacchetti (`sudo apt install speech-dispatcher espeak-ng` su
+Debian e Ubuntu); `make deps` installa di proposito solo il gruppo required, così un'azione
+esplicita del gate non trascina dentro un pacchetto di cui il prodotto può fare a meno.
 
 ## Installare
 

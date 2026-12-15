@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The system voice is declared, and the gate still cannot fail over it.
+  `coachhud/delivery/tts.py` told a Linux user to *install speech-dispatcher (spd-say)* while
+  no manifest group and no documentation named the package. The manifest now declares its
+  `optional` group — `speech-dispatcher` and `espeak-ng`, each with a reason and a minimum
+  version — and `scripts/system-deps.sh` gained the `--optional` mode the rule asks for: it
+  reports that group, names what is missing with its reason, and always exits `0`, because the
+  app works without a voice and the Voice tab already says why. `--check` and `make deps` keep
+  covering the required group only, so an explicit gate action never drags in an optional
+  package; `--list` now prints each package's group next to its resolved version. The
+  manifest is parsed by group from a `# group: <name>` marker, `docs/development/
+  system-dependencies.md` (EN + IT) documents the group and the fallback, and the tests cover
+  a green `--check` with the voice absent, the `--optional` report, the quiet case and the
+  group column.
+
 ## [1.12.0] - 2026-12-15
 
 ### Added
