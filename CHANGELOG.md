@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.2] - 2026-12-15
+
+### Fixed
+
+- **The live capture probe could never pass on a scaled desktop** — and this release carries it,
+  because v1.20.1 was tagged while the changelog still held the bump placeholder, so
+  `release-notes.py` refused to publish it (the guard doing its job) and that tag has no release.
+  The probe rejected a real Windows frame because the client rectangle is reported in physical
+  pixels and the capture came back two pixels wider at 125% DPI (1908px window, 1910px frame) —
+  rounding, not a capture of the window frame. The width tolerance is now 0.2% with a 2px floor,
+  while the aspect check, the size cap and the blank-frame check keep their teeth: the 8-16px
+  window frame still fails. Two tests pin both sides, and the probe reports `PASS (window: ...)`
+  on a real Windows desktop again.
+
 ## [1.20.1] - 2026-12-15
 
 ### Fixed
@@ -1871,7 +1885,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.20.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.20.2...HEAD
+[1.20.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.2
 [1.20.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.1
 [1.20.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.20.0
 [1.19.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.19.0
