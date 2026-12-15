@@ -513,6 +513,7 @@ class Pipeline:
         report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
         if delivery_note:
             notes.append(delivery_note)
+        self._record_turn(answer, completion.text, notes)
         write = (
             self._remember_answer(question, completion.text, game, notes)
             if memory_on
@@ -548,6 +549,29 @@ class Pipeline:
             log_line=record,
             memory=write,
         )
+
+    def _record_turn(self, answer: Answer, text: str, notes: list[str]) -> None:
+        """Persist the turn, because it is what the next prompt builds on.
+
+        The prompt's ``{{history}}`` block *is* the coach's memory of the session, and it
+        was written only by the ``history`` delivery channel: with the factory channels
+        (``panel``) a coaching tick 30 seconds after the previous one saw a coach with no
+        past, so the second advisory could not reference the first — the continuity the
+        product promises was silently off. Persisting here gives every entry point the same
+        continuity (the window, ``--ask``, a coaching tick, the replay harness), and the
+        channel remains the writer when it is active, so no turn is recorded twice.
+        """
+        channels = self.config.get("delivery.channels") or []
+        active = [str(name) for name in channels] if isinstance(channels, list) else []
+        if "history" in active:
+            return
+        store = self._history or HistoryStore(
+            max_entries=int(self.config.get("delivery.history_max_entries", 500))
+        )
+        try:
+            store.append(answer, text)
+        except OSError as exc:
+            notes.append(f"history: cannot write the turn ({exc})")
 
     def _remember_answer(
         self, question: str, answer: str, game: str, notes: list[str]

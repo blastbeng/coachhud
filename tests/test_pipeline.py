@@ -931,3 +931,46 @@ def test_another_provider_still_comes_from_the_catalog(monkeypatch) -> None:
     config = Config(data={"provider": {"id": "openai"}})
 
     assert isinstance(Pipeline(config).provider, _SentinelProvider)
+
+
+# -- continuity ---------------------------------------------------------------
+
+
+def test_a_turn_is_recorded_so_the_next_prompt_builds_on_it(tmp_path) -> None:
+    """The coach is not stateless: with the factory channels, the previous advice is kept.
+
+    ``{{history}}`` used to be filled only by the ``history`` delivery channel, which is off
+    by default — so two coaching ticks 30 seconds apart each saw a coach with no past, and the
+    second advisory could not reference the first. This asserts the observable effect: the
+    second prompt contains the first answer.
+    """
+    config = Config.defaults()
+    config.set("delivery.channels", ["panel"])
+    config.set("pipeline.log_requests", False)
+    first_pipeline, _, _ = make_pipeline(tmp_path, config)
+    first_pipeline.ask("what now?", deliver=True)
+    assert (tmp_path / "history.jsonl").is_file() is False  # the default store lives in data()
+
+    from coachhud.config.paths import data_dir
+
+    stored = data_dir() / "history.jsonl"
+    assert stored.is_file()
+    assert "Step left and block." in stored.read_text(encoding="utf-8")
+
+    second_pipeline, provider, _ = make_pipeline(tmp_path, config)
+    second_pipeline.ask("and now?", deliver=True)
+    prompt = provider.calls[-1]["messages"][0]["content"]
+    assert "Step left and block." in prompt
+
+
+def test_the_pipeline_leaves_the_writing_to_the_history_channel_it_enabled(tmp_path) -> None:
+    """No turn is recorded twice: when the user enabled the channel, the channel writes."""
+    config = Config.defaults()
+    config.set("delivery.channels", ["panel", "history"])
+    config.set("pipeline.log_requests", False)
+    store = HistoryStore(tmp_path / "history.jsonl")
+    pipeline, _, _ = make_pipeline(tmp_path, config, history=store)
+    pipeline.ask("what now?", deliver=True)
+    # The store the prompt reads is left for the channel to fill; the pipeline did not
+    # append a second copy of the same turn.
+    assert store.entries() == []

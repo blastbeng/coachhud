@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Play a recorded frame sequence through the real coaching loop.
+
+The loop is ``coachhud/triggers`` and the prompt is the shipped one: this script only
+chooses the inputs — a recording instead of a window, a counter instead of a timer — and
+writes the advice log the rubric is scored from. No display, no portal, no game, no network
+(on the default offline provider) and no image written anywhere.
+
+    python scripts/coach-replay.py --frames ./replay-corpus/arpg/poe2
+    python scripts/coach-replay.py --frames ./frames --fps 30 --out artifacts/replay/poe2
+    python scripts/coach-replay.py --frames ./frames --provider profile   # a real model
+
+``--frames`` accepts a corpus entry (``<genre>/<slug>/`` with the images in ``frames/``) or
+any folder of PNG/JPEG stills, which is also how a plain vision smoke test runs on a handful
+of images.
+
+Exit codes follow the project convention: ``0`` the loop produced advice, ``3`` PENDING with
+one of the report's reasons on stderr (``no footage available``, ``no model installed``),
+``1`` failure with the reason.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:  # a checkout run without an editable install
+    sys.path.insert(0, str(ROOT))
+
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_PENDING = 3
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser for the replay harness."""
+    parser = argparse.ArgumentParser(
+        prog="coach-replay.py",
+        description="Run the CoachHUD coaching loop over a recorded frame sequence.",
+    )
+    parser.add_argument(
+        "--frames",
+        required=True,
+        metavar="DIR",
+        help="recorded frames: a corpus entry, its frames/ folder, or any folder of images",
+    )
+    parser.add_argument(
+        "--fps",
+        type=float,
+        default=1.0,
+        help="recorded frames per second of footage, which sets the playback speed (default 1)",
+    )
+    parser.add_argument(
+        "--provider",
+        choices=("echo", "profile"),
+        default="echo",
+        help="echo (offline, deterministic) or the configured profile (a real model)",
+    )
+    parser.add_argument(
+        "--out",
+        metavar="DIR",
+        help="where advice.jsonl and report.json go (default artifacts/replay/<recording>)",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        metavar="N",
+        help="stop after N advisories (default: the whole recording)",
+    )
+    return parser
+
+
+def _corpus_line(frames: str) -> str:
+    """Return one line naming the corpus entry, when the recording carries its metadata."""
+    entry = Path(frames).expanduser()
+    meta = (entry / "meta.json") if (entry / "meta.json").is_file() else entry.parent / "meta.json"
+    if not meta.is_file():
+        return ""
+    try:
+        payload = json.loads(meta.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    title = str(payload.get("title", "") or "").strip()
+    genre = str(payload.get("genre", "") or "").strip() or entry.parent.name
+    slug = str(payload.get("slug", "") or "").strip() or entry.name
+    name = f"{genre}/{slug}"
+    return f"replay: corpus {name}" + (f" — {title}" if title else "")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one replay and print what the loop advised."""
+    args = build_parser().parse_args(argv)
+    from coachhud.config import load
+    from coachhud.replay import ReplayUnavailable, run_replay
+
+    try:
+        config = load(None, None).effective()
+    except Exception as exc:
+        print(f"coach-replay: cannot read the configuration: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+    corpus = _corpus_line(args.frames)
+    if corpus:
+        print(corpus)
+
+    out = Path(args.out).expanduser() if args.out else None
+    try:
+        report = run_replay(
+            config,
+            args.frames,
+            fps=max(0.001, float(args.fps)),
+            offline=args.provider == "echo",
+            out=out,
+            limit=max(0, int(args.limit)),
+        )
+    except ReplayUnavailable as exc:
+        print(f"replay: PENDING ({exc})", file=sys.stderr)
+        return EXIT_PENDING
+    except Exception as exc:
+        print(f"replay: FAIL ({type(exc).__name__}: {exc})", file=sys.stderr)
+        return EXIT_ERROR
+
+    print(report.summary())
+    if not report.advisories:
+        print(
+            "replay: the loop produced no advisory — at this cadence the recording is shorter "
+            "than one tick (raise --fps, or set triggers.continuous_interval_s lower)",
+            file=sys.stderr,
+        )
+        return EXIT_PENDING
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

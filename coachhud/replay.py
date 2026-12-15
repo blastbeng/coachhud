@@ -1,0 +1,397 @@
+"""Play a recorded frame sequence through the real coaching loop and log the advice.
+
+This is the harness the product is judged with, not a second pipeline: it builds the same
+:class:`~coachhud.pipeline.Pipeline`, the same :class:`~coachhud.triggers.ContinuousMode`
+and the same prompt the window uses, and swaps only the inputs at the process boundary —
+the grabber (a recording instead of a window), the clock (a counter instead of a timer) and
+the provider (the offline echo, or the configured profile). No display, no portal, no game,
+no network, and no image written anywhere.
+
+Why it exists: fixtures prove the loop runs, they do not prove the advice is worth reading.
+A replay of real footage — a gameplay video extracted with ``ffmpeg``, a screen recording, a
+folder of stills — can be run in seconds and compared with the previous run of the same
+recording after a change to the prompt, the coaching policy or the provider.
+
+Two entry points, one driver:
+
+* :func:`run_replay` plays a recording (``coachhud --replay <dir>``,
+  ``scripts/coach-replay.py --frames <dir>``);
+* :func:`run_coach` ticks the same loop against the synthetic ``fake`` grabber with a fake
+  clock (``coachhud --coach --ticks N``), which is how the loop itself is exercised without
+  footage.
+
+The advice log, one JSON object per line, carries what the scoring rubric asks for: the
+frame, the full prompt the model saw (so "did the second advice build on the first" is an
+assertion, not an impression), the advice, its fingerprint, the fingerprint of the advice it
+repeats when it repeats one, and the timings.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from coachhud.capture import create_replay_grabber
+from coachhud.capture.base import CaptureError, Grabber
+from coachhud.capture.factory import create_grabber
+from coachhud.config import Config
+from coachhud.pipeline import Pipeline, PipelineError
+from coachhud.triggers import COACH_QUESTION, TriggerController
+
+#: Where a run writes its log when the caller names no folder. It is inside ``artifacts/``,
+#: which is gitignored and purged by the harness, never part of the product path.
+ARTIFACTS_DIR = Path(__file__).resolve().parents[1] / "artifacts" / "replay"
+
+ADVICE_LOG = "advice.jsonl"
+REPORT_FILE = "report.json"
+
+_WORDS = re.compile(r"[^0-9a-z\u00c0-\u024f ]+")
+
+
+class ReplayUnavailable(RuntimeError):
+    """The run cannot start, with one of the PENDING reasons the report quotes verbatim."""
+
+
+def fingerprint(text: str) -> str:
+    """Return the stable fingerprint of one piece of advice.
+
+    Case, punctuation and spacing are normalised first: a coach that says "Turn left at the
+    arch." twice is repeating itself, and two different sentences must not collide.
+    """
+    normalised = " ".join(_WORDS.sub(" ", text.lower()).split())
+    return hashlib.sha1(normalised.encode("utf-8")).hexdigest()[:16]
+
+
+@dataclass(frozen=True)
+class ReplayAdvice:
+    """One advisory the loop produced, with everything the rubric scores."""
+
+    index: int
+    at_s: float
+    frame: str
+    advice: str
+    fingerprint: str
+    prompt: str
+    latency_ms: int
+    model: str = ""
+    repeat_of: int = 0
+    notes: tuple[str, ...] = ()
+
+    @property
+    def duplicated(self) -> bool:
+        """Return True when this advice repeats an earlier one."""
+        return self.repeat_of > 0
+
+    def to_record(self) -> dict[str, Any]:
+        """Return the JSON line written to ``advice.jsonl``."""
+        return {
+            "index": self.index,
+            "at_s": round(self.at_s, 3),
+            "frame": self.frame,
+            "advice": self.advice,
+            "fingerprint": self.fingerprint,
+            "repeat_of": self.repeat_of,
+            "latency_ms": self.latency_ms,
+            "model": self.model,
+            "notes": list(self.notes),
+            "prompt": self.prompt,
+        }
+
+
+@dataclass
+class ReplayReport:
+    """What one run of the loop produced, printed by the CLI and written as JSON."""
+
+    provider: str
+    model: str
+    frames: int
+    fps: float
+    duration_s: float
+    ticks: int
+    source: str = ""
+    advisories: list[ReplayAdvice] = field(default_factory=list)
+    out: Path | None = None
+    state: str = ""
+    reason: str = ""
+
+    @property
+    def repeats(self) -> int:
+        """Return how many advisories repeated an earlier one verbatim."""
+        return sum(1 for advice in self.advisories if advice.duplicated)
+
+    @property
+    def continuity(self) -> int:
+        """Return how many advisories carried an earlier one in their prompt.
+
+        This is the continuity assert in numbers: the second advisory on a sequence can only
+        build on the first if the first was in the prompt it was rendered from.
+        """
+        count = 0
+        seen: list[str] = []
+        for advice in self.advisories:
+            if any(earlier in advice.prompt for earlier in seen if earlier.strip()):
+                count += 1
+            seen.append(advice.advice)
+        return count
+
+    def summary(self) -> str:
+        """Return the multi-line summary the CLI prints after a run."""
+        lines = [
+            f"replay: {self.frames} frame(s) at {self.fps:g} fps "
+            f"({self.duration_s:.1f}s of footage), {self.ticks} tick(s)",
+            f"replay: provider {self.provider}"
+            + (f"/{self.model}" if self.model else "")
+            + f", {len(self.advisories)} advisory(ies), {self.continuity} referencing an "
+            "earlier one, "
+            f"{self.repeats} repeat(s)",
+        ]
+        if self.state:
+            lines.append(f"replay: loop state {self.state}" + (f" ({self.reason})" if self.reason else ""))
+        if self.out is not None:
+            lines.append(f"replay: log written to {self.out}")
+        return "\n".join(lines)
+
+
+def _echo_provider(config: Config) -> Any:
+    """Return the offline provider the harness defaults to."""
+    from coachhud.providers.echo import EchoProvider
+
+    return EchoProvider(config)
+
+
+def _provider_of(pipeline: Pipeline, notes: list[str]) -> tuple[str, str]:
+    """Return the provider id and model actually used, without failing the run."""
+    try:
+        provider = pipeline.provider
+    except Exception as exc:  # a provider that cannot be built is a PENDING, reported
+        raise ReplayUnavailable(f"no model installed: {exc}") from exc
+    return str(getattr(provider, "id", "echo")), str(getattr(provider, "model", ""))
+
+
+def _drive(
+    config: Config,
+    grabber: Grabber,
+    *,
+    fps: float,
+    provider: Any,
+    out: Path | None,
+    limit: int = 0,
+) -> ReplayReport:
+    """Run the coaching loop over ``grabber`` with a fake clock; return what it advised."""
+    clock_now = [0.0]
+
+    def clock() -> float:
+        return clock_now[0]
+
+    pipeline = Pipeline(config, provider=provider, grabber=grabber)
+    provider_id, model = _provider_of(pipeline, [])
+    controller = TriggerController(
+        config,
+        lambda question: pipeline.ask(
+            question,
+            deliver=False,
+            # A replay must be reproducible and offline: the tools that reach the network or
+            # the user's memory store are off, and the JSONL log stays the harness's own.
+            search=False,
+            memory=False,
+            tools=False,
+        ),
+        attached=lambda: True,
+        clock=clock,
+        threaded=False,
+    )
+    mode = controller.continuous
+    mode.start()
+    if mode.state != "running":
+        raise ReplayUnavailable(f"the coaching loop could not start: {mode.reason}")
+
+    frame_seconds = 1.0 / fps
+    advisories: list[ReplayAdvice] = []
+    fingerprints: dict[str, int] = {}
+    ticks = 0
+    started = time.monotonic()
+    while not _exhausted(grabber):
+        if limit and len(advisories) >= limit:
+            break
+        clock_now[0] += frame_seconds
+        ticks += 1
+        result = mode.tick()
+        if not result.accepted:
+            if mode.state != "running":
+                break
+            continue
+        controller.coordinator.wait_idle(timeout=120.0)
+        outcome = pipeline.last
+        if outcome is None:  # pragma: no cover - accepted asks always leave an outcome
+            continue
+        advice = _advice_from(outcome, len(advisories) + 1, clock_now[0], fingerprints)
+        fingerprints.setdefault(advice.fingerprint, advice.index)
+        advisories.append(advice)
+    elapsed = time.monotonic() - started
+    mode.stop("the recording ended")
+
+    report = ReplayReport(
+        provider=provider_id,
+        model=model,
+        frames=_frame_count(grabber),
+        fps=fps,
+        duration_s=_frame_count(grabber) / fps if fps else 0.0,
+        ticks=ticks,
+        source=str(getattr(grabber, "directory", "")),
+        advisories=advisories,
+        out=out,
+        state=mode.state,
+        reason=mode.reason,
+    )
+    report.elapsed_s = elapsed  # type: ignore[attr-defined]
+    if out is not None:
+        _write(out, report)
+    return report
+
+
+def _advice_from(
+    outcome: Any, index: int, at_s: float, seen: dict[str, int]
+) -> ReplayAdvice:
+    """Turn one completed ask into the record the rubric scores."""
+    text = str(getattr(outcome, "text", "") or "").strip()
+    digest = fingerprint(text)
+    return ReplayAdvice(
+        index=index,
+        at_s=at_s,
+        frame=_frame_label(outcome),
+        advice=text,
+        fingerprint=digest,
+        repeat_of=seen.get(digest, 0),
+        prompt=str(getattr(outcome, "prompt", "") or ""),
+        latency_ms=int(getattr(outcome, "elapsed_ms", 0) or 0),
+        model=str(getattr(getattr(outcome, "answer", None), "model", "") or ""),
+        notes=tuple(getattr(outcome, "notes", ()) or ()),
+    )
+
+
+def _frame_label(outcome: Any) -> str:
+    """Return the frame of one ask as ``WxH``, or ``none`` for a text-only ask."""
+    size = getattr(outcome, "frame_size", None)
+    return f"{size[0]}x{size[1]}" if size else "none"
+
+
+def _frame_count(grabber: Grabber) -> int:
+    """Return how many frames a grabber can play, zero when it is unbounded."""
+    return len(getattr(grabber, "frames", ()) or ())
+
+
+def _exhausted(grabber: Grabber) -> bool:
+    """Return True when the grabber has nothing left to give."""
+    return bool(getattr(grabber, "exhausted", False))
+
+
+def _write(out: Path, report: ReplayReport) -> None:
+    """Write ``advice.jsonl`` and ``report.json``, redacted like everything else."""
+    from coachhud.security.redaction import redact_value
+
+    out.mkdir(parents=True, exist_ok=True)
+    lines = [json.dumps(redact_value(item.to_record()), ensure_ascii=False) for item in report.advisories]
+    (out / ADVICE_LOG).write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    payload = {
+        "provider": report.provider,
+        "model": report.model,
+        "frames": report.frames,
+        "fps": report.fps,
+        "duration_s": round(report.duration_s, 3),
+        "ticks": report.ticks,
+        "source": report.source,
+        "advisories": len(report.advisories),
+        "continuity_references": report.continuity,
+        "repeats": report.repeats,
+        "state": report.state,
+        "reason": report.reason,
+    }
+    (out / REPORT_FILE).write_text(
+        json.dumps(redact_value(payload), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def default_out(directory: str | Path) -> Path:
+    """Return the default log folder for one recording, under ``artifacts/replay``."""
+    name = Path(str(directory)).expanduser().resolve().name or "replay"
+    return ARTIFACTS_DIR / name
+
+
+def run_replay(
+    config: Config,
+    directory: str | Path,
+    *,
+    fps: float = 1.0,
+    offline: bool = True,
+    out: Path | None = None,
+    limit: int = 0,
+) -> ReplayReport:
+    """Play one recording through the real coaching loop.
+
+    ``offline`` keeps the run on the deterministic echo provider; ``offline=False`` uses the
+    configured profile, which is how a real model is judged on real footage. A missing
+    recording or a model that cannot be built raises :class:`ReplayUnavailable` carrying a
+    PENDING reason from the report vocabulary, never a crash.
+    """
+    try:
+        grabber = create_replay_grabber(directory, fps=fps, config=config)
+    except CaptureError as exc:
+        raise ReplayUnavailable(f"no footage available: {exc}") from exc
+    if not grabber.available():
+        raise ReplayUnavailable(f"no footage available: {directory} holds no frames")
+    provider = _echo_provider(config) if offline else None
+    return _drive(
+        config,
+        grabber,
+        fps=fps,
+        provider=provider,
+        out=default_out(directory) if out is None else out,
+        limit=limit,
+    )
+
+
+def run_coach(
+    config: Config,
+    *,
+    ticks: int = 3,
+    offline: bool = True,
+    out: Path | None = None,
+) -> ReplayReport:
+    """Tick the coaching loop against the synthetic grabber, with a fake clock.
+
+    This is the loop a runner can always execute: no recording, no display, no provider
+    account. It proves the scheduler, the debounce and the one-request-in-flight rule, and it
+    prints what it advised, which a fixture-only test cannot.
+    """
+    grabber = create_grabber(config, backend="fake")
+    provider = _echo_provider(config) if offline else None
+    report = _drive(
+        config,
+        grabber,
+        fps=1.0,
+        provider=provider,
+        out=out,
+        limit=max(1, int(ticks)),
+    )
+    return report
+
+
+__all__ = [
+    "ADVICE_LOG",
+    "ARTIFACTS_DIR",
+    "REPORT_FILE",
+    "ReplayAdvice",
+    "ReplayReport",
+    "ReplayUnavailable",
+    "COACH_QUESTION",
+    "default_out",
+    "fingerprint",
+    "run_coach",
+    "run_replay",
+]
