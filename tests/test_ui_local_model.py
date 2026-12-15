@@ -180,16 +180,29 @@ class FakeHf:
         return self._models
 
 
-def devices(count: int = 2) -> DevicesReport:
+def devices(count: int = 2, vendor: str = "nvidia") -> DevicesReport:
     found = tuple(
-        Device(index=index, name=f"GPU {index}", total_mb=12288, free_mb=12000)
+        Device(
+            index=index,
+            name=f"GPU {index}",
+            total_mb=12288,
+            free_mb=12000,
+            backend=vendor,
+        )
         for index in range(count)
     )
     return DevicesReport(devices=found)
 
 
 def make_page(
-    tmp_path, *, records=(), projector=False, binary_ready=False, devices_count=2, ram_mb=32768
+    tmp_path,
+    *,
+    records=(),
+    projector=False,
+    binary_ready=False,
+    devices_count=2,
+    ram_mb=32768,
+    vendor="nvidia",
 ):
     config = Config.defaults()
     config.set("llamacpp.models_dir", str(tmp_path / "models"))
@@ -203,7 +216,7 @@ def make_page(
         binary_manager_factory=lambda: binary,
         server_manager_factory=lambda: server,
         hf_client_factory=lambda: FakeHf(),
-        devices_factory=lambda: devices(devices_count),
+        devices_factory=lambda: devices(devices_count, vendor),
         ram_factory=lambda: ram_mb,
         confirm=lambda _title, _question: True,
     )
@@ -247,7 +260,9 @@ def test_the_page_says_the_engine_is_missing_and_offers_the_download(app, tmp_pa
     assert page.install_binary_button.isEnabled() is True
     worker = page.install_binary()
     wait(worker)
-    assert binary.calls and binary.calls[0]["backend"] == "auto"
+    # The cards decide the build: an NVIDIA machine downloads CUDA, not whatever the
+    # configuration happens to say.
+    assert binary.calls and binary.calls[0]["backend"] == "cuda"
     assert "b13269-linux-vulkan" in page.binary_label.text()
     assert page.install_binary_button.isEnabled() is False
 
@@ -540,3 +555,65 @@ def test_sizes_read_as_a_person_writes_them() -> None:
 def test_a_repository_becomes_a_readable_entry_id() -> None:
     assert slug_of("Qwen/Qwen3-VL-8B-Instruct-GGUF") == "qwen3-vl-8b-instruct"
     assert slug_of("owner/some model") == "some-model"
+
+
+# ------------------------------------------------------- which build the cards run
+def backends(page) -> list[str]:
+    return [page.backend.itemData(index) for index in range(page.backend.count())]
+
+
+def test_an_nvidia_machine_downloads_cuda_and_can_still_pick_vulkan(app, tmp_path) -> None:
+    """The option the product promises: CUDA by default on NVIDIA, Vulkan one click away."""
+    page, config, _binary, _models, _server = make_page(tmp_path)
+
+    assert backends(page) == ["auto", "cuda", "vulkan"]
+    assert page.backend.currentData() == "auto"
+    assert "CUDA" in page.backend.itemText(1)
+    assert "cuda" in page.backend_note.text()
+
+    page.backend.setCurrentIndex(page.backend.findData("vulkan"))
+
+    assert config.get("llamacpp.backend") == "vulkan"
+    assert "vulkan" in page.backend_note.text()
+
+
+def test_an_amd_machine_never_offers_cuda(app, tmp_path) -> None:
+    """CUDA cannot run an AMD card: offering it would be a download that ends in no device."""
+    page, _config, _binary, _models, _server = make_page(tmp_path, vendor="amd")
+
+    assert backends(page) == ["auto", "vulkan"]
+    assert page.backend_note.text() != ""
+
+
+def test_a_machine_with_no_gpu_offers_the_cpu_build(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path, devices_count=0)
+
+    assert backends(page) == ["auto", "cpu"]
+    assert "cpu" in page.backend_note.text()
+
+
+def test_a_hand_written_cuda_on_an_amd_machine_stays_visible_and_is_explained(
+    app, tmp_path
+) -> None:
+    """The picker must not silently rewrite a configuration: it says why it is not used."""
+    page, config, binary, _models, _server = make_page(tmp_path, vendor="amd")
+    config.set("llamacpp.backend", "cuda")
+
+    page.refresh()
+
+    assert "cuda" in backends(page)
+    assert page.backend.currentData() == "cuda"
+    assert "cannot run" in page.backend_note.text()
+
+    wait(page.install_binary())
+    assert binary.calls[-1]["backend"] == "vulkan"
+
+
+def test_the_download_button_uses_the_resolved_build(app, tmp_path) -> None:
+    page, config, binary, _models, _server = make_page(tmp_path)
+    config.set("llamacpp.backend", "auto")
+
+    wait(page.install_binary())
+
+    assert page.resolved_backend()[0] == "cuda"
+    assert binary.calls[-1]["backend"] == "cuda"

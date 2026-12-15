@@ -39,7 +39,9 @@ from coachhud.llamacpp.policy import (
     OVERSIZED,
     Candidate,
     SelectionPolicy,
+    backend_choices,
     judge,
+    resolve_backend,
     target,
     unavailable,
 )
@@ -76,6 +78,9 @@ except ImportError as exc:  # pragma: no cover
 MIB = 1024 * 1024
 COMPLETED = 100
 POLICIES = ("auto", "manual", "split")
+#: Every build a combo may have to name, so a configuration set by hand still reads as a
+#: word instead of a raw id. ``backend_choices`` returns the subset this machine can run.
+BACKENDS = ("auto", "cuda", "vulkan", "rocm", "metal", "cpu")
 #: How many search hits are judged. Each one costs a file listing, so the screen assesses a
 #: page of results rather than every repository HuggingFace knows about.
 SEARCH_LIMIT = 10
@@ -148,6 +153,9 @@ class LocalModelPage(QWidget):
         #: escape hatch on re-renders the table without asking HuggingFace again.
         self._assessed: tuple[tuple[Candidate, int], ...] = ()
         self._cpu_only = False
+        #: The last device enumeration, kept so the build picker can re-explain itself
+        #: without asking the hardware a second time on every click.
+        self._report: DevicesReport | None = None
         self._models: ModelManager | None = None
         self._binary: BinaryManager | None = None
         self._server: ServerManager | None = None
@@ -412,12 +420,21 @@ class LocalModelPage(QWidget):
         self.headroom.setSingleStep(256)
         self.headroom.setSuffix(f" {self.translator.text('local.unit_mb')}")
         self.headroom.valueChanged.connect(self._on_device_changed)
+        # The build is a decision of its own, next to the device: CUDA is NVIDIA's own
+        # runtime and the fastest path there, Vulkan is the only build an AMD card can run,
+        # and both are offered on NVIDIA because a driver can disagree with us.
+        self.backend = QComboBox(card)
+        self.backend.currentIndexChanged.connect(self._on_device_changed)
+        self.backend_note = QLabel(card)
+        self.backend_note.setWordWrap(True)
+        self.backend_note.setProperty("role", "muted")
 
         form = QFormLayout()
         form.addRow(self.translator.text("local.policy"), self.policy)
         form.addRow(self.translator.text("local.device_index"), self.device_index)
         form.addRow(self.translator.text("local.split"), self.split)
         form.addRow(self.translator.text("local.headroom"), self.headroom)
+        form.addRow(self.translator.text("local.backend"), self.backend)
 
         self.coexistence_note = QLabel(self.translator.text("local.coexistence"), card)
         self.coexistence_note.setWordWrap(True)
@@ -426,6 +443,7 @@ class LocalModelPage(QWidget):
 
         layout.addWidget(self.devices_label)
         layout.addLayout(form)
+        layout.addWidget(self.backend_note)
         layout.addWidget(self.coexistence_note)
         return card
 
@@ -558,6 +576,8 @@ class LocalModelPage(QWidget):
 
     def _refresh_devices(self) -> None:
         report = self._devices_factory()
+        self._report = report
+        self._refresh_backends(report)
         if not report.known:
             self.devices_label.setText(self.translator.text("local.devices_unknown"))
             self.coexistence_note.setVisible(False)
@@ -568,6 +588,53 @@ class LocalModelPage(QWidget):
         self.coexistence_note.setVisible(single)
         if single:
             self.coexistence_note.setText(self.translator.text("local.coexistence"))
+
+    def backend_options(self, report: DevicesReport | None = None) -> tuple[str, ...]:
+        """Return the builds the picker offers: ``auto`` first, then what these cards run.
+
+        A value that was set by hand and that no card here can run stays in the list so the
+        note can explain why it is not used, instead of the picker silently rewriting the
+        configuration the user wrote.
+        """
+        found = report if report is not None else (self._report or self._devices_factory())
+        options = ["auto", *backend_choices(found)]
+        wanted = str(self.config.get("llamacpp.backend", "auto") or "auto").strip().lower()
+        for name in BACKENDS:
+            if name in options or name != wanted:
+                continue
+            options.append(name)
+        return tuple(options)
+
+    def resolved_backend(self) -> tuple[str, str]:
+        """Return the build this page would download and run, and the reason for it."""
+        return resolve_backend(self.config, devices=self._report)
+
+    def _backend_reason_text(self, report: DevicesReport, wanted: str) -> str:
+        """Phrase the backend decision for the current documents and the chosen value."""
+        resolved, _reason = resolve_backend(self.config, devices=report)
+        if wanted in ("", "auto"):
+            return self.translator.text("local.backend_reason_auto", backend=resolved)
+        allowed = backend_choices(report)
+        if wanted in allowed:
+            return self.translator.text("local.backend_reason_chosen", backend=resolved)
+        return self.translator.text(
+            "local.backend_reason_blocked",
+            wanted=wanted,
+            allowed=" / ".join(allowed),
+            backend=resolved,
+        )
+
+    def _refresh_backends(self, report: DevicesReport) -> None:
+        """Fill the build picker from the cards, keeping whatever the configuration says."""
+        wanted = str(self.config.get("llamacpp.backend", "auto") or "auto").strip().lower()
+        self.backend.blockSignals(True)
+        self.backend.clear()
+        for name in self.backend_options(report):
+            self.backend.addItem(self.translator.text(f"local.backend.{name}"), name)
+        index = self.backend.findData(wanted)
+        self.backend.setCurrentIndex(index if index >= 0 else 0)
+        self.backend.blockSignals(False)
+        self.backend_note.setText(self._backend_reason_text(report, wanted))
 
     def _refresh_server(self) -> None:
         state = self.server().status()
@@ -580,11 +647,12 @@ class LocalModelPage(QWidget):
     # ------------------------------------------------------------------ binary
     def install_binary(self) -> Worker | None:
         """Download the pinned build for this machine, verified, on a worker thread."""
+        # The picker says what the cards can run, and the policy has the last word: a value
+        # that this machine cannot execute is replaced by the vendor default here too, so
+        # the button and the note above it never disagree.
+        backend, _reason = self.resolved_backend()
         return self._run(
-            lambda progress: self.binary().install_from_release(
-                backend=str(self.config.get("llamacpp.backend", "auto") or "auto"),
-                progress=progress,
-            ),
+            lambda progress: self.binary().install_from_release(backend=backend, progress=progress),
             self.binary_progress,
             self._on_binary_installed,
             self.install_binary_button,
@@ -883,8 +951,17 @@ class LocalModelPage(QWidget):
         self.config.set("llamacpp.vram_headroom_mb", self.headroom.value())
         weights = [part.strip() for part in self.split.text().split(",") if part.strip()]
         self.config.set("llamacpp.tensor_split", weights)
+        # An empty picker has not been filled from the hardware yet: writing "auto" here
+        # would overwrite a configuration that was set by hand.
+        backend = str(self.backend.currentData() or "auto")
+        if self.backend.count():
+            self.config.set("llamacpp.backend", backend)
         self.device_index.setEnabled(policy in ("manual", "split"))
         self.split.setEnabled(policy == "split")
+        if self._report is not None:
+            # The note follows the picker: an explicit value the cards cannot run says so
+            # immediately, without a second enumeration of the hardware.
+            self.backend_note.setText(self._backend_reason_text(self._report, backend))
         self.changed.emit()
 
     # ------------------------------------------------------------------ process
@@ -984,6 +1061,7 @@ class LocalModelPage(QWidget):
                 "provider.model",
                 "provider.api_key",
                 "provider.base_url",
+                "llamacpp.backend",
                 "llamacpp.device_policy",
                 "llamacpp.device_index",
                 "llamacpp.vram_headroom_mb",
@@ -996,8 +1074,15 @@ class LocalModelPage(QWidget):
 
     def load_from_config(self) -> None:
         """Fill the controls from the configuration, without emitting changes."""
-        for widget in (self.policy, self.device_index, self.split, self.headroom):
+        if not self.backend.count():
+            self._refresh_backends(
+                self._report if self._report is not None else self._devices_factory()
+            )
+        for widget in (self.policy, self.device_index, self.split, self.headroom, self.backend):
             widget.blockSignals(True)
+        wanted_backend = str(self.config.get("llamacpp.backend", "auto") or "auto")
+        found_backend = self.backend.findData(wanted_backend)
+        self.backend.setCurrentIndex(found_backend if found_backend >= 0 else 0)
         index = self.policy.findData(
             str(self.config.get("llamacpp.device_policy", "auto") or "auto")
         )
@@ -1007,7 +1092,7 @@ class LocalModelPage(QWidget):
             ",".join(str(item) for item in self.config.get("llamacpp.tensor_split") or [])
         )
         self.headroom.setValue(int(self.config.get("llamacpp.vram_headroom_mb", 2048) or 0))
-        for widget in (self.policy, self.device_index, self.split, self.headroom):
+        for widget in (self.policy, self.device_index, self.split, self.headroom, self.backend):
             widget.blockSignals(False)
         self._on_device_changed()
 
@@ -1024,6 +1109,7 @@ def plan_summary(plan: Mapping[str, Any] | None) -> str:  # pragma: no cover - d
 
 
 __all__ = [
+    "BACKENDS",
     "POLICIES",
     "LocalModelPage",
     "Worker",

@@ -455,17 +455,24 @@ def _check_llamacpp(config: Config) -> Result:
         f"update {status['update']}",
         f"backends {', '.join(available_backends()) or 'none'}",
     ]
+    report = enumerate_devices()
+    # The same answer the CLI and the local model page give: the vendor picks the build,
+    # ``auto`` names it, and a configured value these cards cannot run is replaced with a
+    # reason instead of failing a download halfway.
+    from coachhud.llamacpp.policy import resolve_backend
+
+    backend, backend_reason = resolve_backend(config, devices=report)
+    parts.append(f"backend {backend} ({backend_reason})")
     if status["mode"] == "external":
         parts.append(f"external {status['external'] or 'unset'}")
     else:
         try:
-            build = resolve_build(str(config.get("llamacpp.backend", "auto") or "auto"))
+            build = resolve_build(backend)
             parts.append(f"pinned {build.id}")
         except BinaryError as exc:
             parts.append(f"pinned build unavailable: {exc}")
         parts.append(f"installed {status.get('installed') or 'none'}")
 
-    report = enumerate_devices()
     try:
         choice = choose_device(
             report,
