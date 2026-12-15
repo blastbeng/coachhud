@@ -9,9 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.20.1] - 2026-12-15
 
-### Changed
+### Fixed
 
-- TODO: describe this release before tagging — the release page is generated from this section.
+- **The live capture probe could never pass on a scaled desktop.** The probe rejected a real
+  Windows frame because the client rectangle is reported in physical pixels and the capture
+  came back two pixels wider at 125% DPI (1908px window, 1910px frame) — rounding, not a
+  capture of the window frame. The width tolerance is now 0.2% with a 2px floor, while the
+  aspect check, the size cap and the blank-frame check keep their teeth: the 8-16px window
+  frame still fails. Two tests pin both sides, and the probe reports `PASS (window: ...)` on a
+  real Windows desktop again.
 
 ## [1.20.0] - 2026-12-15
 
