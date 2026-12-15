@@ -47,12 +47,18 @@ def test_picker_selects_a_provider_and_shows_its_details(app) -> None:
     assert "OpenAI" in picker.title.text()
 
 
-def test_text_only_selection_shows_the_notice(app) -> None:
+def test_a_text_only_entry_says_why_and_is_never_applied(app, tmp_path) -> None:
     picker = ProviderPicker()
     picker.select("deepseek")
     assert picker.notice.text()
+    assert picker.text_only_selected() is True
+    config = load(tmp_path / "config.toml")
+    config.set("provider.id", "echo")
+    assert picker.apply_to_config(config) is False
+    assert str(config.get("provider.id")) == "echo"
     picker.select("openai")
     assert picker.notice.text() == ""
+    assert picker.text_only_selected() is False
 
 
 def test_apply_to_config_writes_the_selection(app, tmp_path) -> None:

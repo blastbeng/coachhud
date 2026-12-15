@@ -120,25 +120,21 @@ def test_an_unknown_ram_budget_does_not_exclude_everything() -> None:
 def test_a_repository_without_gguf_is_never_offered() -> None:
     candidate = judge(RepoPlan(repo="vendor/safetensors-only"), devices=(gpu(),))
     assert candidate.verdict == NO_GGUF
-    assert SelectionPolicy(show_oversized=True, show_text_only=True).keeps(candidate) is False
+    assert SelectionPolicy(show_oversized=True).keeps(candidate) is False
 
 
-def test_the_two_escape_hatches_are_off_by_default() -> None:
-    policy = SelectionPolicy()
-    assert policy.show_oversized is False
-    assert policy.show_text_only is False
+def test_the_one_escape_hatch_is_off_by_default() -> None:
+    assert SelectionPolicy().show_oversized is False
 
 
-def test_the_policy_hides_and_reveals_each_kind_of_candidate() -> None:
+def test_the_policy_lists_text_only_rows_read_only_and_hides_what_does_not_fit() -> None:
     offered = judge(plan(), devices=(gpu(),), headroom_mb=2048)
     text = judge(plan(projector_mb=0), devices=(gpu(),), headroom_mb=2048)
     oversized = judge(plan(weights_mb=20000), devices=(gpu(),), headroom_mb=2048)
     rows = (offered, text, oversized)
-    assert SelectionPolicy().apply(rows)[0] == (offered,)
-    assert SelectionPolicy(show_text_only=True).apply(rows)[0] == (offered, text)
-    assert SelectionPolicy(show_oversized=True).apply(rows)[0] == (offered, oversized)
-    everything = SelectionPolicy(show_oversized=True, show_text_only=True)
-    kept, hidden = everything.apply(rows)
+    # A model that cannot see the screen is listed with its reason, never behind a switch.
+    assert SelectionPolicy().apply(rows)[0] == (offered, text)
+    kept, hidden = SelectionPolicy(show_oversized=True).apply(rows)
     assert kept == rows and hidden == ()
 
 

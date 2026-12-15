@@ -57,7 +57,12 @@ def create(
             f"provider {provider_id!r} uses family {spec.family!r}, which this build "
             f"does not implement (known: {', '.join(sorted(ADAPTERS))})"
         )
-    return adapter(effective, spec, api_key=api_key, transport=transport)
+    provider = adapter(effective, spec, api_key=api_key, transport=transport)
+    # Vision is required, not preferred: a text-only model is visible in the catalog with
+    # its reason, but it cannot be activated for coaching or asking.
+    if provider.capabilities.vision == "no":
+        raise ProviderConfigError(provider.vision_error())
+    return provider
 
 
 __all__ = ["ADAPTERS", "ECHO_ID", "available_ids", "create"]

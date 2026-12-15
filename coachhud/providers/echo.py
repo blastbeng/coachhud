@@ -24,7 +24,9 @@ class EchoProvider:
         self.config = config or Config.defaults()
         self.id = str(self.config.get("provider.id", "echo"))
         self.model = str(self.config.get("provider.model", "") or "echo-1")
-        self.capabilities = Capabilities(vision="no", streaming="aggregated", embeddings="no")
+        # A fake is vision-capable by construction: the vision requirement is validated on
+        # real providers, never on the offline paths that prove the loop.
+        self.capabilities = Capabilities(vision="yes", streaming="aggregated", embeddings="no")
 
     def describe(self) -> dict[str, Any]:
         """Return the offline description used by ``--doctor`` and the UI."""

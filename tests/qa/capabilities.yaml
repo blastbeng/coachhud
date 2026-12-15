@@ -63,6 +63,18 @@
     - tests/test_ui_onboarding.py::test_the_provider_page_lists_the_catalog_and_warns_about_tier_c
     - tests/test_provider_settings.py::test_switching_provider_updates_endpoint_and_model
 
+- id: provider.vision_required
+  name: A model that cannot see the screen is listed with its reason and never activated
+  milestone: M3
+  state: works
+  tests:
+    - tests/test_providers.py::test_a_text_only_model_is_a_typed_error_and_cannot_be_created
+    - tests/test_providers.py::test_the_model_preset_decides_the_vision_state
+    - tests/test_adapters.py::test_a_text_only_model_is_never_built_and_says_why
+    - tests/test_ui.py::test_a_text_only_entry_says_why_and_is_never_applied
+    - tests/test_ui_info.py::test_vision_blocked_only_for_entries_that_cannot_see
+    - tests/test_providers.py::test_describe_declares_the_offline_fake_as_vision_capable
+
 - id: provider.session_budget
   name: The per-session token and request ceiling, enforced and visible
   milestone: M2
@@ -522,8 +534,8 @@
     - tests/test_llamacpp_policy.py::test_a_model_with_no_projector_is_text_only_and_says_why
     - tests/test_llamacpp_policy.py::test_a_model_larger_than_the_budget_is_marked_with_both_numbers
     - tests/test_llamacpp_policy.py::test_a_cpu_only_machine_judges_against_the_ram_not_against_nothing
-    - tests/test_llamacpp_policy.py::test_the_two_escape_hatches_are_off_by_default
-    - tests/test_ui_local_model.py::test_a_text_only_repository_is_hidden_until_the_switch_is_ticked
+    - tests/test_llamacpp_policy.py::test_the_one_escape_hatch_is_off_by_default
+    - tests/test_ui_local_model.py::test_a_text_only_repository_is_listed_with_its_reason_and_no_switch
     - tests/test_ui_local_model.py::test_a_model_that_does_not_fit_is_hidden_until_the_switch_is_ticked
     - tests/test_ui_local_model.py::test_the_verdict_card_compares_the_estimate_with_the_budget
     - tests/test_ui_local_model.py::test_a_cpu_only_machine_judges_against_the_ram_and_says_it_is_slow

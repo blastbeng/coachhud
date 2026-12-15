@@ -79,6 +79,16 @@ class ProviderSpec:
                 return preset.id
         return self.models[0].id if self.models else ""
 
+    def preset(self, model_id: str) -> ModelPreset | None:
+        """Return the preset for ``model_id``, or None when the model is not listed."""
+        wanted = (model_id or "").strip()
+        if not wanted:
+            return None
+        for preset in self.models:
+            if preset.id == wanted:
+                return preset
+        return None
+
     def model_ids(self) -> list[str]:
         """Return every model id, default first."""
         ordered = [preset.id for preset in self.models if preset.default]

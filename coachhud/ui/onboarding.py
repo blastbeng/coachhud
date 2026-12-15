@@ -374,7 +374,7 @@ class OnboardingWizard(QDialog):
             self.translator.text(
                 "onboarding.local_model.model",
                 model=self.entry.repo or self.entry.id,
-                vision=self.translator.text("onboarding.local_model.text_only"),
+                vision=self.translator.text("onboarding.local_model.vision"),
             ),
             card,
         )

@@ -740,7 +740,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>local.search_assessed</source>
-        <translation>{count} evaluados · {offered} ofrecidos · {hidden} ocultos</translation>
+        <translation>{count} evaluados · {listed} listados · {hidden} ocultos</translation>
     </message>
     <message>
         <source>local.search_button</source>
@@ -756,7 +756,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>local.search_hidden</source>
-        <translation>Los modelos ocultos no ven la pantalla o no caben en esta máquina: {count} ocultos. Los dos interruptores de arriba los muestran.</translation>
+        <translation>Los modelos ocultos no tienen ningún GGUF o no caben en esta máquina: {count}. El interruptor de arriba muestra los que no caben.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -793,10 +793,6 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>local.show_oversized</source>
         <translation>Mostrar los modelos que no caben</translation>
-    </message>
-    <message>
-        <source>local.show_text_only</source>
-        <translation>Mostrar los modelos solo texto</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -1491,10 +1487,6 @@ Estado de las herramientas: {notes}</translation>
         <translation>Repositorio {model} · {vision}</translation>
     </message>
     <message>
-        <source>onboarding.local_model.text_only</source>
-        <translation>solo texto</translation>
-    </message>
-    <message>
         <source>onboarding.local_model.title</source>
         <translation>El modelo local</translation>
     </message>
@@ -1504,7 +1496,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Este modelo es solo texto: lee la pregunta y el contexto de la aplicación, no los píxeles. Añade después un modelo de visión en Ajustes → Modelo → Modelo local, o CoachHUD te dirá que no puede ver la ventana.</translation>
+        <translation>La visión es obligatoria: el quant se descarga junto con su proyector (mmproj). Si el quant elegido no tiene proyector publicado, la página del modelo local dice exactamente qué archivo falta en vez de iniciar un modelo que no ve.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1680,7 +1672,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>picker.text_only</source>
-        <translation>Modelo solo texto: no se pueden enviar imágenes. CoachHUD descarta el fotograma capturado y responde solo con la pregunta, la memoria y los resultados de búsqueda.</translation>
+        <translation>Este modelo no ve la pantalla, así que no se puede seleccionar: CoachHUD entrena a partir de las imágenes. Elige un modelo de este proveedor que acepte imágenes.</translation>
     </message>
     <message>
         <source>picker.tier_a</source>

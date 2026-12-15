@@ -8,7 +8,7 @@ models_path = "/models"
 auth = "api_key"
 api_key_env = "DEEPSEEK_API_KEY"
 docs_url = "https://api-docs.deepseek.com"
-notes = "Official API key. Text-only models, so the UI shows a text-only banner."
+notes = "Official API key. The listed models are text-only, so CoachHUD lists them with that reason and will not activate them."
 
 [capabilities]
 vision = "no"

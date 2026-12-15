@@ -25,6 +25,28 @@ def encode_images(images: Sequence[bytes] | None) -> list[str]:
     return [base64.b64encode(image).decode("ascii") for image in (images or [])]
 
 
+def selected_model(config: Config, spec: ProviderSpec) -> str:
+    """Return the model the request will name: the configured one or the catalog default."""
+    return str(config.get("provider.model", "") or spec.default_model)
+
+
+def resolve_vision(config: Config, spec: ProviderSpec) -> str:
+    """Return the vision state of the model that is about to answer.
+
+    Three sources, in this order: ``provider.vision`` when the user stated it, the
+    catalog preset of the selected model, and the provider-level capability. A model that
+    cannot accept images is not a preference in this product — the coach has nothing to
+    look at — so this is the single rule every activation path asks.
+    """
+    requested = str(config.get("provider.vision", "unknown") or "unknown")
+    if requested in ("yes", "no"):
+        return requested
+    preset = spec.preset(selected_model(config, spec))
+    if preset is not None and preset.vision in ("yes", "no"):
+        return preset.vision
+    return spec.vision
+
+
 class BaseProvider:
     """Configuration, credentials and limits shared by every HTTP adapter."""
 
@@ -48,17 +70,14 @@ class BaseProvider:
             self.api_key = api_key or ""
         else:
             self.api_key = api_key if api_key is not None else resolve_api_key(config, spec)
-        model = str(config.get("provider.model", "") or spec.default_model)
+        model = selected_model(config, spec)
         if not model:
             raise ProviderConfigError(
                 f"{spec.label} ({spec.id}): no model configured; set provider.model"
             )
         self.model = model
-        # The catalog is the default; ``provider.vision`` is the manual override for a
-        # model the catalog cannot know, and stays "unknown" unless the user sets it.
-        requested = str(config.get("provider.vision", "unknown") or "unknown")
         self.capabilities = Capabilities(
-            vision=spec.vision if requested == "unknown" else requested,
+            vision=resolve_vision(config, spec),
             streaming=spec.streaming,
             embeddings=spec.embeddings,
         )
@@ -107,10 +126,22 @@ class BaseProvider:
         return self.capabilities.vision == "no"
 
     def images_for_request(self, images: Sequence[bytes] | None) -> Sequence[bytes] | None:
-        """Drop images for a text-only model instead of sending a rejected request."""
+        """Return the frames to send, refusing instead of silently dropping them.
+
+        Vision is required by the product, so a text-only model is never the right answer
+        to the wrong question: it is a configuration error, and it says so.
+        """
         if images and self.text_only:
-            return None
+            raise ProviderConfigError(self.vision_error())
         return images
+
+    def vision_error(self) -> str:
+        """Return the actionable reason a text-only model cannot coach."""
+        return (
+            f"{self.label} ({self.id}) model {self.model!r} cannot accept images, and "
+            "CoachHUD coaches from the screen. Choose a vision model for this provider, "
+            "or switch to a provider that has one."
+        )
 
     def complete(
         self,
@@ -160,4 +191,10 @@ def tool_parameters(tool: ToolSpec) -> dict[str, Any]:
     return dict(tool.parameters) if tool.parameters else {"type": "object", "properties": {}}
 
 
-__all__ = ["BaseProvider", "encode_images", "tool_parameters"]
+__all__ = [
+    "BaseProvider",
+    "encode_images",
+    "resolve_vision",
+    "selected_model",
+    "tool_parameters",
+]

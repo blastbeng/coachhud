@@ -130,7 +130,8 @@ SECTIONS: tuple[Section, ...] = (
                 "vision",
                 "enum",
                 "unknown",
-                "Whether the selected model accepts images.",
+                "Whether the selected model accepts images; 'no' is listed with its reason "
+                "but cannot be activated, because the coach reads the screen.",
                 choices=("yes", "no", "unknown"),
             ),
             Field(

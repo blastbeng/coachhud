@@ -335,7 +335,7 @@ def test_ask_sends_the_fenced_prompt_and_the_frame(tmp_path) -> None:
     assert outcome.report.summary() == "panel: sent"
 
 
-def test_ask_without_attachment_is_text_only(tmp_path) -> None:
+def test_ask_without_attachment_carries_no_frame(tmp_path) -> None:
     config = make_config(tmp_path)
     provider = RecordingProvider()
     pipeline = Pipeline(config, provider=provider, request_log=RequestLog(tmp_path / "l.jsonl"))
@@ -344,7 +344,7 @@ def test_ask_without_attachment_is_text_only(tmp_path) -> None:
 
     assert outcome.frame_size is None
     assert provider.calls[0]["images"] == []
-    assert any("text only" in note for note in outcome.notes)
+    assert any("no window attached" in note for note in outcome.notes)
 
 
 def test_memory_search_and_tools_enter_as_untrusted_blocks(tmp_path) -> None:

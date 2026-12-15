@@ -895,8 +895,11 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         for candidate in kept:
             print(candidate.repo)
             print(f"  {candidate.verdict}: {candidate.detail or candidate.estimate.describe()}")
+        installable = [candidate for candidate in kept if candidate.verdict == OFFERED]
         print(
-            f"search: {len(kept)} offered, {len(hidden)} hidden (the policy is vision-only and must fit)"
+            f"search: {len(installable)} installable, "
+            f"{len(kept) - len(installable)} listed read-only, {len(hidden)} hidden "
+            "(the policy is vision-only and must fit)"
         )
         for candidate in hidden:
             print(f"  hidden {candidate.repo}: {candidate.verdict}: {candidate.detail}")

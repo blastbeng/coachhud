@@ -307,20 +307,18 @@ def test_every_result_row_says_its_verdict_and_the_numbers_behind_it(app, tmp_pa
     assert page.results.item(0, 1).text() == "123,456"
 
 
-def test_a_text_only_repository_is_hidden_until_the_switch_is_ticked(app, tmp_path) -> None:
+def test_a_text_only_repository_is_listed_with_its_reason_and_no_switch(app, tmp_path) -> None:
     page, _config, _binary, models, _server = make_page(tmp_path)
     models.text_only.add("ornith-ai/Ornith-1.5-9B-GGUF")
     page.query.setText("qwen3 vl")
     wait(page.search())
-    assert page.results.rowCount() == 1
-    assert "hidden" in page.search_status.text()
-    assert page.search_hint.isHidden() is False
-    assert "text-only" in page.search_hint.text() or "cannot see" in page.search_hint.text()
-    QTest.mouseClick(page.show_text_only, Qt.MouseButton.LeftButton)
-    assert page.show_text_only.isChecked() is True
+    # Listed read-only with the reason: there is no hatch for a model that cannot see,
+    # because vision is required in this product.
     assert page.results.rowCount() == 2
     assert page.results.item(1, 2).text() == "text only"
     assert "no mmproj" in page.results.item(1, 3).text()
+    assert not hasattr(page, "show_text_only")
+    assert "2 listed · 0 hidden" in page.search_status.text()
 
 
 def test_a_model_that_does_not_fit_is_hidden_until_the_switch_is_ticked(app, tmp_path) -> None:

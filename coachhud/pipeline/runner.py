@@ -132,7 +132,7 @@ class AskOutcome:
 
     def describe(self) -> str:
         """Return a one-line summary for the CLI and the status bar."""
-        frame = f"{self.frame_size[0]}x{self.frame_size[1]}" if self.frame_size else "text only"
+        frame = f"{self.frame_size[0]}x{self.frame_size[1]}" if self.frame_size else "no frame"
         searches = f", {len(self.searches)} search(es)" if self.searches else ""
         memories = f", {len(self.memories)} recollection(s)" if self.memories else ""
         calls = f", {len(self.tool_calls)} tool call(s)" if self.tool_calls else ""
@@ -497,9 +497,7 @@ class Pipeline:
         if frame is AUTO_FRAME:
             frame = self._grab_frame() if include_frame else None
         if include_frame and frame is None:
-            notes.append("no window attached: the answer is text only")
-        if frame is not None and self.provider_is_text_only():
-            notes.append(f"{self.provider.id} cannot see images: the frame is not sent")
+            notes.append("no window attached: the question has no screen behind it")
 
         conversation: list[Mapping[str, object]] = [
             {"role": "system", "content": prompt},
@@ -839,10 +837,6 @@ class Pipeline:
         )
 
     # -- helpers --------------------------------------------------------------
-
-    def provider_is_text_only(self) -> bool:
-        """Return True when the selected model declares it cannot see images."""
-        return bool(getattr(self.provider, "text_only", False))
 
     def _fenced(self, source: str, text: str, key: str, default: int) -> str:
         if not text.strip():

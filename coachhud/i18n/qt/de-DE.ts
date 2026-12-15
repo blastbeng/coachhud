@@ -740,7 +740,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>local.search_assessed</source>
-        <translation>{count} geprüft · {offered} angeboten · {hidden} ausgeblendet</translation>
+        <translation>{count} geprüft · {listed} gelistet · {hidden} ausgeblendet</translation>
     </message>
     <message>
         <source>local.search_button</source>
@@ -756,7 +756,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>local.search_hidden</source>
-        <translation>Ausgeblendete Modelle sehen den Bildschirm nicht oder passen nicht auf diese Maschine: {count} ausgeblendet. Die beiden Schalter oben zeigen sie.</translation>
+        <translation>Ausgeblendete Modelle haben kein GGUF oder passen nicht auf diese Maschine: {count}. Der Schalter oben zeigt die, die nicht passen.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -793,10 +793,6 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>local.show_oversized</source>
         <translation>Modelle anzeigen, die nicht passen</translation>
-    </message>
-    <message>
-        <source>local.show_text_only</source>
-        <translation>Nur-Text-Modelle anzeigen</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -1491,10 +1487,6 @@ Werkzeugstatus: {notes}</translation>
         <translation>Repository {model} · {vision}</translation>
     </message>
     <message>
-        <source>onboarding.local_model.text_only</source>
-        <translation>nur Text</translation>
-    </message>
-    <message>
         <source>onboarding.local_model.title</source>
         <translation>Das lokale Modell</translation>
     </message>
@@ -1504,7 +1496,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Dieses Modell ist reiner Text: es liest die Frage und den Kontext der App, nicht die Pixel. Füge später ein Bildmodell unter Einstellungen → Modell → Lokales Modell hinzu, sonst sagt CoachHUD, dass es das Fenster nicht sieht.</translation>
+        <translation>Bildverständnis ist Pflicht: Das Quant wird zusammen mit seinem Projektor (mmproj) geladen. Gibt es für das gewählte Quant keinen Projektor, nennt die Seite des lokalen Modells genau die fehlende Datei, statt ein Modell zu starten, das nichts sieht.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1680,7 +1672,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>picker.text_only</source>
-        <translation>Nur-Text-Modell: Bilder können nicht gesendet werden. CoachHUD verwirft das aufgenommene Bild und antwortet nur aus Frage, Speicher und Suchergebnissen.</translation>
+        <translation>Dieses Modell sieht den Bildschirm nicht und lässt sich deshalb nicht auswählen: CoachHUD coacht anhand der Bilder. Wähle ein Modell dieses Anbieters, das Bilder annimmt.</translation>
     </message>
     <message>
         <source>picker.tier_a</source>

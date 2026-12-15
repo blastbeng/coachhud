@@ -740,7 +740,7 @@
     </message>
     <message>
         <source>local.search_assessed</source>
-        <translation>{count} évalués · {offered} proposés · {hidden} masqués</translation>
+        <translation>{count} évalués · {listed} listés · {hidden} masqués</translation>
     </message>
     <message>
         <source>local.search_button</source>
@@ -756,7 +756,7 @@
     </message>
     <message>
         <source>local.search_hidden</source>
-        <translation>Les modèles masqués ne voient pas l'écran ou ne tiennent pas sur cette machine : {count} masqués. Les deux interrupteurs ci-dessus les affichent.</translation>
+        <translation>Les modèles masqués n'ont aucun GGUF ou ne tiennent pas sur cette machine : {count}. L'interrupteur ci-dessus affiche ceux qui ne tiennent pas.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -793,10 +793,6 @@
     <message>
         <source>local.show_oversized</source>
         <translation>Afficher les modèles qui ne tiennent pas</translation>
-    </message>
-    <message>
-        <source>local.show_text_only</source>
-        <translation>Afficher les modèles texte uniquement</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -1491,10 +1487,6 @@
         <translation>Dépôt {model} · {vision}</translation>
     </message>
     <message>
-        <source>onboarding.local_model.text_only</source>
-        <translation>texte seul</translation>
-    </message>
-    <message>
         <source>onboarding.local_model.title</source>
         <translation>Le modèle local</translation>
     </message>
@@ -1504,7 +1496,7 @@
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Ce modèle est texte seul : il lit la question et le contexte de l'application, pas les pixels. Ajoutez plus tard un modèle de vision dans Paramètres → Modèle → Modèle local, sinon CoachHUD dira qu'il ne voit pas la fenêtre.</translation>
+        <translation>La vision est obligatoire : le quant est téléchargé avec son projecteur (mmproj). Si aucun projecteur n'est publié pour le quant choisi, la page du modèle local dit exactement quel fichier manque au lieu de démarrer un modèle qui ne voit rien.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1680,7 +1672,7 @@
     </message>
     <message>
         <source>picker.text_only</source>
-        <translation>Modèle texte uniquement : les images ne peuvent pas être envoyées. CoachHUD ignore l'image capturée et répond uniquement à partir de la question, de la mémoire et des résultats de recherche.</translation>
+        <translation>Ce modèle ne voit pas l'écran et ne peut donc pas être sélectionné : CoachHUD coache à partir des images. Choisissez un modèle de ce fournisseur qui accepte les images.</translation>
     </message>
     <message>
         <source>picker.tier_a</source>

@@ -181,7 +181,7 @@ def test_ask_prints_the_answer_without_a_window(tmp_path, monkeypatch, capsys) -
     assert code == EXIT_OK
     output = capsys.readouterr().out
     assert "where do I stand?" in output
-    assert "text only" in output
+    assert "no frame" in output
 
 
 def test_ask_options_without_ask_are_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
@@ -402,9 +402,9 @@ def test_llamacpp_search_offers_only_models_that_see_and_fit(
     assert code == EXIT_OK
     output = capsys.readouterr().out
     assert "owner/vision-small-GGUF" in output.split("search:", 1)[0]
-    assert "search: 1 offered, 3 hidden" in output
+    assert "search: 1 installable, 1 listed read-only, 2 hidden" in output
     assert "hidden owner/vision-huge-GGUF: oversized" in output
-    assert "hidden owner/text-only-GGUF: text-only" in output
+    assert "owner/text-only-GGUF\n  text-only: no mmproj" in output
     assert "hidden owner/no-gguf: no-gguf" in output
 
 

@@ -328,15 +328,13 @@ class LocalModelPage(QWidget):
         self.results.itemSelectionChanged.connect(self._on_result_selected)
         self.results.itemActivated.connect(lambda _item: self.inspect_selected())
 
-        # The two escape hatches: both off, because a model that cannot see the screen or
-        # does not fit is a configuration mistake, not a preference.
+        # The one escape hatch. There is no switch for text-only entries: they are listed
+        # read-only with their reason, because a model that cannot see the screen is a
+        # configuration mistake in this product, not a preference.
         self.show_oversized = QCheckBox(self.translator.text("local.show_oversized"), card)
         self.show_oversized.toggled.connect(lambda _state: self._render_results())
-        self.show_text_only = QCheckBox(self.translator.text("local.show_text_only"), card)
-        self.show_text_only.toggled.connect(lambda _state: self._render_results())
         hatches = QHBoxLayout()
         hatches.addWidget(self.show_oversized)
-        hatches.addWidget(self.show_text_only)
         hatches.addStretch(1)
 
         self.inspect_button = QPushButton(self.translator.text("local.inspect"), card)
@@ -723,11 +721,8 @@ class LocalModelPage(QWidget):
         return judge(plan, devices=devices, headroom_mb=headroom, ram_mb=ram)
 
     def selection_policy(self) -> SelectionPolicy:
-        """Return the policy the table applies: the two switches, and nothing else."""
-        return SelectionPolicy(
-            show_oversized=self.show_oversized.isChecked(),
-            show_text_only=self.show_text_only.isChecked(),
-        )
+        """Return the policy the table applies: one switch, and nothing else."""
+        return SelectionPolicy(show_oversized=self.show_oversized.isChecked())
 
     def _verdict_text(self, verdict: str) -> str:
         return self.translator.text(f"local.verdict.{verdict}")
@@ -761,7 +756,7 @@ class LocalModelPage(QWidget):
                 self.translator.text(
                     "local.search_assessed",
                     count=len(self._assessed),
-                    offered=len(shown),
+                    listed=len(shown),
                     hidden=hidden,
                 )
             )

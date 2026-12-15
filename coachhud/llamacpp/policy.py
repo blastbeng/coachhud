@@ -198,17 +198,20 @@ def unavailable(repo: str, reason: str) -> Candidate:
 
 @dataclass(frozen=True)
 class SelectionPolicy:
-    """The two escape hatches of the search screen, both off by default."""
+    """The one escape hatch of the search screen: models that do not fit.
+
+    There is no switch for text-only entries. A model that cannot see the screen is not a
+    preference in this product, so those rows are always listed read-only with the reason
+    and they are never offerable: hiding them would leave the user wondering, and showing
+    them behind a toggle would read as "you can have this".
+    """
 
     show_oversized: bool = False
-    show_text_only: bool = False
 
     def keeps(self, candidate: Candidate) -> bool:
         """Return True when this candidate may appear with the current policy."""
-        if candidate.verdict == OFFERED:
+        if candidate.verdict in (OFFERED, TEXT_ONLY):
             return True
-        if candidate.verdict == TEXT_ONLY:
-            return self.show_text_only
         if candidate.verdict == OVERSIZED:
             return self.show_oversized
         return False  # a repository without GGUF cannot be launched at all

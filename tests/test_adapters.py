@@ -349,7 +349,7 @@ def test_retries_never_exceed_the_configured_budget() -> None:
     assert attempts["count"] == 2
 
 
-# ------------------------------------------------- keyless and text-only models
+# ------------------------------------------------ keyless and text-only models
 def test_keyless_local_provider_sends_no_authorization() -> None:
     seen: dict = {}
     provider = create(
@@ -361,15 +361,13 @@ def test_keyless_local_provider_sends_no_authorization() -> None:
     assert "authorization" not in seen["headers"]
 
 
-def test_text_only_provider_drops_the_image() -> None:
-    seen: dict = {}
-    provider = create(
-        config_for("deepseek", model="deepseek-chat"),
-        transport=recording_transport(chat_response(), seen=seen),
-    )
-    provider.complete([{"role": "user", "content": "Q"}], images=[IMAGE])
-    assert "image_url" not in json.dumps(seen["body"])
-    assert provider.text_only is True
+def test_a_text_only_model_is_never_built_and_says_why() -> None:
+    """It used to drop the frame in silence; vision is required, so it is an error."""
+    with pytest.raises(ProviderConfigError, match="cannot accept images"):
+        create(
+            config_for("deepseek", model="deepseek-chat"),
+            transport=recording_transport(chat_response()),
+        )
 
 
 # ------------------------------------------------------- tool results round trip

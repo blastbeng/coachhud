@@ -69,19 +69,38 @@ def test_the_catalog_states_the_capability_by_default() -> None:
     assert provider.capabilities.vision == "yes"
 
 
-def test_the_configured_vision_overrides_the_catalog() -> None:
+def test_a_text_only_model_is_a_typed_error_and_cannot_be_created() -> None:
+    """Vision is required: the catalog lists the entry, activation refuses it."""
     config = Config.defaults()
     config.data["provider"]["id"] = "openai"
     config.set("provider.model", "gpt-4o")
     config.set("provider.vision", "no")
-    assert create(config).capabilities.vision == "no"
-    assert create(config).text_only is True
+    with pytest.raises(ProviderConfigError, match="cannot accept images"):
+        create(config)
 
 
-def test_describe_declares_no_vision() -> None:
+def test_the_model_preset_decides_the_vision_state() -> None:
+    """A preset that says `no` outranks the provider-level `unknown`."""
+    config = Config.defaults()
+    config.data["provider"]["id"] = "groq"
+    config.set("provider.model", "llama-3.3-70b-versatile")
+    with pytest.raises(ProviderConfigError, match="cannot accept images"):
+        create(config)
+    config.set("provider.model", "llama-3.2-11b-vision-preview")
+    assert create(config).capabilities.vision == "yes"
+
+
+def test_no_preset_keeps_the_provider_capability() -> None:
+    config = Config.defaults()
+    config.data["provider"]["id"] = "mistral"
+    config.set("provider.model", "pixtral-large-latest")
+    assert create(config).capabilities.vision == "yes"
+
+
+def test_describe_declares_the_offline_fake_as_vision_capable() -> None:
     description = create(Config.defaults()).describe()
     assert description["offline"] is True
-    assert description["vision"] == "no"
+    assert description["vision"] == "yes"
     assert description["embeddings"] == "no"
 
 

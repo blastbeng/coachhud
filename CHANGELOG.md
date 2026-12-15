@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A model that cannot see the screen is never activated, and it never drops a frame in
+  silence.** The vision state of the model that is about to answer is now resolved in one
+  place — `provider.vision` when stated, the catalog preset of the selected model, then the
+  provider capability — and `create()` refuses a `vision = no` model with a typed error that
+  names the fix. The picker lists such an entry with its reason and writes nothing when it is
+  chosen, the provider page refuses to save it, the pipeline no longer posts a "the frame is
+  not sent" note and answers anyway, and the coach shows `needs setup` instead of retrying.
+- **The offline `echo` provider declares vision**, like every other fake: the vision
+  requirement is validated on real providers, never on the path that proves the loop.
+- **The model search lists text-only repositories read-only instead of hiding them behind a
+  switch.** There is no hatch for a model that cannot see: the row is always shown with `no
+  mmproj` and the reason, and `--llamacpp search` prints them as `listed read-only`.
+- The first-run local-model step no longer calls the default Ornith entry "text-only": it
+  states that vision is required and that the quant is downloaded with its projector.
+
 ## [1.21.0] - 2026-12-15
 
 ### Added

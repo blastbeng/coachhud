@@ -740,7 +740,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>local.search_assessed</source>
-        <translation>{count} assessed · {offered} offered · {hidden} hidden</translation>
+        <translation>{count} assessed · {listed} listed · {hidden} hidden</translation>
     </message>
     <message>
         <source>local.search_button</source>
@@ -756,7 +756,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>local.search_hidden</source>
-        <translation>Hidden models cannot see the screen or do not fit this machine: {count} hidden. The two switches above show them.</translation>
+        <translation>Hidden models have no GGUF at all or do not fit this machine: {count}. The switch above shows the ones that do not fit.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -793,10 +793,6 @@ Tool state: {notes}</translation>
     <message>
         <source>local.show_oversized</source>
         <translation>Show models that do not fit</translation>
-    </message>
-    <message>
-        <source>local.show_text_only</source>
-        <translation>Show text-only models</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -1491,10 +1487,6 @@ Tool state: {notes}</translation>
         <translation>Repository {model} · {vision}</translation>
     </message>
     <message>
-        <source>onboarding.local_model.text_only</source>
-        <translation>text-only</translation>
-    </message>
-    <message>
         <source>onboarding.local_model.title</source>
         <translation>The local model</translation>
     </message>
@@ -1504,7 +1496,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>This model is text-only: it reads the question and the app's context, not the pixels. Add a vision model later from Settings → Model → Local model, or CoachHUD will tell you it cannot see the window.</translation>
+        <translation>Vision is required: the quant is downloaded together with its projector (mmproj). If a projector is not published for the chosen quant, the local page says exactly which file is missing instead of starting a model that cannot see.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1680,7 +1672,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>picker.text_only</source>
-        <translation>Text-only model: images cannot be sent. CoachHUD will drop the captured frame and answer from the question, memory and search results only.</translation>
+        <translation>This model cannot see the screen, so it cannot be selected: CoachHUD coaches from the pixels. Pick a model of this provider that accepts images.</translation>
     </message>
     <message>
         <source>picker.tier_a</source>

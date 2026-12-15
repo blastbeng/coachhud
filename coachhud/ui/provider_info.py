@@ -1,8 +1,9 @@
 """Catalog-derived, Qt-free helpers shared by the UI.
 
-Keeping these out of the dialog module means the text-only logic can be tested
-on a machine without the Qt runtime libraries (the Linux CI runner), while the
-dialog itself is exercised where Qt can load.
+Keeping these out of the dialog module means the vision rule can be tested on a
+machine without the Qt runtime libraries (the Linux CI runner), while the dialog
+itself is exercised where Qt can load. The rule is one predicate and one catalog
+key: the sentence itself lives in the translations, never in this file.
 """
 
 from __future__ import annotations
@@ -48,22 +49,26 @@ def connection_label(spec: ProviderSpec) -> str:
     return f"Tier {spec.tier} · {family_label(spec.family)} · {auth_label(spec.auth)}"
 
 
-def vision_notice(spec: ProviderSpec) -> str:
-    """Return the text-only warning for a provider, or an empty string."""
-    if spec.vision != "no":
-        return ""
-    return (
-        "Text-only model: images cannot be sent. CoachHUD will drop the captured frame "
-        "and answer from the question, memory and search results only."
-    )
+#: The catalog keys that state why a text-only entry cannot be activated.
+VISION_BLOCKED_KEY = "picker.text_only"
+
+
+def vision_blocked(spec: ProviderSpec) -> bool:
+    """Return True when this entry cannot be activated, because it cannot see.
+
+    Vision is required, not preferred: the entry stays in the catalog with its reason so
+    a user who looks for it finds the answer, but selection never makes it the coach.
+    """
+    return spec.vision == "no"
 
 
 __all__ = [
     "AUTH_LABELS",
     "FAMILY_LABELS",
     "TIER_LABELS",
+    "VISION_BLOCKED_KEY",
     "auth_label",
     "connection_label",
     "family_label",
-    "vision_notice",
+    "vision_blocked",
 ]

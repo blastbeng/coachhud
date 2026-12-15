@@ -740,7 +740,7 @@
     </message>
     <message>
         <source>local.search_assessed</source>
-        <translation>{count} проверено · {offered} предложено · {hidden} скрыто</translation>
+        <translation>{count} проверено · {listed} в списке · {hidden} скрыто</translation>
     </message>
     <message>
         <source>local.search_button</source>
@@ -756,7 +756,7 @@
     </message>
     <message>
         <source>local.search_hidden</source>
-        <translation>Скрытые модели не видят экран или не помещаются на этой машине: {count} скрыто. Два переключателя выше показывают их.</translation>
+        <translation>Скрытые модели не имеют GGUF или не помещаются на этой машине: {count}. Переключатель выше показывает те, что не помещаются.</translation>
     </message>
     <message>
         <source>local.search_lead</source>
@@ -793,10 +793,6 @@
     <message>
         <source>local.show_oversized</source>
         <translation>Показать модели, которые не помещаются</translation>
-    </message>
-    <message>
-        <source>local.show_text_only</source>
-        <translation>Показать текстовые модели</translation>
     </message>
     <message>
         <source>local.split</source>
@@ -1507,10 +1503,6 @@
         <translation>Репозиторий {model} · {vision}</translation>
     </message>
     <message>
-        <source>onboarding.local_model.text_only</source>
-        <translation>только текст</translation>
-    </message>
-    <message>
         <source>onboarding.local_model.title</source>
         <translation>Локальная модель</translation>
     </message>
@@ -1520,7 +1512,7 @@
     </message>
     <message>
         <source>onboarding.local_model.vision_note</source>
-        <translation>Эта модель работает только с текстом: она читает вопрос и контекст приложения, но не пиксели. Добавьте позже модель зрения в разделе Настройки → Модель → Локальная модель, иначе CoachHUD сообщит, что не видит окно.</translation>
+        <translation>Зрение обязательно: квант скачивается вместе со своим проектором (mmproj). Если для выбранного кванта проектор не опубликован, страница локальной модели точно называет недостающий файл, а не запускает модель, которая ничего не видит.</translation>
     </message>
     <message>
         <source>onboarding.next</source>
@@ -1704,7 +1696,7 @@
     </message>
     <message>
         <source>picker.text_only</source>
-        <translation>Текстовая модель: изображения отправить нельзя. CoachHUD отбрасывает захваченный кадр и отвечает только по вопросу, памяти и результатам поиска.</translation>
+        <translation>Эта модель не видит экран, поэтому её нельзя выбрать: CoachHUD подсказывает по изображениям. Выберите модель этого провайдера, которая принимает изображения.</translation>
     </message>
     <message>
         <source>picker.tier_a</source>

@@ -446,6 +446,10 @@ def pause_reason_for_error(message: str) -> str:
         return PAUSE_BUDGET
     if "none of the installed models" in text or "needs setup" in text or "no model" in text:
         return PAUSE_NEEDS_SETUP
+    if "accept images" in text or "cannot see" in text or "vision model" in text:
+        # Vision is required: a model that cannot see the screen is a setup problem, and
+        # the fix is a vision model, not a retry.
+        return PAUSE_NEEDS_SETUP
     if "model unloaded" in text or "unloaded" in text:
         return PAUSE_MODEL_UNLOADED
     if "fullscreen" in text:

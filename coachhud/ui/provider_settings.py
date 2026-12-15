@@ -24,7 +24,11 @@ from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.providers.keys import env_names, key_source, store_api_key
 from coachhud.ui.form import SettingsForm
-from coachhud.ui.provider_info import connection_label
+from coachhud.ui.provider_info import (
+    VISION_BLOCKED_KEY,
+    connection_label,
+    vision_blocked,
+)
 from coachhud.ui.provider_picker import ProviderPicker
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -375,6 +379,12 @@ class ProviderSettings(QWidget):
         spec = self.spec()
         if spec is None:
             return
+        if self.picker.text_only_selected():
+            # Listed with its reason, never activated: vision is required, so the page
+            # keeps the previous provider and says what is missing.
+            self._load()
+            self.changed.emit()
+            return
         self.config.set("provider.id", spec.id)
         if (
             spec.auth != MANAGED_AUTH
@@ -523,6 +533,8 @@ class ProviderSettings(QWidget):
         """Return the reasons the page cannot be saved, translated for the user."""
         spec = self.spec()
         reasons: list[str] = []
+        if spec is not None and vision_blocked(spec):
+            reasons.append(self.translator.text(VISION_BLOCKED_KEY))
         if spec is not None and spec.auth == MANAGED_AUTH:
             # The bundled model is saved without an endpoint and without a key; what it
             # needs is a downloaded model, and that is the local page's business.

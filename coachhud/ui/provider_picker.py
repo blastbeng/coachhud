@@ -3,8 +3,9 @@
 This is a first-class screen, not a text field. Providers are grouped by tier,
 the search box filters by id, label or family, and the detail pane states the
 auth method, endpoint and capabilities. When the chosen model reports
-``vision = no`` the pane shows a text-only notice and :meth:`apply_to_config`
-leaves the model on a text-only preset.
+``vision = no`` the pane says why it cannot be used and :meth:`apply_to_config`
+writes nothing: vision is required in this product, so the entry is listed with
+its reason and never activated.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 from coachhud.catalog import ProviderSpec, specs
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
-from coachhud.ui.provider_info import vision_notice
+from coachhud.ui.provider_info import VISION_BLOCKED_KEY, vision_blocked
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -191,10 +192,15 @@ class ProviderPicker(QDialog):
                 model=spec.default_model,
             )
         )
-        notice = text("picker.text_only") if spec.vision == "no" else ""
+        notice = text(VISION_BLOCKED_KEY) if vision_blocked(spec) else ""
         self.notice.setText(notice)
         self.notice.setVisible(bool(notice))
         self.provider_selected.emit(spec.id)
+
+    def text_only_selected(self) -> bool:
+        """Return True when the entry under the cursor cannot be activated."""
+        spec = self.selected_spec()
+        return spec is not None and vision_blocked(spec)
 
     def selected_spec(self) -> ProviderSpec | None:
         """Return the catalog entry under the cursor, if any."""
@@ -218,11 +224,17 @@ class ProviderPicker(QDialog):
                     return True
         return False
 
-    def apply_to_config(self, config) -> None:
-        """Write the selection into a configuration object."""
+    def apply_to_config(self, config) -> bool:
+        """Write the selection into a configuration object.
+
+        Returns False, having written nothing, when the entry cannot see the screen: a
+        text-only model is listed with its reason, never made the coach.
+        """
         spec = self.selected_spec()
         if spec is None:
-            return
+            return False
+        if vision_blocked(spec):
+            return False
         config.set("provider.id", spec.id)
         # Leave the model empty so the catalog default is used, unless the
         # current model is still valid for this provider.
@@ -232,6 +244,7 @@ class ProviderPicker(QDialog):
             config.set("provider.api_key_env", spec.api_key_env)
         # The catalog states the capability, so the form never shows a stale guess.
         config.set("provider.vision", spec.vision)
+        return True
 
 
-__all__ = ["ProviderPicker", "vision_notice"]
+__all__ = ["ProviderPicker"]

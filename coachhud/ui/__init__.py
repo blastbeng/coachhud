@@ -5,8 +5,8 @@ through :class:`OnboardingWizard`, which states the fair-play position before an
 else. Every settings screen edits the configuration and nothing else, and the whole
 shell is painted from theme tokens (:mod:`coachhud.ui.styling`).
 
-``vision_notice`` lives in :mod:`coachhud.ui.provider_info` and needs no Qt, so the
-text-only rule is testable even where the Qt runtime libraries are absent. Everything
+``vision_blocked`` lives in :mod:`coachhud.ui.provider_info` and needs no Qt, so the
+vision rule is testable even where the Qt runtime libraries are absent. Everything
 Qt-backed is imported lazily for the same reason: importing this package must not
 require a display or the Qt shared libraries.
 """
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from coachhud.ui.provider_info import TIER_LABELS, vision_notice
+from coachhud.ui.provider_info import TIER_LABELS, vision_blocked
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.ui.app import LaunchResult as LaunchResult
@@ -51,7 +51,7 @@ __all__ = [
     "ThemeEditor",
     "launch",
     "stylesheet",
-    "vision_notice",
+    "vision_blocked",
 ]
 
 _LAZY: dict[str, tuple[str, str]] = {

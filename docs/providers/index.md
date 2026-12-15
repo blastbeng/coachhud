@@ -7,8 +7,9 @@ flags and documentation link live in `coachhud/catalog/providers/*.toml`. Adding
 provider is one data file, not code — only the four request families
 (`openai_compatible`, `anthropic`, `gemini`, `bedrock`) have adapters.
 
-- Vision and embeddings are never assumed: the catalog states them per provider
-  and the app shows a text-only banner when the selected model cannot see images.
+- Vision and embeddings are never assumed: the catalog states them per provider.
+  Vision is required, so an entry that reports `no` is listed with that reason and
+  cannot be activated: CoachHUD has nothing to coach from without the screen.
 - Run `coachhud --providers` to print the same matrix from the running build.
 - Tier C providers are off by default and carry a warning; they are best-effort
   and may stop working without notice.
@@ -131,7 +132,7 @@ Official API key. Text-only models.
 - Models: `deepseek-chat` (default) — vision: no; `deepseek-reasoner` — vision: no
 - Docs: <https://api-docs.deepseek.com>
 
-Official API key. Text-only models, so the UI shows a text-only banner.
+Official API key. The listed models are text-only, so CoachHUD lists them with that reason and will not activate them.
 
 ### `gemini` — Google Gemini
 
@@ -570,10 +571,17 @@ Experimental. Uses a GitHub token against GitHub Models, not a Copilot subscript
 
 Experimental. The subscription OAuth flow is not documented for third parties; off by default.
 
-## Text-only mode
+## Vision is required
 
-When a provider or model reports `vision = no`, CoachHUD drops the captured
-frame and runs in text-only mode: the question, the remembered context and any
-search results still reach the model, the screenshot does not, and the UI shows
-a banner saying so. Providers marked `unknown` are treated as vision-capable only
-when the model preset says `yes`.
+A provider or model preset that reports `vision = no` stays in this catalog with
+its reason, and it cannot be activated for coaching or for asking: the product
+coaches from the screen, so a model that cannot see it has nothing to answer
+from. Asking for it is a typed error naming the fix (choose a vision model of
+the same provider), and the coach shows `needs setup` instead of narrating a
+screen it cannot see.
+
+`unknown` is the honest state for a gateway whose models vary: the catalog
+states it, the selected model preset refines it, and the first request that
+carries an image either succeeds or reports that the model does not accept
+images. The offline `echo` provider and the fake llama-server are vision-capable
+by construction, so the requirement never blocks a test, a walk or a replay.
