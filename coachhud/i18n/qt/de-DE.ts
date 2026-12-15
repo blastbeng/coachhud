@@ -4,12 +4,102 @@
 <context>
     <name>coachhud</name>
     <message>
+        <source>advanced.changed_keys</source>
+        <translation>Geändert: {keys}</translation>
+    </message>
+    <message>
+        <source>advanced.changed_none</source>
+        <translation>Keine Einstellung geändert</translation>
+    </message>
+    <message>
         <source>advanced.config</source>
         <translation>Effektive Konfiguration</translation>
     </message>
     <message>
+        <source>advanced.export</source>
+        <translation>Exportieren…</translation>
+    </message>
+    <message>
+        <source>advanced.export_failed</source>
+        <translation>Nicht exportiert: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.export_title</source>
+        <translation>Konfiguration exportieren nach</translation>
+    </message>
+    <message>
+        <source>advanced.exported</source>
+        <translation>Exportiert nach {path}</translation>
+    </message>
+    <message>
+        <source>advanced.import</source>
+        <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>advanced.import_cancelled</source>
+        <translation>Import abgebrochen: nichts geändert ({path})</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm</source>
+        <translation>{path}
+
+{changed}. Der Import ersetzt die aktuelle Konfiguration; Verlauf und Gedächtnis bleiben unberührt.</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm_title</source>
+        <translation>Diese Konfiguration importieren?</translation>
+    </message>
+    <message>
+        <source>advanced.import_failed</source>
+        <translation>Nicht importiert: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.import_title</source>
+        <translation>Konfiguration importieren aus</translation>
+    </message>
+    <message>
+        <source>advanced.imported</source>
+        <translation>Importiert aus {path}. {changed}</translation>
+    </message>
+    <message>
         <source>advanced.refresh</source>
         <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>advanced.reset</source>
+        <translation>Auf Standard zurücksetzen…</translation>
+    </message>
+    <message>
+        <source>advanced.reset_cancelled</source>
+        <translation>Zurücksetzen abgebrochen: nichts geändert</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm</source>
+        <translation>Jede Einstellung kehrt zu ihrem Standard zurück: Anbieter, verbundenes Fenster, Ausgabe, Werkzeuge und Design. Die Fair-Play-Bestätigung, der Verlauf und das Gedächtnis bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm_title</source>
+        <translation>Auf die Werkseinstellungen zurücksetzen?</translation>
+    </message>
+    <message>
+        <source>advanced.reset_done</source>
+        <translation>Auf die Werkseinstellungen zurückgesetzt. {changed}</translation>
+    </message>
+    <message>
+        <source>advanced.safe_mode_on</source>
+        <translation>Der sichere Modus ist aktiv: Websuche, Gedächtnis und MCP bleiben aus, unabhängig von ihren eigenen Schaltern.</translation>
+    </message>
+    <message>
+        <source>advanced.toml_filter</source>
+        <translation>TOML (*.toml)</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_lead</source>
+        <translation>Exportiere die aktuelle Konfiguration, importiere eine von einem anderen Rechner oder beginne neu mit den Werkseinstellungen.</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_title</source>
+        <translation>Konfigurationsdatei</translation>
     </message>
     <message>
         <source>app.mark</source>
@@ -185,6 +275,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Ausgabekanäle</translation>
     </message>
     <message>
+        <source>coach.start</source>
+        <translation>Coach starten</translation>
+    </message>
+    <message>
+        <source>coach.stop</source>
+        <translation>Coach stoppen</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Hinzufügen</translation>
     </message>
@@ -319,6 +417,22 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>home.change_window</source>
         <translation>Fenster ändern</translation>
+    </message>
+    <message>
+        <source>home.coach_off</source>
+        <translation>Der Coach ist gestoppt. Starte ihn, um beim Spielen begleitet zu werden.</translation>
+    </message>
+    <message>
+        <source>home.coach_running</source>
+        <translation>Der Coach sieht sich dieses Fenster alle {seconds} s an · {asks} von {max} Hinweisen gegeben.</translation>
+    </message>
+    <message>
+        <source>home.coach_stopped</source>
+        <translation>Der Coach wurde gestoppt: {reason}</translation>
+    </message>
+    <message>
+        <source>home.coach_waiting</source>
+        <translation>Der Coach startet, sobald du ein Fenster auswählst.</translation>
     </message>
     <message>
         <source>home.model</source>
@@ -2114,15 +2228,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>triggers.online</source>
-        <translation>Dieses Profil ist als online markiert: Der Dauerbetrieb bleibt aus, bis du ihn bewusst aktivierst.</translation>
-    </message>
-    <message>
-        <source>triggers.start</source>
-        <translation>Dauerbetrieb starten</translation>
-    </message>
-    <message>
-        <source>triggers.stop</source>
-        <translation>Dauerbetrieb beenden</translation>
+        <translation>Dieses Profil ist als online markiert: Der Coach liest den Bildschirm während eines Live-Matches weiter. Die App spielt nicht für dich, und die Bedingungen des Spiels bleiben deine Verantwortung.</translation>
     </message>
     <message>
         <source>unit.chars</source>

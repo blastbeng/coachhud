@@ -496,6 +496,21 @@ class MCPSettings(QWidget):
             return text("mcp.badge_error")
         return state
 
+    def load_from_config(self, config: Config) -> None:
+        """Re-read the servers from a configuration that was replaced under this page.
+
+        The page keeps its own copy of the server list, so an imported or reset
+        configuration would otherwise be invisible here and written back over on the next
+        Save. The copy is rebuilt, the list is repainted and the guards follow.
+        """
+        self.config = config
+        self._servers = copy.deepcopy(list(config.get("mcp.servers", [])))
+        self._tools = []
+        self.enabled.setChecked(bool(config.get("mcp.enabled", False)))
+        self._load_guards()
+        self._reload_list()
+        self._clear_form()
+
     def _reload_list(self) -> None:
         badges = self.badges()
         current = self.server_list.currentRow()

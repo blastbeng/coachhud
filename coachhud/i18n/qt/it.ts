@@ -4,12 +4,102 @@
 <context>
     <name>coachhud</name>
     <message>
+        <source>advanced.changed_keys</source>
+        <translation>Modificati: {keys}</translation>
+    </message>
+    <message>
+        <source>advanced.changed_none</source>
+        <translation>Nessuna impostazione modificata</translation>
+    </message>
+    <message>
         <source>advanced.config</source>
         <translation>Configurazione effettiva</translation>
     </message>
     <message>
+        <source>advanced.export</source>
+        <translation>Esporta…</translation>
+    </message>
+    <message>
+        <source>advanced.export_failed</source>
+        <translation>Esportazione non riuscita: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.export_title</source>
+        <translation>Esporta la configurazione in</translation>
+    </message>
+    <message>
+        <source>advanced.exported</source>
+        <translation>Esportata in {path}</translation>
+    </message>
+    <message>
+        <source>advanced.import</source>
+        <translation>Importa…</translation>
+    </message>
+    <message>
+        <source>advanced.import_cancelled</source>
+        <translation>Importazione annullata: nulla è cambiato ({path})</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm</source>
+        <translation>{path}
+
+{changed}. L'importazione sostituisce la configurazione attuale; cronologia e memoria non vengono toccate.</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm_title</source>
+        <translation>Importare questa configurazione?</translation>
+    </message>
+    <message>
+        <source>advanced.import_failed</source>
+        <translation>Importazione non riuscita: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.import_title</source>
+        <translation>Importa una configurazione da</translation>
+    </message>
+    <message>
+        <source>advanced.imported</source>
+        <translation>Importata da {path}. {changed}</translation>
+    </message>
+    <message>
         <source>advanced.refresh</source>
         <translation>Aggiorna</translation>
+    </message>
+    <message>
+        <source>advanced.reset</source>
+        <translation>Ripristina i default…</translation>
+    </message>
+    <message>
+        <source>advanced.reset_cancelled</source>
+        <translation>Ripristino annullato: nulla è cambiato</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm</source>
+        <translation>Ogni impostazione torna al suo default: provider, finestra agganciata, consegna, strumenti e tema. La presa visione del fair play, la cronologia e la memoria restano.</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm_title</source>
+        <translation>Ripristinare i default di fabbrica?</translation>
+    </message>
+    <message>
+        <source>advanced.reset_done</source>
+        <translation>Ripristinati i default di fabbrica. {changed}</translation>
+    </message>
+    <message>
+        <source>advanced.safe_mode_on</source>
+        <translation>La modalità sicura è attiva: ricerca web, memoria e MCP restano spenti, qualunque cosa dicano i loro interruttori.</translation>
+    </message>
+    <message>
+        <source>advanced.toml_filter</source>
+        <translation>TOML (*.toml)</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_lead</source>
+        <translation>Esporta la configurazione che hai, importane una da un'altra macchina, oppure riparti dai default di fabbrica.</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_title</source>
+        <translation>File di configurazione</translation>
     </message>
     <message>
         <source>app.mark</source>
@@ -185,6 +275,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Canali di consegna</translation>
     </message>
     <message>
+        <source>coach.start</source>
+        <translation>Avvia il coach</translation>
+    </message>
+    <message>
+        <source>coach.stop</source>
+        <translation>Ferma il coach</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Aggiungi</translation>
     </message>
@@ -319,6 +417,22 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>home.change_window</source>
         <translation>Cambia finestra</translation>
+    </message>
+    <message>
+        <source>home.coach_off</source>
+        <translation>Il coach è fermo. Avvialo per essere seguito mentre giochi.</translation>
+    </message>
+    <message>
+        <source>home.coach_running</source>
+        <translation>Il coach guarda questa finestra ogni {seconds}s · {asks} consigli su {max}.</translation>
+    </message>
+    <message>
+        <source>home.coach_stopped</source>
+        <translation>Il coach si è fermato: {reason}</translation>
+    </message>
+    <message>
+        <source>home.coach_waiting</source>
+        <translation>Il coach parte appena colleghi una finestra.</translation>
     </message>
     <message>
         <source>home.model</source>
@@ -2114,15 +2228,7 @@ Stato degli strumenti: {notes}</translation>
     </message>
     <message>
         <source>triggers.online</source>
-        <translation>Questo profilo è segnato come online: la modalità continua resta spenta finché non la abiliti di proposito.</translation>
-    </message>
-    <message>
-        <source>triggers.start</source>
-        <translation>Avvia la modalità continua</translation>
-    </message>
-    <message>
-        <source>triggers.stop</source>
-        <translation>Ferma la modalità continua</translation>
+        <translation>Questo profilo è segnato come online: il coach continua a leggere lo schermo durante una partita live. L'app non gioca al posto tuo e le condizioni del gioco restano una tua responsabilità.</translation>
     </message>
     <message>
         <source>unit.chars</source>

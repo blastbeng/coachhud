@@ -4,12 +4,102 @@
 <context>
     <name>coachhud</name>
     <message>
+        <source>advanced.changed_keys</source>
+        <translation>Изменено: {keys}</translation>
+    </message>
+    <message>
+        <source>advanced.changed_none</source>
+        <translation>Ни одна настройка не изменилась</translation>
+    </message>
+    <message>
         <source>advanced.config</source>
         <translation>Действующая конфигурация</translation>
     </message>
     <message>
+        <source>advanced.export</source>
+        <translation>Экспорт…</translation>
+    </message>
+    <message>
+        <source>advanced.export_failed</source>
+        <translation>Не удалось экспортировать: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.export_title</source>
+        <translation>Экспортировать конфигурацию в</translation>
+    </message>
+    <message>
+        <source>advanced.exported</source>
+        <translation>Экспортировано в {path}</translation>
+    </message>
+    <message>
+        <source>advanced.import</source>
+        <translation>Импорт…</translation>
+    </message>
+    <message>
+        <source>advanced.import_cancelled</source>
+        <translation>Импорт отменён: ничего не изменилось ({path})</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm</source>
+        <translation>{path}
+
+{changed}. Импорт заменит текущую конфигурацию; история и память не затрагиваются.</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm_title</source>
+        <translation>Импортировать эту конфигурацию?</translation>
+    </message>
+    <message>
+        <source>advanced.import_failed</source>
+        <translation>Не удалось импортировать: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.import_title</source>
+        <translation>Импортировать конфигурацию из</translation>
+    </message>
+    <message>
+        <source>advanced.imported</source>
+        <translation>Импортировано из {path}. {changed}</translation>
+    </message>
+    <message>
         <source>advanced.refresh</source>
         <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>advanced.reset</source>
+        <translation>Сбросить к значениям по умолчанию…</translation>
+    </message>
+    <message>
+        <source>advanced.reset_cancelled</source>
+        <translation>Сброс отменён: ничего не изменилось</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm</source>
+        <translation>Каждая настройка вернётся к значению по умолчанию: провайдер, подключённое окно, доставка, инструменты и тема. Подтверждение честной игры, история и память сохранятся.</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm_title</source>
+        <translation>Сбросить к заводским значениям?</translation>
+    </message>
+    <message>
+        <source>advanced.reset_done</source>
+        <translation>Заводские значения восстановлены. {changed}</translation>
+    </message>
+    <message>
+        <source>advanced.safe_mode_on</source>
+        <translation>Включён безопасный режим: веб-поиск, память и MCP остаются выключенными, что бы ни говорили их собственные переключатели.</translation>
+    </message>
+    <message>
+        <source>advanced.toml_filter</source>
+        <translation>TOML (*.toml)</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_lead</source>
+        <translation>Экспортируйте текущую конфигурацию, импортируйте её с другой машины или вернитесь к заводским значениям.</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_title</source>
+        <translation>Файл конфигурации</translation>
     </message>
     <message>
         <source>app.mark</source>
@@ -185,6 +275,14 @@
         <translation>Каналы доставки</translation>
     </message>
     <message>
+        <source>coach.start</source>
+        <translation>Запустить тренера</translation>
+    </message>
+    <message>
+        <source>coach.stop</source>
+        <translation>Остановить тренера</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Добавить</translation>
     </message>
@@ -319,6 +417,22 @@
     <message>
         <source>home.change_window</source>
         <translation>Сменить окно</translation>
+    </message>
+    <message>
+        <source>home.coach_off</source>
+        <translation>Тренер остановлен. Запустите его, чтобы получать подсказки во время игры.</translation>
+    </message>
+    <message>
+        <source>home.coach_running</source>
+        <translation>Тренер смотрит это окно каждые {seconds} с · дано {asks} из {max} советов.</translation>
+    </message>
+    <message>
+        <source>home.coach_stopped</source>
+        <translation>Тренер остановился: {reason}</translation>
+    </message>
+    <message>
+        <source>home.coach_waiting</source>
+        <translation>Тренер запустится, как только вы подключите окно.</translation>
     </message>
     <message>
         <source>home.model</source>
@@ -2146,15 +2260,7 @@
     </message>
     <message>
         <source>triggers.online</source>
-        <translation>Профиль помечен как онлайн: непрерывный режим остаётся выключенным, пока вы не включите его намеренно.</translation>
-    </message>
-    <message>
-        <source>triggers.start</source>
-        <translation>Запустить непрерывный режим</translation>
-    </message>
-    <message>
-        <source>triggers.stop</source>
-        <translation>Остановить непрерывный режим</translation>
+        <translation>Этот профиль помечен как онлайн: тренер продолжает читать экран во время живого матча. Приложение не играет за вас, а условия игры остаются вашей ответственностью.</translation>
     </message>
     <message>
         <source>unit.chars</source>

@@ -22,6 +22,7 @@ from coachhud import applog
 from coachhud import profiles as profile_rules
 from coachhud.capture import CaptureError, Frame, Identity, Target, is_portal_target
 from coachhud.config import Config, ConfigError
+from coachhud.config import transfer as config_transfer
 from coachhud.delivery import DeliveryRouter
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
@@ -36,7 +37,7 @@ from coachhud.pipeline.availability import (
     ToolState,
     resolve_tools,
 )
-from coachhud.triggers import PAUSED, RUNNING, STOPPED, TriggerController
+from coachhud.triggers import OFF, PAUSED, RUNNING, STOPPED, TriggerController
 from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.local_model_page import LocalModelPage
@@ -58,6 +59,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QApplication,
         QCheckBox,
         QComboBox,
+        QFileDialog,
         QFrame,
         QHBoxLayout,
         QInputDialog,
@@ -167,6 +169,9 @@ class MainWindow(QWidget):
         self._trigger_threaded = trigger_threaded
         self._trigger_clock = trigger_clock or time.monotonic
         self._trigger_toggles: dict[str, bool] = {}
+        # A player who pressed Stop must not be talked over again: the auto-arm on
+        # attach only fires while this is False.
+        self._coach_stopped = False
         # The bundled server has exactly one owner: the page that starts it, the ask that
         # uses it and the idle timer that stops it must all see the same manager.
         self._local: Any = None
@@ -178,6 +183,11 @@ class MainWindow(QWidget):
         # of a profile and the switch to an online one ask the same question, and a test
         # injects the answer instead of clicking a modal.
         self._confirm = confirm or self._ask_confirm
+        # Export and import are two file dialogs and nothing else: the choosers are the
+        # boundary a test or the walkthrough answers, so the flow is driven through the
+        # buttons without a modal on screen.
+        self._export_chooser: Callable[[str, str, str], str | None] | None = None
+        self._import_chooser: Callable[[str, str, str], str | None] | None = None
         self._editors: list[Any] = []
         self._tool_states: dict[str, ToolState] | None = None
         self._sheet = ""
@@ -246,6 +256,7 @@ class MainWindow(QWidget):
         self._memory_state = "idle"
         self.refresh_profiles()
         self.refresh_state()
+        self._refresh_safe_mode_note()
         self._log.info("window ready")
 
     # ------------------------------------------------------------------ top bar
@@ -459,6 +470,24 @@ class MainWindow(QWidget):
         body.addWidget(self.answer, 1)
         body.addWidget(self.ask_status)
 
+        # The coach is the product, so it owns a control on the first screen: a line
+        # that says what it is doing and the one button that silences it.
+        coach_bar = QFrame(area)
+        coach_bar.setObjectName("coachBar")
+        self.coach_state = QLabel(coach_bar)
+        self.coach_state.setObjectName("coachState")
+        self.coach_state.setWordWrap(True)
+        self.coach_state.setProperty("role", "muted")
+        self.coach_button = QPushButton(coach_bar)
+        self.coach_button.setObjectName("coachButton")
+        self.coach_button.setProperty("variant", "ghost")
+        self.coach_button.clicked.connect(self.toggle_continuous)
+        coach_layout = QHBoxLayout(coach_bar)
+        coach_layout.setContentsMargins(14, 8, 14, 8)
+        coach_layout.setSpacing(10)
+        coach_layout.addWidget(self.coach_state, 1)
+        coach_layout.addWidget(self.coach_button)
+
         composer = QFrame(area)
         composer.setObjectName("composer")
         self.question = QLineEdit(composer)
@@ -509,6 +538,7 @@ class MainWindow(QWidget):
         composer_body.addLayout(toggles)
 
         layout.addWidget(answer_card, 1)
+        layout.addWidget(coach_bar)
         layout.addWidget(composer)
         return area
 
@@ -864,7 +894,7 @@ class MainWindow(QWidget):
         self.trigger_continuous_state.setWordWrap(True)
         self.trigger_continuous_state.setProperty("role", "muted")
         self.trigger_continuous_button = QPushButton(
-            self.translator.text("triggers.start"), triggers_page
+            self.translator.text("coach.start"), triggers_page
         )
         self.trigger_continuous_button.setProperty("variant", "primary")
         self.trigger_continuous_button.clicked.connect(self.toggle_continuous)
@@ -1063,6 +1093,11 @@ class MainWindow(QWidget):
         layout.addWidget(self.clipboard_form)
         layout.addWidget(self.pipeline_form)
         layout.addWidget(self.app_form)
+        layout.addWidget(
+            self._card(
+                self.translator.text("advanced.transfer_title"), self._build_transfer_box(page)
+            )
+        )
         self.config_preview = QPlainTextEdit(page)
         self.config_preview.setObjectName("mono")
         self.config_preview.setReadOnly(True)
@@ -1074,6 +1109,52 @@ class MainWindow(QWidget):
         layout.addWidget(self.refresh_config_button)
         layout.addStretch(1)
         return self._scrollable(page)
+
+    def _build_transfer_box(self, parent: QWidget) -> QWidget:
+        """The three recovery paths, as buttons a user can reach without a file manager."""
+        box = QWidget(parent)
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(10)
+        lead = QLabel(self.translator.text("advanced.transfer_lead"), box)
+        lead.setProperty("role", "muted")
+        lead.setWordWrap(True)
+        column.addWidget(lead)
+
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.export_config_button = QPushButton(self.translator.text("advanced.export"), box)
+        self.export_config_button.setObjectName("exportConfigButton")
+        self.export_config_button.clicked.connect(self.export_config_clicked)
+        self.import_config_button = QPushButton(self.translator.text("advanced.import"), box)
+        self.import_config_button.setObjectName("importConfigButton")
+        self.import_config_button.clicked.connect(self.import_config_clicked)
+        self.reset_config_button = QPushButton(self.translator.text("advanced.reset"), box)
+        self.reset_config_button.setObjectName("resetConfigButton")
+        self.reset_config_button.clicked.connect(self.reset_config_clicked)
+        for button in (
+            self.export_config_button,
+            self.import_config_button,
+            self.reset_config_button,
+        ):
+            # Keyboard first: the three of them are the recovery path when the app no
+            # longer behaves, so none of them may need a pointer.
+            button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            row.addWidget(button)
+        row.addStretch(1)
+        column.addLayout(row)
+
+        self.transfer_status = QLabel("", box)
+        self.transfer_status.setObjectName("transferStatus")
+        self.transfer_status.setWordWrap(True)
+        column.addWidget(self.transfer_status)
+
+        self.safe_mode_note = QLabel("", box)
+        self.safe_mode_note.setObjectName("safeModeNote")
+        self.safe_mode_note.setWordWrap(True)
+        self.safe_mode_note.setVisible(False)
+        column.addWidget(self.safe_mode_note)
+        return box
 
     def _on_section_changed(self, key: str) -> None:
         """Load what was stored the moment the Memory page is opened, not before."""
@@ -1223,8 +1304,9 @@ class MainWindow(QWidget):
         else:
             self.preview.show_message(self._preview_message(target))
         self._unload_idle_local()
-        # Continuous mode advances on its own thread; the tick is where the page stops
-        # saying "running" after the run hit its cap or the window went away.
+        # The coach starts itself once there is something to watch, and the tick is
+        # where the page stops saying "running" after the run hit its cap.
+        self._auto_start_coach(attached)
         self.refresh_triggers()
         return text
 
@@ -1283,6 +1365,174 @@ class MainWindow(QWidget):
         except ConfigError as exc:
             text = str(exc)
         self.config_preview.setPlainText(text)
+        return text
+
+    # ------------------------------------------------------- configuration transfer
+    def set_export_chooser(self, chooser: Callable[[str, str, str], str | None] | None) -> None:
+        """Answer the export path without a dialog, as a walkthrough or a test does."""
+        self._export_chooser = chooser
+
+    def set_import_chooser(self, chooser: Callable[[str, str, str], str | None] | None) -> None:
+        """Answer the import path without a dialog, as a walkthrough or a test does."""
+        self._import_chooser = chooser
+
+    def choose_export_path(self) -> str:
+        """Return the path to write the configuration to; a test may answer it."""
+        title = self.translator.text("advanced.export_title")
+        suggested = "coachhud-config.toml"
+        filters = self.translator.text("advanced.toml_filter")
+        if self._export_chooser is not None:
+            return self._export_chooser(title, suggested, filters) or ""
+        path, _chosen = QFileDialog.getSaveFileName(self, title, suggested, filters)
+        return path or ""
+
+    def choose_import_path(self) -> str:
+        """Return the path to read a configuration from; a test may answer it."""
+        title = self.translator.text("advanced.import_title")
+        suggested = "coachhud-config.toml"
+        filters = self.translator.text("advanced.toml_filter")
+        if self._import_chooser is not None:
+            return self._import_chooser(title, suggested, filters) or ""
+        path, _chosen = QFileDialog.getOpenFileName(self, title, suggested, filters)
+        return path or ""
+
+    def export_config_clicked(self) -> Path | None:
+        """Ask where to export, then export. A cancelled dialog is not an error."""
+        target = self.choose_export_path()
+        if not target:
+            return None
+        return self.export_config_to(target)
+
+    def export_config_to(self, path: str | Path) -> Path | None:
+        """Write the configuration as it is on screen to ``path``.
+
+        The pages are collected first, so the file says what the user is looking at and
+        not what was last saved: an export taken before a Save is the reason someone
+        emails themselves a configuration. Nothing else moves — the application keeps
+        reading and writing its own file.
+        """
+        try:
+            self.apply_to_config()
+            written = config_transfer.export_to(self.config, path)
+        except (ConfigError, OSError) as exc:
+            self.transfer_status.setText(
+                self.translator.text("advanced.export_failed", detail=str(exc))
+            )
+            self._log.error("configuration not exported: %s", exc)
+            return None
+        self.transfer_status.setText(self.translator.text("advanced.exported", path=str(written)))
+        self._log.info("configuration exported to %s", written)
+        return written
+
+    def import_config_clicked(self) -> tuple[str, ...] | None:
+        """Ask which file to import, then import it."""
+        source = self.choose_import_path()
+        if not source:
+            return None
+        return self.import_config_from(source)
+
+    def import_config_from(self, path: str | Path) -> tuple[str, ...] | None:
+        """Validate a configuration file, confirm the change and adopt it.
+
+        Returns the dotted keys that changed, or ``None`` when the import was refused or
+        cancelled. A file that does not validate leaves the running configuration
+        untouched: the problems are shown, which is the whole value of importing through
+        the app instead of copying a TOML by hand.
+        """
+        try:
+            incoming = config_transfer.import_from(path, profile=self.config.active_profile)
+        except ConfigError as exc:
+            detail = "; ".join(exc.problems)
+            self.transfer_status.setText(
+                self.translator.text("advanced.import_failed", detail=detail)
+            )
+            self._log.error("configuration not imported from %s: %s", path, detail)
+            return None
+        changed = config_transfer.change_summary(self.config, incoming)
+        if not self._confirm(
+            self.translator.text("advanced.import_confirm_title"),
+            self.translator.text(
+                "advanced.import_confirm",
+                path=str(path),
+                changed=self._changed_text(changed),
+            ),
+        ):
+            self.transfer_status.setText(
+                self.translator.text("advanced.import_cancelled", path=str(path))
+            )
+            return None
+        return self._adopt(incoming, "advanced.imported", path=str(path))
+
+    def reset_config_clicked(self) -> tuple[str, ...] | None:
+        """Ask for confirmation, then go back to the shipped defaults."""
+        return self.reset_config()
+
+    def reset_config(self) -> tuple[str, ...] | None:
+        """Replace the configuration with the factory one, keeping the consents."""
+        if not self._confirm(
+            self.translator.text("advanced.reset_confirm_title"),
+            self.translator.text("advanced.reset_confirm"),
+        ):
+            self.transfer_status.setText(self.translator.text("advanced.reset_cancelled"))
+            return None
+        incoming = config_transfer.reset_from(self.config, path=self.path)
+        return self._adopt(incoming, "advanced.reset_done")
+
+    def _adopt(self, incoming: Config, message_key: str, **values: object) -> tuple[str, ...]:
+        """Write an imported or factory configuration over the running one."""
+        changed = config_transfer.change_summary(self.config, incoming)
+        # The whole tree, active profile included: the object the window holds stays the
+        # same one every page and every ask already points at.
+        self.config.data = incoming.to_dict()
+        try:
+            saved = self.config.save(self.path)
+        except (ConfigError, OSError) as exc:
+            self.transfer_status.setText(
+                self.translator.text("advanced.import_failed", detail=str(exc))
+            )
+            self._log.error("configuration from the transfer was not saved: %s", exc)
+            return changed
+        self._reload_widgets()
+        self._after_config_saved()
+        self.transfer_status.setText(
+            self.translator.text(message_key, changed=self._changed_text(changed), **values)
+        )
+        self._log.info("%s: %s", message_key, saved)
+        return changed
+
+    def _changed_text(self, changed: tuple[str, ...]) -> str:
+        """Say what changed in one line, or say that nothing did."""
+        if not changed:
+            return self.translator.text("advanced.changed_none")
+        return self.translator.text(
+            "advanced.changed_keys", keys=config_transfer.summarise(changed)
+        )
+
+    def _reload_widgets(self) -> None:
+        """Push the configuration that is now in memory back into every screen.
+
+        An import or a reset replaces the whole tree. A page that kept the values it was
+        built with would show them — and write them back on the next Save, which is how
+        a user silently loses an import. Every editor is asked to reload; the two that
+        own their list instead of a form get their own call.
+        """
+        for editor in self._editors:
+            reloader = getattr(editor, "load_from_config", None)
+            if not callable(reloader):
+                continue
+            try:
+                reloader(self.config)
+            except TypeError:  # a page that reads the configuration it already holds
+                reloader()
+        self.profiles_page.refresh(self.config.active_profile)
+        self.mcp_settings.load_from_config(self.config)
+
+    def _refresh_safe_mode_note(self) -> str:
+        """Show the one sentence that explains why the tools are off in safe mode."""
+        active = bool(self.config.get("app.safe_mode", False))
+        self.safe_mode_note.setVisible(active)
+        text = self.translator.text("advanced.safe_mode_on") if active else ""
+        self.safe_mode_note.setText(text)
         return text
 
     # ------------------------------------------------------------------- theme
@@ -1473,19 +1723,77 @@ class MainWindow(QWidget):
         return outcome
 
     def toggle_continuous(self) -> str:
-        """Start or stop the continuous timer from the Triggers page; return the sentence."""
+        """Start or stop the coach; return the sentence the pages show.
+
+        It is one switch with two faces — the bar on the first screen and the Triggers
+        page — so stopping it from either place keeps the other in step, and a stop is
+        remembered: attaching another window does not talk over the player again.
+        """
         trigger = self.trigger
         if trigger is None:
             return ""
         if trigger.continuous.state in {RUNNING, PAUSED}:
             trigger.continuous.stop()
-            self._log.info("continuous mode stopped from the Triggers page")
+            self._coach_stopped = True
+            self._log.info("coach stopped by the player")
         else:
             result = trigger.continuous.start(self.question.text().strip())
+            self._coach_stopped = not result.accepted
             if not result.accepted:
-                self._log.info("continuous mode refused: %s", result.reason)
+                self._log.info("coach refused: %s", result.reason)
         self.refresh_triggers()
         return self.trigger_continuous_state.text()
+
+    def coach_running(self) -> bool:
+        """Return True while the coach is watching the attached window on its timer."""
+        trigger = self.trigger
+        return trigger is not None and trigger.continuous.state in {RUNNING, PAUSED}
+
+    def _auto_start_coach(self, attached: bool) -> None:
+        """Arm the coach as soon as there is a window to watch, unless it was stopped.
+
+        Continuous coaching is on by default, but a timer with nothing attached would
+        only refuse: the arm waits for the window, then starts once and lets the normal
+        guards take over.
+        """
+        trigger = self.trigger
+        if trigger is None or not attached or self._coach_stopped:
+            return
+        if not bool(self.config.get("triggers.continuous_enabled", False)):
+            return
+        if bool(self.config.get("app.safe_mode", False)):
+            return
+        if trigger.continuous.state != OFF:
+            return
+        result = trigger.continuous.start(self.question.text().strip())
+        if result.accepted:
+            self._log.info("coach started: %s", trigger.continuous.describe())
+            self.refresh_triggers()
+
+    def _paint_coach(self, status: object) -> str:
+        """Paint the coach bar on the first screen; return the sentence shown."""
+        trigger = self.trigger
+        interval = trigger.continuous.interval_s if trigger is not None else 0
+        state = str(getattr(status, "state", OFF))
+        running = state in {RUNNING, PAUSED}
+        if running:
+            text = self.translator.text(
+                "home.coach_running",
+                seconds=interval,
+                asks=int(getattr(status, "asks", 0)),
+                max=int(getattr(status, "max_asks", 0)),
+            )
+        elif state == STOPPED:
+            text = self.translator.text(
+                "home.coach_stopped", reason=str(getattr(status, "reason", "") or "—")
+            )
+        elif Identity.from_config(self.config).empty:
+            text = self.translator.text("home.coach_waiting")
+        else:
+            text = self.translator.text("home.coach_off")
+        self.coach_state.setText(text)
+        self.coach_button.setText(self.translator.text("coach.stop" if running else "coach.start"))
+        return text
 
     def refresh_triggers(self) -> dict[str, str]:
         """Paint the accelerator and continuous state; return the two sentences shown."""
@@ -1527,8 +1835,9 @@ class MainWindow(QWidget):
         self.trigger_continuous_state.setText(continuous_text)
         running = status.state in {RUNNING, PAUSED}
         self.trigger_continuous_button.setText(
-            self.translator.text("triggers.stop" if running else "triggers.start")
+            self.translator.text("coach.stop" if running else "coach.start")
         )
+        self._paint_coach(status)
         return {"hotkey": hotkey_text, "continuous": continuous_text}
 
     def local_runtime(self) -> Any:
@@ -1633,6 +1942,16 @@ class MainWindow(QWidget):
             return None
         self.status.setText(self.translator.text("save.saved", path=str(saved)))
         self._log.info("configuration saved to %s", saved)
+        self._after_config_saved()
+        return saved
+
+    def _after_config_saved(self) -> None:
+        """Make every surface describe the configuration that is now in memory.
+
+        One list, called by both paths that replace the configuration — Save, which
+        writes what the pages hold, and an import or a reset, which replace what they
+        hold — so the two can never leave the window in different states.
+        """
         # The saved theme is the one on screen: a save never leaves the window painted with
         # a palette the configuration no longer holds.
         self.repaint_theme()
@@ -1651,12 +1970,12 @@ class MainWindow(QWidget):
         # the footer switcher is the visible half of it.
         self.refresh_profiles()
         self._refresh_online_warning()
+        self._refresh_safe_mode_note()
         self._remember_toggles()
         # A saved accelerator or interval is the one the application must use from now on:
         # re-binding here is what makes the Triggers page describe the running process.
         self._build_triggers()
         self.refresh_state()
-        return saved
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()
@@ -1703,6 +2022,7 @@ def create_window(
     frame_provider: FrameProvider | None = None,
     delivery: Any = None,
     path: str | Path | None = None,
+    confirm: Callable[[str, str], bool] | None = None,
 ) -> MainWindow:
     """Build the window with the live collaborators wired in."""
     return MainWindow(
@@ -1713,6 +2033,7 @@ def create_window(
         frame_provider=frame_provider,
         delivery=delivery,
         path=path,
+        confirm=confirm,
     )
 
 

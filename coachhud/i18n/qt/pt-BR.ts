@@ -4,12 +4,102 @@
 <context>
     <name>coachhud</name>
     <message>
+        <source>advanced.changed_keys</source>
+        <translation>Alterados: {keys}</translation>
+    </message>
+    <message>
+        <source>advanced.changed_none</source>
+        <translation>Nenhum ajuste alterado</translation>
+    </message>
+    <message>
         <source>advanced.config</source>
         <translation>Configuração efetiva</translation>
     </message>
     <message>
+        <source>advanced.export</source>
+        <translation>Exportar…</translation>
+    </message>
+    <message>
+        <source>advanced.export_failed</source>
+        <translation>Não foi exportada: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.export_title</source>
+        <translation>Exportar a configuração para</translation>
+    </message>
+    <message>
+        <source>advanced.exported</source>
+        <translation>Exportada para {path}</translation>
+    </message>
+    <message>
+        <source>advanced.import</source>
+        <translation>Importar…</translation>
+    </message>
+    <message>
+        <source>advanced.import_cancelled</source>
+        <translation>Importação cancelada: nada mudou ({path})</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm</source>
+        <translation>{path}
+
+{changed}. A importação substitui a configuração atual; o histórico e a memória não são tocados.</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm_title</source>
+        <translation>Importar esta configuração?</translation>
+    </message>
+    <message>
+        <source>advanced.import_failed</source>
+        <translation>Não foi importada: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.import_title</source>
+        <translation>Importar uma configuração de</translation>
+    </message>
+    <message>
+        <source>advanced.imported</source>
+        <translation>Importada de {path}. {changed}</translation>
+    </message>
+    <message>
         <source>advanced.refresh</source>
         <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>advanced.reset</source>
+        <translation>Restaurar os padrões…</translation>
+    </message>
+    <message>
+        <source>advanced.reset_cancelled</source>
+        <translation>Restauração cancelada: nada mudou</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm</source>
+        <translation>Cada ajuste volta ao padrão: provedor, janela anexada, entrega, ferramentas e tema. O aceite do jogo limpo, o histórico e a memória são mantidos.</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm_title</source>
+        <translation>Restaurar os padrões de fábrica?</translation>
+    </message>
+    <message>
+        <source>advanced.reset_done</source>
+        <translation>Padrões de fábrica restaurados. {changed}</translation>
+    </message>
+    <message>
+        <source>advanced.safe_mode_on</source>
+        <translation>O modo seguro está ativo: a busca na web, a memória e o MCP ficam desligados, independentemente dos próprios interruptores.</translation>
+    </message>
+    <message>
+        <source>advanced.toml_filter</source>
+        <translation>TOML (*.toml)</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_lead</source>
+        <translation>Exporte a configuração atual, importe uma de outra máquina ou volte aos padrões de fábrica.</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_title</source>
+        <translation>Arquivo de configuração</translation>
     </message>
     <message>
         <source>app.mark</source>
@@ -185,6 +275,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>Canais de entrega</translation>
     </message>
     <message>
+        <source>coach.start</source>
+        <translation>Iniciar o coach</translation>
+    </message>
+    <message>
+        <source>coach.stop</source>
+        <translation>Parar o coach</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Adicionar</translation>
     </message>
@@ -319,6 +417,22 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>home.change_window</source>
         <translation>Trocar de janela</translation>
+    </message>
+    <message>
+        <source>home.coach_off</source>
+        <translation>O coach está parado. Inicie para receber orientação enquanto joga.</translation>
+    </message>
+    <message>
+        <source>home.coach_running</source>
+        <translation>O coach observa esta janela a cada {seconds}s · {asks} de {max} conselhos dados.</translation>
+    </message>
+    <message>
+        <source>home.coach_stopped</source>
+        <translation>O coach parou: {reason}</translation>
+    </message>
+    <message>
+        <source>home.coach_waiting</source>
+        <translation>O coach começa assim que você anexar uma janela.</translation>
     </message>
     <message>
         <source>home.model</source>
@@ -2114,15 +2228,7 @@ Estado das ferramentas: {notes}</translation>
     </message>
     <message>
         <source>triggers.online</source>
-        <translation>Este perfil está marcado como online: o modo contínuo fica desligado até você ativá-lo de propósito.</translation>
-    </message>
-    <message>
-        <source>triggers.start</source>
-        <translation>Iniciar o modo contínuo</translation>
-    </message>
-    <message>
-        <source>triggers.stop</source>
-        <translation>Parar o modo contínuo</translation>
+        <translation>Este perfil está marcado como online: o coach continua lendo a tela durante uma partida ao vivo. O aplicativo não joga por você e os termos do jogo continuam sendo sua responsabilidade.</translation>
     </message>
     <message>
         <source>unit.chars</source>

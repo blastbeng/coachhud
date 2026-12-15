@@ -4,12 +4,102 @@
 <context>
     <name>coachhud</name>
     <message>
+        <source>advanced.changed_keys</source>
+        <translation>Modifiés : {keys}</translation>
+    </message>
+    <message>
+        <source>advanced.changed_none</source>
+        <translation>Aucun réglage modifié</translation>
+    </message>
+    <message>
         <source>advanced.config</source>
         <translation>Configuration effective</translation>
     </message>
     <message>
+        <source>advanced.export</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>advanced.export_failed</source>
+        <translation>Export impossible : {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.export_title</source>
+        <translation>Exporter la configuration vers</translation>
+    </message>
+    <message>
+        <source>advanced.exported</source>
+        <translation>Exportée vers {path}</translation>
+    </message>
+    <message>
+        <source>advanced.import</source>
+        <translation>Importer…</translation>
+    </message>
+    <message>
+        <source>advanced.import_cancelled</source>
+        <translation>Import annulé : rien n'a changé ({path})</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm</source>
+        <translation>{path}
+
+{changed}. L'import remplace la configuration actuelle ; l'historique et la mémoire ne sont pas touchés.</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm_title</source>
+        <translation>Importer cette configuration ?</translation>
+    </message>
+    <message>
+        <source>advanced.import_failed</source>
+        <translation>Import impossible : {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.import_title</source>
+        <translation>Importer une configuration depuis</translation>
+    </message>
+    <message>
+        <source>advanced.imported</source>
+        <translation>Importée depuis {path}. {changed}</translation>
+    </message>
+    <message>
         <source>advanced.refresh</source>
         <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>advanced.reset</source>
+        <translation>Rétablir les valeurs par défaut…</translation>
+    </message>
+    <message>
+        <source>advanced.reset_cancelled</source>
+        <translation>Rétablissement annulé : rien n'a changé</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm</source>
+        <translation>Chaque réglage revient à sa valeur par défaut : fournisseur, fenêtre ciblée, diffusion, outils et thème. L'acceptation du fair-play, l'historique et la mémoire sont conservés.</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm_title</source>
+        <translation>Rétablir les valeurs d'usine ?</translation>
+    </message>
+    <message>
+        <source>advanced.reset_done</source>
+        <translation>Valeurs d'usine rétablies. {changed}</translation>
+    </message>
+    <message>
+        <source>advanced.safe_mode_on</source>
+        <translation>Le mode sûr est actif : la recherche web, la mémoire et MCP restent désactivés, quels que soient leurs propres interrupteurs.</translation>
+    </message>
+    <message>
+        <source>advanced.toml_filter</source>
+        <translation>TOML (*.toml)</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_lead</source>
+        <translation>Exportez la configuration actuelle, importez-en une depuis une autre machine, ou repartez des valeurs d'usine.</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_title</source>
+        <translation>Fichier de configuration</translation>
     </message>
     <message>
         <source>app.mark</source>
@@ -185,6 +275,14 @@
         <translation>Canaux de diffusion</translation>
     </message>
     <message>
+        <source>coach.start</source>
+        <translation>Démarrer le coach</translation>
+    </message>
+    <message>
+        <source>coach.stop</source>
+        <translation>Arrêter le coach</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Ajouter</translation>
     </message>
@@ -319,6 +417,22 @@
     <message>
         <source>home.change_window</source>
         <translation>Changer de fenêtre</translation>
+    </message>
+    <message>
+        <source>home.coach_off</source>
+        <translation>Le coach est arrêté. Démarrez-le pour être accompagné pendant que vous jouez.</translation>
+    </message>
+    <message>
+        <source>home.coach_running</source>
+        <translation>Le coach observe cette fenêtre toutes les {seconds} s · {asks} conseils sur {max} donnés.</translation>
+    </message>
+    <message>
+        <source>home.coach_stopped</source>
+        <translation>Le coach s'est arrêté : {reason}</translation>
+    </message>
+    <message>
+        <source>home.coach_waiting</source>
+        <translation>Le coach démarre dès que vous attachez une fenêtre.</translation>
     </message>
     <message>
         <source>home.model</source>
@@ -2114,15 +2228,7 @@
     </message>
     <message>
         <source>triggers.online</source>
-        <translation>Ce profil est marqué en ligne : le mode continu reste désactivé jusqu'à ce que vous l'activiez délibérément.</translation>
-    </message>
-    <message>
-        <source>triggers.start</source>
-        <translation>Démarrer le mode continu</translation>
-    </message>
-    <message>
-        <source>triggers.stop</source>
-        <translation>Arrêter le mode continu</translation>
+        <translation>Ce profil est marqué en ligne : le coach continue de lire l'écran pendant une partie en ligne. L'application ne joue pas à votre place et les conditions du jeu restent votre responsabilité.</translation>
     </message>
     <message>
         <source>unit.chars</source>

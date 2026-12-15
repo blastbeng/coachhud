@@ -4,12 +4,102 @@
 <context>
     <name>coachhud</name>
     <message>
+        <source>advanced.changed_keys</source>
+        <translation>Modificados: {keys}</translation>
+    </message>
+    <message>
+        <source>advanced.changed_none</source>
+        <translation>Ningún ajuste modificado</translation>
+    </message>
+    <message>
         <source>advanced.config</source>
         <translation>Configuración efectiva</translation>
     </message>
     <message>
+        <source>advanced.export</source>
+        <translation>Exportar…</translation>
+    </message>
+    <message>
+        <source>advanced.export_failed</source>
+        <translation>No se exportó: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.export_title</source>
+        <translation>Exportar la configuración a</translation>
+    </message>
+    <message>
+        <source>advanced.exported</source>
+        <translation>Exportada a {path}</translation>
+    </message>
+    <message>
+        <source>advanced.import</source>
+        <translation>Importar…</translation>
+    </message>
+    <message>
+        <source>advanced.import_cancelled</source>
+        <translation>Importación cancelada: nada ha cambiado ({path})</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm</source>
+        <translation>{path}
+
+{changed}. La importación sustituye la configuración actual; el historial y la memoria no se tocan.</translation>
+    </message>
+    <message>
+        <source>advanced.import_confirm_title</source>
+        <translation>¿Importar esta configuración?</translation>
+    </message>
+    <message>
+        <source>advanced.import_failed</source>
+        <translation>No se importó: {detail}</translation>
+    </message>
+    <message>
+        <source>advanced.import_title</source>
+        <translation>Importar una configuración desde</translation>
+    </message>
+    <message>
+        <source>advanced.imported</source>
+        <translation>Importada desde {path}. {changed}</translation>
+    </message>
+    <message>
         <source>advanced.refresh</source>
         <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>advanced.reset</source>
+        <translation>Restablecer los valores por defecto…</translation>
+    </message>
+    <message>
+        <source>advanced.reset_cancelled</source>
+        <translation>Restablecimiento cancelado: nada ha cambiado</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm</source>
+        <translation>Cada ajuste vuelve a su valor por defecto: proveedor, ventana adjunta, entrega, herramientas y tema. El aviso de juego limpio, el historial y la memoria se conservan.</translation>
+    </message>
+    <message>
+        <source>advanced.reset_confirm_title</source>
+        <translation>¿Restablecer los valores de fábrica?</translation>
+    </message>
+    <message>
+        <source>advanced.reset_done</source>
+        <translation>Valores de fábrica restablecidos. {changed}</translation>
+    </message>
+    <message>
+        <source>advanced.safe_mode_on</source>
+        <translation>El modo seguro está activo: la búsqueda web, la memoria y MCP permanecen desactivados, digan lo que digan sus propios interruptores.</translation>
+    </message>
+    <message>
+        <source>advanced.toml_filter</source>
+        <translation>TOML (*.toml)</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_lead</source>
+        <translation>Exporta la configuración que tienes, importa una de otra máquina o vuelve a los valores de fábrica.</translation>
+    </message>
+    <message>
+        <source>advanced.transfer_title</source>
+        <translation>Archivo de configuración</translation>
     </message>
     <message>
         <source>app.mark</source>
@@ -185,6 +275,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Canales de entrega</translation>
     </message>
     <message>
+        <source>coach.start</source>
+        <translation>Iniciar el entrenador</translation>
+    </message>
+    <message>
+        <source>coach.stop</source>
+        <translation>Detener el entrenador</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Añadir</translation>
     </message>
@@ -319,6 +417,22 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>home.change_window</source>
         <translation>Cambiar de ventana</translation>
+    </message>
+    <message>
+        <source>home.coach_off</source>
+        <translation>El entrenador está detenido. Inícialo para que te acompañe mientras juegas.</translation>
+    </message>
+    <message>
+        <source>home.coach_running</source>
+        <translation>El entrenador observa esta ventana cada {seconds} s · {asks} consejos de {max}.</translation>
+    </message>
+    <message>
+        <source>home.coach_stopped</source>
+        <translation>El entrenador se detuvo: {reason}</translation>
+    </message>
+    <message>
+        <source>home.coach_waiting</source>
+        <translation>El entrenador empieza en cuanto adjuntas una ventana.</translation>
     </message>
     <message>
         <source>home.model</source>
@@ -2114,15 +2228,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>triggers.online</source>
-        <translation>Este perfil está marcado como en línea: el modo continuo permanece desactivado hasta que lo actives a propósito.</translation>
-    </message>
-    <message>
-        <source>triggers.start</source>
-        <translation>Iniciar el modo continuo</translation>
-    </message>
-    <message>
-        <source>triggers.stop</source>
-        <translation>Detener el modo continuo</translation>
+        <translation>Este perfil está marcado como en línea: el entrenador sigue leyendo la pantalla durante una partida en línea. La aplicación no juega por ti y las condiciones del juego siguen siendo tu responsabilidad.</translation>
     </message>
     <message>
         <source>unit.chars</source>

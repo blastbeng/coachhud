@@ -150,7 +150,15 @@ def resolve_tools(
     search: SearchService | None = None,
     specs: list[ServerSpec] | None = None,
 ) -> dict[str, ToolState]:
-    """Return ``name -> ToolState`` for every built-in tool family."""
+    """Return ``name -> ToolState`` for every built-in tool family.
+
+    Safe mode is decided here, once, for all three: the window resolves availability
+    from the configuration it holds while an ask resolves it from the effective one, so a
+    per-family check left search and memory saying ``needs setup`` in the one mode whose
+    whole promise is that they are off.
+    """
+    if bool(config.get("app.safe_mode", False)):
+        return {name: ToolState(name, OFF, "app.safe_mode forces it off") for name in TOOLS}
     return {
         SEARCH: search_state(config, service=search),
         MEMORY: memory_state(config),

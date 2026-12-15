@@ -261,6 +261,10 @@ class Walk:
         # must prove that an ask completes without a provider, and it must stay offline.
         config.set("search.chain", [])
         config.set("delivery.channels", ["panel", "tts"])
+        # The coach is on by default, but a timer firing during a scripted walk is
+        # exactly the non-determinism a walk cannot have: the walk drives the switch
+        # itself on the Triggers page and asserts the state it produces.
+        config.set("triggers.continuous_enabled", False)
         config.require_valid()
         self.notes.append(
             "boundary fakes: echo provider, fake capture backend, empty search chain, "
@@ -446,7 +450,14 @@ class Walk:
             config,
             channels={"tts": TtsChannel(config, speaker=voice)},
         )
-        window = create_window(config, path=path, delivery=delivery)
+        # The confirmation of a destructive change is a modal, so the walk answers it the
+        # way a user would: yes. It is the dialog boundary, not a widget under test.
+        window = create_window(
+            config,
+            path=path,
+            delivery=delivery,
+            confirm=lambda title, body: True,
+        )
         window.show()
         self.settle(120)
         if not window.isVisible():
@@ -538,7 +549,7 @@ class Walk:
         self.click(button)
         if window.trigger.continuous.state != RUNNING:
             raise WalkError("the continuous button did not start the timer")
-        if button.text() != window.translator.text("triggers.stop"):
+        if button.text() != window.translator.text("coach.stop"):
             raise WalkError(f"the button still reads {button.text()!r} after starting")
         running = window.translator.text(
             "triggers.continuous_running", asks=0, max=window.trigger.continuous.max_asks
@@ -551,7 +562,7 @@ class Walk:
         self.click(button)
         if window.trigger.continuous.state == RUNNING:
             raise WalkError("the continuous button did not stop the timer")
-        if button.text() != window.translator.text("triggers.start"):
+        if button.text() != window.translator.text("coach.start"):
             raise WalkError("the button did not come back to Start")
         self.record(
             "shell.triggers",
@@ -587,6 +598,10 @@ class Walk:
         self.switch_language(window)
         self.click(window.settings_dialog.close_button)
 
+        # Last, because a reset really does go back to the shipped defaults: the walk
+        # executes it once the rest of the flow has been proved.
+        self.transfer_configuration(window)
+
         self.click(window.detach_button)
         if window.capture_status.text() == "":
             raise WalkError("clearing the attachment said nothing")
@@ -602,6 +617,78 @@ class Walk:
             "shell.shutdown", "mouse", "closing the window leaves no request running", window
         )
         return window
+
+    def transfer_configuration(self, window: Any) -> None:
+        """Export the configuration, edit the file, import it back, then reset.
+
+        The three recovery paths of the Advanced page, driven through their buttons. The
+        file dialog and the confirmation are the two process boundaries the walk answers;
+        the edit between the export and the import is a text file, which is exactly what
+        the user on the other machine would send.
+        """
+        import tomllib
+
+        from coachhud.config.schema import defaults
+        from coachhud.config.toml_dump import dumps
+
+        if window.path is None:
+            raise WalkError("the walk's window has no configuration path to export from")
+        root = Path(window.path).parent
+        exported = root / "walk-export.toml"
+        self.open_section(window, "advanced")
+
+        window.set_export_chooser(lambda title, suggested, filters: str(exported))
+        self.click(window.export_config_button)
+        if not exported.is_file():
+            raise WalkError("the Export button wrote no file")
+        self.record(
+            "shell.config_export",
+            "mouse",
+            "the Export button writes the configuration to the chosen file",
+            window.settings_dialog,
+        )
+
+        # The edit: one value changed, the way another machine's file would differ.
+        tree = tomllib.loads(exported.read_text(encoding="utf-8"))
+        wanted = int(defaults()["delivery"]["history_max_entries"]) - 7
+        tree["delivery"]["history_max_entries"] = wanted
+        exported.write_text(dumps(tree), encoding="utf-8")
+
+        window.set_import_chooser(lambda title, suggested, filters: str(exported))
+        self.click(window.import_config_button)
+        if window.config.get("delivery.history_max_entries") != wanted:
+            raise WalkError("the Import button did not adopt the file it was given")
+        stored = tomllib.loads(Path(window.path).read_text(encoding="utf-8"))
+        if stored["delivery"]["history_max_entries"] != wanted:
+            raise WalkError("the import did not reach the configuration file")
+        self.record(
+            "shell.config_import",
+            "mouse",
+            "the Import button adopts the file, writes it and shows the new value",
+            window.settings_dialog,
+        )
+
+        self.click(window.reset_config_button)
+        if (
+            window.config.get("delivery.history_max_entries")
+            != defaults()["delivery"]["history_max_entries"]
+        ):
+            raise WalkError("Reset did not restore the shipped default")
+        if not window.config.get("app.onboarded"):
+            raise WalkError("Reset threw away the walkthrough consent")
+        stored = tomllib.loads(Path(window.path).read_text(encoding="utf-8"))
+        if (
+            stored["delivery"]["history_max_entries"]
+            != defaults()["delivery"]["history_max_entries"]
+        ):
+            raise WalkError("the reset was not written to the configuration file")
+        self.record(
+            "shell.config_reset",
+            "mouse",
+            "Reset restores the shipped defaults, keeps the consent and writes the file",
+            window.settings_dialog,
+        )
+        self.click(window.settings_dialog.close_button)
 
     def enable_voice(self, window: Any) -> None:
         """Switch the spoken channel on from the Voice page, like a user would."""
@@ -630,25 +717,36 @@ class Walk:
     def pick_window(self, window: Any) -> None:
         """Drive the OBS-style picker: filter, select, attach."""
 
+        # A step that fails inside the modal's event loop would leave the dialog open and
+        # hang the walk instead of failing it, so the reason is captured, the dialog is
+        # rejected and the failure is raised once the dialog has returned.
+        failure: list[Exception] = []
+
         def interact() -> None:
             from PySide6.QtWidgets import QApplication
 
             dialog = QApplication.activeModalWidget()
-            if dialog is None or not hasattr(dialog, "tree"):
-                raise WalkError("the window picker did not open")
-            self.type_text(dialog.filter, "Practice")
-            if dialog.tree.topLevelItemCount() != 1:
-                raise WalkError("the filter did not narrow the list to one window")
-            self.click_item(dialog.tree, 0)
-            if not dialog.attach_button.isEnabled():
-                raise WalkError("selecting a row did not enable Attach")
-            self.click(dialog.attach_button)
+            try:
+                if dialog is None or not hasattr(dialog, "tree"):
+                    raise WalkError("the window picker did not open")
+                self.type_text(dialog.filter, "Practice")
+                if dialog.tree.topLevelItemCount() != 1:
+                    raise WalkError("the filter did not narrow the list to one window")
+                self.click_item(dialog.tree, 0)
+                if not dialog.attach_button.isEnabled():
+                    raise WalkError("selecting a row did not enable Attach")
+                self.click(dialog.attach_button)
+            except Exception as exc:
+                failure.append(exc)
+                dialog.reject()
 
         from PySide6.QtCore import QTimer
 
         QTimer.singleShot(0, interact)
         identity = window.choose_window()
         self.settle(120)
+        if failure:
+            raise failure[0]
         if identity is None:
             raise WalkError("the picker closed without an attachment")
         state = window.state.text()
