@@ -26,6 +26,7 @@ HOST=${BUILD_HOST_LINUX:-${BUILD_HOST:-}}
 BUILD_DIR=${LINUX_BUILD_DIR:-}
 REPO=${LINUX_REPO:-}
 OUT=${VISUAL_OUT_DIR:-}
+LOCALE=${VISUAL_LOCALE:-}
 TIMEOUT=240
 DRY_RUN=0
 PULL=0
@@ -33,9 +34,11 @@ PULL=0
 usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--repo DIR]
-                                     [--out DIR] [--timeout SECONDS] [--pull] [--dry-run]
+                                     [--out DIR] [--locale CODE] [--timeout SECONDS]
+                                     [--pull] [--dry-run]
 
-  --pull   fast-forward the remote checkout before rendering (never installs anything)
+  --pull     fast-forward the remote checkout before rendering (never installs anything)
+  --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
 USAGE
     exit 2
 }
@@ -62,6 +65,11 @@ while [ "$#" -gt 0 ]; do
             OUT=$2
             shift 2
             ;;
+        --locale)
+            [ "$#" -ge 2 ] || usage
+            LOCALE=$2
+            shift 2
+            ;;
         --timeout)
             [ "$#" -ge 2 ] || usage
             TIMEOUT=$2
@@ -86,6 +94,46 @@ pending() {
     echo "visual-remote-linux: PENDING ($1)" >&2
     exit 3
 }
+
+case "$LOCALE" in
+    *[!A-Za-z0-9-]*)
+        echo "visual-remote-linux: invalid locale '$LOCALE'" >&2
+        exit 2
+        ;;
+esac
+
+#: What to append to the renderer call on the host, empty for the whole matrix.
+LOCALE_ARGS=
+
+locale_args() {
+    # `--locale` reaches the renderer on the host, but a typo is a setup error here rather
+    # than a failed render there. The shipped catalogs answer the question through the
+    # project itself: a list repeated in this script would drift from them.
+    [ -n "$LOCALE" ] || return 0
+    python_bin="$ROOT/.venv/bin/python"
+    [ -x "$python_bin" ] || return 0
+    answer=$("$python_bin" - "$LOCALE" <<'PY' 2>/dev/null || true
+import sys
+
+from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+codes = (*available_languages(), PSEUDO_LOCALE)
+wanted = sys.argv[1].casefold()
+print("ok" if wanted in {code.casefold() for code in codes} else ", ".join(codes))
+PY
+)
+    case "$answer" in
+        ok) ;;
+        "") ;;  # the project could not answer: the host decides
+        *)
+            echo "visual-remote-linux: unknown locale '$LOCALE' (shipped: $answer)" >&2
+            exit 1
+            ;;
+    esac
+}
+
+locale_args
+[ -n "$LOCALE" ] && LOCALE_ARGS=" --locale $LOCALE"
 
 read_host() {
     # Read KEY=... from a dotenv-style file, without sourcing it.
@@ -195,13 +243,14 @@ render_run() {
 set -eu
 cd $REPO
 rm -rf $DUMP_DIR
-.venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR
+.venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS
 EOF
 }
 
 if [ "$DRY_RUN" -eq 1 ]; then
     printf 'host: %s\n' "${HOST:-(unset)}"
     printf 'repo: %s\n' "$REPO"
+    printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
     printf 'session: logind, user scope through systemd-run --user --scope\n'
     printf -- '--- %s ---\n' "$(basename "$ENV_FILE")"
     render_env

@@ -271,3 +271,38 @@ def test_an_invalid_task_name_is_refused_before_anything_remote(tmp_path) -> Non
     )
     assert completed.returncode == 2
     assert "invalid task name" in completed.stderr
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_a_locale_reaches_the_renderer_on_the_host(script, tmp_path) -> None:
+    """`--locale` is what makes a level-3 run in de-DE or ru-RU possible at all."""
+    completed = _run(
+        script,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--locale",
+        "de-DE",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert "locale: de-DE" in payload
+    assert "--locale de-DE" in payload
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_without_a_locale_the_host_renders_the_whole_matrix(script, tmp_path) -> None:
+    completed = _run(script, tmp_path, "--host", "tester@example.invalid", "--dry-run")
+    assert completed.returncode == 0, completed.stderr
+    assert "locale: (whole matrix)" in completed.stdout
+    assert "--locale" not in completed.stdout
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_an_unknown_locale_is_a_setup_error_not_a_failed_render(script, tmp_path) -> None:
+    """The shipped catalogs answer the question, so a typo never becomes "dump failed"."""
+    completed = _run(script, tmp_path, "--host", "tester@example.invalid", "--locale", "xx-XX")
+    assert completed.returncode == 1, completed.stderr
+    assert "unknown locale 'xx-XX'" in completed.stderr
+    assert "de-DE" in completed.stderr, "the error names the catalogs that do ship"

@@ -73,6 +73,23 @@ impossibile, glifo assente dal font.
 
 Solo il livello 1 (offscreen, in CI) può bloccare un merge.
 
+## Una lingua alla volta
+
+La run predefinita disegna tutta la matrice: ogni locale spedita, poi la pseudo-locale. È la cosa
+giusta per una sessione che ha toccato il layout, ma è sette volte il lavoro quando la domanda
+riguarda una sola lingua — un'etichetta tedesca che sborda, un plurale russo che suona male.
+Entrambi gli helper accettano `--locale`, e il valore arriva al renderer sull'host:
+
+```console
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh --locale de-DE
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> --locale ru-RU
+```
+
+Il codice è controllato in locale prima di caricare qualsiasi cosa, contro i cataloghi spediti
+tramite `coachhud.i18n` stesso invece di una lista ripetuta in uno script di shell: un refuso è
+`unknown locale 'xx-XX' (shipped: …)`, exit 1, e mai un `dump failed` sull'host. Senza `--locale`
+la run stampa `locale: (whole matrix)` e disegna tutto.
+
 ## Codici di uscita e motivi PENDING
 
 Entrambi gli script seguono la convenzione del progetto: `0` PASS, `3` PENDING, `1` errore

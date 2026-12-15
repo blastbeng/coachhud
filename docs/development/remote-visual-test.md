@@ -80,6 +80,23 @@ the intrinsic checks — a blank surface, an impossible size, a glyph the font d
 
 Only level 1 (offscreen, in CI) can block a merge.
 
+## One language at a time
+
+The default run renders the whole matrix: every shipped locale, then the pseudo-locale. That is
+the right thing for a session that changed layout, but it is seven times the work when the
+question is a single language — a German label that overflows, a Russian plural that reads
+wrong. Both helpers take `--locale`, and it reaches the renderer on the host:
+
+```console
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh --locale de-DE
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> --locale ru-RU
+```
+
+The code is checked locally before anything is uploaded, against the shipped catalogs through
+`coachhud.i18n` itself rather than a list repeated in a shell script: a typo is
+`unknown locale 'xx-XX' (shipped: …)`, exit 1, and never a `dump failed` on the host. Without
+`--locale` the run says `locale: (whole matrix)` and renders everything.
+
 ## Exit codes and PENDING reasons
 
 Both scripts follow the project convention: `0` PASS, `3` PENDING, `1` a setup error.
