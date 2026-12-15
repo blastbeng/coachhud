@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-15
+
 ### Fixed
 
 - A release page now says what the release contains. Every published page held nothing but
@@ -21,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `No user-facing changes.` — the phrase that made an empty release look intentional. All 25
   published pages from v0.1.0 to v1.15.0 were rewritten from the same source with
   `gh release edit --notes-file`, so the history reads as a history and not as a list of diff links.
+  The guard compares bullets rather than substrings, because the first version of it refused this
+  very release: the entry quotes the marker it removes.
 
 ## [1.15.0] - 2026-12-15
 
@@ -1606,7 +1610,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.15.1
 [1.15.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.15.0
 [1.14.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.14.0
 [1.13.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.1

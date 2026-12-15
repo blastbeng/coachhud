@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.15.1](https://github.com/blastbeng/coachhud/releases/tag/v1.15.1) | The release page says what changed | `scripts/release-notes.py` renders the GitHub release body from the tagged CHANGELOG section and appends the compare link; `build.yml` publishes it with `body_path` and `generate_release_notes` off, `docs-check` fails while the newest section is still the `bump.py` placeholder or lists no bullets, and all 25 earlier pages were rewritten from the same source — a release can no longer be an empty "Full Changelog" |
 | [1.15.0](https://github.com/blastbeng/coachhud/releases/tag/v1.15.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.14.0](https://github.com/blastbeng/coachhud/releases/tag/v1.14.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.13.1](https://github.com/blastbeng/coachhud/releases/tag/v1.13.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
