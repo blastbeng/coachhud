@@ -23,14 +23,18 @@ from coachhud.llamacpp.binary import (
     verify_sha256,
 )
 from coachhud.llamacpp.device import (
+    VENDOR_BACKENDS,
+    VENDOR_CHOICES,
     Choice,
     Device,
     DeviceError,
     DevicesReport,
+    backend_reason,
     budget_mb,
     choose_device,
     enumerate_devices,
     fits,
+    recommended_backend,
     total_ram_mb,
 )
 from coachhud.llamacpp.models import (
@@ -62,8 +66,10 @@ from coachhud.llamacpp.policy import (
     TEXT_ONLY,
     Candidate,
     SelectionPolicy,
+    backend_choices,
     budget_for,
     judge,
+    resolve_backend,
     rough_estimate,
 )
 from coachhud.llamacpp.provider import PROVIDER_ID, managed_spec
@@ -77,6 +83,8 @@ __all__ = [
     "OVERSIZED",
     "PROVIDER_ID",
     "TEXT_ONLY",
+    "VENDOR_BACKENDS",
+    "VENDOR_CHOICES",
     "BinaryError",
     "BinaryManager",
     "Build",
@@ -100,6 +108,8 @@ __all__ = [
     "ServerManager",
     "ServerState",
     "available_backends",
+    "backend_choices",
+    "backend_reason",
     "budget_for",
     "budget_mb",
     "choose_device",
@@ -113,7 +123,9 @@ __all__ = [
     "judge",
     "managed_spec",
     "parse_gguf",
+    "recommended_backend",
     "repo_key",
+    "resolve_backend",
     "resolve_build",
     "rough_estimate",
     "sha256_of",

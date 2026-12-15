@@ -311,3 +311,19 @@ def test_a_backend_the_platform_never_publishes_says_that_instead() -> None:
 
     assert backend == "vulkan"
     assert "not published" in reason
+
+
+def test_the_package_facade_is_the_one_import_surface() -> None:
+    """A caller must not have to know that the rule lives in two modules."""
+    import coachhud.llamacpp as local
+
+    for name in (
+        "VENDOR_BACKENDS",
+        "VENDOR_CHOICES",
+        "backend_choices",
+        "backend_reason",
+        "recommended_backend",
+        "resolve_backend",
+    ):
+        assert name in local.__all__, name
+        assert hasattr(local, name), name
