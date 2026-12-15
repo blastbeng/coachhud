@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-15
+
 ### Added
 
 - The voice speaks the language of the answer. `delivery.tts_voices` is a table of
@@ -20,6 +22,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was ignored. The Voice tab has a row per shipped locale and per base language, shows the
   resolved voice while you type, and `--doctor` prints the same line. `map_str` is a new
   schema kind, rendered by its own screen and never by a generic text box.
+
+### Fixed
+
+- The Windows reference images are gone. `tests/visual/baseline/*-win32-*.png` were
+  rendered by a CI runner whose offscreen plugin had no font directory: they recorded a
+  textless render, not the product, which is why the panel baseline was 245 px tall for a
+  panel that is 133 px once text is measured. A reference image is only meaningful for the
+  machine and Qt build that rendered it, and no Windows display exists here to render a
+  correct one, so Windows is verified by the level-3 run on a real session — where the
+  gate asserts, reports the size of every surface, and never diffs against a stale image.
+- CI on Windows went red for a reason that was not the product: the offscreen platform
+  found no font directory inside the PySide6 wheel, painted no text at all, and then every
+  character looked like a missing glyph — while a toast rendered as an empty image. The
+  gate chain and `tests/conftest.py` now point the basic font database at the system fonts
+  (`QT_QPA_FONTDIR`), and the tofu check asks a control character whether the platform
+  paints text before it accuses a catalog, so a font-less environment reports that instead
+  of failing every locale.
 
 ## [1.8.0] - 2026-12-15
 
@@ -44,20 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The Windows reference images are gone. `tests/visual/baseline/*-win32-*.png` were
-  rendered by a CI runner whose offscreen plugin had no font directory: they recorded a
-  textless render, not the product, which is why the panel baseline was 245 px tall for a
-  panel that is 133 px once text is measured. A reference image is only meaningful for the
-  machine and Qt build that rendered it, and no Windows display exists here to render a
-  correct one, so Windows is verified by the level-3 run on a real session — where the
-  gate asserts, reports the size of every surface, and never diffs against a stale image.
-- CI on Windows went red for a reason that was not the product: the offscreen platform
-  found no font directory inside the PySide6 wheel, painted no text at all, and then every
-  character looked like a missing glyph — while a toast rendered as an empty image. The
-  gate chain and `tests/conftest.py` now point the basic font database at the system fonts
-  (`QT_QPA_FONTDIR`), and the tofu check asks a control character whether the platform
-  paints text before it accuses a catalog, so a font-less environment reports that instead
-  of failing every locale.
 - `scripts/gen-ts.py` dropped the keys a locale has and English does not, so the compiled
   catalog the interface actually reads carried no Russian plural form: the window would
   have said `3 серверов` for every count. Both the generator and the reader now take the
@@ -1360,7 +1365,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.9.0
 [1.8.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.8.0
 [1.7.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.7.0
 [1.6.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.6.0

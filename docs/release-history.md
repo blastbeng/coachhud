@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.9.0](https://github.com/blastbeng/coachhud/releases/tag/v1.9.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.8.0](https://github.com/blastbeng/coachhud/releases/tag/v1.8.0) | A count is a plural, not a bracket | Five interface strings stopped reading `tool(s)`: a counted sentence is a base key plus the plural forms its language needs, chosen by the CLDR categories, and `i18n-status --check` refuses a catalogue that lacks one — which also exposed a generator that dropped every Russian form from the compiled catalogue the window actually reads. The visual gate renders one language with `--locale` and fails on tofu, comparing each character against the box an unmapped codepoint paints |
 | [1.7.0](https://github.com/blastbeng/coachhud/releases/tag/v1.7.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.6.0](https://github.com/blastbeng/coachhud/releases/tag/v1.6.0) | The pages check themselves | `scripts/docs-check.py` joins the `docs` step: every page in the nav, every relative link, every configuration key, CLI flag, `scripts/…` path and `make` target quoted in code, the README counts and defaults, and the version rows are compared with the schema, the catalog and the workflows. Its first run caught the README counting 44 providers against a catalog of 45 |
