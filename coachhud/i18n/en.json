@@ -55,6 +55,7 @@
   "common.refresh": "Refresh",
   "common.remove": "Remove",
   "form.list_hint": "comma separated",
+  "form.theme_follows_app": "Same as the app",
   "history.cleared": "Every stored answer was deleted.",
   "history.copy_empty": "Select an answer first.",
   "history.copy_hint": "Copy the selected answer as plain text.",

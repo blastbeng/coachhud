@@ -48,6 +48,7 @@ TYPE_LABELS = {
     "table_list": "list of tables",
     "regex": "regular expression",
     "hotkey": "accelerator",
+    "theme": "theme id",
 }
 
 

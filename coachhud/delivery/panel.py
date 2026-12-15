@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QGraphicsDropShadowEffect, QLabel, QWidget
 
 from coachhud.delivery.anchors import Rect, place
 from coachhud.delivery.qtutil import paint_styled_background, rgba
-from coachhud.theme import Theme, resolve_theme
+from coachhud.theme import Theme, surface_theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.config import Config
@@ -62,7 +62,10 @@ class AnswerPanel(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         self.config = config
-        loaded, warning = resolve_theme(str(config.get("app.theme", "") or ""))
+        loaded, warning = surface_theme(
+            str(config.get("app.theme", "") or ""),
+            str(config.get("delivery.panel_theme", "") or ""),
+        )
         self.theme = theme or loaded
         self.theme_warning = warning
         self.reduced_motion = bool(config.get("app.reduced_motion", False))

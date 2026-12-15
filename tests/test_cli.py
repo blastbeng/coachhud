@@ -53,6 +53,27 @@ def test_dump_theme_prints_every_token(tmp_path, capsys: pytest.CaptureFixture[s
         assert f"{name}: #" in output
 
 
+def test_dump_theme_names_the_theme_of_each_surface(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config_path = tmp_path / "config.toml"
+    assert main(["--config", str(config_path), "--dump-theme"]) == EXIT_OK
+    output = capsys.readouterr().out
+    assert "panel: follows app.theme (coachhud-dark)" in output
+    assert "toast: follows app.theme (coachhud-dark)" in output
+
+    config_path.write_text(
+        'schema_version = 3\n\n[delivery]\nchannels = ["panel"]\n'
+        'panel_theme = "high-contrast"\ntoast_theme = "not-a-theme"\n',
+        encoding="utf-8",
+    )
+    assert main(["--config", str(config_path), "--dump-theme"]) == EXIT_OK
+    captured = capsys.readouterr()
+    assert "panel: high-contrast (High Contrast)" in captured.out
+    assert "toast: coachhud-dark" in captured.out
+    assert "toast theme fallback" in captured.err
+
+
 def test_dump_config_prints_the_effective_tree(
     tmp_path, capsys: pytest.CaptureFixture[str]
 ) -> None:

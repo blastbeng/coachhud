@@ -229,6 +229,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>durch Komma getrennt</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Wie die Anwendung</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Alle gespeicherten Antworten wurden gelöscht.</translation>
     </message>

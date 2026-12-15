@@ -55,6 +55,7 @@
   "common.refresh": "Actualizar",
   "common.remove": "Quitar",
   "form.list_hint": "separados por comas",
+  "form.theme_follows_app": "Como la aplicación",
   "history.cleared": "Se borraron todas las respuestas guardadas.",
   "history.copy_empty": "Selecciona primero una respuesta.",
   "history.copy_hint": "Copia la respuesta seleccionada como texto plano.",

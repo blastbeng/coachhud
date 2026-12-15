@@ -180,6 +180,17 @@
     - tests/test_ui_theme_editor.py::test_picking_a_theme_repaints_the_whole_application
     - scripts/qa-walk.py#shell.theme
 
+- id: theme.surfaces
+  name: The overlay and the popups can each use a theme of their own, or follow the app
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_delivery_ui.py::test_the_panel_can_use_a_theme_of_its_own
+    - tests/test_delivery_ui.py::test_the_toasts_can_be_themed_apart_from_the_panel
+    - tests/test_ui_form.py::test_the_theme_picker_writes_the_chosen_id_and_can_clear_it
+    - tests/test_cli.py::test_dump_theme_names_the_theme_of_each_surface
+    - scripts/qa-walk.py#shell.overlay_theme
+
 - id: theme.contrast
   name: Body and status text keep their contrast in every shipped theme
   milestone: M13

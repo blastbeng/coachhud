@@ -55,6 +55,7 @@
   "common.refresh": "Aggiorna",
   "common.remove": "Rimuovi",
   "form.list_hint": "separati da virgola",
+  "form.theme_follows_app": "Come l'applicazione",
   "history.cleared": "Tutte le risposte salvate sono state eliminate.",
   "history.copy_empty": "Seleziona prima una risposta.",
   "history.copy_hint": "Copia la risposta selezionata come testo semplice.",

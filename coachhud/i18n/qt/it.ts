@@ -229,6 +229,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>separati da virgola</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Come l'applicazione</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Tutte le risposte salvate sono state eliminate.</translation>
     </message>

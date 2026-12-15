@@ -55,6 +55,7 @@
   "common.refresh": "Обновить",
   "common.remove": "Удалить",
   "form.list_hint": "через запятую",
+  "form.theme_follows_app": "Как в приложении",
   "history.cleared": "Все сохранённые ответы удалены.",
   "history.copy_empty": "Сначала выберите ответ.",
   "history.copy_hint": "Скопировать выбранный ответ как обычный текст.",

@@ -271,3 +271,29 @@ def test_choosing_by_value_writes_the_value_and_not_the_label(app, tmp_path) -> 
         form.choose("language", "xx-XX")
     with pytest.raises(TypeError):
         form.choose("answer_language", "it")
+
+
+def test_a_surface_theme_is_a_picker_and_not_a_text_box(app, tmp_path) -> None:
+    from coachhud.theme import available_theme_ids
+
+    config = make_config(tmp_path, delivery__panel_theme="high-contrast")
+    form = SettingsForm(config, section="delivery", prefix="panel_")
+    widget = form.widgets["panel_theme"]
+    assert isinstance(widget, QComboBox)
+    assert widget.currentData() == "high-contrast"
+    # The empty row is what "follow the app" means: a text box could not offer it, and
+    # without it the only way back to the shared palette would be clearing a field.
+    assert widget.itemData(0) == ""
+    offered = [widget.itemData(index) for index in range(widget.count())]
+    assert set(available_theme_ids()) <= set(offered)
+
+
+def test_the_theme_picker_writes_the_chosen_id_and_can_clear_it(app, tmp_path) -> None:
+    config = make_config(tmp_path)
+    form = SettingsForm(config, section="delivery", prefix="toast_")
+    form.choose("toast_theme", "visual-studio-dark")
+    form.apply_to_config()
+    assert config.get("delivery.toast_theme") == "visual-studio-dark"
+    form.choose("toast_theme", "")
+    form.apply_to_config()
+    assert config.get("delivery.toast_theme") == ""

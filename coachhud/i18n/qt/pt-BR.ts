@@ -229,6 +229,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>separados por vírgulas</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Como o aplicativo</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Todas as respostas salvas foram excluídas.</translation>
     </message>

@@ -21,7 +21,18 @@ una scorsa più in basso di quanto mostri l'immagine.*
 
 Una configurazione nuova usa `coachhud-dark`. L'overlay eredita gli stessi token ma può
 essere tematizzato a parte, così il pannello in gioco resta leggibile sopra una scena chiara
-mentre la finestra mantiene la tavolozza predefinita.
+mentre la finestra mantiene la tavolozza predefinita:
+
+| Chiave | Dipinge | Vuota significa |
+| --- | --- | --- |
+| `app.theme` | la finestra, le schede, i dialoghi | — |
+| `delivery.panel_theme` | il pannello in gioco | segui `app.theme` |
+| `delivery.toast_theme` | i messaggi temporanei | segui `app.theme` |
+
+Entrambe le chiavi di superficie sono selettori nelle schede **Overlay** e **Popup**, elencano i temi
+distribuiti, i temi personalizzati e una riga *Come l'applicazione* che azzera la scelta. Le due
+superfici sono indipendenti: un overlay in `high-contrast` sopra una scena chiara con la finestra
+lasciata su `coachhud-dark` è una combinazione valida, e lo sono anche i messaggi in un terzo tema.
 
 ## L'insieme dei token
 
@@ -72,7 +83,9 @@ qualsiasi salvataggio, così un tema non si valuta da un rettangolo. **Usa quest
 Dalla riga di comando:
 
 ```sh
-coachhud --dump-theme            # il tema attivo, la sua origine e ogni token
+coachhud --dump-theme            # il tema attivo, la sua origine e ogni token,
+                                 # poi il tema a cui risolve ogni superficie
+coachhud --set delivery.panel_theme=high-contrast
 coachhud --set app.theme=high-contrast
 ```
 

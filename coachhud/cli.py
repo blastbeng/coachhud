@@ -985,13 +985,25 @@ def _reset_prompt(config: Config) -> int:
 
 
 def _print_theme(config: Config) -> int:
-    """Print the theme in use, token by token."""
-    from coachhud.theme import report, resolve_theme
+    """Print the theme in use, token by token, plus any surface that has its own."""
+    from coachhud.theme import report, resolve_theme, surface_theme
 
-    theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
+    app_theme = str(config.get("app.theme", "") or "")
+    theme, warning = resolve_theme(app_theme)
     print(report(theme), end="")
     if warning:
         print(f"theme fallback: {warning}", file=sys.stderr)
+    # The overlay and the popups may differ from the window on purpose; say which one each
+    # surface resolves to instead of leaving the reader to guess from the configuration.
+    for surface, key in (("panel", "delivery.panel_theme"), ("toast", "delivery.toast_theme")):
+        chosen = str(config.get(key, "") or "")
+        if not chosen:
+            print(f"{surface}: follows app.theme ({theme.id})")
+            continue
+        loaded, surface_warning = surface_theme(app_theme, chosen)
+        print(f"{surface}: {loaded.id} ({loaded.label})")
+        if surface_warning:
+            print(f"{surface} theme fallback: {surface_warning}", file=sys.stderr)
     return EXIT_OK
 
 

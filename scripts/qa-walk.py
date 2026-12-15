@@ -582,6 +582,7 @@ class Walk:
             window.settings_dialog,
         )
 
+        self.choose_surface_theme(window)
         self.switch_profile(window)
         self.switch_language(window)
         self.click(window.settings_dialog.close_button)
@@ -769,6 +770,28 @@ class Walk:
             "shell.profiles",
             "keyboard",
             "a profile is created on its screen, put to use and stored in the file",
+            window.settings_dialog,
+        )
+
+    def choose_surface_theme(self, window: Any) -> None:
+        """Give the overlay a theme of its own through the picker, then put it back."""
+        self.open_section(window, "overlay")
+        picker = window.overlay_form.widgets["panel_theme"]
+        self.choose(picker, "high-contrast")
+        self.click(window.settings_dialog.save_button)
+        if window.config.get("delivery.panel_theme") != "high-contrast":
+            raise WalkError("saving the overlay page did not store the surface theme")
+        saved = window.config.source_path
+        if saved is None or "high-contrast" not in Path(saved).read_text(encoding="utf-8"):
+            raise WalkError("the overlay theme was not written to the configuration file")
+        self.choose(picker, "")
+        self.click(window.settings_dialog.save_button)
+        if window.config.get("delivery.panel_theme") != "":
+            raise WalkError("clearing the picker did not send the overlay back to the app theme")
+        self.record(
+            "shell.overlay_theme",
+            "keyboard",
+            "the overlay page gives the panel a theme of its own, and clearing it follows the app",
             window.settings_dialog,
         )
 

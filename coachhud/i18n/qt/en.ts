@@ -229,6 +229,10 @@ Tool state: {notes}</translation>
         <translation>comma separated</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Same as the app</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Every stored answer was deleted.</translation>
     </message>

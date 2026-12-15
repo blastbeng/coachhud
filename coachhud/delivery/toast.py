@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from coachhud.delivery.anchors import Rect, stack_positions
 from coachhud.delivery.qtutil import paint_styled_background, rgba
-from coachhud.theme import Theme, resolve_theme
+from coachhud.theme import Theme, surface_theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.config import Config
@@ -134,7 +134,10 @@ class ToastManager:
 
     def __init__(self, config: Config, *, theme: Theme | None = None, factory: Any = None) -> None:
         self.config = config
-        loaded, warning = resolve_theme(str(config.get("app.theme", "") or ""))
+        loaded, warning = surface_theme(
+            str(config.get("app.theme", "") or ""),
+            str(config.get("delivery.toast_theme", "") or ""),
+        )
         self.theme = theme or loaded
         self.theme_warning = warning
         self._factory = factory or (lambda on_closed: Toast(config, self.theme, on_closed))

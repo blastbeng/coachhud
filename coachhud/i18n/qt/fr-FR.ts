@@ -229,6 +229,10 @@
         <translation>séparés par des virgules</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Comme l'application</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Toutes les réponses enregistrées ont été supprimées.</translation>
     </message>

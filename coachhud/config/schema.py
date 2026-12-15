@@ -317,6 +317,13 @@ SECTIONS: tuple[Section, ...] = (
                 minimum=8,
                 maximum=48,
             ),
+            Field(
+                "panel_theme",
+                "theme",
+                "",
+                "Theme id for the overlay; empty follows app.theme, so the panel can stay "
+                "readable over a bright scene while the window keeps its palette.",
+            ),
             Field("panel_border", "bool", True, "Draw the panel border and outline."),
             Field("panel_shadow", "bool", False, "Draw a soft shadow under the panel."),
             Field(
@@ -408,6 +415,12 @@ SECTIONS: tuple[Section, ...] = (
                 "Toast width in logical pixels.",
                 minimum=200,
                 maximum=1200,
+            ),
+            Field(
+                "toast_theme",
+                "theme",
+                "",
+                "Theme id for the popups; empty follows app.theme, independently of the overlay.",
             ),
             Field("toast_sound", "bool", False, "Play a short system sound with each toast."),
             Field(

@@ -168,6 +168,19 @@ def resolve_theme(theme_id: str | None = None, directory: Path | None = None) ->
         return fallback, str(exc)
 
 
+def surface_theme(
+    app_theme: str | None, surface: str | None = None, directory: Path | None = None
+) -> tuple[Theme, str]:
+    """Return the theme of one surface, following the application theme when it has none.
+
+    The overlay panel and the toasts can each pick their own theme, because a palette that is
+    comfortable in a window is not always readable over a bright scene. An empty surface id is
+    not an error: it means "the same as the application", which is the default for both.
+    """
+    chosen = (surface or "").strip() or (app_theme or "").strip()
+    return resolve_theme(chosen, directory)
+
+
 def save_theme(theme: Theme | dict[str, Any], directory: Path | None = None) -> Path:
     """Validate a theme and write it atomically, by default into the user folder."""
     payload: dict[str, Any]
@@ -217,6 +230,7 @@ __all__ = [
     "report",
     "resolve_theme",
     "save_theme",
+    "surface_theme",
     "theme_path",
     "user_themes_dir",
     "validate_theme",

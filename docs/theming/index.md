@@ -21,7 +21,18 @@ scroll below what the picture shows.*
 
 `coachhud-dark` is what a fresh configuration uses. The overlay inherits the same tokens but can be
 themed independently, so the in-game panel can stay readable over a bright scene while the window
-keeps the default palette.
+keeps the default palette:
+
+| Key | Paints | Empty means |
+| --- | --- | --- |
+| `app.theme` | the window, the tabs, the dialogs | — |
+| `delivery.panel_theme` | the in-game overlay panel | follow `app.theme` |
+| `delivery.toast_theme` | the transient popups | follow `app.theme` |
+
+Both surface keys are pickers on the **Overlay** and **Popup** tabs, listing the shipped themes, any
+user theme, and one *Same as the app* row that clears the choice. The two surfaces are independent:
+an overlay in `high-contrast` over a bright scene with the window left on `coachhud-dark` is a valid
+combination, and so are toasts in a third theme.
 
 ## The token set
 
@@ -71,8 +82,10 @@ anything is saved, so a theme is never evaluated from a small rectangle. **Use t
 From the command line:
 
 ```sh
-coachhud --dump-theme            # the active theme, its source and every token
+coachhud --dump-theme            # the active theme, its source and every token,
+                                 # then the theme each surface resolves to
 coachhud --set app.theme=high-contrast
+coachhud --set delivery.panel_theme=high-contrast
 ```
 
 A user theme with the same id as a shipped one shadows it, which is how you keep the name

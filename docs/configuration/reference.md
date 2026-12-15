@@ -93,6 +93,7 @@ How an answer reaches the player, and how loud it is.
 | `delivery.panel_max_lines` | integer — min 1, max 40 | `6` | Line cap for the panel. |
 | `delivery.panel_font_family` | string | `""` | Panel font family; empty follows the platform UI font. |
 | `delivery.panel_font_size` | integer — min 8, max 48 | `14` | Panel font size in points; Qt scales it with the monitor DPI. |
+| `delivery.panel_theme` | theme id | `""` | Theme id for the overlay; empty follows app.theme, so the panel can stay readable over a bright scene while the window keeps its palette. |
 | `delivery.panel_border` | boolean | `true` | Draw the panel border and outline. |
 | `delivery.panel_shadow` | boolean | `false` | Draw a soft shadow under the panel. |
 | `delivery.panel_fade_in_ms` | integer — min 0, max 2000 | `180` | Fade-in duration; ignored when reduced motion is on. |
@@ -108,6 +109,7 @@ How an answer reaches the player, and how loud it is.
 | `delivery.toast_max_lines` | integer — min 1, max 20 | `4` | Line cap for one toast. |
 | `delivery.toast_margin` | integer — min 0, max 200 | `24` | Distance kept from the monitor edges. |
 | `delivery.toast_width` | integer — min 200, max 1200 | `360` | Toast width in logical pixels. |
+| `delivery.toast_theme` | theme id | `""` | Theme id for the popups; empty follows app.theme, independently of the overlay. |
 | `delivery.toast_sound` | boolean | `false` | Play a short system sound with each toast. |
 | `delivery.toast_template` | string | `"{{answer}}"` | Toast text; the same variables as the panel template. |
 | `delivery.tts_enabled` | boolean | `false` | Speak answers through the chosen voice. |

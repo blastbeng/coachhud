@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The overlay and the popups can each be themed on their own.** The theming page promised an
+  overlay that "can be themed independently" while both surfaces read `app.theme`: over a bright
+  scene the panel was the window palette, and nothing could change it without changing the window
+  too. Two new keys — `delivery.panel_theme` and `delivery.toast_theme` — hold a theme id each, and
+  an empty value follows `app.theme`, so the documented default is unchanged. Both are pickers on
+  the Overlay and Popup tabs, listing the shipped themes, any user theme and one *Same as the app*
+  row that clears the choice; choosing a surface theme that no longer exists falls back to the
+  default and says why, exactly like `app.theme`. `coachhud --dump-theme` now prints the theme each
+  surface resolves to after the tokens.
+
+- **Game profiles have a screen and a footer switcher.** The five profile keys were reachable only
+  through `--set` and a text editor. Settings → Profiles now lists every profile with its game, its
+  `context` flag and which one is active, and creates, renames, removes and switches them; the
+  footer of the main window carries the same switcher next to the state label. A switch saves the
+  current page first, `default` stays undeletable and unrenamable, the active profile cannot be
+  removed, and flipping a profile to `online` asks for confirmation before it disables continuous
+  mode.
+
 - **The model search offers vision models only, and only those that fit this machine.** The
   library screen used to list every GGUF hit with its size and let the user download one that could
   not see the screen or could not fit next to the game. `coachhud/llamacpp/policy.py`

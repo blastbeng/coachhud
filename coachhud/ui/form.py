@@ -59,6 +59,25 @@ def choice_label(field: Field, choice: str) -> str:
     return f"{label} ({choice}) · {coverage(choice).ratio:.0%}"
 
 
+def theme_choices(translator: Translator) -> list[tuple[str, str]]:
+    """Return ``(id, label)`` for every theme on disk, with "same as the app" first.
+
+    A surface theme is optional by design: the empty id means the overlay follows
+    ``app.theme``, and it has to be a visible, selectable row — otherwise the only way back
+    to the shared palette would be clearing a text box.
+    """
+    from coachhud.theme import ThemeError, available_theme_ids, load_theme
+
+    choices: list[tuple[str, str]] = [("", translator.text("form.theme_follows_app"))]
+    for identifier in available_theme_ids():
+        try:
+            label = load_theme(identifier).label
+        except ThemeError:
+            label = identifier
+        choices.append((identifier, f"{label} ({identifier})"))
+    return choices
+
+
 def label_for(field: Field, prefix: str = "") -> str:
     """Return the row label: the field name, without a surface prefix, capitalised."""
     name = field.name[len(prefix) :] if prefix and field.name.startswith(prefix) else field.name
@@ -137,6 +156,12 @@ class SettingsForm(QWidget):
             combo = QComboBox()
             for choice in field.choices:
                 combo.addItem(choice_label(field, choice), choice)
+            combo.currentIndexChanged.connect(self.changed)
+            widget = combo
+        elif field.kind == "theme":
+            combo = QComboBox()
+            for identifier, label in theme_choices(self.translator):
+                combo.addItem(label, identifier)
             combo.currentIndexChanged.connect(self.changed)
             widget = combo
         elif field.kind == "int":

@@ -229,6 +229,10 @@
         <translation>через запятую</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Как в приложении</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Все сохранённые ответы удалены.</translation>
     </message>

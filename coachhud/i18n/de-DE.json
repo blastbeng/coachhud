@@ -55,6 +55,7 @@
   "common.refresh": "Aktualisieren",
   "common.remove": "Entfernen",
   "form.list_hint": "durch Komma getrennt",
+  "form.theme_follows_app": "Wie die Anwendung",
   "history.cleared": "Alle gespeicherten Antworten wurden gelöscht.",
   "history.copy_empty": "Wähle zuerst eine Antwort aus.",
   "history.copy_hint": "Die ausgewählte Antwort als reinen Text kopieren.",

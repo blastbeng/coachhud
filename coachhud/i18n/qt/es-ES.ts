@@ -229,6 +229,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>separados por comas</translation>
     </message>
     <message>
+        <source>form.theme_follows_app</source>
+        <translation>Como la aplicación</translation>
+    </message>
+    <message>
         <source>history.cleared</source>
         <translation>Se borraron todas las respuestas guardadas.</translation>
     </message>

@@ -372,3 +372,47 @@ def test_a_delivery_from_a_worker_thread_builds_the_panel_on_the_gui_thread(app)
     assert panel.thread() is QApplication.instance().thread()
     assert "arch" in panel.label.text()
     router.hide()
+
+
+def test_the_panel_can_use_a_theme_of_its_own(app) -> None:
+    config = make_config(app__theme="coachhud-dark", delivery__panel_theme="high-contrast")
+    panel = AnswerPanel(config)
+    try:
+        assert panel.theme.id == "high-contrast"
+        assert panel.theme.color("text_strong").upper() in panel.styleSheet().upper()
+        assert panel.theme_warning == ""
+    finally:
+        panel.close()
+
+
+def test_the_panel_follows_the_app_theme_when_it_has_none(app) -> None:
+    panel = AnswerPanel(make_config(app__theme="high-contrast", delivery__panel_theme=""))
+    try:
+        assert panel.theme.id == "high-contrast"
+    finally:
+        panel.close()
+
+
+def test_an_unknown_panel_theme_falls_back_and_says_so(app) -> None:
+    panel = AnswerPanel(make_config(delivery__panel_theme="no-such-theme"))
+    try:
+        assert panel.theme.id == "coachhud-dark"
+        assert "no-such-theme" in panel.theme_warning
+    finally:
+        panel.close()
+
+
+def test_the_toasts_can_be_themed_apart_from_the_panel(app) -> None:
+    config = make_config(
+        delivery__panel_theme="high-contrast",
+        delivery__toast_theme="visual-studio-dark",
+    )
+    manager = ToastManager(config)
+    panel = AnswerPanel(config)
+    try:
+        assert manager.theme.id == "visual-studio-dark"
+        assert panel.theme.id == "high-contrast"
+        assert manager.theme_warning == ""
+    finally:
+        manager.clear()
+        panel.close()
