@@ -562,7 +562,7 @@
   "theme.tokens": "Colour tokens",
   "triggers.continuous_advising": "Continuous mode just advised; {asks} advice given.",
   "triggers.continuous_armed": "Continuous mode is armed; it speaks when the screen changes. {asks} advice given.",
-  "triggers.continuous_observing": "Continuous mode is watching the window: {asks} advice, {suppressed} duplicate(s) suppressed, {dropped} tick(s) dropped.",
+  "triggers.continuous_observing": "Continuous mode is watching the window: {asks} advice given, {suppressed} duplicates suppressed, {dropped} ticks dropped.",
   "triggers.continuous_off": "Continuous mode is off.",
   "triggers.continuous_paused_reason": "Continuous mode is paused: {reason} ({asks} advice so far).",
   "triggers.continuous_refused": "Continuous mode cannot start: {reason}",

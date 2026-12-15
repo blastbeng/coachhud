@@ -275,8 +275,60 @@ Stato degli strumenti: {notes}</translation>
         <translation>Canali di consegna</translation>
     </message>
     <message>
+        <source>coach.pause.budget</source>
+        <translation>budget esaurito</translation>
+    </message>
+    <message>
+        <source>coach.pause.fullscreen</source>
+        <translation>fullscreen esclusivo: passa il gioco a finestra senza bordi</translation>
+    </message>
+    <message>
+        <source>coach.pause.model_unloaded</source>
+        <translation>modello scaricato</translation>
+    </message>
+    <message>
+        <source>coach.pause.provider</source>
+        <translation>provider irraggiungibile (nuovo tentativo tra {seconds}s)</translation>
+    </message>
+    <message>
+        <source>coach.pause.safe_mode</source>
+        <translation>modalità sicura</translation>
+    </message>
+    <message>
+        <source>coach.pause.setup</source>
+        <translation>da configurare</translation>
+    </message>
+    <message>
+        <source>coach.pause.target</source>
+        <translation>finestra persa o ridotta a icona</translation>
+    </message>
+    <message>
+        <source>coach.pause.user</source>
+        <translation>hai messo in pausa il coach</translation>
+    </message>
+    <message>
         <source>coach.start</source>
         <translation>Avvia il coach</translation>
+    </message>
+    <message>
+        <source>coach.state.advising</source>
+        <translation>Il coach ha appena consigliato · {advisories} consigli dati.</translation>
+    </message>
+    <message>
+        <source>coach.state.armed</source>
+        <translation>Il coach è armato: allega una finestra e inizia a guardare.</translation>
+    </message>
+    <message>
+        <source>coach.state.observing</source>
+        <translation>Il coach sta guardando · {change}% dello schermo è cambiato · {advisories} consigli dati.</translation>
+    </message>
+    <message>
+        <source>coach.state.paused</source>
+        <translation>In pausa: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.state.thinking</source>
+        <translation>Il coach sta guardando cosa c'è sullo schermo…</translation>
     </message>
     <message>
         <source>coach.stop</source>
@@ -421,10 +473,6 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>home.coach_off</source>
         <translation>Il coach è fermo. Avvialo per essere seguito mentre giochi.</translation>
-    </message>
-    <message>
-        <source>home.coach_running</source>
-        <translation>Il coach guarda questa finestra ogni {seconds}s · {asks} consigli su {max}.</translation>
     </message>
     <message>
         <source>home.coach_stopped</source>
@@ -2203,24 +2251,36 @@ Stato degli strumenti: {notes}</translation>
         <translation>Token di colore</translation>
     </message>
     <message>
+        <source>triggers.continuous_advising</source>
+        <translation>La modalità continua ha appena consigliato; {asks} consigli dati.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_armed</source>
+        <translation>La modalità continua è armata; parla quando lo schermo cambia. {asks} consigli dati.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_observing</source>
+        <translation>La modalità continua sta guardando la finestra: {asks} consigli dati, {suppressed} duplicati soppressi, {dropped} tick scartati.</translation>
+    </message>
+    <message>
         <source>triggers.continuous_off</source>
         <translation>La modalità continua è spenta.</translation>
     </message>
     <message>
-        <source>triggers.continuous_paused</source>
-        <translation>La modalità continua è in pausa dopo {asks} domande su {max}.</translation>
+        <source>triggers.continuous_paused_reason</source>
+        <translation>La modalità continua è in pausa: {reason} ({asks} consigli finora).</translation>
     </message>
     <message>
         <source>triggers.continuous_refused</source>
         <translation>La modalità continua non può partire: {reason}</translation>
     </message>
     <message>
-        <source>triggers.continuous_running</source>
-        <translation>La modalità continua è attiva: {asks} domande inviate su {max}.</translation>
-    </message>
-    <message>
         <source>triggers.continuous_stopped</source>
         <translation>La modalità continua si è fermata: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_thinking</source>
+        <translation>La modalità continua sta guardando lo schermo; {asks} consigli dati.</translation>
     </message>
     <message>
         <source>triggers.hotkey_bound</source>

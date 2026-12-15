@@ -562,7 +562,7 @@
   "theme.tokens": "Token di colore",
   "triggers.continuous_advising": "La modalità continua ha appena consigliato; {asks} consigli dati.",
   "triggers.continuous_armed": "La modalità continua è armata; parla quando lo schermo cambia. {asks} consigli dati.",
-  "triggers.continuous_observing": "La modalità continua sta guardando la finestra: {asks} consigli, {suppressed} duplicati soppressi, {dropped} tick scartati.",
+  "triggers.continuous_observing": "La modalità continua sta guardando la finestra: {asks} consigli dati, {suppressed} duplicati soppressi, {dropped} tick scartati.",
   "triggers.continuous_off": "La modalità continua è spenta.",
   "triggers.continuous_paused_reason": "La modalità continua è in pausa: {reason} ({asks} consigli finora).",
   "triggers.continuous_refused": "La modalità continua non può partire: {reason}",

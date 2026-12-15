@@ -562,7 +562,7 @@
   "theme.tokens": "Farb-Tokens",
   "triggers.continuous_advising": "Der Dauerbetrieb hat gerade einen Hinweis gegeben; {asks} Hinweise insgesamt.",
   "triggers.continuous_armed": "Der Dauerbetrieb ist bereit; er spricht, wenn sich der Bildschirm ändert. {asks} Hinweise gegeben.",
-  "triggers.continuous_observing": "Der Dauerbetrieb beobachtet das Fenster: {asks} Hinweise, {suppressed} Duplikate unterdrückt, {dropped} Ticks verworfen.",
+  "triggers.continuous_observing": "Der Dauerbetrieb beobachtet das Fenster: {asks} Hinweise gegeben, {suppressed} Duplikate unterdrückt, {dropped} Ticks verworfen.",
   "triggers.continuous_off": "Der Dauerbetrieb ist aus.",
   "triggers.continuous_paused_reason": "Der Dauerbetrieb ist pausiert: {reason} ({asks} Hinweise bisher).",
   "triggers.continuous_refused": "Der Dauerbetrieb kann nicht starten: {reason}",

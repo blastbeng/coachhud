@@ -275,8 +275,60 @@ Werkzeugstatus: {notes}</translation>
         <translation>Ausgabekanäle</translation>
     </message>
     <message>
+        <source>coach.pause.budget</source>
+        <translation>Budget aufgebraucht</translation>
+    </message>
+    <message>
+        <source>coach.pause.fullscreen</source>
+        <translation>exklusiver Vollbildmodus: stelle das Spiel auf rahmenlos um</translation>
+    </message>
+    <message>
+        <source>coach.pause.model_unloaded</source>
+        <translation>Modell entladen</translation>
+    </message>
+    <message>
+        <source>coach.pause.provider</source>
+        <translation>Anbieter nicht erreichbar (neuer Versuch in {seconds}s)</translation>
+    </message>
+    <message>
+        <source>coach.pause.safe_mode</source>
+        <translation>abgesicherter Modus</translation>
+    </message>
+    <message>
+        <source>coach.pause.setup</source>
+        <translation>Einrichtung nötig</translation>
+    </message>
+    <message>
+        <source>coach.pause.target</source>
+        <translation>Ziel verloren oder minimiert</translation>
+    </message>
+    <message>
+        <source>coach.pause.user</source>
+        <translation>du hast den Coach pausiert</translation>
+    </message>
+    <message>
         <source>coach.start</source>
         <translation>Coach starten</translation>
+    </message>
+    <message>
+        <source>coach.state.advising</source>
+        <translation>Der Coach hat gerade einen Hinweis gegeben · {advisories} Hinweise insgesamt.</translation>
+    </message>
+    <message>
+        <source>coach.state.armed</source>
+        <translation>Der Coach ist bereit: ein Fenster anhängen, und er beginnt zu beobachten.</translation>
+    </message>
+    <message>
+        <source>coach.state.observing</source>
+        <translation>Der Coach beobachtet · {change}% des Bildschirms haben sich geändert · {advisories} Hinweise gegeben.</translation>
+    </message>
+    <message>
+        <source>coach.state.paused</source>
+        <translation>Pausiert: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.state.thinking</source>
+        <translation>Der Coach sieht sich an, was auf dem Bildschirm ist…</translation>
     </message>
     <message>
         <source>coach.stop</source>
@@ -421,10 +473,6 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>home.coach_off</source>
         <translation>Der Coach ist gestoppt. Starte ihn, um beim Spielen begleitet zu werden.</translation>
-    </message>
-    <message>
-        <source>home.coach_running</source>
-        <translation>Der Coach sieht sich dieses Fenster alle {seconds} s an · {asks} von {max} Hinweisen gegeben.</translation>
     </message>
     <message>
         <source>home.coach_stopped</source>
@@ -2203,24 +2251,36 @@ Werkzeugstatus: {notes}</translation>
         <translation>Farb-Tokens</translation>
     </message>
     <message>
+        <source>triggers.continuous_advising</source>
+        <translation>Der Dauerbetrieb hat gerade einen Hinweis gegeben; {asks} Hinweise insgesamt.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_armed</source>
+        <translation>Der Dauerbetrieb ist bereit; er spricht, wenn sich der Bildschirm ändert. {asks} Hinweise gegeben.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_observing</source>
+        <translation>Der Dauerbetrieb beobachtet das Fenster: {asks} Hinweise gegeben, {suppressed} Duplikate unterdrückt, {dropped} Ticks verworfen.</translation>
+    </message>
+    <message>
         <source>triggers.continuous_off</source>
         <translation>Der Dauerbetrieb ist aus.</translation>
     </message>
     <message>
-        <source>triggers.continuous_paused</source>
-        <translation>Der Dauerbetrieb ist nach {asks} von {max} Anfragen pausiert.</translation>
+        <source>triggers.continuous_paused_reason</source>
+        <translation>Der Dauerbetrieb ist pausiert: {reason} ({asks} Hinweise bisher).</translation>
     </message>
     <message>
         <source>triggers.continuous_refused</source>
         <translation>Der Dauerbetrieb kann nicht starten: {reason}</translation>
     </message>
     <message>
-        <source>triggers.continuous_running</source>
-        <translation>Der Dauerbetrieb läuft: {asks} von {max} Anfragen gesendet.</translation>
-    </message>
-    <message>
         <source>triggers.continuous_stopped</source>
         <translation>Der Dauerbetrieb wurde beendet: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_thinking</source>
+        <translation>Der Dauerbetrieb sieht sich den Bildschirm an; {asks} Hinweise gegeben.</translation>
     </message>
     <message>
         <source>triggers.hotkey_bound</source>

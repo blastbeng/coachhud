@@ -562,7 +562,7 @@
   "theme.tokens": "Tokens de color",
   "triggers.continuous_advising": "El modo continuo acaba de aconsejar; {asks} consejos dados.",
   "triggers.continuous_armed": "El modo continuo está armado; habla cuando la pantalla cambia. {asks} consejos dados.",
-  "triggers.continuous_observing": "El modo continuo observa la ventana: {asks} consejos, {suppressed} duplicados suprimidos, {dropped} ticks descartados.",
+  "triggers.continuous_observing": "El modo continuo observa la ventana: {asks} consejos dados, {suppressed} duplicados suprimidos, {dropped} ticks descartados.",
   "triggers.continuous_off": "El modo continuo está desactivado.",
   "triggers.continuous_paused_reason": "El modo continuo está en pausa: {reason} ({asks} consejos hasta ahora).",
   "triggers.continuous_refused": "El modo continuo no puede iniciarse: {reason}",

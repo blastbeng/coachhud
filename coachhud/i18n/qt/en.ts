@@ -275,8 +275,60 @@ Tool state: {notes}</translation>
         <translation>Delivery channels</translation>
     </message>
     <message>
+        <source>coach.pause.budget</source>
+        <translation>budget exhausted</translation>
+    </message>
+    <message>
+        <source>coach.pause.fullscreen</source>
+        <translation>exclusive fullscreen: switch the game to borderless</translation>
+    </message>
+    <message>
+        <source>coach.pause.model_unloaded</source>
+        <translation>model unloaded</translation>
+    </message>
+    <message>
+        <source>coach.pause.provider</source>
+        <translation>provider unreachable (retrying in {seconds}s)</translation>
+    </message>
+    <message>
+        <source>coach.pause.safe_mode</source>
+        <translation>safe-mode</translation>
+    </message>
+    <message>
+        <source>coach.pause.setup</source>
+        <translation>needs setup</translation>
+    </message>
+    <message>
+        <source>coach.pause.target</source>
+        <translation>target lost or minimised</translation>
+    </message>
+    <message>
+        <source>coach.pause.user</source>
+        <translation>you paused the coach</translation>
+    </message>
+    <message>
         <source>coach.start</source>
         <translation>Start the coach</translation>
+    </message>
+    <message>
+        <source>coach.state.advising</source>
+        <translation>The coach just advised · {advisories} advice given.</translation>
+    </message>
+    <message>
+        <source>coach.state.armed</source>
+        <translation>The coach is armed: attach a window and it starts watching.</translation>
+    </message>
+    <message>
+        <source>coach.state.observing</source>
+        <translation>The coach is watching · {change}% of the screen changed · {advisories} advice given.</translation>
+    </message>
+    <message>
+        <source>coach.state.paused</source>
+        <translation>Paused: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.state.thinking</source>
+        <translation>The coach is looking at what is on screen…</translation>
     </message>
     <message>
         <source>coach.stop</source>
@@ -421,10 +473,6 @@ Tool state: {notes}</translation>
     <message>
         <source>home.coach_off</source>
         <translation>The coach is stopped. Start it to be coached while you play.</translation>
-    </message>
-    <message>
-        <source>home.coach_running</source>
-        <translation>The coach is watching this window every {seconds}s · {asks} of {max} advice given.</translation>
     </message>
     <message>
         <source>home.coach_stopped</source>
@@ -2203,24 +2251,36 @@ Tool state: {notes}</translation>
         <translation>Colour tokens</translation>
     </message>
     <message>
+        <source>triggers.continuous_advising</source>
+        <translation>Continuous mode just advised; {asks} advice given.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_armed</source>
+        <translation>Continuous mode is armed; it speaks when the screen changes. {asks} advice given.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_observing</source>
+        <translation>Continuous mode is watching the window: {asks} advice given, {suppressed} duplicates suppressed, {dropped} ticks dropped.</translation>
+    </message>
+    <message>
         <source>triggers.continuous_off</source>
         <translation>Continuous mode is off.</translation>
     </message>
     <message>
-        <source>triggers.continuous_paused</source>
-        <translation>Continuous mode is paused after {asks} of {max} asks.</translation>
+        <source>triggers.continuous_paused_reason</source>
+        <translation>Continuous mode is paused: {reason} ({asks} advice so far).</translation>
     </message>
     <message>
         <source>triggers.continuous_refused</source>
         <translation>Continuous mode cannot start: {reason}</translation>
     </message>
     <message>
-        <source>triggers.continuous_running</source>
-        <translation>Continuous mode is running: {asks} of {max} asks sent.</translation>
-    </message>
-    <message>
         <source>triggers.continuous_stopped</source>
         <translation>Continuous mode stopped: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_thinking</source>
+        <translation>Continuous mode is looking at the screen; {asks} advice given.</translation>
     </message>
     <message>
         <source>triggers.hotkey_bound</source>

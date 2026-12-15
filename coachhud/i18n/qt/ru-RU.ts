@@ -275,8 +275,60 @@
         <translation>Каналы доставки</translation>
     </message>
     <message>
+        <source>coach.pause.budget</source>
+        <translation>бюджет исчерпан</translation>
+    </message>
+    <message>
+        <source>coach.pause.fullscreen</source>
+        <translation>эксклюзивный полный экран: переключите игру в безрамочный режим</translation>
+    </message>
+    <message>
+        <source>coach.pause.model_unloaded</source>
+        <translation>модель выгружена</translation>
+    </message>
+    <message>
+        <source>coach.pause.provider</source>
+        <translation>провайдер недоступен (повтор через {seconds}с)</translation>
+    </message>
+    <message>
+        <source>coach.pause.safe_mode</source>
+        <translation>безопасный режим</translation>
+    </message>
+    <message>
+        <source>coach.pause.setup</source>
+        <translation>нужна настройка</translation>
+    </message>
+    <message>
+        <source>coach.pause.target</source>
+        <translation>окно потеряно или свёрнуто</translation>
+    </message>
+    <message>
+        <source>coach.pause.user</source>
+        <translation>вы поставили тренера на паузу</translation>
+    </message>
+    <message>
         <source>coach.start</source>
         <translation>Запустить тренера</translation>
+    </message>
+    <message>
+        <source>coach.state.advising</source>
+        <translation>Тренер только что дал совет · выдано советов: {advisories}.</translation>
+    </message>
+    <message>
+        <source>coach.state.armed</source>
+        <translation>Тренер готов: прикрепите окно, и он начнёт наблюдать.</translation>
+    </message>
+    <message>
+        <source>coach.state.observing</source>
+        <translation>Тренер наблюдает · изменилось {change}% экрана · выдано советов: {advisories}.</translation>
+    </message>
+    <message>
+        <source>coach.state.paused</source>
+        <translation>Пауза: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.state.thinking</source>
+        <translation>Тренер смотрит, что на экране…</translation>
     </message>
     <message>
         <source>coach.stop</source>
@@ -421,10 +473,6 @@
     <message>
         <source>home.coach_off</source>
         <translation>Тренер остановлен. Запустите его, чтобы получать подсказки во время игры.</translation>
-    </message>
-    <message>
-        <source>home.coach_running</source>
-        <translation>Тренер смотрит это окно каждые {seconds} с · дано {asks} из {max} советов.</translation>
     </message>
     <message>
         <source>home.coach_stopped</source>
@@ -2235,24 +2283,36 @@
         <translation>Цветовые токены</translation>
     </message>
     <message>
+        <source>triggers.continuous_advising</source>
+        <translation>Непрерывный режим только что дал совет; выдано советов: {asks}.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_armed</source>
+        <translation>Непрерывный режим готов; он говорит, когда экран меняется. Выдано советов: {asks}.</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_observing</source>
+        <translation>Непрерывный режим наблюдает за окном: советов {asks}, подавлено дубликатов {suppressed}, отброшено тиков {dropped}.</translation>
+    </message>
+    <message>
         <source>triggers.continuous_off</source>
         <translation>Непрерывный режим выключен.</translation>
     </message>
     <message>
-        <source>triggers.continuous_paused</source>
-        <translation>Непрерывный режим приостановлен после {asks} из {max} запросов.</translation>
+        <source>triggers.continuous_paused_reason</source>
+        <translation>Непрерывный режим на паузе: {reason} (советов пока {asks}).</translation>
     </message>
     <message>
         <source>triggers.continuous_refused</source>
         <translation>Непрерывный режим не может запуститься: {reason}</translation>
     </message>
     <message>
-        <source>triggers.continuous_running</source>
-        <translation>Непрерывный режим работает: отправлено {asks} из {max} запросов.</translation>
-    </message>
-    <message>
         <source>triggers.continuous_stopped</source>
         <translation>Непрерывный режим остановлен: {reason}</translation>
+    </message>
+    <message>
+        <source>triggers.continuous_thinking</source>
+        <translation>Непрерывный режим смотрит на экран; выдано советов: {asks}.</translation>
     </message>
     <message>
         <source>triggers.hotkey_bound</source>

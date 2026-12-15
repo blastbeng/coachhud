@@ -570,7 +570,7 @@
   "theme.tokens": "Цветовые токены",
   "triggers.continuous_advising": "Непрерывный режим только что дал совет; выдано советов: {asks}.",
   "triggers.continuous_armed": "Непрерывный режим готов; он говорит, когда экран меняется. Выдано советов: {asks}.",
-  "triggers.continuous_observing": "Непрерывный режим наблюдает за окном: советов {asks}, дубликатов подавлено {suppressed}, тиков отброшено {dropped}.",
+  "triggers.continuous_observing": "Непрерывный режим наблюдает за окном: советов {asks}, подавлено дубликатов {suppressed}, отброшено тиков {dropped}.",
   "triggers.continuous_off": "Непрерывный режим выключен.",
   "triggers.continuous_paused_reason": "Непрерывный режим на паузе: {reason} (советов пока {asks}).",
   "triggers.continuous_refused": "Непрерывный режим не может запуститься: {reason}",
