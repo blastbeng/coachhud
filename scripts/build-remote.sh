@@ -317,7 +317,10 @@ run_linux() {
 
     PAYLOAD=$(mktemp)
     LOG=$(mktemp)
-    REMOTE_PAYLOAD="$repo/build-remote-$$.sh"
+    # Outside the checkout on purpose: the hygiene gate scans everything under the repository,
+    # and a payload left there by an interrupted run made the next remote `test` step fail with
+    # "absolute home path" — a real run found it, no dry run could have.
+    REMOTE_PAYLOAD="/tmp/coachhud-build-remote-$$.sh"
     cleanup() {
         remote linux "$host" "rm -f $REMOTE_PAYLOAD" >/dev/null 2>&1 || true
         rm -f "$PAYLOAD" "$LOG"

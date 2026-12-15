@@ -213,9 +213,13 @@ def test_auto_builds_on_the_one_host_that_answers(tmp_path) -> None:
     collected = tmp_path / "collected"
     assert (collected / "coachhud-linux-x64.tar.gz").is_file()
     assert (collected / "SHA256SUMS").is_file()
-    # The payload left nothing behind on the host: it is removed on the way out.
+    # The payload lives outside the checkout and is removed on the way out. Inside it, a
+    # payload left by an interrupted run made the next remote `test` step fail: the hygiene
+    # gate scans everything under the repository, and the payload carries absolute paths.
     calls = (tmp_path / "calls.log").read_text(encoding="utf-8")
-    assert "rm -f /home/user/coachhud-build/build-remote-" in calls
+    assert "upload tester@linux.invalid:/tmp/coachhud-build-remote-" in calls
+    assert "rm -f /tmp/coachhud-build-remote-" in calls
+    assert "/home/user/coachhud-build/build-remote-" not in calls
 
 
 def test_the_windows_round_is_the_one_that_runs_when_windows_answers(tmp_path) -> None:
