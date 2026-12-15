@@ -38,6 +38,10 @@ Both are solved by *entering the logged-in session*, never by declaring the OS u
 6. deletes the task, the payload and the temporary files on every exit path, and pulls the
    PNGs back into `artifacts/visual/remote-win-<timestamp>/` (gitignored).
 
+Set `COACHHUD_BUILD_ENV` to point the scripts at one specific dotenv instead of the two default
+locations, or to the empty string to read none: an automated run uses that to keep a developer's
+local `.build.env` from changing its result.
+
 ```console
 $ BUILD_HOST_WIN=<user>@<windows-host> scripts/visual-remote-win.sh
 main-window: baseline difference 1.55 (tolerance 8.0)

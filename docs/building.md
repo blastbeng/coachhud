@@ -80,6 +80,10 @@ when the `G:` drive is missing, runs `scripts/check.ps1`, `build-exe.ps1` and th
 `dist/remote-win64/`. An unreachable host is a reported skip — `SKIP: host unreachable`, exit 3,
 `REMOTE: pending` — never a silent success.
 
+Set `COACHHUD_BUILD_ENV` to point the scripts at one specific dotenv instead of the two default
+locations, or to the empty string to read none: an automated run uses that to keep a developer's
+local `.build.env` from changing its result.
+
 Two things the script does not assume about a stock Windows host. It copies the payload over and
 runs it with `powershell -File` instead of streaming it into `powershell -Command -`, because Windows
 PowerShell 5.1 answers a piped script with `ReadLine method not supported` and executes nothing;

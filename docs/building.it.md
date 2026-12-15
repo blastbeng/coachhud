@@ -81,6 +81,10 @@ impacchettato, poi copia `coachhud-win64.zip` e `SHA256SUMS` in `dist/remote-win
 irraggiungibile è uno skip dichiarato — `SKIP: host unreachable`, exit 3, `REMOTE: pending` — mai un
 successo silenzioso.
 
+Imposta `COACHHUD_BUILD_ENV` per indicare agli script un solo dotenv invece delle due posizioni
+predefinite, oppure alla stringa vuota per non leggerne nessuno: un'esecuzione automatica lo usa
+perché un `.build.env` locale dello sviluppatore non ne cambi il risultato.
+
 Due cose che lo script non dà per scontate su un host Windows appena installato. Copia il payload e
 lo esegue con `powershell -File` invece di riversarlo in `powershell -Command -`, perché Windows
 PowerShell 5.1 risponde a uno script in pipe con `ReadLine method not supported` e non esegue nulla;

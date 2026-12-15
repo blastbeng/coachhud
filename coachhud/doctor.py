@@ -525,7 +525,11 @@ def _check_mcp(config: Config) -> Result:
     from coachhud.pipeline.availability import mcp_state
 
     if not mcp_enabled(config):
-        return Result(SKIP, "mcp", "disabled (opt-in, and safe mode forces it off)")
+        # "disabled" is the state; the clause says why, so a user reading the line does
+        # not think a broken server turned it off. Safe mode is a separate reason and is
+        # only named when it is the one in force.
+        safe = " (safe mode forces it off)" if config.get("app.safe_mode") else ""
+        return Result(SKIP, "mcp", f"disabled: MCP is opt-in{safe}")
 
     try:
         manager = MCPManager(config)

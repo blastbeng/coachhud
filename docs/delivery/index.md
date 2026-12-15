@@ -197,8 +197,8 @@ Every answer is appended to `history.jsonl` in the per-user data directory as
 `{time, profile, game, provider, model, question, answer}` — text only, never a screenshot,
 never a frame path. The file keeps the newest `history_max_entries` records, is trimmed
 atomically and survives a corrupt line. The store searches across question, answer, game and
-profile and exports the whole history as JSON or Markdown; the viewer screen arrives with the
-full GUI.
+profile and exports the whole history as JSON or Markdown; browsing it from inside the window is
+not built yet (issue 10), so today the export is the way out.
 
 ## Clipboard
 

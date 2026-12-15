@@ -39,6 +39,10 @@ sistema non supportato.
 6. cancella task, payload e file temporanei a ogni uscita, e riporta i PNG in
    `artifacts/visual/remote-win-<timestamp>/` (in `.gitignore`).
 
+Imposta `COACHHUD_BUILD_ENV` per indicare agli script un solo dotenv invece delle due posizioni
+predefinite, oppure alla stringa vuota per non leggerne nessuno: un'esecuzione automatica lo usa
+perché un `.build.env` locale dello sviluppatore non ne cambi il risultato.
+
 ## Linux: lo scope dell'utente
 
 `scripts/visual-remote-linux.sh` fa lo stesso con il meccanismo che Linux ha:

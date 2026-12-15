@@ -118,6 +118,10 @@ repository: arrivano da `--host`, da `BUILD_HOST_WIN`/`BUILD_HOST`, da `./.build
 `~/.config/coachhud/build.env`, tutti ignorati da git — la stessa convenzione di
 `scripts/build-remote.sh`.
 
+Imposta `COACHHUD_BUILD_ENV` per indicare agli script un solo dotenv invece delle due posizioni
+predefinite, oppure alla stringa vuota per non leggerne nessuno: un'esecuzione automatica lo usa
+perché un `.build.env` locale dello sviluppatore non ne cambi il risultato.
+
 L'ultima esecuzione su un desktop Windows 11 reale, alla lettera:
 
 ```

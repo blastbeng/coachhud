@@ -115,6 +115,10 @@ error with the exact reason. The host and the user are **never** in the reposito
 from `--host`, `BUILD_HOST_WIN`/`BUILD_HOST`, `./.build.env` or `~/.config/coachhud/build.env`,
 all gitignored — the same convention as `scripts/build-remote.sh`.
 
+Set `COACHHUD_BUILD_ENV` to point the scripts at one specific dotenv instead of the two default
+locations, or to the empty string to read none: an automated run uses that to keep a developer's
+local `.build.env` from changing its result.
+
 The last run on a real Windows 11 desktop, verbatim:
 
 ```

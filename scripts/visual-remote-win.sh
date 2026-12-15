@@ -100,13 +100,28 @@ read_host() {
         | sed 's/^"//; s/"$//; s/^'\''//; s/'\''$//'
 }
 
+# The dotenv files to read, in order. COACHHUD_BUILD_ENV replaces the list: give it a path to
+# read one file, or set it to the empty string to read none — which is how an automated run
+# keeps a developer's gitignored .build.env from changing its result.
+dotenv_files() {
+    if [ -n "${COACHHUD_BUILD_ENV+set}" ]; then
+        if [ -n "$COACHHUD_BUILD_ENV" ]; then
+            printf '%s\n' "$COACHHUD_BUILD_ENV"
+        fi
+        return 0
+    fi
+    printf '%s\n' "$ROOT/.build.env" "$HOME/.config/coachhud/build.env"
+}
+
 if [ -z "$HOST" ]; then
-    for candidate in "$ROOT/.build.env" "$HOME/.config/coachhud/build.env"; do
+    while IFS= read -r candidate; do
         [ -f "$candidate" ] || continue
         HOST=$(read_host "$candidate" BUILD_HOST_WIN)
         [ -n "$HOST" ] || HOST=$(read_host "$candidate" BUILD_HOST)
         [ -n "$HOST" ] && break
-    done
+    done <<EOF
+$(dotenv_files)
+EOF
 fi
 
 # Windows paths: backslashes for cmd.exe, forward slashes for scp.

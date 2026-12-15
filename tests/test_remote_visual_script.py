@@ -39,6 +39,9 @@ def _run(script: Path, tmp_path: Path, *args: str) -> subprocess.CompletedProces
     environment = {
         "PATH": "/usr/bin:/bin",
         "HOME": str(tmp_path),
+        # No dotenv at all: a developer's gitignored .build.env must not change
+        # what this gate proves.
+        "COACHHUD_BUILD_ENV": "",
         "BUILD_HOST_WIN": "",
         "BUILD_HOST_LINUX": "",
         "BUILD_HOST": "",

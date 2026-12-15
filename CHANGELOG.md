@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   never touched the player, so a `winsound` or `paplay` playback kept talking after the answer
   was stopped; `coachhud/delivery/tts.py` keeps the handle in `FilePlayer` and stops it, purges
   `winsound` on Windows, and reports `busy()` so the indicator can follow the audio.
+- `--doctor` no longer names safe mode as the reason MCP is off when it is off for the ordinary
+  reason: the line says the family is opt-in and adds the safe-mode clause only when safe mode
+  is the one in force.
+- A disabled ghost button is dimmed. The `QPushButton[variant="ghost"]` rule outranked
+  `QPushButton:disabled`, so a control that could not be pressed looked exactly like one that
+  could; the new rule dims it, and a test reads the stylesheet back.
+- The remote harness no longer depends on the machine it runs on. `scripts/build-remote.sh`,
+  `scripts/probe-remote-win.sh`, `scripts/visual-remote-win.sh` and
+  `scripts/visual-remote-linux.sh` read a developer's gitignored `.build.env` from the checkout,
+  so a local host made the offline gate red; `COACHHUD_BUILD_ENV` now selects the one dotenv to
+  read, and an empty value reads none, which is what the tests set.
 
 ## [1.10.0] - 2026-12-15
 

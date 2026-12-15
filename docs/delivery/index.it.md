@@ -199,8 +199,8 @@ Ogni risposta viene aggiunta a `history.jsonl` nella directory dati dell'utente 
 `{time, profile, game, provider, model, question, answer}`: solo testo, mai uno screenshot, mai un
 percorso di un frame. Il file tiene le `history_max_entries` voci più recenti, viene ridotto in
 modo atomico e sopravvive a una riga corrotta. Lo store cerca su domanda, risposta, gioco e
-profilo ed esporta tutta la cronologia in JSON o Markdown; la schermata di consultazione arriva
-con la GUI completa.
+profilo ed esporta tutta la cronologia in JSON o Markdown; consultarla dalla finestra non è
+ancora costruito (issue 10), quindi oggi la via d'uscita è l'esportazione.
 
 ## Appunti
 

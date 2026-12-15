@@ -258,3 +258,14 @@ def test_live_llamacpp_without_huggingface_is_a_skip_not_a_failure(monkeypatch, 
         for line in output
     )
     assert "exit 0" in next(line for line in output if line.startswith("SKIP llamacpp live"))
+
+
+def test_the_mcp_line_names_safe_mode_only_when_it_is_the_reason() -> None:
+    _, output = _lines(Config.defaults())
+    line = next(line for line in output if line.startswith("SKIP mcp:"))
+    assert "safe mode" not in line
+
+    config = Config.defaults()
+    config.set("app.safe_mode", True)
+    _, safe = _lines(config)
+    assert "safe mode forces it off" in next(line for line in safe if line.startswith("SKIP mcp:"))
