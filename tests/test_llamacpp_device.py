@@ -50,13 +50,30 @@ def test_a_warning_line_is_not_a_device() -> None:
     assert devices[0].index == 0
 
 
-def _write_card(root: Path, name: str, *, total: int | None, used: int = 0, driver: str = "amdgpu"):
+#: The PCI IDs the drivers really report, so a fixture cannot claim an AMD card on an
+#: Intel driver — the mismatch that let the vendor table look like it worked.
+PCI_IDS = {"amdgpu": "1002:73BF", "i915": "8086:56A0", "nvidia": "10DE:2504"}
+
+
+def _write_card(
+    root: Path,
+    name: str,
+    *,
+    total: int | None,
+    used: int = 0,
+    driver: str = "amdgpu",
+    pci_id: str | None = None,
+):
     device = root / name / "device"
     device.mkdir(parents=True)
     if total is not None:
         (device / "mem_info_vram_total").write_text(str(total), encoding="utf-8")
         (device / "mem_info_vram_used").write_text(str(used), encoding="utf-8")
-    (device / "uevent").write_text(f"DRIVER={driver}\nPCI_ID=1002:73BF\n", encoding="utf-8")
+    uevent = f"DRIVER={driver}\n"
+    vendor_pci = PCI_IDS.get(driver) if pci_id is None else pci_id
+    if vendor_pci != "":
+        uevent += f"PCI_ID={vendor_pci}\n"
+    (device / "uevent").write_text(uevent, encoding="utf-8")
 
 
 def test_sysfs_reads_the_free_vram_and_skips_connectors(tmp_path: Path) -> None:
@@ -70,9 +87,10 @@ def test_sysfs_reads_the_free_vram_and_skips_connectors(tmp_path: Path) -> None:
     assert [device.index for device in devices] == [0, 1]
     assert devices[0].total_mb == 16 * 1024
     assert devices[0].free_mb == 12 * 1024
-    assert devices[0].backend == "amdgpu"
+    # The vendor token, not the driver: "amdgpu" is not a key of the backend table.
+    assert devices[0].backend == "amd"
     # i915 does not publish mem_info_vram_*: the card is listed, its size is unknown.
-    assert devices[1].total_mb == 0 and devices[1].backend == "i915"
+    assert devices[1].total_mb == 0 and devices[1].backend == "intel"
 
 
 def test_a_missing_directory_is_an_empty_report() -> None:
@@ -182,3 +200,34 @@ def test_a_build_the_platform_does_not_publish_falls_through() -> None:
 
     nvidia = (Device(index=0, name="RTX 3060", total_mb=12288, free_mb=11000, backend="nvidia"),)
     assert recommended_backend(nvidia, system="darwin") == "metal"
+
+
+def test_the_vendor_comes_from_the_pci_id_before_the_driver(tmp_path: Path) -> None:
+    """A card is what its PCI ID says: the driver is the software loaded on top of it."""
+    root = tmp_path / "drm"
+    _write_card(root, "card0", total=12 * 1024**3, driver="nouveau", pci_id="10DE:2504")
+    _write_card(root, "card1", total=None, driver="amdgpu", pci_id="8086:56A0")
+
+    devices = parse_sysfs_drm(root)
+    assert [device.backend for device in devices] == ["nvidia", "intel"]
+
+
+def test_a_platform_gpu_with_no_pci_id_falls_back_to_its_driver(tmp_path: Path) -> None:
+    """``v3d``/``vc4`` are platform devices: no ``PCI_ID``, but the driver still names them."""
+    root = tmp_path / "drm"
+    _write_card(root, "card0", total=None, driver="v3d", pci_id="")
+
+    devices = parse_sysfs_drm(root)
+    assert devices[0].backend == ""
+
+
+def test_an_unnamed_accelerator_gets_the_cpu_build_not_a_guess() -> None:
+    """A Raspberry Pi's v3d is a GPU with no Vulkan driver: vulkan would be a wrong answer."""
+    from coachhud.llamacpp.device import recommended_backend
+
+    unknown = (Device(index=0, name="v3d", total_mb=0, free_mb=0, backend=""),)
+    assert recommended_backend(unknown, system="linux") == "cpu"
+    # A card whose vendor *is* known keeps its own build, so the fallback above cannot
+    # swallow a real GPU.
+    nvidia = (Device(index=0, name="RTX 3060", total_mb=12288, free_mb=11000, backend="nvidia"),)
+    assert recommended_backend(nvidia, system="linux") == "cuda"

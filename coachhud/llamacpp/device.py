@@ -23,6 +23,26 @@ from coachhud.security import spawn
 #: ``card0`` is a card; ``card0-DP-1`` and ``card1-HDMI-A-1`` are its connectors.
 _CARD = re.compile(r"card(\d+)")
 
+#: What a PCI vendor ID means, which is the only spelling a card cannot localise.
+_PCI_VENDORS = {
+    "1002": "amd",
+    "10de": "nvidia",
+    "8086": "intel",
+    "106b": "apple",
+}
+
+#: The fallback for a device whose ``uevent`` carries no ``PCI_ID``: the DRM driver still
+#: names the vendor (``amdgpu`` runs every AMD card, ``i915`` and ``xe`` every Intel one).
+_DRIVER_VENDORS = {
+    "amdgpu": "amd",
+    "radeon": "amd",
+    "nvidia": "nvidia",
+    "nouveau": "nvidia",
+    "i915": "intel",
+    "xe": "intel",
+    "apple": "apple",
+}
+
 
 class DeviceError(ValueError):
     """A device could not be chosen: the policy and the hardware disagree."""
@@ -135,7 +155,7 @@ def parse_sysfs_drm(root: Path | str = Path("/sys/class/drm")) -> tuple[Device, 
         if not device.is_dir():
             continue
         index = int(match.group(1))
-        name, backend = _sysfs_name(device, index)
+        name, backend = _sysfs_identity(device, index)
         total = _read_int(device / "mem_info_vram_total")
         used = _read_int(device / "mem_info_vram_used")
         devices.append(
@@ -151,10 +171,19 @@ def parse_sysfs_drm(root: Path | str = Path("/sys/class/drm")) -> tuple[Device, 
     return tuple(devices)
 
 
-def _sysfs_name(device: Path, index: int) -> tuple[str, str]:
+def _sysfs_identity(device: Path, index: int) -> tuple[str, str]:
+    """Return the card's display name and the vendor token :data:`VENDOR_CHOICES` uses.
+
+    The vendor comes from the PCI ID first, because that is what the card *is*, and from
+    the DRM driver second, for the platform devices that publish no PCI ID. The driver
+    name — ``amdgpu``, ``i915``, ``v3d`` — was once returned in this slot and it silently
+    broke the backend table: no entry is called ``amdgpu``, so an AMD card matched nothing
+    and the choice fell through to a build nobody had chosen. An empty token now means
+    "this card has no vendor we can name", and the caller answers honestly for it.
+    """
     driver = ""
-    vendor = ""
-    product = ""
+    vendor_id = ""
+    product_id = ""
     uevent = device / "uevent"
     try:
         text = uevent.read_text(encoding="utf-8", errors="replace")
@@ -165,9 +194,10 @@ def _sysfs_name(device: Path, index: int) -> tuple[str, str]:
         if key == "DRIVER":
             driver = value.strip()
         elif key == "PCI_ID":
-            vendor, _, product = value.strip().partition(":")
-    name = " ".join(part for part in (driver, f"{vendor}:{product}".strip(":")) if part)
-    return (name or f"GPU {index}", driver)
+            vendor_id, _, product_id = value.strip().partition(":")
+    name = " ".join(part for part in (driver, f"{vendor_id}:{product_id}".strip(":")) if part)
+    vendor = _PCI_VENDORS.get(vendor_id.lower()) or _DRIVER_VENDORS.get(driver.lower(), "")
+    return (name or f"GPU {index}", vendor)
 
 
 def _read_int(path: Path) -> int:
@@ -407,10 +437,16 @@ def recommended_backend(
         # macOS publishes no CPU build at all: its "no GPU" fallback is Metal, so the
         # answer has to come from the platform, not from the word "cpu".
         return "cpu" if "cpu" in published else (published[-1] if published else "cpu")
-    for fallback in ("vulkan", "cpu"):
-        if fallback in published:
-            return fallback
-    return published[0] if published else "cpu"
+    named = any((device.backend or "").casefold() in VENDOR_BACKENDS for device in found)
+    if named and "vulkan" in published:
+        # The card is one we know, but the build its vendor wants is not published for
+        # this platform (an NVIDIA card on aarch64 Linux, an Apple machine before Metal):
+        # Vulkan is then the only GPU build that could run.
+        return "vulkan"
+    # A card nobody could name — a platform GPU with no vendor driver, a DRM node the
+    # kernel reports without its PCI ID — is not a licence to guess a GPU build. The CPU
+    # build runs everywhere, so that is the honest answer.
+    return "cpu" if "cpu" in published else (published[-1] if published else "cpu")
 
 
 def backend_reason(devices: Sequence[Device] | DevicesReport, backend: str) -> str:
@@ -418,8 +454,13 @@ def backend_reason(devices: Sequence[Device] | DevicesReport, backend: str) -> s
     found = devices.devices if isinstance(devices, DevicesReport) else tuple(devices)
     if not found:
         return "no GPU was detected, so the CPU build is the one that runs"
-    vendors = ", ".join(sorted({(device.backend or "unknown").casefold() for device in found}))
-    return f"{backend} is the build these cards want ({vendors})"
+    vendors = sorted({(device.backend or "").casefold() for device in found} - {""})
+    if not vendors:
+        return (
+            f"no card here names a vendor with a build for this platform, so {backend} is "
+            "the build that runs"
+        )
+    return f"{backend} is the build these cards want ({', '.join(vendors)})"
 
 
 __all__ = [

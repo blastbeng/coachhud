@@ -271,14 +271,14 @@ def resolve_backend(
     user is never left guessing why the app chose something else.
     """
     from coachhud.llamacpp.binary import available_backends
-    from coachhud.llamacpp.device import recommended_backend
+    from coachhud.llamacpp.device import backend_reason, recommended_backend
 
     report = devices if devices is not None else enumerate_devices()
     allowed = backend_choices(report, system=system)
     default = recommended_backend(report, system=system)
     wanted = str(config.get("llamacpp.backend", "auto") or "auto").strip().lower()
     if wanted in {"", "auto"}:
-        return default, f"auto: {default} is the build these cards want"
+        return default, f"auto: {backend_reason(report, default)}"
     if wanted in allowed:
         return wanted, f"{wanted} was chosen for these cards"
     if wanted not in available_backends(system):
