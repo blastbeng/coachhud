@@ -185,6 +185,13 @@ QPushButton[variant="ghost"]:hover {{
     border-color: {border};
     color: {text_strong};
 }}
+/* An attribute selector outranks ``QPushButton:disabled``, so without this rule a ghost
+   button that cannot be pressed looked exactly like one that can. */
+QPushButton[variant="ghost"]:disabled {{
+    background-color: transparent;
+    border-color: transparent;
+    color: {rgba(token["text_muted"], 0.45)};
+}}
 QPushButton[variant="danger"] {{
     background-color: {error_soft};
     border: 1px solid {rgba(token["error"], 0.5)};

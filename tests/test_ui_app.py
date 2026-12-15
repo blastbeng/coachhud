@@ -99,3 +99,15 @@ def test_launch_starts_the_window_without_the_walkthrough(app, tmp_path) -> None
     assert result.started is True
     assert result.onboarded is False
     assert result.detail == ""
+
+
+def test_a_disabled_ghost_button_does_not_look_pressable(app) -> None:
+    from coachhud.delivery.qtutil import rgba
+
+    theme = load_theme()
+    sheet = stylesheet(theme)
+    assert 'QPushButton[variant="ghost"]:disabled' in sheet
+    # The rule has to beat the attribute selector above it, or the control stays bright.
+    dimmed = rgba(theme.color("text_muted"), 0.45).lower()
+    rule = sheet.split('QPushButton[variant="ghost"]:disabled', 1)[1].split("}", 1)[0]
+    assert dimmed in rule.lower()
