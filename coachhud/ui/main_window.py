@@ -20,6 +20,7 @@ from typing import Any
 from coachhud import applog
 from coachhud.capture import CaptureError, Frame, Identity, Target, is_portal_target
 from coachhud.config import Config, ConfigError
+from coachhud.delivery import DeliveryRouter
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryStore
@@ -69,6 +70,7 @@ except ImportError as exc:  # pragma: no cover
 TAB_KEYS: tuple[str, ...] = SECTION_KEYS
 
 STATE_REFRESH_MS = 2000
+SPEECH_REFRESH_MS = 500
 
 Asker = Callable[..., Any]
 StateProvider = Callable[[], Target | None]
@@ -119,6 +121,7 @@ class MainWindow(QWidget):
         model_manager_factory: Callable[[], Any] | None = None,
         binary_manager_factory: Callable[[], Any] | None = None,
         server_manager_factory: Callable[[], Any] | None = None,
+        delivery: Any = None,
         path: str | Path | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -136,6 +139,10 @@ class MainWindow(QWidget):
         self._server_manager_factory = server_manager_factory
         self._thread: AskThread | None = None
         self._pipeline: Any = None
+        # The window owns the delivery router so the stop button silences the very voice
+        # the pipeline speaks through: two routers would be two speakers, and stopping one
+        # would leave the other talking.
+        self._delivery = delivery or DeliveryRouter(self.config)
         self._editors: list[Any] = []
         self._tool_states: dict[str, ToolState] | None = None
         self._sheet = ""
@@ -172,6 +179,13 @@ class MainWindow(QWidget):
         self._timer.setInterval(STATE_REFRESH_MS)
         self._timer.timeout.connect(self.refresh_state)
         self._timer.start()
+        # Speech ends on its own, so its indicator needs a faster clock than the window
+        # state: half a second is short enough to feel like a state and long enough that
+        # polling an event flag costs nothing.
+        self._speech_timer = QTimer(self)
+        self._speech_timer.setInterval(SPEECH_REFRESH_MS)
+        self._speech_timer.timeout.connect(self.refresh_speech)
+        self._speech_timer.start()
         self.refresh_state()
         self._log.info("window ready")
 
@@ -329,10 +343,27 @@ class MainWindow(QWidget):
         self.copy_button = QPushButton(self.translator.text("shell.copy"), answer_card)
         self.copy_button.setProperty("variant", "ghost")
         self.copy_button.clicked.connect(self.copy_answer)
+        # The voice is the low-vision path, so it gets a control and a state, not just a
+        # setting: the pill says it is speaking, the button stops this answer at once.
+        self.speech_state = QLabel(answer_card)
+        self.speech_state.setObjectName("speechState")
+        self.speech_state.setProperty("role", "pill")
+        self.speech_state.setProperty("state", "ok")
+        self.speech_state.setText(self.translator.text("voice.speaking"))
+        self.speech_state.setVisible(False)
+        self.stop_speaking_button = QPushButton(self.translator.text("voice.stop"), answer_card)
+        self.stop_speaking_button.setObjectName("stopSpeaking")
+        self.stop_speaking_button.setProperty("variant", "ghost")
+        self.stop_speaking_button.setToolTip(self.translator.text("voice.stop_hint"))
+        self.stop_speaking_button.setEnabled(False)
+        self.stop_speaking_button.setAccessibleName(self.translator.text("voice.stop"))
+        self.stop_speaking_button.clicked.connect(self.stop_speaking)
         head = QHBoxLayout()
         head.setSpacing(8)
         head.addWidget(heading)
         head.addStretch(1)
+        head.addWidget(self.speech_state)
+        head.addWidget(self.stop_speaking_button)
         head.addWidget(self.copy_button)
 
         self.answer = QPlainTextEdit(answer_card)
@@ -444,6 +475,33 @@ class MainWindow(QWidget):
             clipboard.setText(text)
         self.status.setText(self.translator.text("shell.copied"))
         return text
+
+    # ------------------------------------------------------------------- voice
+    def speech_channel(self) -> Any:
+        """Return the spoken channel the ask delivers through; never creates a speaker."""
+        return self._delivery.existing("tts")
+
+    def refresh_speech(self) -> bool:
+        """Paint the speaking indicator from the channel state; return whether it speaks."""
+        channel = self.speech_channel()
+        speaking = bool(getattr(channel, "speaking", False))
+        self.speech_state.setVisible(speaking)
+        self.stop_speaking_button.setEnabled(speaking)
+        return speaking
+
+    def stop_speaking(self) -> bool:
+        """Silence the answer being spoken now; the next answer speaks again."""
+        channel = self.speech_channel()
+        stop = getattr(channel, "stop_speaking", None)
+        if callable(stop):
+            stop()
+        else:
+            stop = getattr(channel, "hide", None)
+            if callable(stop):
+                stop()
+        self.refresh_speech()
+        self.status.setText(self.translator.text("voice.stopped"))
+        return True
 
     # ------------------------------------------------------------------- pages
     def _build_pages(self) -> None:
@@ -1068,8 +1126,15 @@ class MainWindow(QWidget):
     def _default_ask(self, question: str, **toggles: bool) -> Any:
         from coachhud.pipeline import Pipeline
 
+        # The window's own router is handed over, so the stop button and the pipeline
+        # share one voice instead of two.
+        self._delivery.config = self.config
         if self._pipeline is None:
-            self._pipeline = Pipeline(self.config, provider_factory=self._provider_factory())
+            self._pipeline = Pipeline(
+                self.config,
+                provider_factory=self._provider_factory(),
+                router=self._delivery,
+            )
         else:
             # The endpoint of the bundled server changes with every start: resolve it
             # again instead of keeping a provider pointed at a port that may be gone.
@@ -1109,6 +1174,9 @@ class MainWindow(QWidget):
             detail = self.translator.text("ask.status_notes", detail=detail, notes="; ".join(notes))
         self.ask_status.setText(detail)
         self.ask_status.setToolTip("\n".join(notes))
+        # The answer may already be spoken: paint the indicator now instead of waiting
+        # for the poll, so the stop control is there while the first sentence plays.
+        self.refresh_speech()
 
     def _on_failed(self, detail: str) -> None:
         self.answer.setPlainText(self.translator.text("ask.failed", detail=detail))
@@ -1157,8 +1225,11 @@ class MainWindow(QWidget):
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()
+        self._speech_timer.stop()
         if self._thread is not None and self._thread.isRunning():
             self._thread.wait(2000)
+        # Closing the window must not leave a voice talking to an empty room.
+        self._delivery.hide()
 
 
 def attached_state(config: Config) -> StateProvider:
@@ -1185,6 +1256,7 @@ def create_window(
     asker: Asker | None = None,
     window_state: StateProvider | None = None,
     frame_provider: FrameProvider | None = None,
+    delivery: Any = None,
     path: str | Path | None = None,
 ) -> MainWindow:
     """Build the window with the live collaborators wired in."""
@@ -1194,6 +1266,7 @@ def create_window(
         asker=asker,
         window_state=window_state or attached_state(config),
         frame_provider=frame_provider,
+        delivery=delivery,
         path=path,
     )
 

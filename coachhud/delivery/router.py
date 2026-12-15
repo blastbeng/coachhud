@@ -215,6 +215,34 @@ class TtsChannel:
         """Return True when the channel is muted."""
         return self._muted
 
+    @property
+    def speaking(self) -> bool:
+        """Return True while an utterance is queued, being synthesized or played.
+
+        This is what the window paints its speaking indicator from, so it is answered
+        from what the channel really knows: something waiting in the queue, the worker
+        inside ``speak()``, or a backend that reports its own process still running.
+        A backend that cannot know — a fire-and-forget player with no handle — says no
+        instead of guessing, and the indicator drops when the hand-off ends.
+        """
+        if self._muted:
+            return False
+        if not self._idle.is_set() or not self._queue.empty():
+            return True
+        busy = getattr(self.speaker, "busy", None)
+        return bool(busy()) if callable(busy) else False
+
+    def stop_speaking(self) -> bool:
+        """Stop this utterance and empty the queue; return whether the voice was running.
+
+        Unlike :meth:`mute` this is not sticky: the next answer speaks again, because a
+        user silencing one long answer is not asking for a silent app.
+        """
+        was_speaking = self.speaking
+        self._drop_pending()
+        self._idle.set()
+        return was_speaking
+
     def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
         """Speak the spoken form of the answer, replacing whatever was being spoken."""
         if not config.get("delivery.tts_enabled"):
@@ -378,6 +406,14 @@ class DeliveryRouter:
             if name in CHANNEL_ORDER and name not in names:
                 names.append(name)
         return names
+
+    def existing(self, name: str) -> Channel | None:
+        """Return a channel that is already built, or None — never builds one.
+
+        The window polls the speaking state of the voice every few hundred milliseconds;
+        asking for a channel there must not create a speaker as a side effect.
+        """
+        return self._injected.get(name) or self._channels.get(name)
 
     def channel(self, name: str) -> Channel:
         """Return (and lazily create) one channel."""

@@ -21,7 +21,7 @@ try:
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
-from coachhud.config import Config, load
+from coachhud.config import load
 from coachhud.delivery import Answer, DeliveryRouter
 from coachhud.delivery.router import TtsChannel
 from coachhud.ui.main_window import MainWindow
@@ -112,13 +112,14 @@ def test_the_stop_button_is_dead_until_the_voice_speaks(app, tmp_path) -> None:
     window, _ = make_window(tmp_path, speaker)
 
     assert not window.stop_speaking_button.isEnabled()
-    assert not window.speech_state.isVisible()
+    assert window.speech_state.isHidden()
 
     ask(window)
 
     assert speaker.spoken and "corridor" in speaker.spoken[0]
     assert window.stop_speaking_button.isEnabled()
-    assert window.speech_state.isVisible()
+    # ``isHidden`` and not ``isVisible``: the window itself is never shown offscreen.
+    assert not window.speech_state.isHidden()
 
 
 def test_clicking_stop_silences_the_voice_and_the_indicator(app, tmp_path) -> None:
@@ -126,12 +127,13 @@ def test_clicking_stop_silences_the_voice_and_the_indicator(app, tmp_path) -> No
     window, channel = make_window(tmp_path, speaker)
     ask(window)
 
+    before = speaker.stops
     QTest.mouseClick(window.stop_speaking_button, Qt.MouseButton.LeftButton)
 
-    assert speaker.stops == 1
+    assert speaker.stops == before + 1
     assert not channel.speaking
     assert not window.stop_speaking_button.isEnabled()
-    assert not window.speech_state.isVisible()
+    assert window.speech_state.isHidden()
     assert window.status.text()
 
 
@@ -141,10 +143,11 @@ def test_the_keyboard_can_stop_the_voice(app, tmp_path) -> None:
     ask(window)
     assert window.stop_speaking_button.isEnabled()
 
+    before = speaker.stops
     window.stop_speaking_button.setFocus()
     QTest.keyClick(window.stop_speaking_button, Qt.Key.Key_Space)
 
-    assert speaker.stops == 1
+    assert speaker.stops == before + 1
 
 
 def test_the_indicator_follows_the_voice_when_it_ends_on_its_own(app, tmp_path) -> None:
@@ -156,7 +159,7 @@ def test_the_indicator_follows_the_voice_when_it_ends_on_its_own(app, tmp_path) 
     speaker.stop()  # the answer finished playing, without the user asking
     assert window.refresh_speech() is False
     assert not window.stop_speaking_button.isEnabled()
-    assert not window.speech_state.isVisible()
+    assert window.speech_state.isHidden()
 
 
 def test_a_muted_voice_never_lights_the_indicator(app, tmp_path) -> None:

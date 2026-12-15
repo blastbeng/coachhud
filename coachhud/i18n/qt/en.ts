@@ -1773,6 +1773,22 @@ Tool state: {notes}</translation>
         <translation>Voice for</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Speaking…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Stop speaking</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Stops this answer at once. The next answer speaks again; the Voice tab keeps the mute.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>The voice was stopped.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Attached: {title} · {process} · {width}x{height}</translation>
     </message>

@@ -120,6 +120,14 @@ Due backend, entrambi fire-and-forget: l'app non si blocca mai.
 svuota la coda e ferma la frase in corso. Se non c'è una voce o un lettore audio disponibile, il
 canale dice esattamente cosa installare invece di fallire in silenzio.
 
+Mentre una risposta viene letta, la finestra mostra **Sto parlando…** sopra la risposta e attiva
+**Interrompi la voce** accanto: un clic chiude questa frase e la risposta successiva parla di
+nuovo, per questo non è l'interruttore del mute — il mute è `tts_enabled` nella scheda Voce e
+resta fra le sessioni. L'indicatore legge lo stato del canale (in coda, in sintesi, o un lettore
+il cui processo è ancora vivo) e si spegne da solo quando la risposta finisce; un backend che non
+può saperlo, come un lettore fire-and-forget senza handle, non dice nulla invece di indovinare.
+Il pulsante è raggiungibile da tastiera come ogni altro controllo.
+
 ### Una voce per lingua
 
 Una voce sola legge il russo con l'accento inglese, quindi la voce segue la lingua della

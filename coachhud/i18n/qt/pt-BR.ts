@@ -1773,6 +1773,22 @@ Estado das ferramentas: {notes}</translation>
         <translation>Voz para</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Falando…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Parar a fala</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Interrompe esta resposta agora. A próxima resposta volta a falar; a aba Voz mantém o mudo.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>A fala foi interrompida.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Anexada: {title} · {process} · {width}x{height}</translation>
     </message>

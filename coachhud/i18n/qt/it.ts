@@ -1773,6 +1773,22 @@ Stato degli strumenti: {notes}</translation>
         <translation>Voce per</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Sto parlando…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Interrompi la voce</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Ferma questa risposta subito. La prossima risposta parla di nuovo; la scheda Voce tiene il mute.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>La voce è stata interrotta.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Agganciata: {title} · {process} · {width}x{height}</translation>
     </message>

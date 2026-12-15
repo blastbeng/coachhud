@@ -116,6 +116,8 @@ class Speaker(Protocol):
 
     def stop(self) -> None: ...
 
+    def busy(self) -> bool: ...
+
 
 class NullSpeaker:
     """No voice available: every attempt fails with the reason."""
@@ -134,6 +136,10 @@ class NullSpeaker:
 
     def stop(self) -> None:
         """A null speaker has nothing to stop."""
+
+    def busy(self) -> bool:
+        """A null speaker never speaks."""
+        return False
 
 
 def _sapi_rate(rate: float) -> int:
@@ -281,33 +287,75 @@ class SystemSpeaker:
         with contextlib.suppress(OSError):
             process.terminate()
 
+    def busy(self) -> bool:
+        """Return True while the system voice is still speaking."""
+        return self._process is not None and self._process.poll() is None
 
-def play_audio_file(path: Path) -> str:
-    """Play a WAV file in the background and return the player that took it."""
-    if sys.platform == "win32":
-        import winsound
 
-        winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC)
-        return "winsound"
+class FilePlayer:
+    """Play a WAV file in the background, and keep the handle so it can be stopped.
 
-    for command in (
-        ("paplay",),
-        ("aplay", "-q"),
-        ("ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"),
-    ):
-        executable = shutil.which(command[0])
-        if executable:
-            subprocess.Popen(
-                [executable, *command[1:], str(path)],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return command[0]
-    path.unlink(missing_ok=True)
-    raise DeliveryError(
-        "no audio player found: install alsa-utils (aplay) or pulseaudio-utils (paplay), "
-        "or switch delivery.tts_backend to system"
-    )
+    A callable so that ``OpenAISpeaker(player=...)`` keeps its simple signature, and an
+    object so that ``stop()`` really silences the audio instead of only deleting the file:
+    before this, stopping a spoken cloud answer left the sound playing to its end.
+    """
+
+    name = "file"
+
+    def __init__(self) -> None:
+        self._process: subprocess.Popen | None = None
+        self._winsound = False
+
+    def __call__(self, path: Path) -> str:
+        """Start playing ``path`` and return the player that took it."""
+        if sys.platform == "win32":
+            import winsound
+
+            winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC)
+            self._winsound = True
+            return "winsound"
+
+        for command in (
+            ("paplay",),
+            ("aplay", "-q"),
+            ("ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"),
+        ):
+            executable = shutil.which(command[0])
+            if executable:
+                self._process = subprocess.Popen(
+                    [executable, *command[1:], str(path)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return command[0]
+        path.unlink(missing_ok=True)
+        raise DeliveryError(
+            "no audio player found: install alsa-utils (aplay) or pulseaudio-utils (paplay), "
+            "or switch delivery.tts_backend to system"
+        )
+
+    def busy(self) -> bool:
+        """Return True while the player is still making sound."""
+        if self._winsound:
+            return True
+        return self._process is not None and self._process.poll() is None
+
+    def stop(self) -> None:
+        """Silence the player immediately."""
+        process, self._process = self._process, None
+        if process is not None and process.poll() is None:
+            with contextlib.suppress(OSError):
+                process.terminate()
+        if self._winsound:
+            import winsound
+
+            with contextlib.suppress(RuntimeError):
+                winsound.PlaySound(None, winsound.SND_PURGE)
+            self._winsound = False
+
+
+#: The default player, callable with a path exactly like the function it replaces.
+play_audio_file = FilePlayer()
 
 
 class OpenAISpeaker:
@@ -407,9 +455,19 @@ class OpenAISpeaker:
         if process is not None and process.poll() is None:
             with contextlib.suppress(OSError):
                 process.terminate()
+        stop = getattr(self._player, "stop", None)
+        if callable(stop):
+            stop()
         if self._last_file is not None:
             self._last_file.unlink(missing_ok=True)
             self._last_file = None
+
+    def busy(self) -> bool:
+        """Return True while the audio is still playing."""
+        if self._process is not None and self._process.poll() is None:
+            return True
+        busy = getattr(self._player, "busy", None)
+        return bool(busy()) if callable(busy) else False
 
 
 def create_speaker(config: Config, locale: str | None = None) -> Speaker:
@@ -427,6 +485,7 @@ def create_speaker(config: Config, locale: str | None = None) -> Speaker:
 
 __all__ = [
     "LINUX_VOICE_TYPES",
+    "FilePlayer",
     "NullSpeaker",
     "OpenAISpeaker",
     "Speaker",

@@ -311,3 +311,75 @@ def test_the_map_survives_a_dump_and_load(tmp_path) -> None:
 
     assert reloaded.get("delivery.tts_voices") == {"ru-RU": "Milena", "it": "Alice"}
     assert reloaded.to_toml() == config.to_toml()
+
+
+class LongSpeaker(RecordingSpeaker):
+    """A voice that keeps talking until someone stops it, like a long answer."""
+
+    def __init__(self) -> None:
+        super().__init__([])
+        self.stops = 0
+        self._speaking = False
+
+    def speak(self, text: str) -> None:
+        super().speak(text)
+        self._speaking = True
+
+    def stop(self) -> None:
+        self.stops += 1
+        self._speaking = False
+
+    def busy(self) -> bool:
+        return self._speaking
+
+
+def test_the_channel_says_when_it_is_speaking_and_when_it_has_stopped() -> None:
+    from coachhud.delivery import Answer
+
+    config = _config(delivery__tts_enabled=True)
+    speaker = LongSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+    assert channel.speaking is False
+
+    channel.deliver("tieni la corsia", Answer(text="tieni la corsia"), config)
+    channel.wait_idle()
+
+    assert channel.speaking is True
+    assert channel.stop_speaking() is True
+    assert channel.speaking is False
+    channel.close()
+
+
+def test_stopping_one_answer_is_not_a_mute() -> None:
+    from coachhud.delivery import Answer
+
+    config = _config(delivery__tts_enabled=True)
+    speaker = LongSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+    channel.deliver("prima", Answer(text="prima"), config)
+    channel.wait_idle()
+    channel.stop_speaking()
+
+    result = channel.deliver("seconda", Answer(text="seconda"), config)
+    channel.wait_idle()
+    channel.close()
+
+    assert result.status == "sent"
+    assert speaker.spoken[-1] == "seconda"
+    assert channel.muted is False
+
+
+def test_a_muted_channel_reports_nothing_speaking() -> None:
+    from coachhud.delivery import Answer
+
+    config = _config(delivery__tts_enabled=True)
+    speaker = LongSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+    channel.deliver("tieni la corsia", Answer(text="tieni la corsia"), config)
+    channel.wait_idle()
+
+    channel.mute()
+
+    assert channel.speaking is False
+    assert channel.muted is True
+    channel.close()

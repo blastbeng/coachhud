@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The window says when the voice is speaking, and one click silences it. While an answer is
+  being read the answer header shows a `Speaking…` pill and enables `Stop speaking`; the button
+  stops this utterance and the next answer speaks again, so it stays distinct from the mute in
+  the Voice tab, which persists. `TtsChannel.speaking` answers from what the channel really
+  knows — a queued utterance, the worker inside `speak()`, or a backend whose process is still
+  running — and the indicator polls it every 500 ms, so it also turns off when the answer ends
+  on its own. The three new strings ship in every Tier 1 catalogue, the walkthrough drives the
+  switch and the button, and the capability no longer ships as `missing`.
+
+### Fixed
+
+- Stopping a cloud-spoken answer now silences it. `OpenAISpeaker.stop()` deleted the WAV and
+  never touched the player, so a `winsound` or `paplay` playback kept talking after the answer
+  was stopped; `coachhud/delivery/tts.py` keeps the handle in `FilePlayer` and stops it, purges
+  `winsound` on Windows, and reports `busy()` so the indicator can follow the audio.
+
 ## [1.10.0] - 2026-12-15
 
 ### Added

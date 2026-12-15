@@ -119,6 +119,14 @@ Two backends, both fire-and-forget so the app never stalls:
 queue and stops the current sentence. If no voice or no audio player is available, the channel
 says exactly what to install instead of failing silently.
 
+While an answer is being spoken the window says **Speaking…** over the answer and enables
+**Stop speaking** next to it: one click ends this utterance and the next answer speaks again,
+which is why this is not the mute switch — muting is `tts_enabled` in the Voice tab and it
+persists across sessions. The indicator reads the channel's own state (queued, synthesizing, or a
+player whose process is still running) and turns off on its own when the answer ends; a backend
+that cannot know, like a fire-and-forget player with no handle, says nothing instead of guessing.
+The button is reachable from the keyboard like every other control.
+
 ### One voice per language
 
 A single voice reads Russian with an English accent, so the voice follows the language of the

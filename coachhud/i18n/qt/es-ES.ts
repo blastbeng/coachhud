@@ -1773,6 +1773,22 @@ Estado de las herramientas: {notes}</translation>
         <translation>Voz para</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Hablando…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Detener la voz</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Corta esta respuesta ahora. La siguiente respuesta vuelve a sonar; la pestaña Voz conserva el silencio.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>Se detuvo la voz.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Vinculada: {title} · {process} · {width}x{height}</translation>
     </message>

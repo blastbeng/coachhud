@@ -1773,6 +1773,22 @@
         <translation>Voix pour</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Lecture en cours…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Arrêter la voix</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Coupe cette réponse immédiatement. La réponse suivante sera de nouveau lue ; l'onglet Voix garde la sourdine.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>La voix a été arrêtée.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Attachée : {title} · {process} · {width}x{height}</translation>
     </message>

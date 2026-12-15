@@ -1813,6 +1813,22 @@
         <translation>Голос для</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Говорит…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Остановить озвучивание</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Прерывает этот ответ сразу. Следующий ответ снова озвучивается; вкладка «Голос» сохраняет беззвучие.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>Озвучивание остановлено.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Присоединено: {title} · {process} · {width}x{height}</translation>
     </message>

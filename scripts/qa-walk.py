@@ -58,6 +58,31 @@ class WalkError(RuntimeError):
     """A step whose observable effect did not happen."""
 
 
+class EndlessVoice:
+    """The offline voice: it keeps speaking until someone stops it, like a long answer."""
+
+    name = "walkthrough"
+
+    def __init__(self) -> None:
+        self.spoken: list[str] = []
+        self.stops = 0
+        self._speaking = False
+
+    def describe(self) -> str:
+        return "walkthrough voice (offline)"
+
+    def speak(self, text: str) -> None:
+        self.spoken.append(text)
+        self._speaking = True
+
+    def stop(self) -> None:
+        self.stops += 1
+        self._speaking = False
+
+    def busy(self) -> bool:
+        return self._speaking
+
+
 @dataclass
 class Step:
     """One walked step: what it was, how it was driven, what it proved."""
@@ -231,7 +256,7 @@ class Walk:
         # An empty chain is the documented "enabled but needs setup" state: the walk
         # must prove that an ask completes without a provider, and it must stay offline.
         config.set("search.chain", [])
-        config.set("delivery.channels", ["panel"])
+        config.set("delivery.channels", ["panel", "tts"])
         config.require_valid()
         self.notes.append(
             "boundary fakes: echo provider, fake capture backend, empty search chain, "
@@ -402,12 +427,21 @@ class Walk:
 
     # ------------------------------------------------------------ daily window
     def window(self, config: Any, path: Path) -> Any:
-        """Walk the daily surface: attach, ask, toggles, memory, theme, language, close."""
+        """Walk the daily surface: attach, ask, toggles, voice, memory, theme, language, close."""
         from PySide6.QtWidgets import QApplication
 
+        from coachhud.delivery import DeliveryRouter
+        from coachhud.delivery.router import TtsChannel
         from coachhud.ui.main_window import create_window
 
-        window = create_window(config, path=path)
+        # The voice is the one boundary fake of this step: a real speaker would talk to
+        # the room and could not be asserted on. Everything the step drives is a widget.
+        voice = EndlessVoice()
+        delivery = DeliveryRouter(
+            config,
+            channels={"tts": TtsChannel(config, speaker=voice)},
+        )
+        window = create_window(config, path=path, delivery=delivery)
         window.show()
         self.settle(120)
         if not window.isVisible():
@@ -420,6 +454,7 @@ class Walk:
         )
 
         self.pick_window(window)
+        self.enable_voice(window)
 
         self.type_text(window.question, QUESTION)
         self.click(window.ask_button)
@@ -452,6 +487,25 @@ class Walk:
             raise WalkError(f"the panel shows {shown[:80]!r}, not the answer")
         self.record(
             "shell.panel", "mouse", "the answer reaches the overlay panel as plain text", panels[0]
+        )
+
+        # The voice says it is speaking, and one click silences this answer. The next
+        # answer speaks again, which is why this is not the mute switch.
+        self.wait_for(
+            lambda: window.stop_speaking_button.isEnabled(), "the speaking indicator to light"
+        )
+        if not voice.spoken:
+            raise WalkError("the voice channel was never handed the answer")
+        self.click(window.stop_speaking_button)
+        if voice.stops == 0:
+            raise WalkError("Stop speaking did not silence the voice")
+        if window.stop_speaking_button.isEnabled() or not window.speech_state.isHidden():
+            raise WalkError("the speaking indicator stayed on after Stop")
+        self.record(
+            "shell.voice",
+            "mouse",
+            "the indicator lights while the voice speaks and Stop silences it",
+            window,
         )
 
         notes_on = window.ask_status.text()
@@ -510,6 +564,30 @@ class Walk:
             "shell.shutdown", "mouse", "closing the window leaves no request running", window
         )
         return window
+
+    def enable_voice(self, window: Any) -> None:
+        """Switch the spoken channel on from the Voice page, like a user would."""
+        self.open_section(window, "voice")
+        box = window.voice_form.widgets["tts_enabled"]
+        if box.isChecked():
+            raise WalkError("the walk starts with the voice already on")
+        self.click_checkbox(box)
+        if not box.isChecked():
+            raise WalkError("clicking the voice switch did not turn it on")
+        self.click(window.settings_dialog.save_button)
+        self.settle(80)
+        if not window.config.get("delivery.tts_enabled"):
+            raise WalkError("the voice switch was not stored in the configuration")
+        # Saving any page also applies the provider page, and the wizard chose a real
+        # provider: the walk talks to the offline one, which is its boundary fake.
+        window.config.set("provider.id", "echo")
+        self.record(
+            "shell.voice_enable",
+            "mouse",
+            "the Voice page switches the spoken channel on and stores it",
+            window.settings_dialog,
+        )
+        self.click(window.settings_dialog.close_button)
 
     def pick_window(self, window: Any) -> None:
         """Drive the OBS-style picker: filter, select, attach."""
@@ -607,7 +685,7 @@ def run(out: Path) -> int:
         # The walkthrough wrote a real provider id: the walk itself runs with the offline
         # provider, which is the documented boundary fake, not a fake inside the widget.
         config.set("provider.id", "echo")
-        config.set("delivery.channels", ["panel"])
+        config.set("delivery.channels", ["panel", "tts"])
         walk.window(config, workdir / "config" / "config.toml")
         _report(out, walk, status="pass")
         keyboard = sum(1 for step in walk.steps if step.driver == "keyboard")

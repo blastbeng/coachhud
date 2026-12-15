@@ -1773,6 +1773,22 @@ Werkzeugstatus: {notes}</translation>
         <translation>Stimme für</translation>
     </message>
     <message>
+        <source>voice.speaking</source>
+        <translation>Spricht…</translation>
+    </message>
+    <message>
+        <source>voice.stop</source>
+        <translation>Sprachausgabe stoppen</translation>
+    </message>
+    <message>
+        <source>voice.stop_hint</source>
+        <translation>Beendet diese Antwort sofort. Die nächste Antwort wird wieder gesprochen; der Tab Stimme behält die Stummschaltung.</translation>
+    </message>
+    <message>
+        <source>voice.stopped</source>
+        <translation>Die Sprachausgabe wurde beendet.</translation>
+    </message>
+    <message>
         <source>window.attached</source>
         <translation>Angehängt: {title} · {process} · {width}x{height}</translation>
     </message>
