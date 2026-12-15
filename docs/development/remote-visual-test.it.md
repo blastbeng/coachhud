@@ -51,7 +51,11 @@ perché un `.build.env` locale dello sviluppatore non ne cambi il risultato.
 2. risolve `$HOME` remoto **sull'host**, invece di indovinare un percorso;
 3. chiede a logind la sessione grafica dell'utente (`loginctl list-sessions`,
    `loginctl show-session … -p Active -p Type -p Display -p WaylandDisplay`), così Wayland e
-   X11 sono gestiti per quello che la sessione è davvero;
+   X11 sono gestiti per quello che la sessione è davvero. Un utente ha più sessioni — quella
+   di manager creata da `systemd --user` non ha né seat né display — quindi lo script sceglie
+   la sessione che possiede un seat, ripiega sull'oggetto utente per `Display` (GNOME su
+   Wayland lo pubblica solo lì, come numero nudo che vuole i due punti) e prende `wayland-0`
+   dalla runtime directory quando logind non riporta `WaylandDisplay`;
 4. esegue il renderer con `systemd-run --user --scope`, con `XDG_RUNTIME_DIR` e
    `DBUS_SESSION_BUS_ADDRESS` impostati per quell'utente: è questo che rende raggiungibile il
    compositore da SSH;

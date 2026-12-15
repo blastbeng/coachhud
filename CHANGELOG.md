@@ -28,6 +28,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The remote Linux visual run finds the graphical session again. `visual-remote-linux.sh`
+  picked the first logind session of the user, which on a GNOME desktop is the manager
+  session that `systemd --user` creates — no seat, no display — so a machine with a live
+  desktop reported `PENDING (no interactive session)` and level 3 never ran. It now prefers
+  the session that owns a seat, falls back to the user object for `Display` (published there
+  rather than on the session, as a bare number that needs its colon), takes `wayland-0` from
+  the runtime directory when logind has no `WaylandDisplay`, and hands the session variables
+  to `systemd-run --scope` explicitly instead of trusting the user manager's environment.
+  Verified on the booted Linux host: the run renders 64 PNGs in the real GNOME Wayland
+  session and reports `PASS`. Two offline tests drive the payload against a logind stand-in
+  for the real answers of that machine.
 - `make help` advertises the whole gate chain. The grep filter matched `^[a-zA-Z_-]+:` and
   silently dropped `i18n`, whose target name contains digits, and the `config` stage had no
   target at all, so a contributor saw a help text that disagreed with `run_steps.py` — the

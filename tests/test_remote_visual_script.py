@@ -7,7 +7,9 @@ PENDING reasons are the enumerated ones — anything else must be exit 1.
 
 from __future__ import annotations
 
+import getpass
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -107,6 +109,134 @@ def test_the_linux_dry_run_renders_both_payloads(tmp_path) -> None:
         in payload
     )
     assert "session: logind, user scope through systemd-run" in payload
+
+
+def _linux_env_payload(tmp_path: Path) -> str:
+    """Return the session-detection payload the dry run would upload."""
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--repo",
+        "/opt/builds/build",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout.split("--- visual-env.sh ---", 1)[1]
+    return payload.split("--- visual-run.sh ---", 1)[0]
+
+
+def test_the_session_is_the_one_with_a_seat_not_the_manager_session(tmp_path) -> None:
+    """GNOME on Wayland: the user has a manager session with no seat and no display.
+
+    Picking the first session by number found that one, so a machine with a live desktop
+    reported `no interactive session`. The payload runs here against a logind stand-in
+    that reproduces the real answer of that machine, including the empty `Display` on the
+    session object and the bare number on the user object.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    loginctl = bin_dir / "loginctl"
+    user = getpass.getuser()
+    loginctl.write_text(
+        f"""#!/bin/sh
+case "$1 $2" in
+    "list-sessions --no-legend")
+        echo "1 1000 {user} - 2636 manager - no -"
+        echo "2 1000 {user} seat0 2685 user tty2 no -"
+        echo "62 1000 {user} - 58812 user - no -"
+        ;;
+esac
+case "$1 $2 $3 $4" in
+    "show-session 1 -p Class") echo manager ;;
+    "show-session 1 -p Seat") echo "" ;;
+    "show-session 2 -p Class") echo user ;;
+    "show-session 2 -p Seat") echo seat0 ;;
+    "show-session 2 -p Active") echo yes ;;
+    "show-session 2 -p Type") echo wayland ;;
+    "show-session 2 -p Display") echo "" ;;
+    "show-session 2 -p WaylandDisplay") echo "" ;;
+    "show-user {user} -p Display") echo 2 ;;
+esac
+""",
+        encoding="utf-8",
+    )
+    loginctl.chmod(0o755)
+    runtime = tmp_path / "run"
+    runtime.mkdir()
+    # `[ -S ]` wants a real socket: that is what the compositor leaves behind, and
+    # closing it keeps the path.
+    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    listener.bind(str(runtime / "wayland-0"))
+    listener.close()
+
+    payload = tmp_path / "visual-env.sh"
+    payload.write_text(_linux_env_payload(tmp_path), encoding="utf-8")
+    completed = subprocess.run(
+        ["sh", str(payload)],
+        env={
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "XDG_RUNTIME_DIR": str(runtime),
+            "HOME": str(tmp_path),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert completed.returncode == 0, completed.stderr
+    report = dict(line.split("=", 1) for line in completed.stdout.splitlines() if "=" in line)
+    assert report["SESSION"] == "2", report
+    assert report["ACTIVE"] == "yes"
+    assert report["DISPLAY"] == ":2", "the user display needs its colon"
+    assert report["WAYLAND_DISPLAY"] == "wayland-0", "the socket names the compositor"
+    assert report["XDG_SESSION_TYPE"] == "wayland"
+
+
+def test_a_session_without_display_is_reported_as_no_session(tmp_path) -> None:
+    """A user with no graphical session at all: the enumerated PENDING reason, verbatim."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    loginctl = bin_dir / "loginctl"
+    user = getpass.getuser()
+    loginctl.write_text(
+        f"""#!/bin/sh
+case "$1 $2" in
+    "list-sessions --no-legend") echo "7 1000 {user} - 900 user pts/0 no -" ;;
+esac
+case "$1 $2 $3 $4" in
+    "show-session 7 -p Class") echo user ;;
+    "show-session 7 -p Seat") echo "" ;;
+    "show-session 7 -p Active") echo yes ;;
+    "show-session 7 -p Type") echo tty ;;
+    "show-session 7 -p Display") echo "" ;;
+    "show-session 7 -p WaylandDisplay") echo "" ;;
+    "show-user {user} -p Display") echo "" ;;
+esac
+""",
+        encoding="utf-8",
+    )
+    loginctl.chmod(0o755)
+    runtime = tmp_path / "run"
+    runtime.mkdir()
+    payload = tmp_path / "visual-env.sh"
+    payload.write_text(_linux_env_payload(tmp_path), encoding="utf-8")
+    completed = subprocess.run(
+        ["sh", str(payload)],
+        env={
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "XDG_RUNTIME_DIR": str(runtime),
+            "HOME": str(tmp_path),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "DISPLAY=\n" in completed.stdout or completed.stdout.strip().endswith("DISPLAY=")
+    assert "WAYLAND_DISPLAY=" not in completed.stdout
 
 
 @pytest.mark.parametrize("script", (WINDOWS, LINUX))

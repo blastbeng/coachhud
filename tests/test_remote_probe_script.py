@@ -374,6 +374,30 @@ def test_a_missing_synthetic_target_is_a_setup_error_with_the_hint(tmp_path) -> 
     assert "PROBE: pending" not in completed.stderr
 
 
+def test_the_two_linux_payloads_discover_the_session_the_same_way() -> None:
+    """Session discovery is one snippet, copied: a fix in one helper must reach both.
+
+    The probe and the visual run ask different questions of the same session, so they share
+    the lookup verbatim. It drifted once already — both picked the manager session that
+    `systemd --user` creates, and both reported `no interactive session` on a live desktop.
+    """
+    visual = (ROOT / "scripts" / "visual-remote-linux.sh").read_text(encoding="utf-8")
+    probe = LINUX_SCRIPT.read_text(encoding="utf-8")
+
+    def snippet(text: str) -> str:
+        start = text.index("uid=$(id -u)")
+        end = text.index('echo "ACTIVE=$active"')
+        return text[start:end]
+
+    assert snippet(probe) == snippet(visual)
+    # The three parts of the fix, asserted once so the snippet itself cannot silently rot.
+    shared = snippet(visual)
+    assert "-p Class --value" in shared, "the session with a seat is the graphical one"
+    assert 'show-user "$(id -un)" -p Display' in shared, "GNOME publishes Display on the user"
+    assert '[ -S "$runtime/wayland-0" ]' in shared, "the socket is the fallback for Wayland"
+    assert 'display=":$display"' in shared, "logind reports a bare number"
+
+
 @pytest.mark.parametrize("script", SCRIPTS, ids=["windows", "linux"])
 def test_the_helpers_are_executable_shell_scripts(script: Path) -> None:
     assert script.is_file()

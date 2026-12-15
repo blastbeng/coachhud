@@ -59,7 +59,11 @@ visual-remote-win: PASS
 2. resolves the remote `$HOME` on the host itself instead of guessing a path;
 3. asks logind for the user's graphical session (`loginctl list-sessions`,
    `loginctl show-session … -p Active -p Type -p Display -p WaylandDisplay`), so Wayland and
-   X11 are both handled by what the session actually is;
+   X11 are both handled by what the session actually is. One user has several sessions — the
+   manager session that `systemd --user` creates has no seat and no display — so the script
+   picks the session that owns a seat, falls back to the user object for `Display` (GNOME on
+   Wayland publishes it only there, as a bare number that needs its colon), and takes
+   `wayland-0` from the runtime directory when logind has no `WaylandDisplay`;
 4. runs the renderer through `systemd-run --user --scope` with `XDG_RUNTIME_DIR` and
    `DBUS_SESSION_BUS_ADDRESS` set for that user, which is what makes the compositor
    reachable from SSH;
