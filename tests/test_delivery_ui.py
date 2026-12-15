@@ -15,8 +15,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 
 try:
-    from PySide6.QtCore import Qt
-    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtGui import QGuiApplication, QImage, QPainter
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
@@ -47,6 +47,26 @@ def screen_geometry():
     return screen.availableGeometry()
 
 
+def rendered(widget) -> QImage:
+    """Paint ``widget`` into an image through its own paintEvent.
+
+    ``grab()`` reads whatever the window system has composited, and a translucent tool
+    window on Windows can be grabbed before its first paint: the test then measured a
+    fully transparent pixel and failed on a platform artefact rather than on the product.
+    ``render()`` is the documented way to paint a widget without a window system, so the
+    assertion is about the pixels the widget produces.
+    """
+    image = QImage(widget.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(0)
+    painter = QPainter(image)
+    try:
+        widget.render(painter, QPoint())
+    finally:
+        painter.end()
+    assert image.width() > 0 and image.height() > 0
+    return image
+
+
 # ------------------------------------------------------------------------ panel
 def test_the_panel_never_takes_focus_or_a_click(app) -> None:
     panel = AnswerPanel(make_config())
@@ -67,8 +87,7 @@ def test_the_panel_paints_its_surface_behind_the_text(app) -> None:
     panel = AnswerPanel(config)
     try:
         panel.show_text("Push mid, then rotate")
-        image = panel.grab().toImage()
-        assert image.width() > 0 and image.height() > 0
+        image = rendered(panel)
         # A pixel in the bottom padding: surface colour, still translucent.
         pixel = image.pixelColor(image.width() // 2, image.height() - 4)
         from coachhud.theme import resolve_theme
@@ -183,8 +202,7 @@ def test_the_toast_paints_its_elevated_surface(app) -> None:
     try:
         manager.show_text("Hold the corner")
         toast = manager.toasts[0]
-        image = toast.grab().toImage()
-        assert image.width() > 0 and image.height() > 0
+        image = rendered(toast)
         pixel = image.pixelColor(image.width() // 2, 4)
         from coachhud.theme import resolve_theme
 
