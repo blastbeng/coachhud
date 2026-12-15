@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The live capture probe can be run on a Linux host, inside the real session, without a desktop
+  in front of you. `scripts/probe-remote-linux.sh` is the missing member of the harness group
+  that already had `probe-remote-win.sh`, `visual-remote-win.sh` and `visual-remote-linux.sh`: it
+  reads the graphical session from logind (`Active`, `Type`, `Display`, `WaylandDisplay`), hands
+  those variables to `systemd-run --user --scope`, and runs `coachhud --capture-probe
+  --probe-window …` there, because an SSH login has no session bus, no `XDG_RUNTIME_DIR` and
+  therefore no display. The synthetic target follows the session: one `xterm` opened **inside**
+  the scope and killed on every exit path including errors on X11, and no window at all on
+  Wayland, where the target is the portal screen source (`portal:screen`) the compositor really
+  offers. It reads the host from `--host`, `BUILD_HOST_LINUX`/`BUILD_HOST` or the same gitignored
+  dotenv as the rest of the harness (`COACHHUD_BUILD_ENV` chooses one file, empty reads none),
+  closes its payloads on the host, and speaks the project's exit codes: `0` PASS, `3` PENDING
+  (`other-os: down`, `no interactive session`, `no venv at BUILD_DIR`, `portal denied`, `probe
+  pending`), `1` setup error — a host without `xterm` is that error, with the hint, never a
+  PENDING. `--dry-run` prints both payloads and runs nothing, and the offline tests drive the
+  whole mapping from a remote report to an exit code against a stand-in `ssh`/`scp`.
+
 ## [1.11.0] - 2026-12-15
 
 ### Added

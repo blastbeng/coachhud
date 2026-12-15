@@ -130,6 +130,44 @@ The last run on a real Windows 11 desktop, verbatim:
 capture-probe: PASS (window: Notepad.exe)
 ```
 
+## The same probe on a Linux host, over SSH
+
+An SSH login on Linux is not a desktop either: there is no `DBUS_SESSION_BUS_ADDRESS`, no
+`XDG_RUNTIME_DIR` and no `DISPLAY`/`WAYLAND_DISPLAY`, so the process sees no window and cannot
+reach the portals. `scripts/probe-remote-linux.sh` enters the session instead of giving up:
+
+```sh
+BUILD_HOST_LINUX=<user>@<linux-host> scripts/probe-remote-linux.sh
+scripts/probe-remote-linux.sh --host <user>@<linux-host> --window xterm --match xterm
+scripts/probe-remote-linux.sh --dry-run   # show both payloads, run nothing
+```
+
+What it does, in order: checks the host answers, checks the checkout and its `.venv` under
+`LINUX_BUILD_DIR` (`$HOME/coachhud-build` by default, resolved on the host itself), asks logind
+for your graphical session (`loginctl show-session … -p Active -p Type -p Display -p
+WaylandDisplay`), copies two payloads there, and runs the probe inside your own user scope with
+`systemd-run --user --scope`, which is where the display actually lives.
+
+The synthetic window follows the session. On **X11** it opens exactly one `xterm`, waits until
+the app's own enumeration sees it, probes that window, and kills it again on every exit path —
+errors included. On **Wayland** no window is opened and none is needed: the compositor does not
+expose other applications' windows, so the target is the portal screen source (`portal:screen`)
+and the region is the one the configuration already chose. It is a terminal, never a game;
+nothing is installed, nothing is elevated, no launcher URI is used.
+
+Exit codes: `0` PASS, `3` PENDING, `1` setup error. PENDING is printed verbatim as
+`probe-remote-linux: PENDING (<reason>)`, with one of `other-os: down`,
+`no interactive session`, `no venv at BUILD_DIR`, `portal denied`, `probe pending` — and the
+probe's own report is printed above it, so the reason a human needs is never lost. A host
+without `xterm` is a setup error with the hint, not a PENDING.
+
+On a host with no logged-in desktop — the usual state of a build box — the honest answer is one
+line, and the payloads are removed on the way out:
+
+```
+probe-remote-linux: PENDING (no interactive session)
+```
+
 ## Turn it on once
 
 The first run prints a one-paragraph notice, because reading a window is a real action. Record

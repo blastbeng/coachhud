@@ -133,6 +133,45 @@ L'ultima esecuzione su un desktop Windows 11 reale, alla lettera:
 capture-probe: PASS (window: Notepad.exe)
 ```
 
+## La stessa prova su un host Linux, via SSH
+
+Anche un login SSH su Linux non è un desktop: non c'è `DBUS_SESSION_BUS_ADDRESS`, non c'è
+`XDG_RUNTIME_DIR` e non c'è `DISPLAY`/`WAYLAND_DISPLAY`, quindi il processo non vede finestre e
+non raggiunge i portali. `scripts/probe-remote-linux.sh` entra nella sessione invece di
+arrendersi:
+
+```sh
+BUILD_HOST_LINUX=<utente>@<host-linux> scripts/probe-remote-linux.sh
+scripts/probe-remote-linux.sh --host <utente>@<host-linux> --window xterm --match xterm
+scripts/probe-remote-linux.sh --dry-run   # mostra i due payload, non esegue nulla
+```
+
+Cosa fa, in ordine: verifica che l'host risponda, verifica che ci siano il checkout e il suo
+`.venv` sotto `LINUX_BUILD_DIR` (`$HOME/coachhud-build` per default, risolto sull'host stesso),
+chiede a logind la tua sessione grafica (`loginctl show-session … -p Active -p Type -p Display
+-p WaylandDisplay`), copia lì due payload ed esegue la prova dentro il tuo scope utente con
+`systemd-run --user --scope`, che è dove il display vive davvero.
+
+La finestra sintetica segue la sessione. Su **X11** apre esattamente un `xterm`, aspetta che
+l'enumerazione dell'app lo veda, prova quella finestra e la chiude su ogni percorso di uscita,
+errori compresi. Su **Wayland** non apre nessuna finestra e non ne ha bisogno: il compositor non
+espone le finestre delle altre applicazioni, quindi il bersaglio è la sorgente schermo del
+portale (`portal:screen`) e la regione è quella già scelta nella configurazione. È un terminale,
+mai un gioco; non installa nulla, non eleva nulla, non usa URI di launcher.
+
+Codici di uscita: `0` PASS, `3` PENDING, `1` errore di preparazione. Il PENDING è stampato alla
+lettera come `probe-remote-linux: PENDING (<motivo>)`, con uno fra `other-os: down`,
+`no interactive session`, `no venv at BUILD_DIR`, `portal denied`, `probe pending` — e sopra
+compare il referto della prova, così il motivo che serve a una persona non va perso. Un host
+senza `xterm` è un errore di preparazione con il suggerimento, non un PENDING.
+
+Su un host senza desktop connesso — lo stato normale di una macchina di build — la risposta
+onesta è una riga, e i payload vengono rimossi all'uscita:
+
+```
+probe-remote-linux: PENDING (no interactive session)
+```
+
 ## Attivala una volta
 
 La prima esecuzione stampa un avviso di un paragrafo, perché leggere una finestra è un'azione

@@ -93,6 +93,16 @@ PENDING is allowed only for these reasons, printed verbatim:
 A missing host, a failed copy or a checkout that will not fast-forward is a setup error
 (`1`), never a PENDING.
 
+## The capture probe goes through the same door
+
+`scripts/probe-remote-win.sh` and `scripts/probe-remote-linux.sh` belong to the same harness
+group and solve the same problem: the live capture probe has to run in the session, not in the
+SSH login. On Windows that is the one-shot interactive task; on Linux it is the logind lookup
+plus `systemd-run --user --scope`. The Linux probe opens one `xterm` as its synthetic target on
+X11 and uses the portal screen source on Wayland, closes the window on every exit path, and
+removes its payloads on the host. Its PENDING reasons and exit codes are documented in
+[the live probe](../capture/live-probe.md#the-same-probe-on-a-linux-host-over-ssh).
+
 ## What the scripts never do
 
 They never install anything, never change DPI or resolution, never lock or unlock the
