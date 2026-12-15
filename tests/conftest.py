@@ -58,14 +58,16 @@ def _snapshot(folders: tuple[Path, ...]) -> dict[str, tuple[tuple[str, int], ...
 
 
 _SESSION_HOME: tempfile.TemporaryDirectory[str] | None = None
-_BEFORE: dict[str, tuple[tuple[str, int], ...]] = {}
+# Taken at import time, not in the fixture: a run that collects nothing (a mistyped path, a
+# `-k` that selects no test, `--collect-only`) never starts the fixture, and comparing against
+# an empty baseline would then report every real file as "written by the tests".
+_BEFORE: dict[str, tuple[tuple[str, int], ...]] = _snapshot(REAL_DIRS)
 
 
 @pytest.fixture(scope="session", autouse=True)
 def isolated_app_directories() -> object:
     """Point both CoachHUD folders at one temporary directory for the whole session."""
-    global _SESSION_HOME, _BEFORE
-    _BEFORE = _snapshot(REAL_DIRS)
+    global _SESSION_HOME
     # ``ignore_cleanup_errors``: a test that leaves a SQLite handle open makes Windows refuse
     # to remove the temporary folder, and that is housekeeping, not a result. The assertion
     # that matters — the real folders are untouched — lives in ``pytest_sessionfinish``.

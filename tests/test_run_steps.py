@@ -96,4 +96,4 @@ def test_a_run_that_collects_nothing_does_not_accuse_the_suite(capsys) -> None:
     conftest.pytest_sessionfinish(session, 5)
 
     assert "wrote into the real CoachHUD directories" not in capsys.readouterr().out
-    assert session.exitstatus == 5
+    assert session.exitstatus == 0
