@@ -38,8 +38,9 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
   opacità nella scheda **Overlay**: un'ancora su un monitor che non usi è visibile ma vuota.
 - Sopra il gioco vince il fullscreen esclusivo e l'overlay resta nascosto. La finestra senza bordi
   tiene visibili entrambi.
-- Se l'overlay intercetta i clic, il flag click-through è stato disattivato: riattivalo; non esiste
-  una modalità supportata in cui il pannello riceva input.
+- L'overlay è click-through in ogni build e non ha un interruttore: non esiste una modalità
+  supportata in cui il pannello riceva input. Un clic che non arriva al gioco dipende dalla
+  modalità finestra del gioco (passa a finestra senza bordi), mai da un'impostazione di CoachHUD.
 - Il pannello non viene mostrato di proposito quando nessuna finestra è agganciata.
 
 ## Il provider risponde 401, 403 o 429

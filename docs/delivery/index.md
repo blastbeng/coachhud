@@ -15,7 +15,7 @@ game.*
 | Channel | What it does | Key settings |
 | --- | --- | --- |
 | `panel` | A persistent overlay panel that stays until the next answer. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
-| `toast` | Short-lived popup that disappears on its own. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
+| `toast` | Short-lived popup that disappears on its own. | `toast_monitor`, `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
 | `tts` | Speaks the answer through a voice; never blocks. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars`, `tts_sentences`, `tts_spell_numbers` |
 | `history` | Appends every answer to a local, searchable file. | `history_max_entries`, `history_template` |
 | `clipboard` | Keeps the last answer on the clipboard. | `clipboard_copy`, `clipboard_template` |
@@ -100,10 +100,11 @@ back to the default and the doctor reports why.
 
 ## Toasts
 
-Toasts grow from `toast_corner`, stack with a small gap (or replace the previous one with
-`toast_stack = false`), keep at most `toast_max_queue` on screen and disappear after
-`toast_duration_ms`. `toast_sound` adds a short system sound. When the monitor has no room left,
-a toast is dropped instead of being drawn over the screen edge.
+Toasts grow from `toast_corner` on `toast_monitor` (the same zero-based numbering as
+`panel_monitor`, and an index that no longer exists falls back to the first screen), stack with a
+small gap (or replace the previous one with `toast_stack = false`), keep at most `toast_max_queue`
+on screen and disappear after `toast_duration_ms`. `toast_sound` adds a short system sound. When
+the monitor has no room left, a toast is dropped instead of being drawn over the screen edge.
 
 ## Voice
 

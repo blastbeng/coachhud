@@ -13,7 +13,7 @@ from typing import Any
 from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
 from coachhud.i18n import available_languages
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 
@@ -336,12 +336,6 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=600,
             ),
             Field(
-                "panel_click_through",
-                "bool",
-                True,
-                "Let every click pass through the panel to the game.",
-            ),
-            Field(
                 "panel_always_on_top",
                 "bool",
                 True,
@@ -358,6 +352,14 @@ SECTIONS: tuple[Section, ...] = (
                 "str",
                 "{{answer}}",
                 "Panel text; variables: answer, question, game, profile, provider, channel.",
+            ),
+            Field(
+                "toast_monitor",
+                "int",
+                0,
+                "Zero-based index of the monitor the toasts open on; the panel has its own.",
+                minimum=0,
+                maximum=8,
             ),
             Field(
                 "toast_corner",

@@ -134,6 +134,25 @@ def test_the_factory_configuration_applies_its_ttl_immediately() -> None:
     assert config.get("memory.ttl_confirmed") is True
 
 
+def test_a_configuration_with_the_removed_click_through_setting_still_loads(tmp_path) -> None:
+    """``delivery.panel_click_through`` is gone, and an old file must not fail to load.
+
+    The overlay is click-through by design, so the setting was stored and read by
+    nothing; v3 drops it. A file written by 1.15 still carries the key, and the loader
+    refuses unknown settings, so the migration is what keeps that file usable.
+    """
+    assert "delivery.panel_click_through" not in all_paths()
+    path = tmp_path / "config.toml"
+    path.write_text(
+        'schema_version = 2\n\n[delivery]\nchannels = ["panel"]\npanel_click_through = false\n',
+        encoding="utf-8",
+    )
+    loaded = load(path)
+    loaded.require_valid()
+    assert loaded.get("delivery.channels") == ["panel"]
+    assert "panel_click_through" not in loaded.data["delivery"]
+
+
 def test_newer_schema_is_refused() -> None:
     with pytest.raises(MigrationError):
         migrate({"schema_version": SCHEMA_VERSION + 1})

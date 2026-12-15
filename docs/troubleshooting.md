@@ -37,8 +37,9 @@ subsystem, and most entries below are that line explained.
   **Overlay** tab: an anchor on a monitor you do not use is visible but empty.
 - Over the game, exclusive fullscreen wins and the overlay is hidden. Borderless window keeps
   both visible.
-- If the overlay steals clicks, the click-through flag has been turned off: re-enable it; there
-  is no supported mode where the panel receives input.
+- The overlay is click-through in every build and has no switch: there is no supported mode where
+  the panel receives input. A click that does not reach the game comes from the game's own window
+  mode (switch it to borderless window), never from a CoachHUD setting.
 - The panel is intentionally not shown when no window is attached.
 
 ## The provider answers with 401, 403 or 429

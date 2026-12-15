@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 
 try:
-    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtCore import QPoint, QRect, Qt
     from PySide6.QtGui import QGuiApplication, QImage, QPainter
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
@@ -262,6 +262,56 @@ def test_toasts_respect_the_queue_and_stack_from_the_corner(app) -> None:
 
         manager.clear()
         assert manager.count == 0
+    finally:
+        manager.clear()
+
+
+def test_the_toast_opens_on_the_configured_monitor_and_falls_back_to_the_first(
+    app, monkeypatch
+) -> None:
+    """The toast has a monitor of its own, and a stale index puts it back on the first.
+
+    Two screens with the game on the second one is the setup the model guidance
+    recommends, and the panel already had ``delivery.panel_monitor``: without a toast
+    equivalent the answer's popup landed on the primary monitor, behind the game. An
+    index that no longer exists (a monitor was unplugged) must fall back instead of
+    placing the toast off-screen.
+    """
+    from coachhud.delivery import toast as toast_module
+
+    class FakeScreen:
+        def __init__(self, rect: QRect) -> None:
+            self._rect = rect
+
+        def availableGeometry(self) -> QRect:  # Qt spelling
+            return self._rect
+
+    class FakeGui:
+        @staticmethod
+        def screens():
+            return [FakeScreen(QRect(0, 0, 1920, 1080)), FakeScreen(QRect(1920, 0, 1280, 1024))]
+
+    monkeypatch.setattr(toast_module, "QGuiApplication", FakeGui)
+    second = toast_module.monitor_rect(1)
+    assert (second.x, second.y, second.width, second.height) == (1920, 0, 1280, 1024)
+    first = toast_module.monitor_rect(7)
+    assert (first.x, first.y, first.width, first.height) == (0, 0, 1920, 1080)
+    assert toast_module.monitor_rect(-3) == first
+
+    manager = ToastManager(
+        make_config(
+            delivery__toast_monitor=1,
+            delivery__toast_corner="bottom-right",
+            delivery__toast_duration_ms=60_000,
+            delivery__toast_margin=12,
+            delivery__toast_width=300,
+        )
+    )
+    try:
+        rect = manager.show_text("on the second screen")
+        assert rect is not None
+        # Left edge of the second monitor or further: never on the primary one.
+        assert rect.x >= 1920
     finally:
         manager.clear()
 

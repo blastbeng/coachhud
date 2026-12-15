@@ -15,7 +15,7 @@ gioco.*
 | Canale | Cosa fa | Impostazioni principali |
 | --- | --- | --- |
 | `panel` | Pannello overlay persistente che resta fino alla risposta successiva. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
-| `toast` | Popup breve che sparisce da solo. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
+| `toast` | Popup breve che sparisce da solo. | `toast_monitor`, `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
 | `tts` | Legge la risposta a voce; non blocca mai. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars`, `tts_sentences`, `tts_spell_numbers` |
 | `history` | Aggiunge ogni risposta a un file locale ricercabile. | `history_max_entries`, `history_template` |
 | `clipboard` | Tiene l'ultima risposta negli appunti. | `clipboard_copy`, `clipboard_template` |
@@ -101,9 +101,10 @@ sul predefinito e il doctor dice perché.
 
 ## Toast
 
-I toast crescono dall'angolo `toast_corner`, si impilano con un piccolo spazio (o sostituiscono il
-precedente con `toast_stack = false`), restano al massimo `toast_max_queue` sullo schermo e
-spariscono dopo `toast_duration_ms`. `toast_sound` aggiunge un breve suono di sistema. Quando sul
+I toast crescono dall'angolo `toast_corner` sul monitor `toast_monitor` (stessa numerazione
+zero-based di `panel_monitor`; un indice che non esiste più ricade sul primo schermo), si impilano
+con un piccolo spazio (o sostituiscono il precedente con `toast_stack = false`), restano al massimo
+`toast_max_queue` sullo schermo e spariscono dopo `toast_duration_ms`. `toast_sound` aggiunge un breve suono di sistema. Quando sul
 monitor non c'è più spazio un toast viene scartato, non disegnato oltre il bordo.
 
 ## Voce

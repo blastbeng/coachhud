@@ -27,12 +27,24 @@ GAP = 8
 TEXT_FLAGS = Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
 
 
-def _primary_rect() -> Rect:
+def monitor_rect(index: int) -> Rect:
+    """Return the available geometry of the chosen monitor, falling back to the first one.
+
+    The panel already opens on ``delivery.panel_monitor``; the toast uses the same
+    numbering, and an index that no longer exists (a monitor was unplugged) falls back
+    to the first screen instead of putting the popup off-screen.
+    """
     screens = QGuiApplication.screens()
     if not screens:
         return Rect(0, 0, 1920, 1080)
-    geometry = screens[0].availableGeometry()
+    screen = screens[index] if 0 <= index < len(screens) else screens[0]
+    geometry = screen.availableGeometry()
     return Rect(geometry.x(), geometry.y(), geometry.width(), geometry.height())
+
+
+def _toast_rect(config: Config) -> Rect:
+    """Return the monitor the toast stack grows from, as the configuration asks."""
+    return monitor_rect(int(config.get("delivery.toast_monitor", 0) or 0))
 
 
 class Toast(QWidget):
@@ -86,7 +98,7 @@ class Toast(QWidget):
         )
 
     def _width(self) -> int:
-        monitor = _primary_rect()
+        monitor = _toast_rect(self.config)
         margin = int(self.config.get("delivery.toast_margin", 24))
         return max(
             1, min(int(self.config.get("delivery.toast_width", 360)), monitor.width - 2 * margin)
@@ -184,7 +196,7 @@ class ToastManager:
             sizes = [(toast.width(), toast.height()) for toast in visible]
             rects = stack_positions(
                 sizes,
-                _primary_rect(),
+                _toast_rect(self.config),
                 str(self.config.get("delivery.toast_corner", "bottom-right")),
                 int(self.config.get("delivery.toast_margin", 24)),
                 GAP,
@@ -202,4 +214,4 @@ class ToastManager:
             self._laying_out = False
 
 
-__all__ = ["GAP", "PADDING", "RADIUS", "Toast", "ToastManager"]
+__all__ = ["GAP", "PADDING", "RADIUS", "Toast", "ToastManager", "monitor_rect"]

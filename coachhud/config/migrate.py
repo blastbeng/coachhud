@@ -50,9 +50,25 @@ def _v1_to_v2(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _v2_to_v3(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 3 = no ``delivery.panel_click_through``.
+
+    The overlay is click-through by design — it is a drawing surface that must never
+    take a click away from the game — so the setting could never be honoured: it was
+    stored, shown in the window and read by nothing. Removing the key is the honest
+    fix, and dropping it here keeps a configuration written by an older release
+    loading instead of failing as "unknown setting".
+    """
+    delivery = raw.get("delivery")
+    if isinstance(delivery, dict):
+        delivery.pop("panel_click_through", None)
+    return raw
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     0: _v0_to_v1,
     1: _v1_to_v2,
+    2: _v2_to_v3,
 }
 
 

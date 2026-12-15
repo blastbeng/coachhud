@@ -114,6 +114,15 @@
     - tests/test_delivery_ui.py::test_the_panel_never_takes_focus_or_a_click
     - scripts/qa-walk.py#shell.panel
 
+- id: delivery.toast_channel
+  name: The toast channel places, stacks and sizes its popups on the configured monitor
+  milestone: M6
+  state: works
+  tests:
+    - tests/test_delivery_ui.py::test_toasts_respect_the_queue_and_stack_from_the_corner
+    - tests/test_delivery_ui.py::test_the_toast_opens_on_the_configured_monitor_and_falls_back_to_the_first
+    - tests/test_delivery_ui.py::test_the_toast_never_takes_focus_or_a_click
+
 - id: answer.plain_text
   name: Model text is shown verbatim and never rendered as markup
   milestone: M8
