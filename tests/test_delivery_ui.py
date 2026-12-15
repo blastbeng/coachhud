@@ -275,3 +275,44 @@ def test_the_toast_stack_can_replace_instead_of_stack(app) -> None:
         assert manager.toasts[0].label.text() == "second"
     finally:
         manager.clear()
+
+
+def test_a_delivery_from_a_worker_thread_builds_the_panel_on_the_gui_thread(app) -> None:
+    """The ask runs on a worker, so the channel that owns the widget is marshalled.
+
+    A widget belongs to the thread that created it: building the overlay inside the ask
+    worker would leave it owned by a thread that ends with the request and handed to the
+    next one, which Qt reports as ``QObject::setParent`` and which is undefined besides.
+    """
+    import threading
+    import time
+
+    from coachhud.delivery import DeliveryRouter
+    from coachhud.delivery.base import Answer
+
+    router = DeliveryRouter(make_config(delivery__channels=["panel"]), attached=lambda: True)
+    answer = Answer(text="Left, past the arch.", question="Where?", game="Practice")
+    seen: dict[str, object] = {}
+
+    def worker() -> None:
+        seen["report"] = router.deliver(answer)
+
+    thread = threading.Thread(target=worker, name="ask-worker", daemon=True)
+    thread.start()
+    # The delivery is posted to this thread: the test runs the loop the way an interface
+    # loop does, and the worker finishes because of that, not in spite of it.
+    deadline = time.monotonic() + 10.0
+    while thread.is_alive() and time.monotonic() < deadline:
+        QApplication.processEvents()
+        thread.join(0.05)
+    thread.join(5.0)
+    assert not thread.is_alive(), "the marshalled delivery never reached this thread"
+    report = seen["report"]
+    assert str(report.summary()) == "panel: sent"
+    channel = router.existing("panel")
+    assert channel is not None
+    panel = channel.widget()
+    assert panel is not None
+    assert panel.thread() is QApplication.instance().thread()
+    assert "arch" in panel.label.text()
+    router.hide()

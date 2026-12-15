@@ -3,16 +3,29 @@
 Colours come from the theme tokens and are converted here, in one place, so no
 widget ever hardcodes one. Qt accepts ``#AARRGGBB`` while the theme files use the
 CSS ``#RRGGBBAA`` order, which is why the conversion is explicit.
+
+The other thing that lives here is the thread boundary. An ask runs on a worker thread
+and a channel owns widgets, and a widget belongs to the thread that built it: delivering
+from the worker would build the overlay in that worker and then hand it to the next one,
+which Qt reports as ``QObject::setParent`` and which is undefined behaviour besides.
+``run_in_gui_thread`` is the one place that marshals a channel call onto the thread the
+application lives in.
 """
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QStyle, QStyleOption
 
 _HEX_DIGITS = 2
+
+#: How long a worker waits for the interface thread to run one delivery. A closed window
+#: has no event loop left, and a request must end instead of hanging for ever.
+GUI_TIMEOUT_S = 10.0
 
 
 def qcolor(value: str, opacity: float = 1.0) -> QColor:
@@ -48,4 +61,43 @@ def paint_styled_background(widget: Any) -> None:
     widget.style().drawPrimitive(QStyle.PrimitiveElement.PE_Widget, option, painter, widget)
 
 
-__all__ = ["paint_styled_background", "qcolor", "rgba"]
+def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIMEOUT_S) -> T:
+    """Run ``function`` on the thread that owns the Qt application; return its result.
+
+    On the interface thread, or with no Qt application at all, the call is direct. From a
+    worker it is posted to the application's thread and waited for, so the caller still
+    gets the report and the widgets are touched by the thread that owns them.
+    """
+    from PySide6.QtCore import QCoreApplication, QThread, QTimer
+
+    application = QCoreApplication.instance()
+    if application is None or QThread.currentThread() is application.thread():
+        return function()
+
+    outcome: list[T] = []
+    failure: list[BaseException] = []
+    finished = threading.Event()
+
+    def run() -> None:
+        try:
+            outcome.append(function())
+        except BaseException as exc:  # handed back to the thread that is waiting
+            failure.append(exc)
+        finally:
+            finished.set()
+
+    QTimer.singleShot(0, application, run)
+    if not finished.wait(timeout):
+        raise TimeoutError(f"the interface thread did not run the delivery within {timeout:g} s")
+    if failure:
+        raise failure[0]
+    return outcome[0]
+
+
+__all__ = [
+    "GUI_TIMEOUT_S",
+    "paint_styled_background",
+    "qcolor",
+    "rgba",
+    "run_in_gui_thread",
+]

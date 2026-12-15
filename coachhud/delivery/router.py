@@ -441,6 +441,15 @@ class DeliveryRouter:
     # -- delivery ---------------------------------------------------------
 
     def deliver(self, answer: Answer) -> DeliveryReport:
+        """Deliver one answer on the thread that owns the overlay widgets."""
+        from coachhud.delivery.qtutil import run_in_gui_thread
+
+        # The ask runs on a worker thread and the channels own widgets, so the call is
+        # marshalled here: building the panel in that worker would create the overlay in a
+        # thread that ends with the request and hand it to the next one.
+        return run_in_gui_thread(lambda: self._deliver_on_this_thread(answer))
+
+    def _deliver_on_this_thread(self, answer: Answer) -> DeliveryReport:
         """Render and deliver one answer, returning one result per channel."""
         names = self.active()
         if not self._attached():
