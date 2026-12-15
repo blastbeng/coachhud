@@ -51,9 +51,15 @@ FOOTER = """</context>
 
 
 def render(code: str, source: dict[str, str], translated: dict[str, str]) -> str:
-    """Return the ``.ts`` text for one locale."""
+    """Return the ``.ts`` text for one locale.
+
+    Every key of the locale is rendered, not only the English ones: a plural form exists in
+    the catalog of the languages that need it (``mcp.saved_few`` is Russian, not English), and
+    a locale-only key dropped here would disappear from the interface the moment the
+    compiled catalogue wins over the JSON one.
+    """
     lines = [HEADER.format(language=code, source_language=DEFAULT_LANGUAGE, context=QT_CONTEXT)]
-    for key in sorted(source):
+    for key in sorted(set(source) | set(translated)):
         value = translated.get(key, "")
         lines.append("    <message>\n")
         lines.append(f"        <source>{escape(key)}</source>\n")

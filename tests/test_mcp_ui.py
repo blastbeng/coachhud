@@ -121,7 +121,7 @@ def test_the_tool_matrix_shows_access_and_policy(app) -> None:
     denied_combo = matrix.cellWidget(2, 3)
     assert denied_combo.currentText() == "deny"
     assert denied_combo.isEnabled() is False
-    assert "3 tool(s) discovered, 2 usable" in panel.status.text()
+    assert "3 tools discovered, 2 usable" in panel.status.text()
 
 
 def test_a_mutating_tool_needs_confirmation_before_auto(app) -> None:

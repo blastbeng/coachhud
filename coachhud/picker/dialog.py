@@ -333,7 +333,11 @@ class WindowPicker(QDialog):
             if selected is not None
             else self.translator.text("picker.nothing_selected")
         )
-        return self.translator.text("picker.summary", visible=visible, total=total, state=state)
+        # The noun agrees with the number of windows in the list, so that is the count the
+        # catalog's plural forms are chosen by.
+        return self.translator.text(
+            "picker.summary", count=total, visible=visible, total=total, state=state
+        )
 
     def _select_row(self, index: int) -> None:
         if 0 <= index < self.tree.topLevelItemCount():

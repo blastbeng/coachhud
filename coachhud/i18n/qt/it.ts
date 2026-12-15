@@ -457,6 +457,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>{count} repository trovati</translation>
     </message>
     <message>
+        <source>local.search_results_one</source>
+        <translation>{count} repository trovato</translation>
+    </message>
+    <message>
         <source>local.search_title</source>
         <translation>3 · Aggiungi un modello</translation>
     </message>
@@ -654,7 +658,11 @@ Stato degli strumenti: {notes}</translation>
     </message>
     <message>
         <source>mcp.discovered</source>
-        <translation>{count} strumento/i scoperti, {usable} utilizzabili</translation>
+        <translation>{count} strumenti rilevati, {usable} utilizzabili</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_one</source>
+        <translation>{count} strumento rilevato, {usable} utilizzabile</translation>
     </message>
     <message>
         <source>mcp.discovery_failed</source>
@@ -803,6 +811,10 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>mcp.saved</source>
         <translation>{count} server salvati</translation>
+    </message>
+    <message>
+        <source>mcp.saved_one</source>
+        <translation>{count} server salvato</translation>
     </message>
     <message>
         <source>mcp.server</source>
@@ -1281,6 +1293,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>{visible} di {total} finestre, {state}</translation>
     </message>
     <message>
+        <source>picker.summary_one</source>
+        <translation>{visible} di {total} finestra, {state}</translation>
+    </message>
+    <message>
         <source>picker.text_only</source>
         <translation>Modello solo testo: le immagini non possono essere inviate. CoachHUD scarta il fotogramma catturato e risponde solo dalla domanda, dalla memoria e dai risultati di ricerca.</translation>
     </message>
@@ -1442,7 +1458,11 @@ Stato degli strumenti: {notes}</translation>
     </message>
     <message>
         <source>provider.test_ok</source>
-        <translation>Connesso — {count} modello/i: {models}</translation>
+        <translation>Connesso — {count} modelli: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_one</source>
+        <translation>Connesso — {count} modello: {models}</translation>
     </message>
     <message>
         <source>provider.testing</source>

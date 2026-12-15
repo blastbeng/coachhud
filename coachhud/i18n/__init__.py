@@ -62,6 +62,24 @@ TIER_2: tuple[str, ...] = ("ja-JP", "ko-KR", "th-TH", "zh-CN")
 TIER_3: tuple[str, ...] = ("pl-PL", "tr-TR")
 TIER_TARGETS: dict[int, float] = {1: 1.0, 2: 0.95, 3: 0.0}
 
+#: The CLDR plural categories a catalog may carry as siblings of a base key. The JSON layer
+#: has no Qt numerus, so a pluralised string is ``key`` (the fallback) plus ``key_one``,
+#: ``key_few``, ``key_many`` and so on — never "item(s)" glued together at runtime.
+PLURAL_CATEGORIES: tuple[str, ...] = ("zero", "one", "two", "few", "many", "other")
+
+#: The forms a language actually needs, per base language. Everything not listed here reads
+#: the base key only: Japanese, Korean, Thai, Chinese and Turkish have one form.
+PLURAL_FORMS: dict[str, tuple[str, ...]] = {
+    "en": ("one",),
+    "de": ("one",),
+    "it": ("one",),
+    "es": ("one",),
+    "pt": ("one",),
+    "fr": ("one",),
+    "ru": ("one", "few", "many"),
+    "pl": ("one", "few", "many"),
+}
+
 
 def tier_of(code: str) -> int:
     """Return the release tier a locale belongs to (3 for anything unlisted)."""
@@ -70,6 +88,70 @@ def tier_of(code: str) -> int:
     if code in TIER_2:
         return 2
     return 3
+
+
+def language_of(code: str) -> str:
+    """Return the base language of a locale code: ``pt-BR`` is ``pt``."""
+    return code.split("-", 1)[0].lower()
+
+
+def required_plural_forms(code: str) -> tuple[str, ...]:
+    """Return the plural forms a language needs beyond the base key."""
+    return PLURAL_FORMS.get(language_of(code), ())
+
+
+def plural_category(code: str, count: int) -> str:
+    """Return the CLDR plural category ``count`` falls in for the language of ``code``.
+
+    Only the shipped languages are implemented, from the CLDR rules a translator can check:
+    a language nobody has a catalog for gets ``other``, which is also the safe default for a
+    catalog that carries no plural sibling at all.
+    """
+    language = language_of(code)
+    if language in {"ja", "ko", "th", "zh", "tr"}:
+        return "other"
+    if language in {"ru", "pl"}:
+        # "1 окно / 2 окна / 5 окон": the last two digits decide, with the teens as the
+        # exception every Slavic language has.
+        tens, hundreds = count % 10, count % 100
+        if tens == 1 and hundreds != 11:
+            return "one"
+        if 2 <= tens <= 4 and not 12 <= hundreds <= 14:
+            return "few"
+        return "many"
+    if language == "fr":
+        # French counts zero with one ("0 fenêtre").
+        return "one" if count in (0, 1) else "other"
+    if language in {"en", "de", "it", "es", "pt"}:
+        return "one" if count == 1 else "other"
+    return "other"
+
+
+def plural_key(base: str, category: str) -> str:
+    """Return the catalog key holding one plural form of ``base``."""
+    return f"{base}_{category}"
+
+
+def plural_bases(strings: dict[str, str]) -> tuple[str, ...]:
+    """Return every key of a catalog that has a plural sibling, e.g. ``mcp.saved``."""
+    found: set[str] = set()
+    for key in strings:
+        base, separator, category = key.rpartition("_")
+        if separator and category in PLURAL_CATEGORIES and base in strings:
+            found.add(base)
+    return tuple(sorted(found))
+
+
+def plural_problems(strings: dict[str, str], code: str) -> tuple[str, ...]:
+    """Return the pluralised keys of ``code`` that lack a form its language needs."""
+    problems: list[str] = []
+    for base in plural_bases(strings):
+        for form in required_plural_forms(code):
+            if plural_key(base, form) not in strings:
+                problems.append(
+                    f"{base}: {code} needs the {form!r} form ({plural_key(base, form)})"
+                )
+    return tuple(problems)
 
 
 #: Accents for the pseudo-locale, chosen to be wider than the Latin originals.
@@ -169,7 +251,14 @@ def load_qt_catalog(code: str, directory: Path | None = None) -> dict[str, str] 
         english = load_catalog(DEFAULT_LANGUAGE, directory)
     except I18nError:
         return None
-    found = {key: text for key in english if (text := compiled.translate(QT_CONTEXT, key, "", -1))}
+    # A locale may carry keys English does not have — the plural forms its language needs —
+    # and the compiled catalogue is the artifact the release reads, so both sets are read.
+    try:
+        own = load_catalog(code, directory)
+    except I18nError:
+        own = {}
+    wanted = set(english) | set(own)
+    found = {key: text for key in wanted if (text := compiled.translate(QT_CONTEXT, key, "", -1))}
     return found or None
 
 
@@ -278,14 +367,30 @@ class Translator:
         return LANGUAGE_LABELS.get(self.code, self.code)
 
     def text(self, key: str, /, **values: object) -> str:
-        """Return one string, formatted with ``values`` when they are given."""
-        template = self.strings.get(key) or self.fallback.get(key) or key
+        """Return one string, formatted with ``values`` when they are given.
+
+        Passing ``count`` selects the plural form the language needs: ``mcp.saved`` with
+        ``count=1`` reads ``mcp.saved_one`` in English and ``mcp.saved`` everywhere else,
+        and ``count`` is still available to the template as ``{count}``.
+        """
+        template = self._template(key, values)
         if not values:
             return template
         try:
             return template.format(**values)
         except (KeyError, IndexError, ValueError):
             return template
+
+    def _template(self, key: str, values: dict[str, object]) -> str:
+        """Return the raw template for ``key``, honouring the plural category of ``count``."""
+        count = values.get("count")
+        if isinstance(count, int) and not isinstance(count, bool):
+            category = plural_category(self.code, count)
+            for candidate in (plural_key(key, category), plural_key(key, "other"), key):
+                found = self.strings.get(candidate) or self.fallback.get(candidate)
+                if found:
+                    return found
+        return self.strings.get(key) or self.fallback.get(key) or key
 
     def __call__(self, key: str, /, **values: object) -> str:
         """Shorthand so a widget can hold the translator itself."""
@@ -371,6 +476,8 @@ __all__ = [
     "CATALOG_DIR",
     "DEFAULT_LANGUAGE",
     "LANGUAGE_LABELS",
+    "PLURAL_CATEGORIES",
+    "PLURAL_FORMS",
     "PSEUDO_GROWTH",
     "PSEUDO_LOCALE",
     "QT_CONTEXT",
@@ -386,11 +493,17 @@ __all__ = [
     "catalog_path",
     "coverage",
     "current",
+    "language_of",
     "load_catalog",
     "load_qt_catalog",
+    "plural_bases",
+    "plural_category",
+    "plural_key",
+    "plural_problems",
     "pseudo_catalog",
     "pseudo_text",
     "qt_catalog_path",
+    "required_plural_forms",
     "tier_of",
     "tr",
     "translator",

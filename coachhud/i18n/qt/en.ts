@@ -457,6 +457,10 @@ Tool state: {notes}</translation>
         <translation>{count} repositories found</translation>
     </message>
     <message>
+        <source>local.search_results_one</source>
+        <translation>{count} repository found</translation>
+    </message>
+    <message>
         <source>local.search_title</source>
         <translation>3 · Add a model</translation>
     </message>
@@ -654,7 +658,11 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>mcp.discovered</source>
-        <translation>{count} tool(s) discovered, {usable} usable</translation>
+        <translation>{count} tools discovered, {usable} usable</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_one</source>
+        <translation>{count} tool discovered, {usable} usable</translation>
     </message>
     <message>
         <source>mcp.discovery_failed</source>
@@ -802,7 +810,11 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>mcp.saved</source>
-        <translation>{count} server(s) saved</translation>
+        <translation>{count} servers saved</translation>
+    </message>
+    <message>
+        <source>mcp.saved_one</source>
+        <translation>{count} server saved</translation>
     </message>
     <message>
         <source>mcp.server</source>
@@ -1278,7 +1290,11 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>picker.summary</source>
-        <translation>{visible} of {total} window(s), {state}</translation>
+        <translation>{visible} of {total} windows, {state}</translation>
+    </message>
+    <message>
+        <source>picker.summary_one</source>
+        <translation>{visible} of {total} window, {state}</translation>
     </message>
     <message>
         <source>picker.text_only</source>
@@ -1442,7 +1458,11 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>provider.test_ok</source>
-        <translation>Connected — {count} model(s): {models}</translation>
+        <translation>Connected — {count} models: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_one</source>
+        <translation>Connected — {count} model: {models}</translation>
     </message>
     <message>
         <source>provider.testing</source>

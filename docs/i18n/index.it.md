@@ -34,13 +34,33 @@ traduzioni mancanti, non cose rotte — l'app lo dice invece di proporre una fin
 tradotta a metà, e una locale compare nel selettore solo il giorno in cui compare il suo
 catalogo.
 
-Il russo è la prima locale le cui forme plurali non seguono lo schema inglese/germanico
-(tre forme, non due). Quella regola la possiede Qt tramite il catalogo compilato, ed è
-il motivo per cui l'interfaccia legge il `.qm` e non il JSON: un `n == 1 ? … : …`
-scritto a mano è sbagliato in ogni lingua slava. Le stringhe che richiederebbero un
-nome contato sono scritte come etichetta e valore (`токенов: {tokens}`), così la frase
-resta corretta per qualsiasi numero senza un ramo di plurale che il JSON non sa
-esprimere.
+### I plurali sono dati, non un ramo di codice
+
+Una frase con un numero è un insieme di chiavi sorelle, una per forma, e il catalogo di
+una lingua porta solo le forme che quella lingua richiede:
+
+```json
+{
+  "mcp.saved": "{count} servers saved",
+  "mcp.saved_one": "{count} server saved"
+}
+```
+
+`mcp.saved` è il ripiego e la forma "other"; inglese, italiano, tedesco, francese,
+spagnolo e portoghese aggiungono `_one`; il russo aggiunge `_one`, `_few` e `_many`;
+giapponese, coreano, thai, cinese e turco non hanno bisogno di nessuna sorella.
+`tr("mcp.saved", count=…)` sceglie la forma con le categorie CLDR implementate in
+`coachhud/i18n/__init__.py`, quindi `1 сервер сохранён`, `3 сервера сохранено` e
+`5 серверов сохранено` vengono tutte corrette e `{count}` resta disponibile alla frase.
+Niente è incollato a runtime: `"tool(s)"` non è una stringa che un catalogo possa
+contenere, e un test lo rifiuta.
+
+Le forme sono controllate due volte. `tests/test_i18n.py` fallisce quando una chiave
+pluralizzata non ha una forma richiesta dalla sua lingua, e
+`scripts/i18n-status.py --check` — dentro `make check` e dentro il job CI `i18n` —
+rifiuta lo stesso catalogo al gate, così un file russo con solo `_one` non può uscire.
+Aggiungere una forma in inglese significa aggiungerla in ogni catalogo che la richiede
+nello stesso commit: è ciò che impone il test di parità delle chiavi.
 
 ## Come funziona un catalogo
 
@@ -86,6 +106,23 @@ Quello che intercetta è esattamente la classe di difetti che una revisione dell
 traduzioni non vede: un'etichetta che sta solo perché l'inglese è corto, una larghezza
 fissa, una colonna che tronca.
 
+Altri due controlli appartengono allo stesso gate:
+
+- **Niente tofu.** Ogni carattere distinto contenuto in un catalogo spedito viene
+  disegnato con il font dell'interfaccia e confrontato con il riquadro che dipinge un
+  codepoint non mappato; un'etichetta che esce come `▯▯▯` fa fallire il gate invece di
+  arrivare a chi gioca. `QFontMetrics.inFontUcs4` non può rispondere su Qt 6 — restituisce
+  `True` per un codepoint che nessun font mappa — quindi il confronto è sui pixel.
+- **Un'immagine di riferimento per locale.**
+  `tests/visual/baseline/{superficie}-{locale}-{piattaforma}.png` esiste solo per `en`,
+  `it` e `en-XA`; ogni altra locale viene verificata (non vuota, dimensione giusta,
+  niente tofu) e mai confrontata, così la cartella resta piccola e spedire una traduzione
+  non richiede un render di riferimento.
+
+`python scripts/visual-check.py --locale <code>` rende una sola lingua, ed è ciò che usa
+la corsa remota di livello 3 per controllare un'impaginazione tedesca o russa su un
+display vero senza rendere tutta la matrice.
+
 ## Il gate sul sorgente: nessun letterale scavalca il traduttore
 
 La pseudo-locale non può vedere una parola inglese scritta a mano: `"Refresh"` resta
@@ -104,10 +141,14 @@ dimostrato capace di fallire alla prossima parola inglese aggiunta.
 
 1. Copia `coachhud/i18n/en.json` in `<locale>.json` e traduci i valori, mantenendo ogni
    `{segnaposto}`.
-2. `python scripts/gen-ts.py` — il `.ts` e il `.qm` compaiono accanto agli altri.
-3. `python scripts/i18n-status.py` — la copertura deve raggiungere il tier della locale
-   (Tier 1 100%, Tier 2 ≥95%), altrimenti il gate fallisce.
-4. `make check` — la matrice visiva rende la nuova locale da sola, perché l'elenco delle
+2. Aggiungi le forme plurali che la lingua richiede (`_one`, `_few`, `_many`) per ogni
+   chiave che ha già una sorella, e dichiarale in `PLURAL_FORMS` se la lingua è nuova:
+   `scripts/i18n-status.py` nomina ogni forma mancante.
+3. `python scripts/gen-ts.py` — il `.ts` e il `.qm` compaiono accanto agli altri.
+4. `python scripts/i18n-status.py` — la copertura deve raggiungere il tier della locale
+   (Tier 1 100%, Tier 2 ≥95%) e le forme plurali devono esserci, altrimenti il gate
+   fallisce.
+5. `make check` — la matrice visiva rende la nuova locale da sola, perché l'elenco delle
    locale viene letto dai cataloghi.
-5. Aggiungi la lingua alla tabella del README e alle note di rilascio con la copertura
+6. Aggiungi la lingua alla tabella del README e alle note di rilascio con la copertura
    esatta.

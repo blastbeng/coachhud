@@ -457,6 +457,10 @@
         <translation>{count} dépôts trouvés</translation>
     </message>
     <message>
+        <source>local.search_results_one</source>
+        <translation>{count} dépôt trouvé</translation>
+    </message>
+    <message>
         <source>local.search_title</source>
         <translation>3 · Ajouter un modèle</translation>
     </message>
@@ -654,7 +658,11 @@
     </message>
     <message>
         <source>mcp.discovered</source>
-        <translation>{count} outil(s) découvert(s), {usable} utilisable(s)</translation>
+        <translation>{count} outils détectés, {usable} utilisables</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_one</source>
+        <translation>{count} outil détecté, {usable} utilisable</translation>
     </message>
     <message>
         <source>mcp.discovery_failed</source>
@@ -802,7 +810,11 @@
     </message>
     <message>
         <source>mcp.saved</source>
-        <translation>{count} serveur(s) enregistré(s)</translation>
+        <translation>{count} serveurs enregistrés</translation>
+    </message>
+    <message>
+        <source>mcp.saved_one</source>
+        <translation>{count} serveur enregistré</translation>
     </message>
     <message>
         <source>mcp.server</source>
@@ -1281,6 +1293,10 @@
         <translation>{visible} sur {total} fenêtres, {state}</translation>
     </message>
     <message>
+        <source>picker.summary_one</source>
+        <translation>{visible} sur {total} fenêtre, {state}</translation>
+    </message>
+    <message>
         <source>picker.text_only</source>
         <translation>Modèle texte uniquement : les images ne peuvent pas être envoyées. CoachHUD ignore l'image capturée et répond uniquement à partir de la question, de la mémoire et des résultats de recherche.</translation>
     </message>
@@ -1442,7 +1458,11 @@
     </message>
     <message>
         <source>provider.test_ok</source>
-        <translation>Connecté — {count} modèle(s) : {models}</translation>
+        <translation>Connecté — {count} modèles : {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_one</source>
+        <translation>Connecté — {count} modèle : {models}</translation>
     </message>
     <message>
         <source>provider.testing</source>

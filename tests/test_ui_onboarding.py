@@ -240,6 +240,22 @@ def test_the_key_is_masked_and_can_be_tested(app, tmp_path) -> None:
     assert "3 model(s)" in wizard.test_connection()
 
 
+def test_the_connection_test_sentence_is_translated_and_pluralised() -> None:
+    """The default probe renders through the catalogue, not with `model(s)` glued on."""
+    from coachhud import i18n
+    from coachhud.ui.onboarding import describe_models
+
+    i18n.use("en")
+    try:
+        assert describe_models(["gpt-4o"]) == "Connected — 1 model: gpt-4o"
+        assert describe_models([]) == "Connected — 0 models: —"
+        i18n.use("it")
+        assert describe_models(["gpt-4o"]) == "Connesso — 1 modello: gpt-4o"
+        assert describe_models(["a", "b"]) == "Connesso — 2 modelli: a, b"
+    finally:
+        i18n.use("en")
+
+
 def test_a_failing_connection_test_is_reported_not_raised(app, tmp_path) -> None:
     def boom(provider_id: str, key: str) -> str:
         raise RuntimeError("boom")

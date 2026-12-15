@@ -29,6 +29,8 @@ from coachhud.i18n import (  # noqa: E402
     TIER_3,
     available_languages,
     coverage,
+    load_catalog,
+    plural_problems,
     tier_of,
 )
 
@@ -45,9 +47,15 @@ def main(argv: list[str] | None = None) -> int:
     failing = 0
     for code in shipped:
         report = coverage(code)
-        status = "ok" if report.passes else "SHORT"
+        # A pluralised string is only shipped when the forms its language needs are there:
+        # a Russian catalog with ``key_one`` and nothing else reads "5 сервер" to a player.
+        plurals = plural_problems(load_catalog(code), code)
+        status = "ok" if report.passes and not plurals else "SHORT"
         print(f"{status:<5} {report.describe()}")
         if not report.passes:
+            failing += 1
+        for problem in plurals:
+            print(f"      missing plural form: {problem}")
             failing += 1
 
     pending = [code for tier, codes in TIERS.items() for code in codes if code not in shipped]

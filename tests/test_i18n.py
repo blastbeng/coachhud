@@ -54,7 +54,17 @@ def test_the_catalogs_have_the_same_keys(code: str) -> None:
     english = load_catalog(DEFAULT_LANGUAGE)
     other = load_catalog(code)
     assert sorted(set(english) - set(other)) == []
-    assert sorted(set(other) - set(english)) == []
+    # The only keys a catalog may add are the plural forms its own language needs: Russian
+    # has three, English one, so a symmetric difference here is either a typo or a form
+    # nobody reads.
+    from coachhud.i18n import plural_bases, plural_key, required_plural_forms
+
+    allowed = {
+        plural_key(base, form)
+        for base in plural_bases(english)
+        for form in required_plural_forms(code)
+    }
+    assert sorted(set(other) - set(english) - allowed) == []
 
 
 @pytest.mark.parametrize("code", TRANSLATED)
@@ -247,6 +257,102 @@ def test_a_catalog_without_a_compiled_twin_falls_back_to_json(tmp_path: Path) ->
 
     assert not vocabulary.compiled_by_qt
     assert vocabulary("a") == "A it"
+
+
+# ------------------------------------------------------------- plural forms, per locale
+@pytest.mark.parametrize("code", CATALOGS)
+def test_every_shipped_catalog_has_the_plural_forms_its_language_needs(code: str) -> None:
+    from coachhud.i18n import plural_problems
+
+    assert plural_problems(load_catalog(code), code) == ()
+
+
+def test_the_forms_a_language_does_not_need_are_not_asked_for() -> None:
+    from coachhud.i18n import required_plural_forms
+
+    assert required_plural_forms("en") == ("one",)
+    assert required_plural_forms("ru-RU") == ("one", "few", "many")
+    # Japanese, Korean, Thai, Chinese and Turkish have a single form: a `_few` there would
+    # be a translator inventing a distinction the language does not make.
+    assert required_plural_forms("ja-JP") == ()
+    assert required_plural_forms("tr-TR") == ()
+
+
+def test_a_count_selects_the_form_the_language_needs() -> None:
+    vocabulary = translator("ru-RU")
+    saved = load_catalog("ru-RU")
+
+    assert vocabulary.text("mcp.saved", count=1) == saved["mcp.saved_one"].format(count=1)
+    assert vocabulary.text("mcp.saved", count=3) == saved["mcp.saved_few"].format(count=3)
+    assert vocabulary.text("mcp.saved", count=5) == saved["mcp.saved_many"].format(count=5)
+    # The teens are the exception the Slavic rules exist for, and 21 is singular again.
+    assert vocabulary.text("mcp.saved", count=11) == saved["mcp.saved_many"].format(count=11)
+    assert vocabulary.text("mcp.saved", count=21) == saved["mcp.saved_one"].format(count=21)
+    assert vocabulary.text("mcp.saved", count=22) == saved["mcp.saved_few"].format(count=22)
+
+
+def test_a_plural_sentence_reads_correctly_for_a_single_item() -> None:
+    english = translator("en")
+
+    assert english.text("mcp.saved", count=1) == "1 server saved"
+    assert english.text("mcp.saved", count=0) == "0 servers saved"
+    # A count with a second number in the sentence keeps both: the noun agrees with `count`,
+    # the other placeholder is formatted as it comes.
+    assert english.text("mcp.discovered", count=1, usable=1) == "1 tool discovered, 1 usable"
+    assert english.text("mcp.discovered", count=4, usable=3) == "4 tools discovered, 3 usable"
+
+
+def test_the_window_summary_follows_the_number_of_windows() -> None:
+    english = translator("en")
+
+    assert english.text("picker.summary", count=1, visible=1, total=1, state="ok") == (
+        "1 of 1 window, ok"
+    )
+    assert english.text("picker.summary", count=4, visible=2, total=4, state="ok") == (
+        "2 of 4 windows, ok"
+    )
+
+
+def test_a_catalog_without_the_form_falls_back_to_the_base_key(tmp_path: Path) -> None:
+    (tmp_path / "en.json").write_text(
+        json.dumps({"loaded": "{count} files loaded"}), encoding="utf-8"
+    )
+
+    vocabulary = translator("en", tmp_path)
+
+    assert vocabulary.text("loaded", count=1) == "1 files loaded"
+
+
+def test_the_gate_names_the_form_a_catalog_is_missing() -> None:
+    from coachhud.i18n import plural_problems
+
+    incomplete = {"mcp.saved": "x", "mcp.saved_one": "x"}
+
+    problems = plural_problems(incomplete, "ru-RU")
+
+    assert len(problems) == 2
+    assert all("mcp.saved" in problem for problem in problems)
+    assert any("'few'" in problem for problem in problems)
+
+
+def test_no_catalog_glues_a_plural_with_parentheses() -> None:
+    # "1 tool(s)" is what the sibling keys replaced: it is unreadable in every language and
+    # it cannot be translated.
+    for code in CATALOGS:
+        for key, value in load_catalog(code).items():
+            assert "(s)" not in value, f"{code}:{key}"
+
+
+def test_the_pseudo_locale_pluralises_too() -> None:
+    from coachhud.i18n import PSEUDO_LOCALE, pseudo_text
+
+    pseudo = translator(PSEUDO_LOCALE)
+    english_one = load_catalog("en")["mcp.saved_one"]
+
+    # The layout test has to exercise the long form as well: a singular that stays English
+    # while the plural grows is the label that only fits in Tokyo.
+    assert pseudo.text("mcp.saved", count=1) == pseudo_text(english_one).format(count=1)
+    assert len(pseudo.text("mcp.saved", count=1)) > len(english_one.format(count=1))
 
 
 # ------------------------------------------------- the source-level gate for literals

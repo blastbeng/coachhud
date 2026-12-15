@@ -454,7 +454,19 @@
     </message>
     <message>
         <source>local.search_results</source>
-        <translation>найдено репозиториев: {count}</translation>
+        <translation>{count} репозиториев найдено</translation>
+    </message>
+    <message>
+        <source>local.search_results_few</source>
+        <translation>{count} репозитория найдено</translation>
+    </message>
+    <message>
+        <source>local.search_results_many</source>
+        <translation>{count} репозиториев найдено</translation>
+    </message>
+    <message>
+        <source>local.search_results_one</source>
+        <translation>{count} репозиторий найден</translation>
     </message>
     <message>
         <source>local.search_title</source>
@@ -654,7 +666,19 @@
     </message>
     <message>
         <source>mcp.discovered</source>
-        <translation>обнаружено инструментов: {count}, доступно: {usable}</translation>
+        <translation>{count} инструментов обнаружено, {usable} доступно</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_few</source>
+        <translation>{count} инструмента обнаружено, {usable} доступно</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_many</source>
+        <translation>{count} инструментов обнаружено, {usable} доступно</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_one</source>
+        <translation>{count} инструмент обнаружен, {usable} доступен</translation>
     </message>
     <message>
         <source>mcp.discovery_failed</source>
@@ -802,7 +826,19 @@
     </message>
     <message>
         <source>mcp.saved</source>
-        <translation>сохранено серверов: {count}</translation>
+        <translation>{count} серверов сохранено</translation>
+    </message>
+    <message>
+        <source>mcp.saved_few</source>
+        <translation>{count} сервера сохранено</translation>
+    </message>
+    <message>
+        <source>mcp.saved_many</source>
+        <translation>{count} серверов сохранено</translation>
+    </message>
+    <message>
+        <source>mcp.saved_one</source>
+        <translation>{count} сервер сохранён</translation>
     </message>
     <message>
         <source>mcp.server</source>
@@ -1281,6 +1317,18 @@
         <translation>{visible} из {total} окон, {state}</translation>
     </message>
     <message>
+        <source>picker.summary_few</source>
+        <translation>{visible} из {total} окон, {state}</translation>
+    </message>
+    <message>
+        <source>picker.summary_many</source>
+        <translation>{visible} из {total} окон, {state}</translation>
+    </message>
+    <message>
+        <source>picker.summary_one</source>
+        <translation>{visible} из {total} окна, {state}</translation>
+    </message>
+    <message>
         <source>picker.text_only</source>
         <translation>Текстовая модель: изображения отправить нельзя. CoachHUD отбрасывает захваченный кадр и отвечает только по вопросу, памяти и результатам поиска.</translation>
     </message>
@@ -1442,7 +1490,19 @@
     </message>
     <message>
         <source>provider.test_ok</source>
-        <translation>Подключено — моделей: {count}: {models}</translation>
+        <translation>Подключено — моделей {count}: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_few</source>
+        <translation>Подключено — {count} модели: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_many</source>
+        <translation>Подключено — моделей {count}: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_one</source>
+        <translation>Подключено — {count} модель: {models}</translation>
     </message>
     <message>
         <source>provider.testing</source>

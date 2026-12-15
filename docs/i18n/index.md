@@ -33,12 +33,31 @@ and `--doctor`/the release notes repeat the exact coverage. They are missing
 translations, not broken ones — the app says so instead of offering a half-translated
 window, and a locale appears in the picker only on the day its catalogue appears.
 
-Russian is the first locale whose plurals do not follow the English/Germanic pattern
-(three forms, not two). Qt owns that rule through the compiled catalogue, which is why
-the interface reads `.qm` and not the JSON: a hand-rolled `n == 1 ? … : …` would be
-wrong in every Slavic language. Strings that would need a counted noun are written as
-label-and-value instead (`токенов: {tokens}`), so the sentence stays correct for any
-number without a plural branch the JSON cannot express.
+### Plural forms are data, not a branch
+
+A counted sentence is a set of sibling keys, one per plural form, and the catalogue of a
+language carries only the forms that language needs:
+
+```json
+{
+  "mcp.saved": "{count} servers saved",
+  "mcp.saved_one": "{count} server saved"
+}
+```
+
+`mcp.saved` is the fallback and the "other" form; English, Italian, German, French,
+Spanish and Portuguese add `_one`; Russian adds `_one`, `_few` and `_many`; Japanese,
+Korean, Thai, Chinese and Turkish need no sibling at all. `tr("mcp.saved", count=…)`
+selects the form from the CLDR categories `coachhud/i18n/__init__.py` implements, so
+`1 сервер сохранён`, `3 сервера сохранено` and `5 серверов сохранено` all come out right
+and `{count}` is still available to the sentence. Nothing is glued together at runtime:
+`"tool(s)"` is not a string any catalogue may contain, and a test refuses it.
+
+The forms are gated twice. `tests/test_i18n.py` fails when a pluralised key lacks a form
+its language requires, and `scripts/i18n-status.py --check` — part of `make check` and of
+the CI `i18n` job — rejects the same catalog at the gate, so a Russian file with only
+`_one` cannot ship. Adding a plural form to English means adding it to every catalogue
+that needs it in the same commit: that is what the key-parity test enforces.
 
 ## How a catalogue works
 
@@ -83,6 +102,22 @@ reaches a widget fails the gate instead of silently passing it.
 What that catches is exactly the class of bug a translation review misses: a label that
 only fits because English is short, a fixed width, a column that truncates.
 
+Two more checks belong to the same gate:
+
+- **No tofu.** Every distinct character a shipped catalogue contains is drawn with the
+  interface font and compared against the box an unmapped codepoint paints; a label that
+  renders as `▯▯▯` fails the gate instead of reaching a player. `QFontMetrics.inFontUcs4`
+  cannot answer this on Qt 6 — it returns `True` for a codepoint no font maps — so the
+  comparison is on pixels.
+- **A reference image per locale.** `tests/visual/baseline/{surface}-{locale}-{platform}.png`
+  is kept for `en`, `it` and `en-XA` only; every other locale is asserted (non-blank,
+  right size, no tofu) and never diffed, so the folder stays small and shipping a
+  translation does not require a reference render.
+
+`python scripts/visual-check.py --locale <code>` renders a single language, which is what
+the remote level-3 run uses to check a German or Russian layout on a real display without
+rendering the whole matrix.
+
 ## The source gate: no literal bypasses the translator
 
 The pseudo-locale cannot see a hardcoded English word — `"Refresh"` renders as
@@ -101,10 +136,14 @@ added.
 
 1. Copy `coachhud/i18n/en.json` to `<locale>.json` and translate the values, keeping
    every `{placeholder}`.
-2. `python scripts/gen-ts.py` — the `.ts` and `.qm` appear next to the others.
-3. `python scripts/i18n-status.py` — the coverage has to reach the locale's tier
-   (Tier 1 100%, Tier 2 ≥95%), otherwise the gate fails.
-4. `make check` — the visual matrix renders the new locale automatically, because the
+2. Add the plural forms the language needs (`_one`, `_few`, `_many`) for every key that
+   already has a sibling, and declare them in `PLURAL_FORMS` if the language is new:
+   `scripts/i18n-status.py` names each form that is missing.
+3. `python scripts/gen-ts.py` — the `.ts` and `.qm` appear next to the others.
+4. `python scripts/i18n-status.py` — the coverage has to reach the locale's tier
+   (Tier 1 100%, Tier 2 ≥95%) and the plural forms have to be there, otherwise the gate
+   fails.
+5. `make check` — the visual matrix renders the new locale automatically, because the
    list of locales is read from the catalogues.
-5. Add the language to the README table and to the release notes with its exact
+6. Add the language to the README table and to the release notes with its exact
    coverage.

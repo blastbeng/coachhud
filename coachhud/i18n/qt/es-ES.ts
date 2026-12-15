@@ -457,6 +457,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>{count} repositorios encontrados</translation>
     </message>
     <message>
+        <source>local.search_results_one</source>
+        <translation>{count} repositorio encontrado</translation>
+    </message>
+    <message>
         <source>local.search_title</source>
         <translation>3 · Añadir un modelo</translation>
     </message>
@@ -654,7 +658,11 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>mcp.discovered</source>
-        <translation>{count} herramienta(s) descubiertas, {usable} utilizables</translation>
+        <translation>{count} herramientas detectadas, {usable} utilizables</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_one</source>
+        <translation>{count} herramienta detectada, {usable} utilizable</translation>
     </message>
     <message>
         <source>mcp.discovery_failed</source>
@@ -802,7 +810,11 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>mcp.saved</source>
-        <translation>{count} servidor(es) guardados</translation>
+        <translation>{count} servidores guardados</translation>
+    </message>
+    <message>
+        <source>mcp.saved_one</source>
+        <translation>{count} servidor guardado</translation>
     </message>
     <message>
         <source>mcp.server</source>
@@ -1281,6 +1293,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>{visible} de {total} ventanas, {state}</translation>
     </message>
     <message>
+        <source>picker.summary_one</source>
+        <translation>{visible} de {total} ventana, {state}</translation>
+    </message>
+    <message>
         <source>picker.text_only</source>
         <translation>Modelo solo texto: no se pueden enviar imágenes. CoachHUD descarta el fotograma capturado y responde solo con la pregunta, la memoria y los resultados de búsqueda.</translation>
     </message>
@@ -1442,7 +1458,11 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>provider.test_ok</source>
-        <translation>Conectado: {count} modelo(s): {models}</translation>
+        <translation>Conectado — {count} modelos: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_one</source>
+        <translation>Conectado — {count} modelo: {models}</translation>
     </message>
     <message>
         <source>provider.testing</source>

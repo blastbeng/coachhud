@@ -457,6 +457,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>{count} Repositories gefunden</translation>
     </message>
     <message>
+        <source>local.search_results_one</source>
+        <translation>{count} Repository gefunden</translation>
+    </message>
+    <message>
         <source>local.search_title</source>
         <translation>3 · Modell hinzufügen</translation>
     </message>
@@ -654,7 +658,11 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>mcp.discovered</source>
-        <translation>{count} Werkzeug(e) gefunden, {usable} nutzbar</translation>
+        <translation>{count} Werkzeuge gefunden, {usable} nutzbar</translation>
+    </message>
+    <message>
+        <source>mcp.discovered_one</source>
+        <translation>{count} Werkzeug gefunden, {usable} nutzbar</translation>
     </message>
     <message>
         <source>mcp.discovery_failed</source>
@@ -802,6 +810,10 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>mcp.saved</source>
+        <translation>{count} Server gespeichert</translation>
+    </message>
+    <message>
+        <source>mcp.saved_one</source>
         <translation>{count} Server gespeichert</translation>
     </message>
     <message>
@@ -1281,6 +1293,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>{visible} von {total} Fenstern, {state}</translation>
     </message>
     <message>
+        <source>picker.summary_one</source>
+        <translation>{visible} von {total} Fenster, {state}</translation>
+    </message>
+    <message>
         <source>picker.text_only</source>
         <translation>Nur-Text-Modell: Bilder können nicht gesendet werden. CoachHUD verwirft das aufgenommene Bild und antwortet nur aus Frage, Speicher und Suchergebnissen.</translation>
     </message>
@@ -1442,7 +1458,11 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>provider.test_ok</source>
-        <translation>Verbunden – {count} Modell(e): {models}</translation>
+        <translation>Verbunden — {count} Modelle: {models}</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_one</source>
+        <translation>Verbunden — {count} Modell: {models}</translation>
     </message>
     <message>
         <source>provider.testing</source>

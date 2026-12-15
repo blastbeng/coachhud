@@ -81,6 +81,14 @@ TOOLS = 7
 PAGE_COUNT = 8
 
 
+def describe_models(models: list[str]) -> str:
+    """Return the connection-test sentence, translated and with the right plural form."""
+    from coachhud import i18n
+
+    listed = ", ".join(models[:6]) or "—"
+    return i18n.tr("provider.test_ok", count=len(models), models=listed)
+
+
 def probe_provider(provider_id: str, api_key: str) -> str:
     """List the models of a provider with an explicit key; the default connection test."""
     from coachhud.providers.registry import create
@@ -88,8 +96,7 @@ def probe_provider(provider_id: str, api_key: str) -> str:
     probe = Config.defaults()
     probe.set("provider.id", provider_id)
     provider = create(probe, api_key=api_key.strip() or None)
-    models = provider.list_models()
-    return f"{provider_id}: {len(models)} model(s)"
+    return describe_models(provider.list_models())
 
 
 def install_model(config: Config, entry: object, progress: Progress) -> object:
