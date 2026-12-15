@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coachhud"
-version = "1.20.0"
+version = "1.20.1"
 description = "CoachHUD — a read-only desktop gaming coach that looks at your own window and asks a model for advice."
 readme = "README.md"
 requires-python = ">=3.12"
