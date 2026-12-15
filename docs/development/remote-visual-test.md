@@ -27,7 +27,9 @@ Both are solved by *entering the logged-in session*, never by declaring the OS u
 
 1. reads the host from `--host`, `BUILD_HOST_WIN` (or `BUILD_HOST`), `./.build.env` or
    `~/.config/coachhud/build.env` — all gitignored, so no host ever enters the repository;
-2. checks that the checkout and its `.venv` exist in the build directory;
+2. checks that the checkout and its `.venv` exist in the build directory; the virtual
+   environment has to be Python 3.12 or newer, because `pip` refuses the project on anything
+   older and the script then reports `no venv at BUILD_DIR` instead of guessing;
 3. checks that a desktop is actually logged in (an `explorer.exe` outside session 0);
 4. copies a `.cmd` payload into the build directory and schedules it with
    `schtasks /create /tn <name> /tr <cmd> /sc once /st 23:59 /it /f`, then `schtasks /run`;

@@ -28,7 +28,9 @@ sistema non supportato.
 
 1. legge l'host da `--host`, `BUILD_HOST_WIN` (o `BUILD_HOST`), `./.build.env` o
    `~/.config/coachhud/build.env` — tutti in `.gitignore`, così nessun host entra nel repo;
-2. verifica che il checkout e il suo `.venv` esistano nella build directory;
+2. verifica che il checkout e il suo `.venv` esistano nella build directory; l'ambiente
+   virtuale deve essere Python 3.12 o superiore, perché `pip` rifiuta il progetto su versioni
+   precedenti e lo script riporta `no venv at BUILD_DIR` invece di indovinare;
 3. verifica che un desktop sia davvero connesso (un `explorer.exe` fuori dalla sessione 0);
 4. copia un payload `.cmd` nella build directory e lo pianifica con
    `schtasks /create /tn <name> /tr <cmd> /sc once /st 23:59 /it /f`, poi `schtasks /run`;
