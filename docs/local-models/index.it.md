@@ -81,6 +81,13 @@ VRAM lasciato al gioco (`llamacpp.vram_headroom_mb`, 2 GiB per default) e dice
 risolve la voce attiva su HuggingFace senza scaricare nulla e stampa i file, la dimensione e
 lo stato della visione; quando il problema è la rete è un `SKIP` e il codice di uscita resta 0.
 
+**Thinking.** `llamacpp.reasoning` vale `off` per impostazione predefinita e viene passato
+al server come `--reasoning off`. Un modello visione-linguaggio lasciato a se stesso spende
+tutto il budget di token pensando ad alta voce e la richiesta torna con `content` vuoto e
+una catena di pensieri troncata sul pannello; il coach vuole la risposta, quindi il
+thinking è opt-in. `auto` lascia decidere il chat template, `on` pensa prima e risponde
+dopo. `--llamacpp status` stampa la modalità in uso.
+
 **Scarico per inattività.** `llamacpp.idle_unload_s` (0 tiene i pesi in memoria) si conta
 dall'ultima richiesta: ogni domanda al provider gestito registra l'uso, e il tick di stato
 della finestra ogni due secondi ferma il server passato il limite, così la scheda torna al

@@ -958,6 +958,14 @@ SECTIONS: tuple[Section, ...] = (
                 minimum=0,
             ),
             Field(
+                "reasoning",
+                "enum",
+                "off",
+                "Thinking mode of the local model: off answers directly, auto lets the chat "
+                "template decide, on thinks the request through before answering.",
+                choices=("off", "auto", "on"),
+            ),
+            Field(
                 "models_dir",
                 "str",
                 "",

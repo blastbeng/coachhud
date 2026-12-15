@@ -256,6 +256,7 @@ class ServerManager:
             argv += ["-m", model]
         if entry is not None:
             argv += entry.server_args(projector)
+        argv += self._reasoning_flags()
         argv += self._device_flags(chosen, entry)
         argv += [str(arg) for arg in (self.config.get("llamacpp.extra_args") or [])]
         return argv
@@ -295,6 +296,20 @@ class ServerManager:
             names = ", ".join(device.describe() for device in listing)
             self._log(f"devices: none of {names} matches {chosen.describe()}")
         return tuple(pinned)
+
+    def reasoning_mode(self) -> str:
+        """Return ``off``, ``auto`` or ``on``: what the server does with thinking tokens.
+
+        The coach wants an answer on the panel, not the transcript of a reasoning model:
+        left alone, a vision-language model spends the whole token budget thinking out loud
+        and the request ends with an empty ``content`` and a truncated chain of thought.
+        """
+        mode = str(self.config.get("llamacpp.reasoning", "off") or "off").strip().lower()
+        return mode if mode in {"off", "auto", "on"} else "off"
+
+    def _reasoning_flags(self) -> list[str]:
+        """Return the flag that pins the thinking mode, or nothing when the build has none."""
+        return ["--reasoning", self.reasoning_mode()]
 
     def _device_flags(self, chosen: Choice, entry: ModelEntry | None) -> list[str]:
         """Return the flags that make the selected GPU actually do the work.

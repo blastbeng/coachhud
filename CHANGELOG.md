@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stray positionals and failed with `unrecognized arguments`.
 - The server is pinned to its device by name (`--device Vulkan0`) and the weights are offloaded
   with `-ngl 99`, so a GPU that was enumerated but never used is now the GPU that runs the model.
+- **The bundled model answers instead of thinking out loud.** `llamacpp.reasoning` (default `off`)
+  reaches the server as `--reasoning off`. A reasoning-capable vision model used to spend the whole
+  token budget in the chain of thought, so the panel showed a truncated "wait, let me reconsider…"
+  transcript instead of advice; `auto` and `on` stay available, and `--llamacpp status` prints the
+  mode in use.
 
 ### Fixed
 

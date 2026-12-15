@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from coachhud.config import Config
-from coachhud.llamacpp.binary import BinaryError
+from coachhud.llamacpp.binary import BinaryError, BinaryManager
 from coachhud.llamacpp.device import Device, DevicesReport
 from coachhud.llamacpp.server import ServerError, ServerManager, ServerState
 
@@ -86,6 +86,27 @@ def test_the_command_stays_on_loopback_with_an_ephemeral_key(tmp_path: Path) -> 
     # The GPU is a real one here, so the layers are offloaded; the device *name* needs the
     # binary's own listing, which this stub cannot produce, and is covered further down.
     assert argv[argv.index("-ngl") + 1] == "99"
+
+
+def test_thinking_is_off_by_default_and_can_be_turned_on(tmp_path: Path) -> None:
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    argv = manager.command()
+    assert argv[argv.index("--reasoning") + 1] == "off"
+    config = external_config(tmp_path)
+    config.set("llamacpp.reasoning", "on")
+    loud = ServerManager(config, root=tmp_path / "llamacpp", probe=lambda url, timeout: True)
+    assert loud.command()[loud.command().index("--reasoning") + 1] == "on"
+
+
+def test_an_unknown_reasoning_mode_falls_back_to_off(tmp_path: Path) -> None:
+    # The configuration validates the value, but an old file or a hand edit can still carry
+    # anything: a mode nobody recognises must not become an argv the server refuses.
+    class Chatty:
+        def get(self, path: str, default: Any = None) -> Any:
+            return "chatty"
+
+    manager = ServerManager(Chatty(), binary=BinaryManager(Chatty(), root=tmp_path))  # type: ignore[arg-type]
+    assert manager.reasoning_mode() == "off"
 
 
 def test_every_start_gets_a_new_key(tmp_path: Path) -> None:

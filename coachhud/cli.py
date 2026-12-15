@@ -689,6 +689,7 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         from coachhud.llamacpp.runtime import LocalRuntime
 
         print(f"idle: {LocalRuntime(config, binary=binaries).idle_text()}")
+        print(f"reasoning: {manager.reasoning_mode()}")
         return EXIT_OK
 
     if action in {"install", "update"}:

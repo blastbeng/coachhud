@@ -80,6 +80,13 @@ resolves the active entry against HuggingFace without downloading anything and p
 files, the size and the vision state it would get; when the network is the problem it is a
 `SKIP` and the exit code stays 0.
 
+**Thinking.** `llamacpp.reasoning` is `off` by default and is passed to the server as
+`--reasoning off`. A vision-language model left alone spends the whole token budget
+thinking out loud and the request comes back with an empty `content` and a truncated chain
+of thought on the panel; the coach wants the answer, so thinking is opt-in. `auto` lets the
+chat template decide, `on` thinks first and answers second. `--llamacpp status` prints the
+mode in use.
+
 **Idle unload.** `llamacpp.idle_unload_s` (0 keeps the weights resident) is counted from
 the last ask: every request through the managed provider records the use, and the window's
 two-second state tick stops the server once the limit has passed, so the card goes back to
