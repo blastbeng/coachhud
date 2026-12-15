@@ -406,3 +406,109 @@ def test_llamacpp_search_offers_only_models_that_see_and_fit(
     assert "hidden owner/vision-huge-GGUF: oversized" in output
     assert "hidden owner/text-only-GGUF: text-only" in output
     assert "hidden owner/no-gguf: no-gguf" in output
+
+
+# ---------------------------------------------------- how --llamacpp takes its words
+def test_the_documented_verb_forms_are_one_parser_not_a_list_of_choices() -> None:
+    """``--llamacpp models add <repo>`` used to be ``unrecognized arguments: add``."""
+    from coachhud.cli import _fold_llamacpp_words, build_parser
+
+    def fold(argv):
+        return _fold_llamacpp_words(build_parser().parse_args(argv))
+
+    cases = [
+        (["--llamacpp"], ("status", "")),
+        (["--llamacpp", "status"], ("status", "")),
+        (["--llamacpp", "models"], ("models", "")),
+        (["--llamacpp", "install"], ("install", "")),
+        (["--llamacpp", "update"], ("update", "")),
+        (["--llamacpp", "models", "add", "owner/model-GGUF"], ("add", "")),
+        (["--llamacpp", "models", "search", "qwen vision"], ("search", "")),
+        (["--llamacpp", "models", "rm", "ornith"], ("rm", "")),
+        (["--llamacpp", "add", "owner/model"], ("add", "")),
+        (["--llamacpp", "search", "qwen"], ("search", "")),
+        (["--llamacpp", "rm", "ornith"], ("rm", "")),
+    ]
+    for argv, expected in cases:
+        assert fold(argv)[0] == expected[0], argv
+
+    args = build_parser().parse_args(["--llamacpp", "models", "add", "owner/model-GGUF"])
+    assert _fold_llamacpp_words(args) == ("add", "")
+    assert args.llamacpp_repo == "owner/model-GGUF"
+
+    args = build_parser().parse_args(["--llamacpp", "models", "search", "qwen vision"])
+    assert _fold_llamacpp_words(args) == ("search", "")
+    assert args.llamacpp_query == "qwen vision"
+
+    args = build_parser().parse_args(["--llamacpp", "rm", "ornith"])
+    assert _fold_llamacpp_words(args) == ("rm", "")
+    assert args.llamacpp_id == "ornith"
+
+
+def test_a_word_form_without_its_value_says_which_flag_to_use() -> None:
+    from coachhud.cli import _fold_llamacpp_words, build_parser
+
+    action, error = _fold_llamacpp_words(build_parser().parse_args(["--llamacpp", "models", "add"]))
+    assert action is None
+    assert "--llamacpp-repo" in error
+
+    action, error = _fold_llamacpp_words(
+        build_parser().parse_args(["--llamacpp", "models", "add", "a", "b"])
+    )
+    assert action is None
+    assert "one value" in error
+
+    action, error = _fold_llamacpp_words(build_parser().parse_args(["--llamacpp", "bogus"]))
+    assert action is None
+    assert "unknown --llamacpp action" in error
+
+
+def test_doctor_still_hears_a_bare_llamacpp_flag() -> None:
+    """``nargs='*'`` makes a bare flag an empty list: ``--doctor --llamacpp`` still counts."""
+    from coachhud.cli import _fold_llamacpp_words, build_parser
+
+    assert _fold_llamacpp_words(build_parser().parse_args(["--doctor"])) == (None, "")
+    assert _fold_llamacpp_words(build_parser().parse_args(["--doctor", "--llamacpp"])) == (
+        "status",
+        "",
+    )
+
+
+def test_the_verb_form_reaches_the_action_with_its_value(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: list[object] = []
+    monkeypatch.setattr(
+        "coachhud.cli._llamacpp_action", lambda config, args: seen.append(args) or EXIT_OK
+    )
+
+    code = main(
+        [
+            "--config",
+            str(tmp_path / "config.toml"),
+            "--llamacpp",
+            "models",
+            "add",
+            "owner/model-GGUF",
+        ]
+    )
+
+    assert code == EXIT_OK
+    assert seen and seen[0].llamacpp == "add"
+    assert seen[0].llamacpp_repo == "owner/model-GGUF"
+    assert capsys.readouterr().err == ""
+
+
+def test_an_unknown_action_is_a_usage_error_before_anything_runs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    called: list[object] = []
+    monkeypatch.setattr(
+        "coachhud.cli._llamacpp_action", lambda config, args: called.append(args) or EXIT_OK
+    )
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "frobnicate"])
+
+    assert code == EXIT_USAGE
+    assert called == []
+    assert "unknown --llamacpp action" in capsys.readouterr().err

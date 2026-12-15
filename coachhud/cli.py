@@ -278,25 +278,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--llamacpp",
-        nargs="?",
-        const="status",
-        choices=(
-            "status",
-            "install",
-            "start",
-            "stop",
-            "rollback",
-            "models",
-            "search",
-            "add",
-            "rm",
-        ),
+        nargs="*",
+        default=None,
         metavar="ACTION",
         help=(
             "Local model: status prints the devices, the build and the server; install "
-            "fetches a verified llama-server; start/stop manage the server; rollback "
-            "returns to the previous build; models lists the entries; search/add/rm "
-            "manage the weights"
+            "fetches a verified llama-server; update replaces it when nothing is running; "
+            "start/stop manage the server; rollback returns to the previous build; models "
+            "lists the entries; models add <repo>, models search <query> and models rm "
+            "<id> manage the weights (the one-word forms add/search/rm still work)"
         ),
     )
     parser.add_argument(
@@ -571,6 +561,70 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+#: The one-word actions ``--llamacpp`` accepts. Kept as data so the parser, the folding
+#: below and the usage message all speak the same list.
+LLAMACPP_ACTIONS = (
+    "status",
+    "install",
+    "update",
+    "start",
+    "stop",
+    "rollback",
+    "models",
+)
+
+#: The documented two-word forms (``models add <repo>``, ``models search <query>``,
+#: ``models rm <id>``) and their one-word equivalents, mapped to the action the handler
+#: knows and to the flag the trailing word belongs to. ``choices=`` on a single argument
+#: could not express this: it turned ``models add <repo>`` into ``unrecognized arguments``.
+LLAMACPP_WORD_FORMS = {
+    ("models", "add"): ("add", "llamacpp_repo"),
+    ("models", "search"): ("search", "llamacpp_query"),
+    ("models", "rm"): ("rm", "llamacpp_id"),
+    ("add",): ("add", "llamacpp_repo"),
+    ("search",): ("search", "llamacpp_query"),
+    ("rm",): ("rm", "llamacpp_id"),
+}
+
+
+def _fold_llamacpp_words(args: Any) -> tuple[str | None, str]:
+    """Fold ``--llamacpp``'s words into ``(action, error)``.
+
+    ``None`` means the flag was absent, while ``"status"`` means it was given with no word
+    at all: ``nargs="*"`` cannot tell those apart on its own and ``--doctor --llamacpp``
+    needs the difference. A value given twice (positionally and through its flag) is an
+    error rather than a silent override, so a typo never installs the wrong repository.
+    """
+    words = [] if args.llamacpp is None else list(args.llamacpp)
+    if args.llamacpp is None:
+        return None, ""
+    if not words:
+        return "status", ""
+    if len(words) == 1 and words[0] in LLAMACPP_ACTIONS:
+        return words[0], ""
+    for form, (action, attribute) in LLAMACPP_WORD_FORMS.items():
+        if tuple(words[: len(form)]) != form:
+            continue
+        rest = words[len(form) :]
+        flag = "--" + attribute.replace("_", "-")
+        if len(rest) > 1:
+            return None, (
+                f"--llamacpp {' '.join(form)} takes one value, not {len(rest)}: "
+                f"quote the value if it contains spaces"
+            )
+        if rest and getattr(args, attribute, ""):
+            return None, f"--llamacpp {' '.join(form)}: the value is already given by {flag}"
+        if rest:
+            setattr(args, attribute, rest[0])
+        elif not getattr(args, attribute, ""):
+            return None, f"--llamacpp {' '.join(form)} needs a value, or pass {flag} <value>"
+        return action, ""
+    forms = ", ".join(
+        [*LLAMACPP_ACTIONS] + [" ".join(form) for form in LLAMACPP_WORD_FORMS if len(form) > 1]
+    )
+    return None, f"unknown --llamacpp action: {' '.join(words)}; the actions are {forms}"
+
+
 def _llamacpp_action(config: Config, args: Any) -> int:
     """Run one ``--llamacpp`` action against the real managers."""
     from coachhud.llamacpp import (
@@ -586,6 +640,9 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         resolve_build,
         vision_suggestions,
     )
+
+    # Capture has a ``resolve_backend`` of its own: the local alias keeps the two apart.
+    from coachhud.llamacpp.policy import resolve_backend as resolve_llamacpp_backend
 
     action = str(args.llamacpp)
     binaries = BinaryManager(config)
@@ -617,8 +674,10 @@ def _llamacpp_action(config: Config, args: Any) -> int:
                 f"binary: external {status['external']} ({'found' if status['ready'] else 'missing'})"
             )
         else:
+            backend, reason = resolve_llamacpp_backend(config, devices=report)
+            print(f"backend: {backend} ({reason})")
             try:
-                build = resolve_build(str(config.get("llamacpp.backend", "auto") or "auto"))
+                build = resolve_build(backend)
                 print(f"binary: not installed; the pinned build is {build.describe()}")
             except BinaryError as exc:
                 print(f"binary: not installed; {exc}")
@@ -632,23 +691,32 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         print(f"idle: {LocalRuntime(config, binary=binaries).idle_text()}")
         return EXIT_OK
 
-    if action == "install":
+    if action in {"install", "update"}:
         source = str(args.llamacpp_from or "").strip()
+        backend, reason = resolve_llamacpp_backend(config)
+        print(f"backend: {backend} ({reason})")
         try:
-            build = resolve_build(str(config.get("llamacpp.backend", "auto") or "auto"))
+            build = resolve_build(backend)
         except BinaryError as exc:
-            print(f"install failed: {exc}", file=sys.stderr)
+            print(f"{action} failed: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
+        if action == "update":
+            state = ServerManager(config, binary=binaries).status()
+            if state.running:
+                print(
+                    "update: the model is running: `coachhud --llamacpp stop` first. "
+                    "An update never replaces a build under a live server.",
+                    file=sys.stderr,
+                )
+                return EXIT_GATE_FAILED
         if not source:
             # No archive given: fetch the pinned build the release names for this machine.
             # The digest comes from the release metadata, so the download is verified
             # without a hand-typed hash.
             try:
-                installed = binaries.install_from_release(
-                    backend=str(config.get("llamacpp.backend", "auto") or "auto")
-                )
+                installed = binaries.install_from_release(backend=backend)
             except BinaryError as exc:
-                print(f"install failed: {exc}", file=sys.stderr)
+                print(f"{action} failed: {exc}", file=sys.stderr)
                 return EXIT_GATE_FAILED
             print(f"installed: {installed.describe()}")
             return EXIT_OK
@@ -1100,6 +1168,9 @@ def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    # ``--llamacpp`` takes words (``models add <repo>``): fold them into the action the
+    # handler knows before anything else reads the flag.
+    args.llamacpp, llamacpp_error = _fold_llamacpp_words(args)
 
     if args.version:
         print(f"{APP_NAME} {__version__}")
@@ -1224,6 +1295,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.mcp and not args.doctor:
         return _mcp_action(config, args.mcp, args.mcp_server)
+
+    if llamacpp_error:
+        print(llamacpp_error, file=sys.stderr)
+        return EXIT_USAGE
 
     if args.llamacpp_from and args.llamacpp != "install":
         print("--llamacpp-from only applies with --llamacpp install", file=sys.stderr)
