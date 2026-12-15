@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.7.0](https://github.com/blastbeng/coachhud/releases/tag/v1.7.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.6.0](https://github.com/blastbeng/coachhud/releases/tag/v1.6.0) | The pages check themselves | `scripts/docs-check.py` joins the `docs` step: every page in the nav, every relative link, every configuration key, CLI flag, `scripts/…` path and `make` target quoted in code, the README counts and defaults, and the version rows are compared with the schema, the catalog and the workflows. Its first run caught the README counting 44 providers against a catalog of 45 |
 | [1.5.2](https://github.com/blastbeng/coachhud/releases/tag/v1.5.2) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.5.1](https://github.com/blastbeng/coachhud/releases/tag/v1.5.1) | A broken store says so | The memory badge and `--doctor` open the database read-only instead of trusting the folder: a corrupted or unreadable `memory.db` is `needs setup` with the file in the tooltip, and the doctor line names the database it reads. Absence is still normal — the file is created on the first write |

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-15
+
 ### Added
 
 - `scripts/qa-walk.py`, the scripted walkthrough the brief names and the repository did not
@@ -1299,7 +1301,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.7.0
 [1.6.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.6.0
 [1.5.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.5.2
 [1.5.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.5.1
