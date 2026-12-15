@@ -199,6 +199,37 @@ def test_a_frame_wider_than_the_cap_is_rejected() -> None:
     assert "exceeds the 640px cap" in result.reason
 
 
+def test_dpi_rounding_on_the_width_is_not_a_mismatch() -> None:
+    """A 1908px window came back 1910px wide on a Windows desktop at 125%: rounding."""
+    taller = Target(
+        handle="7",
+        process="game",
+        title="Arena",
+        window_class="Game",
+        width=1908,
+        height=1000,
+    )
+    config = Config.defaults()
+    config.set("capture.max_width", 1920)
+    result = run_probe(
+        config, grabber=FakeGrabber(width=1910, height=1001), targets=[taller], window="arena"
+    )
+    assert result.passed is True
+    assert "client area matches the window" in " ".join(result.checks)
+
+
+def test_a_frame_wider_than_the_client_area_is_still_rejected() -> None:
+    """The window frame around the client area is 8-16px: that must not pass as rounding."""
+    result = run_probe(
+        Config.defaults(),
+        grabber=FakeGrabber(width=660, height=363),
+        targets=[GAME],
+        window="arena",
+    )
+    assert result.status == "PENDING"
+    assert "wide but the window is" in result.reason
+
+
 def test_an_aspect_mismatch_is_rejected() -> None:
     result = run_probe(
         Config.defaults(),

@@ -52,6 +52,15 @@ BLANK_STDDEV = 1.0
 #: Aspect-ratio slack between the window rectangle and the frame we received.
 ASPECT_TOLERANCE = 0.03
 
+#: Slack on the width between the window rectangle and the frame we received. The client
+#: rectangle is reported in physical pixels while the capture API returns the surface the
+#: compositor produced, and rounding at a non-100% DPI factor adds a pixel at each edge: a
+#: 1908px window on a 125% desktop came back 1910px wide, which is rounding, not a capture of
+#: the frame. A real mismatch — the window frame included, a region off by a strip — is an
+#: order of magnitude larger, so 0.2% with a 2px floor still catches it.
+WIDTH_TOLERANCE_PX = 2
+WIDTH_TOLERANCE_RATIO = 0.002
+
 #: Desktop and shell processes: their windows are never a game.
 SYSTEM_PROCESSES = frozenset(
     {
@@ -269,7 +278,8 @@ def _checks_for(target: Target, frame: Frame, max_width: int) -> list[str]:
         checks.append("region crop: the size check is the user's region")
         return checks
     expected = min(target.width, max_width)
-    if abs(frame.width - expected) > 1:
+    tolerance = max(WIDTH_TOLERANCE_PX, round(expected * WIDTH_TOLERANCE_RATIO))
+    if abs(frame.width - expected) > tolerance:
         raise ProbeError(
             f"frame is {frame.width}px wide but the window is {target.width}px "
             f"wide and the cap is {max_width}px"
