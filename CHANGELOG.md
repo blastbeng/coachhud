@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The bundled model unloads when it is idle, and one runtime owns the server.
+  `llamacpp.idle_unload_s` and the per-entry override were documented and had a passing test while
+  nothing in the application ever called `touch()` or `unload_if_idle()`: the weights stayed
+  resident for as long as the window was open. Resolving the provider now touches the server, the
+  window's two-second state tick stops it once the limit has passed, and the effective number is
+  printed by `--llamacpp status` and `--doctor`. The same change gives the window a single
+  `LocalRuntime`, shared by the bundled page, the ask and the idle tick: a second managed ask used
+  to build a second `ServerManager` in the same process and was told that another CoachHUD server
+  held the lock — by its own pid.
+- `delivery.toast_monitor` places the toast stack. Every toast used `screens[0]`, so with the game
+  on the second screen the popup appeared on the primary one, behind the game; the panel already
+  honoured `delivery.panel_monitor`. An index that no longer exists falls back to the first screen.
+
+### Changed
+
+- **The panel click-through switch is gone, and the configuration schema is v3.** The overlay has
+  always been `WindowTransparentForInput` — a panel that takes a click away from the game is what
+  the fair-play rules forbid — so the setting was stored, shown in the Overlay tab and read by no
+  build. Removing it is the honest fix; the v2→v3 migration drops the key so a
+  configuration written by 1.15 keeps loading instead of failing as an unknown setting. The
+  troubleshooting page no longer tells you to "re-enable" a switch that does not exist.
+- The per-session budget is a hard stop. `provider.budget_tokens_per_session` was described as one
+  and never enforced; `coachhud/providers/budget.py` now keeps the counters per provider, refuses
+  the ask that would overrun the cap with the numbers and the two keys that raise it, records the
+  spend of every completion including the tool loop, and reports the line in the status bar and in
+  `--doctor`. `provider.budget_requests_per_session` (0 = unlimited) caps the requests the same way.
+
+### Fixed
+
+- An ask that hits the spent budget is refused before the request leaves the machine, the lock is
+  released, and raising the cap in the Provider tab makes the next ask work without a restart.
+
 ## [1.15.1] - 2026-12-15
 
 ### Fixed
