@@ -29,6 +29,7 @@ from coachhud.capture import (
 from coachhud.catalog import CatalogError, get_spec
 from coachhud.config import Config, config_dir, data_dir, memory_db_path
 from coachhud.providers import ProviderError
+from coachhud.providers.budget import SessionBudget
 from coachhud.providers.keys import key_source
 from coachhud.providers.registry import create as create_provider
 
@@ -152,6 +153,12 @@ def _check_provider(config: Config) -> Result:
             f"{detail} — no API key: store it in the OS keyring or set the environment variable",
         )
     return Result(PASS, "provider", detail)
+
+
+def _check_budget(config: Config) -> Result:
+    """Report the per-session ceiling, which a fresh process has not spent yet."""
+    budget = SessionBudget.from_config(config)
+    return Result(PASS, "budget", budget.caps())
 
 
 def _check_capture(config: Config) -> Result:
@@ -766,6 +773,7 @@ def run(
         _check_data_dir(),
         _check_keyring(effective),
         _check_provider(effective),
+        _check_budget(effective),
         _check_capture(effective),
         _check_portal(effective),
         _check_windows(effective),

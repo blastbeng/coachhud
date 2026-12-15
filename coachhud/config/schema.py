@@ -152,9 +152,19 @@ SECTIONS: tuple[Section, ...] = (
                 "budget_tokens_per_session",
                 "int",
                 200_000,
-                "Hard stop for one session, in tokens.",
+                "Hard stop for one session, in tokens; 0 is unlimited. The counter is per "
+                "provider and resets when the app starts.",
                 minimum=0,
                 maximum=10_000_000,
+            ),
+            Field(
+                "budget_requests_per_session",
+                "int",
+                0,
+                "Hard stop for one session, in model requests; 0 is unlimited. The counter is "
+                "per provider and resets when the app starts.",
+                minimum=0,
+                maximum=100_000,
             ),
         ),
     ),

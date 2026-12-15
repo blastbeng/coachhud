@@ -53,7 +53,8 @@ Which model answers, how it is reached and how much it may spend.
 | `provider.temperature` | number — min 0, max 2 | `0.4` | Sampling temperature. |
 | `provider.timeout_s` | number — min 1, max 600 | `60.0` | Request timeout in seconds. |
 | `provider.retries` | integer — min 0, max 3 | `1` | Retries on 5xx and timeouts; never on 4xx. |
-| `provider.budget_tokens_per_session` | integer — min 0, max 1e+07 | `200000` | Hard stop for one session, in tokens. |
+| `provider.budget_tokens_per_session` | integer — min 0, max 1e+07 | `200000` | Hard stop for one session, in tokens; 0 is unlimited. The counter is per provider and resets when the app starts. |
+| `provider.budget_requests_per_session` | integer — min 0, max 100000 | `0` | Hard stop for one session, in model requests; 0 is unlimited. The counter is per provider and resets when the app starts. |
 
 ## `capture` — Capture
 

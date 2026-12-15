@@ -242,6 +242,29 @@ def test_ask_now_sends_the_question_and_the_toggles(app, tmp_path) -> None:
     assert "fake/answer" in window.ask_status.text()
 
 
+def test_the_status_line_shows_what_the_session_spent(app, tmp_path) -> None:
+    # The hard stop is only usable if the user can see it coming: the window prints the
+    # spend of the session from the real pipeline, not from a summary of its own.
+    from coachhud.capture import FakeGrabber
+    from coachhud.pipeline import Pipeline
+
+    config = load(tmp_path / "config.toml")
+    config.set("capture.backend", "fake")
+    config.set("provider.budget_tokens_per_session", 2000)
+    pipeline = Pipeline(config, grabber=FakeGrabber(320, 180))
+
+    def asker(question: str, **toggles: bool) -> object:
+        return pipeline.ask(question, include_frame=False, deliver=False, **toggles)
+
+    window = make_window(tmp_path, asker=asker)
+    window.question.setText("what now?")
+    window.ask_now()
+    wait_for_ask(window)
+
+    assert "session:" in window.ask_status.text()
+    assert "/2,000 tokens" in window.ask_status.text()
+
+
 def test_a_skipped_tool_is_explained_under_the_answer(app, tmp_path) -> None:
     def asker(question: str, **toggles: bool) -> Outcome:
         return Outcome(notes=("search: needs setup (no provider is usable)",))

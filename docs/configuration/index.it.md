@@ -37,7 +37,7 @@ schema_version = 2
 active_profile = "default"
 
 [app]
-language = "en"          # en | it
+language = "en"          # locale dell'interfaccia; quelle disponibili le elenca --i18n-status
 safe_mode = false        # forza ricerca, memoria e MCP su off
 
 [provider]
@@ -46,20 +46,20 @@ model = "echo-1"
 max_tokens = 700
 
 [capture]
-backend = "auto"         # auto | windows_capture | mss | fake
+backend = "auto"         # auto | windows_capture | mss | wayland_portal | fake
 max_width = 1280
 
 [delivery]
 channels = ["panel"]
 
 [search]
-enabled = false
+enabled = true           # attiva per default; dice "needs setup" finché non c'è un provider
 
 [memory]
-enabled = false
+enabled = true           # attiva per default, sqlite-vec locale
 
 [mcp]
-enabled = false
+enabled = false          # spenta finché non configuri un server
 
 [profiles.default]
 game = ""
@@ -134,3 +134,17 @@ insieme, ognuno con il proprio percorso puntato. La GUI ricarica il file quando
 cambia su disco; niente viene applicato a metà. `coachhud --doctor` stampa il file
 in uso, la sua versione di schema, il profilo attivo e il suo contesto di gioco:
 uno screenshot del doctor racconta tutta la storia.
+
+## Budget di sessione
+
+`provider.budget_tokens_per_session` (default 200.000) e
+`provider.budget_requests_per_session` (default `0`, illimitato) sono un limite netto,
+non un avviso. Ogni richiesta inviata viene contata per id di provider, e raggiunto un
+tetto la richiesta successiva viene rifiutata con un messaggio che nomina il tetto,
+quanto ha speso la sessione e le due chiavi da alzare. `0` disattiva un tetto.
+
+I contatori appartengono a una sessione — la finestra, un `--ask`, un giro dei trigger —
+e ripartono da zero quando riparte l'app. Salvare un tetto nuovo lo applica subito e
+conserva quanto la sessione ha già speso, quindi alzarlo fa passare la richiesta
+successiva. La spesa compare nella riga di stato sotto la risposta e nella riga `budget`
+di `coachhud --doctor`.

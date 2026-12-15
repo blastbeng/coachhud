@@ -63,6 +63,16 @@
     - tests/test_ui_onboarding.py::test_the_provider_page_lists_the_catalog_and_warns_about_tier_c
     - tests/test_provider_settings.py::test_switching_provider_updates_endpoint_and_model
 
+- id: provider.session_budget
+  name: The per-session token and request ceiling, enforced and visible
+  milestone: M2
+  state: works
+  tests:
+    - tests/test_budget.py::test_a_spent_token_cap_refuses_the_next_ask_and_names_the_numbers
+    - tests/test_budget.py::test_the_request_cap_stops_a_tool_loop_instead_of_overrunning
+    - tests/test_budget.py::test_the_doctor_reports_the_ceiling
+    - tests/test_ui_main.py::test_the_status_line_shows_what_the_session_spent
+
 - id: provider.connection_test
   name: A connection test that reports instead of raising
   milestone: M2

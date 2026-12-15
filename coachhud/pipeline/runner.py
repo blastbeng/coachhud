@@ -43,6 +43,7 @@ from coachhud.pipeline.log import RequestLog
 from coachhud.pipeline.prompt import PromptError, language_name, render_prompt
 from coachhud.pipeline.store import effective_prompt
 from coachhud.providers import Completion, Provider, ProviderError, ToolSpec
+from coachhud.providers.budget import BudgetExceeded, SessionBudget
 from coachhud.providers.registry import create as create_provider
 from coachhud.search import SearchError, SearchService, search_enabled
 from coachhud.security.untrusted import fence
@@ -77,6 +78,10 @@ class PipelineBusy(PipelineError):
     """A request is already in flight."""
 
 
+class PipelineBudgetSpent(PipelineError):
+    """The session budget is spent: the next ask would overrun the configured cap."""
+
+
 @dataclass(frozen=True)
 class AskOutcome:
     """One completed ask, with everything the UI and the log need."""
@@ -91,6 +96,7 @@ class AskOutcome:
     memories: tuple[str, ...] = ()
     tool_calls: tuple[str, ...] = ()
     elapsed_ms: int = 0
+    budget: str = ""
     log_line: Mapping[str, object] | None = None
 
     @property
@@ -104,10 +110,11 @@ class AskOutcome:
         searches = f", {len(self.searches)} search(es)" if self.searches else ""
         memories = f", {len(self.memories)} recollection(s)" if self.memories else ""
         calls = f", {len(self.tool_calls)} tool call(s)" if self.tool_calls else ""
+        spent = f", {self.budget}" if self.budget else ""
         return (
             f"{self.answer.provider}/{self.answer.model} in {self.elapsed_ms} ms, "
             f"{self.completion.usage.total_tokens} tokens, {frame}{searches}{memories}{calls}, "
-            f"delivery: {self.report.summary()}"
+            f"delivery: {self.report.summary()}{spent}"
         )
 
     def status_line(self) -> str:
@@ -174,6 +181,7 @@ class Pipeline:
         self._clock = clock
         self._lock = threading.Lock()
         self._last: AskOutcome | None = None
+        self._budget = SessionBudget.from_config(config)
 
     # -- lazily built collaborators -------------------------------------------
 
@@ -226,6 +234,22 @@ class Pipeline:
         """Return True while one ask is in flight."""
         return self._lock.locked()
 
+    @property
+    def budget(self) -> SessionBudget:
+        """Return the spend of this session, with the caps the configuration asks for."""
+        return self._budget.apply(self.config)
+
+    def _provider_label(self) -> str:
+        """Return the provider id the counters are kept under."""
+        return str(self.config.get("provider.id", "echo") or "echo")
+
+    def _check_budget(self) -> None:
+        """Refuse the next request once the session cap is spent, naming it."""
+        try:
+            self.budget.check(self._provider_label())
+        except BudgetExceeded as exc:
+            raise PipelineBudgetSpent(str(exc)) from exc
+
     # -- the ask --------------------------------------------------------------
 
     def ask(
@@ -245,6 +269,11 @@ class Pipeline:
         """Answer one question about the attached window, or raise :class:`PipelineError`."""
         if not self._lock.acquire(blocking=False):
             raise PipelineBusy("a request is already in flight")
+        try:
+            self._check_budget()
+        except PipelineError:
+            self._lock.release()
+            raise
         log = applog.logger(__name__)
         asked = question.strip() or DEFAULT_QUESTION
         log.info(
@@ -442,6 +471,7 @@ class Pipeline:
             memories=tuple(hit.entry.text for hit in hits),
             tool_calls=tool_calls,
             elapsed_ms=elapsed_ms,
+            budget=self.budget.describe(self._provider_label()),
             log_line=record,
         )
 
@@ -463,6 +493,28 @@ class Pipeline:
         return 1
 
     # -- the provider, with an optional search tool -----------------------------
+
+    def _complete(
+        self,
+        conversation: Sequence[Mapping[str, object]],
+        *,
+        images: Sequence[bytes] | None = None,
+        tools: Sequence[ToolSpec] | None = None,
+    ) -> Completion:
+        """Run one model request, counting it against the session budget.
+
+        Every request goes through here, which is what makes
+        ``provider.budget_tokens_per_session`` and ``provider.budget_requests_per_session``
+        a hard stop instead of a suggestion: a cap reached in the middle of a tool loop
+        stops the loop with the same actionable sentence as the next ask would get.
+        """
+        self._check_budget()
+        try:
+            completion = self.provider.complete(conversation, images=images, tools=tools)
+        except ProviderError as exc:
+            raise PipelineError(str(exc)) from exc
+        self.budget.record(self._provider_label(), completion.usage)
+        return completion
 
     def _ask_provider(
         self,
@@ -487,10 +539,7 @@ class Pipeline:
             tools.append(SEARCH_TOOL)
         tools.extend(spec for _, spec in bindings)
         offered = tools or None
-        try:
-            completion = self.provider.complete(conversation, images=images, tools=offered)
-        except ProviderError as exc:
-            raise PipelineError(str(exc)) from exc
+        completion = self._complete(conversation, images=images, tools=offered)
         if offered is None:
             return completion, (), ()
 
@@ -539,10 +588,7 @@ class Pipeline:
                     }
                 except PromptError as exc:
                     raise PipelineError(f"the system prompt is unusable: {exc}") from exc
-            try:
-                completion = self.provider.complete(conversation, tools=offered)
-            except ProviderError as exc:
-                raise PipelineError(str(exc)) from exc
+            completion = self._complete(conversation, tools=offered)
         return completion, tuple(queries), tuple(calls_made)
 
     def _tool_round_limit(self, has_search: bool, has_mcp: bool) -> int:
@@ -577,10 +623,7 @@ class Pipeline:
                     "content": "the search budget for this request is used; answer now",
                 }
             )
-        try:
-            return self.provider.complete(conversation)
-        except ProviderError as exc:
-            raise PipelineError(str(exc)) from exc
+        return self._complete(conversation)
 
     def _tool_result(
         self,

@@ -36,7 +36,7 @@ schema_version = 2
 active_profile = "default"
 
 [app]
-language = "en"          # en | it
+language = "en"          # UI locale; any catalog listed by --i18n-status
 safe_mode = false        # force search, memory and MCP off
 
 [provider]
@@ -45,20 +45,20 @@ model = "echo-1"
 max_tokens = 700
 
 [capture]
-backend = "auto"         # auto | windows_capture | mss | fake
+backend = "auto"         # auto | windows_capture | mss | wayland_portal | fake
 max_width = 1280
 
 [delivery]
 channels = ["panel"]
 
 [search]
-enabled = false
+enabled = true           # on by default; reports "needs setup" until a provider exists
 
 [memory]
-enabled = false
+enabled = true           # on by default, local sqlite-vec
 
 [mcp]
-enabled = false
+enabled = false          # off until you configure a server
 
 [profiles.default]
 game = ""
@@ -129,3 +129,16 @@ The loader validates the whole tree on every load and reports every problem at o
 each with its dotted path. The GUI reloads the file when it changes on disk; nothing
 is applied half-way. `coachhud --doctor` prints the file in use, its schema version,
 the active profile and its play context: one doctor screenshot tells the whole story.
+
+## Session budget
+
+`provider.budget_tokens_per_session` (default 200,000) and
+`provider.budget_requests_per_session` (default `0`, unlimited) are a hard stop, not a
+warning. Every request the app sends is counted per provider id, and once a cap is
+reached the next ask is refused with a message naming the cap, what the session spent
+and the two keys to raise. `0` disables a cap.
+
+The counters belong to one session — the window, one `--ask`, one trigger run — and
+start from zero when the app does. Saving a new cap applies immediately and keeps what
+the session already spent, so raising it lets the next ask through. The spend is shown
+on the status line under the answer and as the `budget` line of `coachhud --doctor`.
