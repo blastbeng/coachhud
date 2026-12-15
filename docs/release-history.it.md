@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.13.1](https://github.com/blastbeng/coachhud/releases/tag/v1.13.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.13.0](https://github.com/blastbeng/coachhud/releases/tag/v1.13.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.12.0](https://github.com/blastbeng/coachhud/releases/tag/v1.12.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.11.0](https://github.com/blastbeng/coachhud/releases/tag/v1.11.0) | La voce dice che sta parlando | L'intestazione della risposta mostra `Sto parlando…` e attiva `Interrompi la voce` mentre la risposta viene letta; il pulsante chiude questa frase e la risposta successiva parla di nuovo, restando distinto dal mute persistente, e l'indicatore si spegne da solo quando la risposta finisce. Interrompere una risposta letta dal cloud ora zittisce davvero il lettore, che prima continuava dopo la cancellazione del file. La finestra possiede il router di consegna che passa alla pipeline, quindi il pulsante ferma la stessa voce con cui la richiesta parla; un pulsante ghost disabilitato viene attenuato invece di sembrare premibile, e la harness remota legge un solo dotenv scelto da `COACHHUD_BUILD_ENV`, così un host locale dello sviluppatore non può più rendere rosso il gate offline |

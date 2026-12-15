@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-15
+
+### Fixed
+
+- The delivery thread helper no longer drags QtGui into a headless run. `run_in_gui_thread`
+  lives in `coachhud/delivery/qtutil.py`, which imported `QtGui` and `QtWidgets` at module
+  load; those need `libEGL`, so on a runner without it the import raised `libEGL.so.1: cannot
+  open shared object file` and the `delivery` and `pipeline` self-tests failed even though
+  they use recording channels and touch no widget. The painting helpers now import QtGui and
+  QtWidgets lazily, inside the calls that paint, so the thread boundary is usable with no
+  display. The toast surface test also polishes the widget and processes events before it
+  renders, and guards the sampled pixel against a too-small image, so a slow or HiDPI runner
+  cannot measure an unexposed translucent window as fully transparent.
+
 ## [1.13.0] - 2026-12-15
 
 ### Added
@@ -1487,7 +1501,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.13.1...HEAD
+[1.13.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.1
 [1.13.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.13.0
 [1.12.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.12.0
 [1.11.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.11.0
