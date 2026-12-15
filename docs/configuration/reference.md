@@ -118,6 +118,8 @@ How an answer reaches the player, and how loud it is.
 | `delivery.tts_volume` | number — min 0, max 1 | `1.0` | Speaking volume from 0.0 to 1.0. |
 | `delivery.tts_max_chars` | integer — min 50, max 4000 | `600` | Characters spoken from one answer. |
 | `delivery.tts_template` | string | `"{{answer}}"` | Spoken text; keep it short, the voice reads it aloud. |
+| `delivery.tts_sentences` | integer — min 1, max 6 | `2` | Sentences the voice reads: the answer is cut here, because nobody follows a monologue while playing. |
+| `delivery.tts_spell_numbers` | boolean | `false` | Read every digit of a number one by one, for the languages in which the voice gets a number wrong. |
 | `delivery.history_max_entries` | integer — min 10, max 10000 | `500` | Answers kept in the local history file. |
 | `delivery.history_template` | string | `"{{answer}}"` | Text stored in the history for each answer. |
 | `delivery.clipboard_copy` | boolean | `false` | Allow the clipboard channel to keep the last answer on the clipboard. |

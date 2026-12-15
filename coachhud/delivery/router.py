@@ -26,6 +26,7 @@ from coachhud.delivery.base import (
 )
 from coachhud.delivery.clipboard import ClipboardBackend, create_clipboard
 from coachhud.delivery.history import HistoryStore
+from coachhud.delivery.spoken import DEFAULT_SENTENCES, spoken_form
 from coachhud.delivery.templates import TemplateError, prepare
 from coachhud.delivery.tts import Speaker, VoiceChoice, create_speaker, voice_for_locale
 from coachhud.theme import Theme
@@ -215,12 +216,13 @@ class TtsChannel:
         return self._muted
 
     def deliver(self, text: str, answer: Answer, config: Config) -> ChannelResult:
-        """Queue the answer for the voice and return immediately."""
+        """Speak the spoken form of the answer, replacing whatever was being spoken."""
         if not config.get("delivery.tts_enabled"):
             return ChannelResult(self.name, SKIPPED, "delivery.tts_enabled is off")
         if self._muted:
             return ChannelResult(self.name, SKIPPED, "muted")
-        if not text.strip():
+        spoken = self.spoken(text, config)
+        if not spoken:
             return ChannelResult(self.name, SKIPPED, "there is nothing to speak")
         choice = self.voice
         if self._injected is None and not choice.speaks:
@@ -229,25 +231,44 @@ class TtsChannel:
             self.notice = choice.describe()
             return ChannelResult(self.name, SKIPPED, self.notice)
         with self._lock:
+            # A new answer replaces the one being spoken: the panel already shows the new
+            # advice, and a queue of old utterances would talk over the game for a minute.
+            self._drop_pending()
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, name="coachhud-tts", daemon=True)
                 self._thread.start()
             self._idle.clear()
-            self._queue.put(text)
+            self._queue.put(spoken)
         detail = f"queued on {self.speaker.describe()}"
         if self._injected is None:
             detail = f"queued on {choice.describe()}; {detail}"
         return ChannelResult(self.name, SENT, detail)
 
-    def mute(self) -> None:
-        """Instant mute: drop what is queued and stop the voice."""
-        self._muted = True
+    def spoken(self, text: str, config: Config) -> str:
+        """Return the spoken form of one channel render: flat, expanded and capped."""
+        sentences = int(
+            config.get("delivery.tts_sentences", DEFAULT_SENTENCES) or DEFAULT_SENTENCES
+        )
+        return spoken_form(
+            text,
+            locale=self.locale(),
+            sentences=sentences,
+            spell_numbers=bool(config.get("delivery.tts_spell_numbers")),
+        )
+
+    def _drop_pending(self) -> None:
+        """Stop the voice and empty the queue, so at most one utterance is ever pending."""
         while True:
             try:
                 self._queue.get_nowait()
             except queue.Empty:
                 break
         self.speaker.stop()
+
+    def mute(self) -> None:
+        """Instant mute: drop what is queued and stop the voice."""
+        self._muted = True
+        self._drop_pending()
         self._idle.set()
 
     def unmute(self) -> None:

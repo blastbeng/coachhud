@@ -458,6 +458,22 @@ SECTIONS: tuple[Section, ...] = (
                 "Spoken text; keep it short, the voice reads it aloud.",
             ),
             Field(
+                "tts_sentences",
+                "int",
+                2,
+                "Sentences the voice reads: the answer is cut here, because nobody follows "
+                "a monologue while playing.",
+                minimum=1,
+                maximum=6,
+            ),
+            Field(
+                "tts_spell_numbers",
+                "bool",
+                False,
+                "Read every digit of a number one by one, for the languages in which the "
+                "voice gets a number wrong.",
+            ),
+            Field(
                 "history_max_entries",
                 "int",
                 500,

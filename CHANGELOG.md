@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The voice reads a spoken form, not the panel. `delivery.tts_template` is rendered and then
+  flattened by `coachhud/delivery/spoken.py`: fenced code drops, inline code loses its
+  backticks, URLs disappear and a markdown link keeps its label, headings, bullets and table
+  pipes become words, emoji are removed, and the truncation notices of the other channels are
+  never read aloud. `delivery.tts_sentences` (default 2) cuts the answer to its first
+  sentences, so the voice opens with the advice instead of finishing a paragraph after the
+  fight, and the sentence split keeps decimals and honorifics whole. The known abbreviations of
+  the answer language are expanded (`e.g.` reads `for example`, `es.` reads `per esempio`), and
+  `delivery.tts_spell_numbers` reads every digit one by one for the languages whose voice gets a
+  number wrong — tables ship for `en`, `it`, `de`, `fr`, `es`, `pt` and `ru`, and any other
+  language is spoken as written rather than mangled by a guess. Both new keys are in the Voice
+  tab, in the generated reference and in `--dump-config`.
+
+### Fixed
+
+- A new answer cancels the one being spoken. `TtsChannel.deliver()` queued every utterance, so
+  asking twice made the voice read the first advice to the end before starting the second, with
+  the panel already showing the new one; the queue is also capped at one utterance now, which is
+  what continuous mode with the voice on needs. Mute and the new cancel path share one drain.
+
 ## [1.9.0] - 2026-12-15
 
 ### Added

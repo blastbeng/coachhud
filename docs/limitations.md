@@ -47,6 +47,11 @@ process.
   when the target is not attached.
 - **Voice output depends on the provider or the system voice.** There is no bundled neural voice;
   quality and language support vary, and TTS can fail without blocking the text answer.
+- **The spoken form is expanded, not translated.** Abbreviation and digit tables ship for `en`,
+  `it`, `de`, `fr`, `es`, `pt` and `ru`; another answer language is spoken as written, and a
+  language whose voice reads digits badly without a table keeps its digits.
+- **The voice starts when the answer is complete**, not with its first sentence: streaming
+  synthesis is not implemented yet.
 - **No hotkey is required** for any feature; the hotkey is an optional accelerator and can be
   unbound.
 - **Continuous mode only re-asks.** It never plays, never decides an input and is off by default

@@ -16,7 +16,7 @@ game.*
 | --- | --- | --- |
 | `panel` | A persistent overlay panel that stays until the next answer. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
 | `toast` | Short-lived popup that disappears on its own. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
-| `tts` | Speaks the answer through a voice; never blocks. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars` |
+| `tts` | Speaks the answer through a voice; never blocks. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars`, `tts_sentences`, `tts_spell_numbers` |
 | `history` | Appends every answer to a local, searchable file. | `history_max_entries`, `history_template` |
 | `clipboard` | Keeps the last answer on the clipboard. | `clipboard_copy`, `clipboard_template` |
 
@@ -151,6 +151,37 @@ What an id means depends on the backend, and the backend says so rather than gue
 
 The language is always sent to the system voice, so even an id the platform does not know
 produces an answer read in the right language instead of the wrong one.
+
+### What the voice reads
+
+The spoken text is its own render, never the panel text: `tts_template` is rendered, then the
+result is flattened into something a voice can read without spelling punctuation.
+
+```toml
+[delivery]
+tts_template = "{{answer}}"
+tts_sentences = 2          # the answer is cut here
+tts_spell_numbers = false  # read 450 as "four five zero"
+```
+
+Before synthesis:
+
+- fenced code blocks are dropped, and inline code loses its backticks;
+- URLs disappear, and a markdown link keeps its label only;
+- markdown markers, headings, bullets and table pipes become plain words;
+- emoji are removed;
+- the truncation notices of the other channels (`… (truncated)`) are never read;
+- the known abbreviations of the answer language are expanded — `e.g.` becomes `for example`,
+  `es.` becomes `per esempio`;
+- the text is cut to its first `tts_sentences` sentences, so the voice starts with the advice
+  instead of finishing a paragraph after the fight;
+- with `tts_spell_numbers = true` every digit is read one by one, which is what an id, a level
+  or a cooldown needs.
+
+The abbreviation and digit tables ship for `en`, `it`, `de`, `fr`, `es`, `pt` and `ru`; in any
+other language the text is spoken as the model wrote it, never mangled by a guess. A new answer
+cancels the sentence being spoken and replaces it: the queue never holds more than one
+utterance, so asking twice does not leave the voice a minute behind the screen.
 
 ## History
 

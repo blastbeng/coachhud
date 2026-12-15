@@ -49,6 +49,11 @@ mai il processo di un gioco.
 - L'**uscita vocale dipende dal provider o dalla voce di sistema.** Non c'è una voce neurale
   inclusa; qualità e supporto linguistico variano, e il TTS può fallire senza bloccare la risposta
   testuale.
+- Il **testo parlato viene espanso, non tradotto.** Le tabelle di abbreviazioni e cifre esistono
+  per `en`, `it`, `de`, `fr`, `es`, `pt` e `ru`; un'altra lingua viene letta come è scritta, e una
+  lingua la cui voce legge male le cifre senza una tabella se le tiene così.
+- **La voce parte a risposta completa**, non con la prima frase: la sintesi in streaming non è
+  ancora implementata.
 - **Nessuna funzione richiede una hotkey**: la hotkey è un acceleratore opzionale e può essere
   scollegata.
 - La **modalità continua si limita a richiedere di nuovo.** Non gioca, non decide un input ed è

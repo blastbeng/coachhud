@@ -16,7 +16,7 @@ gioco.*
 | --- | --- | --- |
 | `panel` | Pannello overlay persistente che resta fino alla risposta successiva. | `panel_anchor`, `panel_monitor`, `panel_width`, `panel_opacity`, `panel_max_lines`, `panel_auto_hide_s` |
 | `toast` | Popup breve che sparisce da solo. | `toast_corner`, `toast_duration_ms`, `toast_max_queue`, `toast_stack`, `toast_max_lines` |
-| `tts` | Legge la risposta a voce; non blocca mai. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars` |
+| `tts` | Legge la risposta a voce; non blocca mai. | `tts_enabled`, `tts_backend`, `tts_voice`, `tts_voices`, `tts_rate`, `tts_volume`, `tts_max_chars`, `tts_sentences`, `tts_spell_numbers` |
 | `history` | Aggiunge ogni risposta a un file locale ricercabile. | `history_max_entries`, `history_template` |
 | `clipboard` | Tiene l'ultima risposta negli appunti. | `clipboard_copy`, `clipboard_template` |
 
@@ -152,6 +152,38 @@ Cosa significhi un id dipende dal backend, e il backend lo dice invece di indovi
 
 La lingua viene sempre passata alla voce di sistema, quindi anche un id che la piattaforma non
 conosce produce una risposta letta nella lingua giusta invece che in quella sbagliata.
+
+### Cosa legge la voce
+
+Il testo parlato è un render suo, mai il testo del pannello: viene reso `tts_template` e poi il
+risultato viene appiattito in qualcosa che una voce può leggere senza compitare la punteggiatura.
+
+```toml
+[delivery]
+tts_template = "{{answer}}"
+tts_sentences = 2          # la risposta viene tagliata qui
+tts_spell_numbers = false  # leggi 450 come "quattro cinque zero"
+```
+
+Prima della sintesi:
+
+- i blocchi di codice spariscono, e il codice in linea perde gli apici inversi;
+- gli URL spariscono, e un link markdown tiene solo l'etichetta;
+- i marcatori markdown, i titoli, gli elenchi e le barre delle tabelle diventano parole normali;
+- le emoji vengono rimosse;
+- gli avvisi di troncamento degli altri canali (`… (truncated)`) non vengono mai letti;
+- le abbreviazioni note della lingua della risposta vengono espanse — `e.g.` diventa
+  `for example`, `es.` diventa `per esempio`;
+- il testo viene tagliato alle prime `tts_sentences` frasi, così la voce parte con il consiglio
+  invece di finire un paragrafo a combattimento finito;
+- con `tts_spell_numbers = true` ogni cifra viene letta una per una, che è quello che serve a un
+  id, a un livello o a un cooldown.
+
+Le tabelle di abbreviazioni e cifre esistono per `en`, `it`, `de`, `fr`, `es`, `pt` e `ru`; in
+qualsiasi altra lingua il testo viene letto come l'ha scritto il modello, mai storpiato da
+un'ipotesi. Una nuova risposta annulla la frase in corso e la sostituisce: la coda non tiene mai
+più di una frase, quindi chiedere due volte non lascia la voce un minuto indietro rispetto allo
+schermo.
 
 ## Cronologia
 

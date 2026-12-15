@@ -22,6 +22,7 @@ import httpx
 from coachhud.catalog import CatalogError, ProviderSpec, get_spec
 from coachhud.config import Config
 from coachhud.delivery.base import DeliveryError
+from coachhud.delivery.spoken import split_locale
 from coachhud.delivery.templates import brief
 from coachhud.providers.keys import resolve_api_key
 
@@ -76,15 +77,6 @@ class VoiceChoice:
             "default": "delivery.tts_voice",
         }.get(self.source, self.source)
         return f"{self.voice} for {self.locale} (from {where})"
-
-
-def split_locale(code: str) -> tuple[str, str]:
-    """Return the normalised locale and its base language: ``ru-RU`` gives ``("ru-RU", "ru")``."""
-    cleaned = str(code or "").strip().replace("_", "-")
-    if not cleaned:
-        return "", ""
-    base = cleaned.split("-")[0].lower()
-    return cleaned, base
 
 
 def voice_for_locale(config: Config, locale: str | None = None) -> VoiceChoice:
