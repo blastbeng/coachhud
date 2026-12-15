@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.10.0](https://github.com/blastbeng/coachhud/releases/tag/v1.10.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.9.0](https://github.com/blastbeng/coachhud/releases/tag/v1.9.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.8.0](https://github.com/blastbeng/coachhud/releases/tag/v1.8.0) | Un numero è un plurale, non una parentesi | Cinque stringhe dell'interfaccia smettono di leggersi `tool(s)`: una frase con un numero è una chiave base più le forme plurali che la lingua richiede, scelte con le categorie CLDR, e `i18n-status --check` rifiuta un catalogo a cui ne manca una — cosa che ha anche smascherato un generatore che perdeva ogni forma russa dal catalogo compilato che la finestra legge davvero. Il gate visivo rende una sola lingua con `--locale` e fallisce sul tofu, confrontando ogni carattere con il riquadro che dipinge un codepoint non mappato |
 | [1.7.0](https://github.com/blastbeng/coachhud/releases/tag/v1.7.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
