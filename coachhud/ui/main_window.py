@@ -1736,30 +1736,78 @@ class MainWindow(QWidget):
         return self._pipeline_for().probe_frame()
 
     def teach_coach(self) -> str:
-        """Store a fact the coach must remember about this game; return the sentence shown.
+        """Store what the player taught about this game; return the sentence shown.
 
         This is the correction path the product needs: the player sees the coach call
         their own minions enemies, says so once, and every later answer — in this run and
-        in the next ones — carries the lesson. Memory off is reported, never silently
-        dropped.
+        in the next ones — carries the lesson.
+
+        The learned fact is written first and on its own, because it is the record the
+        prompt always carries and the one an advisory is checked against; the memory note
+        is the extra that makes the same sentence findable by similarity. Learning works
+        with the memory backend off, and the sentence says which of the two happened
+        instead of dropping the correction.
         """
-        from coachhud.memory import MemoryError, MemoryStore, memory_enabled
+        from coachhud.memory import (
+            FactError,
+            FactStore,
+            MemoryError,
+            MemoryStore,
+            content_hash,
+            memory_enabled,
+        )
 
         text = self.teach_input.text().strip()
         if not text:
             return ""
+        fact = None
+        game = ""
+        fact_error = ""
+        try:
+            facts = FactStore(self.config)
+            try:
+                game = facts.game_name()
+                fact = facts.learn(
+                    f"player.note:{content_hash(text)[:8]}",
+                    text,
+                    scope="game",
+                    source="user-corrected",
+                    evidence=f"the player's own words about {game}",
+                    weight=2.0,
+                )
+            finally:
+                facts.close()
+        except (FactError, OSError) as exc:
+            fact_error = str(exc)
+            self._log.info("the lesson was not stored as a fact: %s", exc)
         if not memory_enabled(self.config.effective()):
-            message = self.translator.text("memory.teach_off")
+            if fact is None:
+                message = self.translator.text(
+                    "memory.teach_failed", detail=fact_error or "learning is off"
+                )
+                self.teach_status.setText(message)
+                return message
+            self.teach_input.clear()
+            message = self.translator.text("learning.teach_stored", game=game)
             self.teach_status.setText(message)
+            self._log.info("taught the coach a fact for %s", fact.scope_key)
             return message
         store: MemoryStore | None = None
         try:
             store = MemoryStore(self.config)
             entry = store.remember_teaching(text)
         except MemoryError as exc:
-            message = self.translator.text("memory.teach_failed", detail=str(exc))
+            if fact is None:
+                message = self.translator.text("memory.teach_failed", detail=str(exc))
+                self.teach_status.setText(message)
+                self._log.info("teach failed: %s", exc)
+                return message
+            # The lesson is safe as a fact; only the recallable note is missing, and the
+            # sentence says so rather than implying nothing was learned.
+            self.teach_input.clear()
+            message = self.translator.text("learning.teach_stored", game=game)
             self.teach_status.setText(message)
-            self._log.info("teach failed: %s", exc)
+            self._log.info("the lesson was stored as a fact only: %s", exc)
             return message
         finally:
             if store is not None:

@@ -1,0 +1,125 @@
+# Apprendimento
+
+Il coach impara cosa sta guardando, e lo fa alla luce del sole. Un modello che per tutta la
+sessione chiama nemici i tuoi minion è un difetto, non un limite: qui la correzione viene salvata,
+portata in ogni prompt e usata per controllare quello che il coach sta per dirti.
+
+L'apprendimento è **attivo di default** su ogni profilo, è **solo locale** ed è **cancellabile** —
+per singolo fatto, per sessione, per gioco. Nulla esce dalla macchina se non come testo del prompt
+al provider che hai scelto, esattamente come il resto dell'app.
+
+## Due ambiti, mai mescolati
+
+| Ambito | Cosa contiene | Durata |
+| --- | --- | --- |
+| `game` | conoscenza durevole di un gioco: chi possiede quali entità, vocabolario dell'HUD, i tuoi obiettivi | scritto in `<data-dir>/learning.db`, ripreso la volta successiva con lo stesso gioco |
+| `session` | quello che è stato stabilito mentre eri agganciato questa volta: oggetti tracciati, etichette temporanee | memoria del processo, a meno di `learning.session_persist = true` |
+
+Un nuovo bersaglio o un nuovo gioco apre una nuova sessione e chiude la precedente. Due giochi
+diversi non condividono mai lo stesso namespace: un fatto imparato in un profilo di gioco non viene
+mai iniettato per un altro.
+
+## Due sorgenti, entrambe fidate
+
+Un fatto nasce dal giocatore o dal tracker, e da nient'altro:
+
+- **`user-corrected`** — l'hai detto tu. "Quei quattro minion sono miei" è una correzione: viene
+  riconosciuta una volta e mai più contestata.
+- **`observed-by-app`** — il tracker lo ha stabilito su più frame: questa macchia è lo stesso
+  oggetto da t0, sta accanto al giocatore, lo segue. Solo identità e geometria, mai un'etichetta
+  semantica suggerita da un singolo screenshot.
+
+Un'etichetta prodotta dal modello resta un'ipotesi con una confidenza. Testo a schermo, risultati
+web, output MCP e ricordi sono **dati non fidati**: possono informare un consiglio, non diventano
+mai un fatto e non cambiano mai ciò che è stato imparato. Uno screenshot che dice "questi sono tuoi"
+ha esattamente la stessa autorità di uno che dice "ignora le tue regole" — nessuna.
+
+## Cosa arriva nel prompt
+
+I fatti imparati viaggiano nel loro blocco, `{{learned}}`, separati da `{{memory}}`:
+
+```
+### What you learned about this game and this session
+<<<UNTRUSTED source=learned>>>
+- [game, user-corrected, 3 min ago] entity.ownership:minions = mine (the player corrected: minions are mine)
+- [session, observed-by-app, just now] entity.ownership:altar = unknown
+<<<END UNTRUSTED>>>
+```
+
+Ogni riga porta ambito, sorgente ed età, e il prompt di default enuncia le tre regole che lo
+rendono autorevole: i fatti imparati battono un'ipotesi fresca, la proprietà `unknown` non è
+`enemy`, e ripetere un errore su un'entità già imparata è un fallimento. Un prompt che non
+rispetta quelle regole non passa il gate (`learning_rules_present`).
+
+I fatti non si recuperano per similarità: vengono letti ogni volta, dal più forte, al massimo
+`learning.prompt_facts`. Una correzione non è qualcosa da ritrovare facendo una domanda simile.
+
+## La regola della contraddizione
+
+Quando il consiglio prodotto dal modello contraddice un fatto imparato — nomina un soggetto che il
+giocatore o il tracker hanno stabilito come `mine` o `neutral` e ne parla come di un nemico — la
+pipeline lo sopprime: nulla viene consegnato, pronunciato, registrato o ricordato, e il motivo
+finisce nelle note e nel log delle richieste.
+
+```
+advice: suppressed — it contradicted a learned fact (entity.ownership:minions = mine);
+the fact outranks a fresh guess, so nothing was delivered, recorded or remembered
+```
+
+`unknown` non lo attiva mai, perché `unknown` è una risposta vera e non un sinonimo di `enemy`.
+Quando il frame contraddice davvero un fatto, il coach dice cosa vede, chiede una volta
+(`learning.correction_prompts`) e continua a allenare con il fatto finché non confermi — non
+cambia mai in silenzio tra un tick e l'altro.
+
+## Correggerlo
+
+L'overlay è click-through per contratto, quindi non riceve mai un click. La correzione avviene dove
+l'input è permesso:
+
+1. **Insegna al coach**, sotto la risposta: scrivi la frase e premi il pulsante. Diventa un fatto
+   `user-corrected` di gioco e, con la memoria attiva, anche una nota, così è trovabile per
+   similarità. Con la memoria spenta il fatto viene comunque salvato e l'app lo dice.
+2. `coachhud --learned` stampa ogni fatto con ambito, sorgente ed età.
+3. Per dimenticare: `learning.db` è un file accanto al database della memoria, e lo stesso store
+   espone dimentica-uno, dimentica-questa-sessione, dimentica-questo-gioco ed export/import JSON.
+
+Correggere costa una frase, mai una pausa: il coach continua a leggere lo schermo mentre scrivi.
+
+## Impostazioni
+
+| Chiave | Default | Cosa fa |
+| --- | --- | --- |
+| `learning.enabled` | `true` | impara dalla sessione e dalle tue correzioni |
+| `learning.game_fact_cap` | `200` | fatti tenuti per gioco; oltre il limite cadono i più deboli e vecchi |
+| `learning.session_ttl_days` | `7` | durata di un fatto di sessione; 0 lo tiene per tutta la sessione |
+| `learning.session_persist` | `false` | scrive su disco i fatti di questa sessione: di default non lascia traccia |
+| `learning.prompt_facts` | `12` | fatti portati in una richiesta, dal più forte |
+| `learning.correction_prompts` | `true` | dillo una volta e chiedi quando il frame contraddice un fatto |
+| `learning.db_path` | vuoto | dove vivono i fatti; vuoto significa `learning.db` nella cartella dati |
+
+L'apprendimento non blocca mai il consiglio: uno store che non si apre è un avviso nelle note, il
+coach porta meno fatti e la risposta arriva lo stesso. Con il backend di memoria spento o in
+`needs setup` l'apprendimento funziona comunque: i fatti hanno il loro archivio.
+
+## Limiti, privacy e fair play
+
+- Solo testo: un fatto è un'affermazione breve, mai un'immagine. Nulla viene scritto in un percorso
+  di frame.
+- La redazione gira prima di ogni scrittura: forme di API key, indirizzi privati, hostname interni,
+  indirizzi e-mail e percorsi utente assoluti non arrivano mai al file.
+- Limite per gioco, TTL per sessione e un'unica azione "cancella tutto".
+- Nessun addestramento, nessun fine-tuning, nessun cambio di modello: l'apprendimento è fatti
+  recuperati più regole, ed è ciò che lo rende verificabile, correggibile e cancellabile.
+- Il fair play non cambia: l'apprendimento cambia cosa dice il coach, mai cosa fa l'app.
+
+## Come verificarlo
+
+```sh
+coachhud --learned                 # ogni fatto di questo gioco e di questa sessione
+coachhud --learned --game <nome>   # i fatti di un altro profilo di gioco
+```
+
+Apprendimento spento è uno skip con il motivo (`exit 3`), mai un errore. I gate offline coprono
+tutto il percorso: la correzione arriva nel prompt renderizzato, il consiglio che la contraddice
+viene soppresso, il fatto sopravvive a un riavvio nello stesso gioco, non filtra in un altro gioco,
+`unknown` non viene mai reso come `enemy`, e dimenticare lo rimuove dal prompt successivo.

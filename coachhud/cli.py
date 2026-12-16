@@ -49,6 +49,7 @@ EPILOG = """\
 examples:
   coachhud                             open the window: window state, Ask now, settings
   coachhud --gui                       open the window explicitly
+  coachhud --learned [--game <id>]     print what the coach learned for this game
   coachhud --dump-theme                print the tokens every surface is painted with
   coachhud --providers                 list providers with their capabilities
   coachhud --list-windows              list attachable windows
@@ -112,6 +113,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--gui",
         action="store_true",
         help="open the window; a bare 'coachhud' does the same when a display exists",
+    )
+    parser.add_argument(
+        "--learned",
+        action="store_true",
+        help="print what the coach learned for this game and this session",
+    )
+    parser.add_argument(
+        "--game",
+        metavar="NAME",
+        help="with --learned: read the facts of this game instead of the active profile's",
     )
     parser.add_argument(
         "--dump-theme",
@@ -496,6 +507,37 @@ def _print_triggers(config: Config) -> int:
     refusal = controller.continuous.refusal()
     if refusal:
         print(f"note: {refusal}")
+    return EXIT_OK
+
+
+def _print_learned(config: Config, game: str | None = None) -> int:
+    """Print the facts the coach learned for this game and this session.
+
+    The list is meant to be read by the player: what was learned, from which source, how
+    old it is. Learning off is a skip with the reason, never an error.
+    """
+    from coachhud.memory import FactStore, learning_enabled
+
+    if not learning_enabled(config):
+        print(
+            "learning is disabled in this configuration (learning.enabled = false)", file=sys.stderr
+        )
+        return EXIT_PENDING
+    store = FactStore(config, game=game)
+    try:
+        print(store.describe())
+        facts = store.facts()
+        if not facts:
+            print("nothing learned yet for this game and this session")
+            return EXIT_OK
+        width = max(len(fact.key) for fact in facts)
+        for fact in facts:
+            print(
+                f"{fact.key.ljust(width)}  {fact.value:<9}  {fact.label(store.now())}"
+                + (f"  ({fact.evidence})" if fact.evidence else "")
+            )
+    finally:
+        store.close()
     return EXIT_OK
 
 
@@ -1468,6 +1510,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.triggers:
         return _print_triggers(effective)
+
+    if args.learned:
+        return _print_learned(effective, args.game)
 
     if args.ask is not None:
         return _ask_once(effective, args)

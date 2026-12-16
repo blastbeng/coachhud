@@ -36,7 +36,15 @@ from coachhud.mcpclient import (
     ToolBinding,
     mcp_enabled,
 )
-from coachhud.memory import MemoryError, MemoryHit, MemoryStore, memory_enabled
+from coachhud.memory import (
+    Fact,
+    FactStore,
+    MemoryError,
+    MemoryHit,
+    MemoryStore,
+    learning_enabled,
+    memory_enabled,
+)
 from coachhud.pipeline.availability import search_state
 from coachhud.pipeline.context import ClipboardReader, build_context, notes_text
 from coachhud.pipeline.log import RequestLog
@@ -132,6 +140,9 @@ class AskOutcome:
     memory: MemoryWrite = field(default_factory=MemoryWrite)
     suppressed: bool = False
     silent: bool = False
+    #: The learned facts this request carried, one printable line each: the prompt block
+    #: and the log are the proof the continuity was there, not only the answer.
+    learned: tuple[str, ...] = ()
 
     @property
     def text(self) -> str:
@@ -209,6 +220,7 @@ class Pipeline:
         clipboard: ClipboardReader | None = None,
         search_service: SearchService | None = None,
         memory_store: MemoryStore | None = None,
+        fact_store: FactStore | None = None,
         mcp_manager: MCPManager | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -222,6 +234,7 @@ class Pipeline:
         self._clipboard = clipboard
         self._search_service = search_service
         self._memory_store = memory_store
+        self._fact_store = fact_store
         self._mcp_manager = mcp_manager
         self._clock = clock
         self._lock = threading.Lock()
@@ -280,6 +293,13 @@ class Pipeline:
         if self._memory_store is None:
             self._memory_store = MemoryStore(self.config)
         return self._memory_store
+
+    @property
+    def facts(self) -> FactStore:
+        """Return the learned-fact store, built on first use."""
+        if self._fact_store is None:
+            self._fact_store = FactStore(self.config, clock=time.time)
+        return self._fact_store
 
     @property
     def mcp(self) -> MCPManager:
@@ -437,6 +457,21 @@ class Pipeline:
             skip_history_questions=(COACH_QUESTION, DEFAULT_QUESTION),
         )
         notes.extend(context_notes)
+        # What the coach learned about this game and this sitting. It is read before the
+        # prompt is rendered and it is never fatal: a fact store that cannot open leaves
+        # the coach with fewer facts and one line in the notes, never with a failed ask.
+        learned: list[Fact] = []
+        learned_text = ""
+        if learning_enabled(self.config):
+            try:
+                learned = self.facts.prompt_facts()
+            except Exception as exc:
+                notes.append(f"learning: unavailable ({exc}); the answer is produced without it")
+            if learned:
+                learned_text = self.facts.render(learned)
+                notes.append(
+                    f"learning: {len(learned)} learned fact(s) for {self.facts.game_name()}"
+                )
         values.update(
             {
                 "game": game,
@@ -447,6 +482,9 @@ class Pipeline:
                 "memory": self._fenced("memory", memory_text, "pipeline.memory_char_cap", 3000),
                 "search": self._fenced("web", search_text, "pipeline.search_char_cap", 4000),
                 "tools": self._fenced("tools", tools_text, "pipeline.context_char_cap", 8000),
+                # The learned facts get their own block: they are not recollection by
+                # similarity, they are ground truth about the game and the sitting.
+                "learned": self._fenced("learned", learned_text, "pipeline.memory_char_cap", 2000),
                 # The continuity a coaching tick carries. It is what the app measured, so it
                 # is fenced like every other block and never an instruction either.
                 "mode": mode,
@@ -573,10 +611,27 @@ class Pipeline:
         silent = mode != MODE_ASK and is_silence(completion.text)
         allowed = not silent and self._advice_allowed(advice_gate, completion.text, notes)
         suppressed = not silent and not allowed
+        # A learned fact outranks a fresh guess: an advisory that contradicts what the
+        # player corrected is not delivered, because arguing with a correction is a
+        # defect and catching it here is what keeps the rule honest.
+        conflicts: list[Fact] = []
+        if not silent:
+            try:
+                conflicts = self.facts.contradictions(completion.text)
+            except Exception as exc:
+                notes.append(f"learning: could not check the advice ({exc})")
         if silent:
             notes.append(
                 "advice: the coach stayed silent — the frame offered nothing to act on, so "
                 "nothing was delivered, recorded or remembered"
+            )
+            report, write = DeliveryReport(), MemoryWrite("off")
+        elif conflicts:
+            suppressed = True
+            named = ", ".join(f"{fact.key} = {fact.value}" for fact in conflicts)
+            notes.append(
+                f"advice: suppressed — it contradicted a learned fact ({named}); the fact "
+                "outranks a fresh guess, so nothing was delivered, recorded or remembered"
             )
             report, write = DeliveryReport(), MemoryWrite("off")
         elif suppressed:
@@ -609,6 +664,7 @@ class Pipeline:
             memories=hits,
             stored=stored,
             tool_calls=tool_calls,
+            learned=learned,
         )
         return AskOutcome(
             answer=answer,
@@ -626,6 +682,7 @@ class Pipeline:
             memory=write,
             suppressed=suppressed,
             silent=silent,
+            learned=tuple(fact.line(self.facts.now()) for fact in learned),
         )
 
     def _record_turn(self, answer: Answer, text: str, notes: list[str]) -> None:
@@ -957,6 +1014,7 @@ class Pipeline:
         memories: Sequence[MemoryHit] = (),
         stored: int = 0,
         tool_calls: tuple[str, ...] = (),
+        learned: Sequence[Fact] = (),
     ) -> Mapping[str, object] | None:
         if not self.config.get("pipeline.log_requests", True):
             return None
@@ -988,6 +1046,10 @@ class Pipeline:
                 "hits": len(memories),
                 "collections": sorted({hit.entry.collection for hit in memories}),
                 "stored": stored,
+            },
+            "learning": {
+                "facts": [fact.key for fact in learned],
+                "carried": len(learned),
             },
             "notes": notes_text(notes),
         }

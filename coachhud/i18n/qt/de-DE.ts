@@ -523,6 +523,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Angehängtes Fenster</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Für {game} gelernt: der Coach wiederholt das nicht.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>
@@ -1305,10 +1309,6 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>memory.teach_failed</source>
         <translation>Der Coach konnte das nicht lernen: {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>Der Speicher ist aus, der Coach kann das nicht lernen. Aktiviere den Speicher, um es ihm beizubringen.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

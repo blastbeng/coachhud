@@ -397,17 +397,59 @@
     - tests/test_memory.py::test_a_lesson_is_returned_even_when_the_question_shares_no_words
     - tests/test_pipeline.py::test_a_lesson_the_player_taught_reaches_every_prompt
     - tests/test_ui_main.py::test_teaching_the_coach_stores_the_lesson_for_this_game
-    - tests/test_ui_main.py::test_teaching_with_memory_off_says_so_instead_of_dropping_it
+    - tests/test_ui_main.py::test_teaching_with_memory_off_still_learns_the_fact
 
 - id: learning.facts
-  name: Scoped learned facts, the correction action, the Learned panel and --learned
+  name: Scoped learned facts with a source, carried by the prompt and printed by --learned
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_learning.py::test_a_fact_carries_its_scope_its_source_and_its_age
+    - tests/test_learning.py::test_a_correction_rides_in_the_prompt_of_a_coaching_tick
+    - tests/test_learning.py::test_session_facts_stay_in_memory_unless_the_player_asks_to_persist
+    - tests/test_learning.py::test_the_game_cap_drops_the_weakest_facts_first
+    - tests/test_learning.py::test_the_prompt_block_is_bounded_and_strongest_first
+    - tests/test_learning.py::test_the_default_prompt_states_the_learning_rules_and_carries_the_block
+    - tests/test_learning.py::test_the_cli_lists_what_the_coach_learned
+    - tests/test_learning.py::test_learning_off_contributes_nothing
+
+- id: learning.correction
+  name: A correction outranks a fresh guess; a contradicting advice is suppressed, unknown is not enemy
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_learning.py::test_an_advice_that_contradicts_the_fact_is_suppressed
+    - tests/test_learning.py::test_advice_about_another_subject_is_not_suppressed
+    - tests/test_learning.py::test_a_neutral_fact_is_not_enemy_and_an_unknown_one_never_triggers_it
+    - tests/test_learning.py::test_ownership_labels_are_closed_and_unknown_is_a_value
+    - tests/test_learning.py::test_evidence_is_redacted_before_it_is_written
+
+- id: learning.forget
+  name: Forget a fact, a session or a game, and export or import the facts
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_learning.py::test_forget_removes_the_fact_from_the_next_prompt
+    - tests/test_learning.py::test_export_and_import_round_trip_the_facts
+    - tests/test_learning.py::test_the_cli_says_nothing_was_learned_yet
+
+- id: learning.no_cross_game_leak
+  name: A fact survives a restart inside its game and never reaches another game
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_learning.py::test_the_correction_survives_a_restart_inside_the_same_game
+    - tests/test_learning.py::test_a_fact_never_leaks_into_another_game
+
+- id: learning.panel
+  name: The Learned panel and the correction action on a past advisory in the history
   milestone: M11
   state: missing
   issue: 71
   tests:
-    # What exists today is the free-text lesson the memory store keeps; the fact store with a
-    # source, a scope, a weight, an ownership label and forget-per-item does not exist yet.
-    - tests/test_memory.py::test_a_lesson_lives_in_the_game_collection_and_survives_a_new_run
+    # The store, the prompt block and the CLI ship today; the "What the coach learned" panel
+    # with edit/forget per item and the "correct" action on a stored advisory do not.
+    - tests/test_learning.py::test_the_cli_lists_what_the_coach_learned
     - tests/test_ui_main.py::test_teaching_the_coach_stores_the_lesson_for_this_game
 
 - id: triggers.hotkey_and_continuous

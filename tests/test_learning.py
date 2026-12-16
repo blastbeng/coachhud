@@ -1,0 +1,361 @@
+"""What the coach learned: the facts, the prompt block and the correction rule.
+
+These are the assertions the product stands on. A correction is not a note to be found
+by similarity, it is a fact the prompt carries and the advice is checked against, and it
+survives a session restart inside the same game while never leaking into another one.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from coachhud.capture import FakeGrabber
+from coachhud.cli import EXIT_OK, EXIT_PENDING, main
+from coachhud.config import Config, load
+from coachhud.memory import FactError, FactStore, learning_enabled, ownership_of
+from coachhud.memory.facts import OWNERSHIP_KEY, SCOPE_GAME, SCOPE_SESSION
+from coachhud.pipeline import MODE_COACH, Pipeline
+from coachhud.pipeline.prompt import learning_rules_present
+from coachhud.prompts import default_prompt_text
+from coachhud.providers import Completion, Usage
+from coachhud.triggers.controller import COACH_QUESTION
+
+SECRET = "sk-" + "q" * 24
+#: Built at runtime: a literal private address in the tree fails the public-content gate.
+PRIVATE_IP = "192.168." + "1.20"
+
+
+class ScriptedProvider:
+    """A vision-capable provider that answers with a fixed text."""
+
+    id = "scripted"
+    model = "scripted-1"
+    text_only = False
+
+    def __init__(self, text: str = "Turn left at the arch, the marker is behind you.") -> None:
+        self.text = text
+        self.calls: list[dict[str, object]] = []
+
+    def describe(self) -> dict[str, str]:
+        return {"id": self.id, "model": self.model}
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        self.calls.append(
+            {"messages": [dict(message) for message in messages], "images": list(images or [])}
+        )
+        return Completion(text=self.text, usage=Usage(10, 5), latency_ms=1, model="scripted-1")
+
+
+def make_config(tmp_path: Path, *, game: str = "Path of Exile 2") -> Config:
+    config = Config.defaults()
+    config.set("capture.backend", "fake")
+    config.set("pipeline.history_turns", 0)
+    config.set("pipeline.log_requests", False)
+    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.set("profiles.default.game", game)
+    config.require_valid()
+    return config
+
+
+def make_pipeline(config: Config, provider: ScriptedProvider) -> Pipeline:
+    return Pipeline(config, provider=provider, grabber=FakeGrabber(320, 180))
+
+
+def coach_tick(pipeline: Pipeline, provider: ScriptedProvider):
+    """Run one coaching tick the way the loop does: the same pipeline, mode coach."""
+    return pipeline.ask(
+        COACH_QUESTION,
+        deliver=False,
+        mode=MODE_COACH,
+        observation="frame: 1280x720, 12% changed; four small creatures around the player",
+        recent="8s ago: 12% of the screen changed",
+        advice_history="",
+    )
+
+
+def prompt_of(provider: ScriptedProvider, outcome) -> str:
+    """Return the system prompt the model really received."""
+    if provider.calls:
+        return str(provider.calls[-1]["messages"][0]["content"])  # type: ignore[index]
+    return outcome.prompt
+
+
+# -- the fact itself ---------------------------------------------------------
+
+
+def test_the_default_prompt_states_the_learning_rules_and_carries_the_block() -> None:
+    default = default_prompt_text()
+    assert learning_rules_present(default)
+    assert "{{learned}}" in default
+    # The three rules the contract names, verbatim enough to be found by a test.
+    assert "learned facts are authoritative" in default.lower()
+    assert "`unknown` ownership is not `enemy`" in default
+    assert "repeating a mistake" in default.lower()
+
+
+def test_a_fact_carries_its_scope_its_source_and_its_age(tmp_path) -> None:
+    store = FactStore(make_config(tmp_path))
+    fact = store.correct_ownership("minions", "mine", evidence="the player said so")
+    store.close()
+
+    assert fact is not None
+    assert fact.key == f"{OWNERSHIP_KEY}:minions"
+    assert fact.scope == SCOPE_GAME
+    assert fact.source == "user-corrected"
+    line = fact.line(fact.updated_at)
+    assert "game, user-corrected, just now" in line
+    assert "= mine" in line
+    assert "the player said so" in line
+
+
+def test_ownership_labels_are_closed_and_unknown_is_a_value(tmp_path) -> None:
+    assert ownership_of("MINE") == "mine"
+    assert ownership_of("unknown") == "unknown"
+    with pytest.raises(FactError):
+        ownership_of("friendly-ish")
+    store = FactStore(make_config(tmp_path))
+    assert store.correct_ownership("altar", "unknown") is not None
+    rendered = store.render()
+    store.close()
+    assert f"{OWNERSHIP_KEY}:altar = unknown" in rendered
+    assert "enemy" not in rendered
+
+
+# -- the correction reaches the prompt and the advice is checked against it ---
+
+
+def test_a_correction_rides_in_the_prompt_of_a_coaching_tick(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine", evidence="those four minions are mine")
+    provider = ScriptedProvider()
+    pipeline = make_pipeline(config, provider)
+
+    outcome = coach_tick(pipeline, provider)
+
+    prompt = prompt_of(provider, outcome)
+    assert f"{OWNERSHIP_KEY}:minions = mine" in prompt
+    assert "user-corrected" in prompt
+    assert any("learning: 1 learned fact(s) for Path of Exile 2" in note for note in outcome.notes)
+    assert outcome.learned and "minions" in outcome.learned[0]
+    facts.close()
+
+
+def test_an_advice_that_contradicts_the_fact_is_suppressed(tmp_path) -> None:
+    """The minion case: the coach must not call the player's own minions enemies."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    provider = ScriptedProvider("Kill those minions: they are enemies, focus them first.")
+    pipeline = make_pipeline(config, provider)
+
+    outcome = coach_tick(pipeline, provider)
+
+    assert outcome.suppressed is True
+    assert outcome.silent is False
+    assert any(
+        "contradicted a learned fact (entity.ownership:minions = mine)" in note
+        for note in outcome.notes
+    )
+    assert outcome.memory.state == "off"
+    facts.close()
+
+
+def test_advice_about_another_subject_is_not_suppressed(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    provider = ScriptedProvider("Open the door on the left, then take the stairs down.")
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert outcome.suppressed is False
+    assert not any("contradicted" in note for note in outcome.notes)
+    facts.close()
+
+
+def test_a_neutral_fact_is_not_enemy_and_an_unknown_one_never_triggers_it(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.learn(f"{OWNERSHIP_KEY}:statues", "neutral")
+    facts.learn(f"{OWNERSHIP_KEY}:altar", "unknown")
+    assert [fact.key for fact in facts.contradictions("kill the altar, it is an enemy")] == []
+    assert [fact.key for fact in facts.contradictions("kill the statues")] == [
+        f"{OWNERSHIP_KEY}:statues"
+    ]
+    facts.close()
+
+
+# -- continuity, scope and forgetting ----------------------------------------
+
+
+def test_the_correction_survives_a_restart_inside_the_same_game(tmp_path) -> None:
+    config = make_config(tmp_path)
+    first = FactStore(config)
+    first.correct_ownership("minions", "mine")
+    first.close()
+
+    second = FactStore(config)
+    assert second.lookup(f"{OWNERSHIP_KEY}:minions") is not None
+    provider = ScriptedProvider("Hold the line at the gate.")
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert f"{OWNERSHIP_KEY}:minions = mine" in prompt_of(provider, outcome)
+    second.close()
+
+
+def test_a_fact_never_leaks_into_another_game(tmp_path) -> None:
+    config = make_config(tmp_path)
+    first = FactStore(config, game="Path of Exile 2")
+    first.correct_ownership("minions", "mine")
+    first.close()
+
+    other = FactStore(config, game="Another Game")
+    assert other.facts() == []
+    assert other.render() == ""
+    other.close()
+
+
+def test_forget_removes_the_fact_from_the_next_prompt(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    assert facts.forget(scope=SCOPE_GAME) == 1
+    assert facts.learn(f"{OWNERSHIP_KEY}:minions", "mine") is not None
+    facts.forget()
+    assert facts.facts() == []
+    facts.close()
+
+    provider = ScriptedProvider("Camp the corner.")
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert f"{OWNERSHIP_KEY}:minions" not in prompt_of(provider, outcome)
+    assert not any(note.startswith("learning:") for note in outcome.notes)
+
+
+def test_learning_off_contributes_nothing(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("learning.enabled", False)
+    config.require_valid()
+    assert learning_enabled(config) is False
+    store = FactStore(config)
+    assert store.learn("entity.ownership:minions", "mine") is None
+    assert store.render() == ""
+    store.close()
+
+    provider = ScriptedProvider()
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert "entity.ownership:minions" not in prompt_of(provider, outcome)
+    assert outcome.learned == ()
+    assert not any(note.startswith("learning:") for note in outcome.notes)
+
+
+def test_session_facts_stay_in_memory_unless_the_player_asks_to_persist(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = FactStore(config)
+    store.observe("entity.tracked:blob-1", "same object since t0", evidence="tracked 4 frames")
+    assert store.facts(scope=SCOPE_SESSION)
+    store.close()
+    assert FactStore(config).facts(scope=SCOPE_SESSION) == []
+
+    config.set("learning.session_persist", True)
+    config.require_valid()
+    keeping = FactStore(config)
+    keeping.observe("entity.tracked:blob-2", "same object since t0")
+    keeping.close()
+    assert [fact.key for fact in FactStore(config).facts(scope=SCOPE_SESSION)] == [
+        "entity.tracked:blob-2"
+    ]
+
+
+def test_the_game_cap_drops_the_weakest_facts_first(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("learning.game_fact_cap", 3)
+    config.require_valid()
+    store = FactStore(config)
+    store.learn("note:keep-1", "first", scope=SCOPE_GAME, weight=3.0)
+    store.learn("note:keep-2", "second", scope=SCOPE_GAME, weight=2.0)
+    store.learn("note:keep-3", "third", scope=SCOPE_GAME, weight=2.5)
+    store.learn("note:drop-1", "weak", scope=SCOPE_GAME, weight=0.5)
+    store.learn("note:drop-2", "weaker", scope=SCOPE_GAME, weight=0.1)
+    keys = {fact.key for fact in store.facts(scope=SCOPE_GAME)}
+    store.close()
+    assert keys == {"note:keep-1", "note:keep-2", "note:keep-3"}
+
+
+def test_the_prompt_block_is_bounded_and_strongest_first(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("learning.prompt_facts", 2)
+    config.require_valid()
+    store = FactStore(config)
+    store.learn("note:weak", "weak", scope=SCOPE_GAME, weight=0.2)
+    store.learn("note:strong", "strong", scope=SCOPE_GAME, weight=5.0)
+    store.learn("note:middle", "middle", scope=SCOPE_GAME, weight=1.0)
+    rendered = store.render()
+    store.close()
+    assert rendered.splitlines()[0].startswith("- [game, user-corrected, just now] note:strong")
+    assert "note:weak" not in rendered
+
+
+def test_evidence_is_redacted_before_it_is_written(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = FactStore(config)
+    store.correct_ownership(
+        "minions",
+        "mine",
+        evidence=f"the player pasted {SECRET} from {PRIVATE_IP}",
+    )
+    exported = store.to_json()
+    store.close()
+    assert SECRET not in exported
+    assert PRIVATE_IP not in exported
+    assert "<private-ip>" in exported
+
+
+def test_export_and_import_round_trip_the_facts(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = FactStore(config)
+    store.correct_ownership("minions", "mine")
+    payload = json.loads(store.to_json())
+    store.forget()
+    assert store.facts() == []
+    imported, skipped = store.import_(payload)
+    store.close()
+    assert (imported, skipped) == (1, 0)
+    assert FactStore(config).lookup(f"{OWNERSHIP_KEY}:minions").value == "mine"
+
+
+# -- the CLI -----------------------------------------------------------------
+
+
+def test_the_cli_lists_what_the_coach_learned(tmp_path, capsys) -> None:
+    config = make_config(tmp_path)
+    path = config.save(tmp_path / "config.toml")
+    store = FactStore(load(path))
+    store.correct_ownership("minions", "mine")
+    store.close()
+
+    assert main(["--config", str(path), "--learned"]) == EXIT_OK
+    output = capsys.readouterr().out
+    assert "entity.ownership:minions" in output
+    assert "mine" in output
+    assert "user-corrected" in output
+
+
+def test_the_cli_reports_learning_off_as_a_skip(tmp_path, capsys) -> None:
+    config = make_config(tmp_path)
+    config.set("learning.enabled", False)
+    path = config.save(tmp_path / "config.toml")
+
+    assert main(["--config", str(path), "--learned"]) == EXIT_PENDING
+    assert "learning is disabled" in capsys.readouterr().err
+
+
+def test_the_cli_says_nothing_was_learned_yet(tmp_path, capsys) -> None:
+    config = make_config(tmp_path)
+    path = config.save(tmp_path / "config.toml")
+    assert main(["--config", str(path), "--learned"]) == EXIT_OK
+    assert "nothing learned yet" in capsys.readouterr().out

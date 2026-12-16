@@ -523,6 +523,10 @@
         <translation>Присоединённое окно</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Выучено для {game}: тренер больше не повторит это.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Сборка</translation>
     </message>
@@ -1321,10 +1325,6 @@
     <message>
         <source>memory.teach_failed</source>
         <translation>Тренер не смог это усвоить: {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>Память выключена, тренер не может это усвоить. Включите память, чтобы научить его.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

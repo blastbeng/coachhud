@@ -523,6 +523,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Finestra agganciata</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Imparato per {game}: il coach non lo ripeterà.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versione</translation>
     </message>
@@ -1305,10 +1309,6 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>memory.teach_failed</source>
         <translation>Il coach non ha potuto impararlo: {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>La memoria è spenta, quindi il coach non può impararlo. Attiva la memoria per insegnarglielo.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

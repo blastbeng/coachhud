@@ -394,6 +394,41 @@ def _check_memory(config: Config) -> Result:
     return Result(PASS, "memory", detail)
 
 
+def _check_learning(config: Config) -> Result:
+    """Report what the coach learned, without creating a store on a machine that has none."""
+    from coachhud.config import learning_db_path
+    from coachhud.memory import FactStore, learning_enabled
+    from coachhud.security.redaction import redact
+
+    if not learning_enabled(config):
+        return Result(SKIP, "learning", "disabled in the config (learning.enabled = false)")
+    configured = str(config.get("learning.db_path", "") or "").strip()
+    path = Path(configured).expanduser() if configured else learning_db_path()
+    carry = int(config.get("learning.prompt_facts", 12) or 0)
+    if not path.exists():
+        return Result(
+            PASS,
+            "learning",
+            f"nothing learned yet for {redact(str(config.profile().get('game', '') or config.active_profile))}; "
+            f"a correction is stored in {redact(str(path))}; carry at most {carry} per request",
+        )
+    store = FactStore(config)
+    try:
+        stats = store.stats()
+        detail = (
+            f"{stats['game_facts']} game fact(s) and {stats['session_facts']} session fact(s) "
+            f"for {redact(str(stats['game']))} at {redact(str(path))}; carry at most {carry} "
+            "per request; `coachhud --learned` prints them"
+        )
+        # A store that cannot be written is a warning, never a failed doctor: learning
+        # never blocks advice.
+        if store.state != "ready":
+            return Result(WARN, "learning", f"{detail}; {store.state}")
+        return Result(PASS, "learning", detail)
+    finally:
+        store.close()
+
+
 def _pending_expiry(config: Config, path: Path) -> int:
     """Count what the unconfirmed TTL would remove, without creating the database."""
     from coachhud.memory.sqlite_backend import count_older
@@ -709,6 +744,7 @@ def coach_prompt(config: Config, question: str) -> str:
         "observation": "",
         "recent": "",
         "advice_history": "",
+        "learned": "",
         "context": "",
         "memory": "",
         "search": "",
@@ -908,6 +944,7 @@ def run(
         _check_prompt(effective),
         _check_search(effective),
         _check_memory(effective),
+        _check_learning(effective),
         _check_mcp(effective),
     ]
 

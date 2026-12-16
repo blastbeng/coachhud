@@ -25,6 +25,7 @@ PROMPT_VARIABLES: tuple[str, ...] = (
     "observation",
     "recent",
     "advice_history",
+    "learned",
     "context",
     "memory",
     "search",
@@ -46,6 +47,15 @@ COACHING_MARKERS: tuple[str, ...] = (
     "the player acts",
     "build on the advice already given",
     "single word skip",
+)
+
+# The learning rules the default prompt has to state: what the player corrected is
+# authoritative, an unknown ownership is not an enemy, and a mistake about an entity the
+# coach already learned is a failure rather than a style issue.
+LEARNING_MARKERS: tuple[str, ...] = (
+    "learned facts are authoritative",
+    "`unknown` ownership is not `enemy`",
+    "repeating a mistake",
 )
 
 _ENV = Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=False)
@@ -147,6 +157,12 @@ def coaching_rules_present(template: str) -> bool:
     return all(marker.lower() in lowered for marker in COACHING_MARKERS)
 
 
+def learning_rules_present(template: str) -> bool:
+    """Return True when the template states what a learned fact means."""
+    lowered = template.lower()
+    return all(marker.lower() in lowered for marker in LEARNING_MARKERS)
+
+
 def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
     """Return deterministic sample values for the live preview in the options UI."""
     return {
@@ -164,6 +180,12 @@ def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
         ),
         "advice_history": fence(
             "advice-history", "[40s ago · fp a1b2c3d4e5f6] take the left fork at the arch"
+        ),
+        "learned": fence(
+            "learned",
+            "- [game, user-corrected, 3 min ago] entity.ownership:minions = mine "
+            "(the player corrected: minions are mine)\n"
+            "- [session, observed-by-app, just now] entity.ownership:altar = unknown",
         ),
         "context": fence("file:notes.md", "Build notes: keep the healer alive."),
         "memory": fence("memory:global", "The player prefers short bullet lists."),
@@ -183,6 +205,7 @@ def preview_prompt(template: str, mode: str = MODE_COACH) -> str:
 
 __all__ = [
     "COACHING_MARKERS",
+    "LEARNING_MARKERS",
     "MODES",
     "MODE_ASK",
     "MODE_COACH",
@@ -193,6 +216,7 @@ __all__ = [
     "coaching_rules_present",
     "is_silence",
     "language_name",
+    "learning_rules_present",
     "preview_prompt",
     "render_prompt",
     "sample_values",

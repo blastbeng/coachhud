@@ -11,6 +11,7 @@ from coachhud.config.paths import (
     config_dir,
     data_dir,
     default_config_path,
+    learning_db_path,
     logs_dir,
     memory_db_path,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "config_dir",
     "data_dir",
     "default_config_path",
+    "learning_db_path",
     "load",
     "load_effective",
     "logs_dir",

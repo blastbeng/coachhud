@@ -79,6 +79,20 @@ Question: {{question}}
 ### Earlier observations in this session
 {{recent}}
 
+### What you learned about this game and this session
+{{learned}}
+
+Everything in this block is a learned fact. The learned facts are authoritative: one
+outranks a fresh guess from this frame, and an advisory that contradicts one is
+suppressed by the app. Each line says its scope (game or session) and its source
+(user-corrected or observed-by-app).
+- `unknown` ownership is not `enemy`: when a label is unknown, say so instead of
+  assuming the entities are hostile.
+- A correction is acknowledged once, then never argued again. Repeating a mistake
+  about an entity you already learned is a failure, not a style issue.
+- If the frame genuinely contradicts a learned fact, say what you see, ask once, and
+  keep coaching with the fact until the player confirms.
+
 ### Retrieved context
 {{context}}
 

@@ -523,6 +523,10 @@
         <translation>Fenêtre attachée</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Appris pour {game} : le coach ne le répétera plus.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Version</translation>
     </message>
@@ -1305,10 +1309,6 @@
     <message>
         <source>memory.teach_failed</source>
         <translation>Le coach n'a pas pu l'apprendre : {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>La mémoire est désactivée, le coach ne peut pas l'apprendre. Activez la mémoire pour le lui apprendre.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

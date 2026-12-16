@@ -523,6 +523,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Janela anexada</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Aprendido para {game}: o coach não vai repetir isso.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versão</translation>
     </message>
@@ -1305,10 +1309,6 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>memory.teach_failed</source>
         <translation>O coach não conseguiu aprender: {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>A memória está desligada, então o coach não pode aprender isso. Ligue a memória para ensiná-lo.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

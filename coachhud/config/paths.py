@@ -61,6 +61,16 @@ def memory_db_path() -> Path:
     return data_dir() / "memory.db"
 
 
+def learning_db_path() -> Path:
+    """Return the default location of the learned facts, kept apart from the memories.
+
+    A fact is not a memory note: it is ground truth about the game, it must survive
+    the memory backend being disabled or unreachable, and it must be deletable on its
+    own. One small file next to the memory database gives all three.
+    """
+    return data_dir() / "learning.db"
+
+
 def logs_dir() -> Path:
     """Return the directory holding JSONL request logs."""
     return data_dir() / "logs"
@@ -70,6 +80,7 @@ __all__ = [
     "config_dir",
     "data_dir",
     "default_config_path",
+    "learning_db_path",
     "logs_dir",
     "memory_db_path",
 ]

@@ -27,6 +27,13 @@ from coachhud.memory.embeddings import (
     ProviderEmbedder,
     build_embedder,
 )
+from coachhud.memory.facts import (
+    Fact,
+    FactError,
+    FactStore,
+    learning_enabled,
+    ownership_of,
+)
 from coachhud.memory.sqlite_backend import (
     SQLiteMemory,
     count_older,
@@ -49,6 +56,9 @@ __all__ = [
     "PROFILE_ALIAS",
     "ChromaMemory",
     "Embedder",
+    "Fact",
+    "FactError",
+    "FactStore",
     "HashingEmbedder",
     "MemoryBackend",
     "MemoryEntry",
@@ -65,8 +75,10 @@ __all__ = [
     "build_embedder",
     "content_hash",
     "count_older",
+    "learning_enabled",
     "memory_enabled",
     "normalise_text",
+    "ownership_of",
     "parse_weights",
     "probe_readable",
     "read_stats",

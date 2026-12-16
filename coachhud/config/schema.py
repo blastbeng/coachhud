@@ -896,6 +896,66 @@ SECTIONS: tuple[Section, ...] = (
         ),
     ),
     Section(
+        "learning",
+        "Learning",
+        "What the coach learned about this game and this session: on by default, local, "
+        "inspectable and deletable.",
+        (
+            Field(
+                "enabled",
+                "bool",
+                True,
+                "Learn from the session and from the player's corrections. On by default on "
+                "every profile: a coach that cannot learn from the session is not this "
+                "product.",
+            ),
+            Field(
+                "game_fact_cap",
+                "int",
+                200,
+                "Facts kept per game. Above it the weakest and oldest are dropped.",
+                minimum=1,
+                maximum=5000,
+            ),
+            Field(
+                "session_ttl_days",
+                "int",
+                7,
+                "Days a session fact survives; 0 keeps it for the whole sitting.",
+                minimum=0,
+                maximum=365,
+            ),
+            Field(
+                "session_persist",
+                "bool",
+                False,
+                "Write the facts of this sitting to disk. Off by default, so a session "
+                "leaves no trace unless the player asks for it.",
+            ),
+            Field(
+                "prompt_facts",
+                "int",
+                12,
+                "Facts carried by the prompt of one request, strongest first.",
+                minimum=1,
+                maximum=100,
+            ),
+            Field(
+                "correction_prompts",
+                "bool",
+                True,
+                "When the frame contradicts a learned fact, say so once and ask instead of "
+                "flipping silently between ticks.",
+            ),
+            Field(
+                "db_path",
+                "str",
+                "",
+                "Where the learned facts live; empty means learning.db in the data directory.",
+            ),
+        ),
+    ),
+    Section(
         "pipeline",
         "Ask pipeline",
         "What one ask reads, how much is kept and whether it is logged.",

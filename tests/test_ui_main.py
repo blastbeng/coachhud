@@ -916,15 +916,25 @@ def test_teaching_the_coach_stores_the_lesson_for_this_game(app, tmp_path) -> No
     assert "those four minions are mine" in lessons[0].entry.text
 
 
-def test_teaching_with_memory_off_says_so_instead_of_dropping_it(app, tmp_path) -> None:
+def test_teaching_with_memory_off_still_learns_the_fact(app, tmp_path) -> None:
+    """Learning never depends on the memory backend: the correction is kept as a fact."""
     window = make_window(tmp_path)
     window.config.set("memory.enabled", False)
+    window.config.set("learning.db_path", str(tmp_path / "learning.db"))
+    window.config.set("profiles.default.game", "Path of Exile 2")
     window.config.require_valid()
     window.teach_input.setText("the door on the left is locked")
 
     message = window.teach_coach()
 
-    assert message.startswith("Memory is off")
+    assert message == "Learned for Path of Exile 2: the coach will not repeat that."
     assert window.teach_status.text() == message
-    # The text stays in the box: nothing was stored, and the player can enable memory.
-    assert window.teach_input.text() == "the door on the left is locked"
+    assert window.teach_input.text() == ""
+
+    from coachhud.memory import FactStore
+
+    store = FactStore(window.config)
+    facts = store.facts()
+    store.close()
+    assert [fact.value for fact in facts] == ["the door on the left is locked"]
+    assert facts[0].source == "user-corrected"

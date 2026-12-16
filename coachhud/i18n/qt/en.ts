@@ -523,6 +523,10 @@ Tool state: {notes}</translation>
         <translation>Attached window</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Learned for {game}: the coach will not repeat that.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>
@@ -1305,10 +1309,6 @@ Tool state: {notes}</translation>
     <message>
         <source>memory.teach_failed</source>
         <translation>The coach could not learn this: {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>Memory is off, so the coach cannot learn this. Enable memory to teach it.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

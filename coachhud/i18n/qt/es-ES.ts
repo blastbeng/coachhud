@@ -523,6 +523,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Ventana vinculada</translation>
     </message>
     <message>
+        <source>learning.teach_stored</source>
+        <translation>Aprendido para {game}: el coach no volverá a repetirlo.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versión</translation>
     </message>
@@ -1305,10 +1309,6 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>memory.teach_failed</source>
         <translation>El entrenador no pudo aprenderlo: {detail}</translation>
-    </message>
-    <message>
-        <source>memory.teach_off</source>
-        <translation>La memoria está desactivada, así que el entrenador no puede aprenderlo. Actívala para enseñárselo.</translation>
     </message>
     <message>
         <source>memory.teach_placeholder</source>

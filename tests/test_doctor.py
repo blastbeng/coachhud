@@ -192,6 +192,41 @@ def test_enabled_memory_reports_its_store(tmp_path) -> None:
     assert not (tmp_path / "memory.db").exists(), "the offline doctor created a database"
 
 
+def test_learning_reports_what_was_learned_without_creating_a_store(tmp_path) -> None:
+    config = Config.defaults()
+    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.require_valid()
+    code, output = _lines(config)
+    assert code == 0
+    line = next(line for line in output if line.startswith("PASS learning"))
+    assert "nothing learned yet" in line
+    # A doctor run on a machine that never corrected anything leaves no file behind.
+    assert not (tmp_path / "learning.db").exists()
+
+    from coachhud.memory import FactStore
+
+    store = FactStore(config)
+    store.correct_ownership("minions", "mine")
+    store.close()
+    code, output = _lines(config)
+    assert code == 0
+    line = next(line for line in output if line.startswith("PASS learning"))
+    assert "1 game fact(s)" in line
+    assert "--learned" in line
+
+
+def test_learning_off_is_skipped_and_says_why(tmp_path) -> None:
+    config = Config.defaults()
+    config.set("learning.enabled", False)
+    config.require_valid()
+    code, output = _lines(config)
+    assert code == 0
+    assert any(
+        line.startswith("SKIP learning: disabled") and "learning.enabled" in line
+        for line in output
+    )
+
+
 def test_a_corrupt_memory_database_fails_the_doctor(tmp_path) -> None:
     database = tmp_path / "memory.db"
     database.write_bytes(b"\x00 this is not a database")
