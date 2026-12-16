@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   API key`, which came from three English dicts in `provider_info`) had the same hole and are
   translated too; a family or auth id the catalogue does not know yet falls back to its words instead
   of a raw key, and a test walks every provider file so a new one cannot ship an untranslated badge.
-  The dead `provider.badge` key went with it. Two
+  The dead provider-badge catalogue key went with it. Two
   consequences worth naming: the budget-exhausted sentence is now translated, so the typed pause is
   recognised by the `BudgetExceeded`/`PipelineBudgetSpent` class and by a wrapper's cause, never by
   the English word `budget` it used to contain — a text match would have turned a spent budget into
