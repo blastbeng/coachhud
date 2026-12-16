@@ -31,6 +31,22 @@ The clipboard channel is allowed only when `delivery.clipboard_copy = true`, and
 when `delivery.tts_enabled = true`: turning a channel on in the list never surprises you by
 copying or speaking.
 
+## Keeping the coach quiet on one channel
+
+The coach pushes its advice on its own, and some channels are better kept for the questions you
+type. `delivery.coach_muted` names them: the channel stays active — an ask still uses it — and
+only the advice the loop produces skips it.
+
+```toml
+[delivery]
+channels = ["panel", "tts"]
+coach_muted = ["tts"]   # the voice speaks only when you ask
+```
+
+The same list is a checklist on the *Triggers* page, next to the continuous switch, because that
+is where the coach lives. Empty means "the coach may speak everywhere", so a channel you enable
+later is never silently left out.
+
 ## Templates and brevity
 
 Each channel has its own template and its own limit, so a panel can show six lines while a toast

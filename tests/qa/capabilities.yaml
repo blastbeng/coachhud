@@ -188,6 +188,16 @@
     - tests/test_delivery_ui.py::test_the_toast_opens_on_the_configured_monitor_and_falls_back_to_the_first
     - tests/test_delivery_ui.py::test_the_toast_never_takes_focus_or_a_click
 
+- id: delivery.coach_mute_per_channel
+  name: A channel can be kept quiet for the coach while an ask still reaches it
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_delivery.py::test_a_channel_muted_for_the_coach_still_answers_a_question
+    - tests/test_delivery.py::test_an_empty_mute_list_lets_the_coach_use_every_active_channel
+    - tests/test_ui_main.py::test_the_coach_mute_box_saves_without_switching_the_channel_off
+    - scripts/qa-walk.py#shell.coach_mute
+
 - id: answer.plain_text
   name: Model text is shown verbatim and never rendered as markup
   milestone: M8

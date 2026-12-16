@@ -93,6 +93,7 @@
   "capture.unavailable": "La liste des fenêtres nécessite un affichage : {detail}",
   "channels.none": "Choisissez au moins un canal.",
   "channels.title": "Canaux de diffusion",
+  "channels.coach_muted_title": "Coach : garder ces canaux silencieux",
   "coach.pause.budget": "budget épuisé",
   "coach.pause.fullscreen": "plein écran exclusif : passez le jeu en sans bordure",
   "coach.pause.model_unloaded": "modèle déchargé",

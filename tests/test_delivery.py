@@ -33,7 +33,7 @@ from coachhud.delivery import (
 )
 from coachhud.delivery.base import DeliveryReport
 from coachhud.delivery.templates import TemplateError, brief
-from coachhud.prompts import MODE_ASK
+from coachhud.prompts import MODE_ASK, MODE_COACH
 
 
 def make_config(**overrides: object) -> Config:
@@ -395,6 +395,37 @@ def test_router_skips_everything_when_no_window_is_attached() -> None:
     assert {result.status for result in report} == {SKIPPED}
     assert panel.texts == [] and toast.texts == []
     assert panel.hidden == 1 and toast.hidden == 1
+
+
+def test_a_channel_muted_for_the_coach_still_answers_a_question() -> None:
+    """Muting the coach is not switching the channel off: the player's ask still uses it."""
+    config = make_config(delivery__channels="panel, tts", delivery__coach_muted=["tts"])
+    panel = FakeChannel("panel")
+    tts = FakeChannel("tts")
+    router = DeliveryRouter(config, channels={"panel": panel, "tts": tts}, attached=lambda: True)
+
+    pushed = list(router.deliver(Answer(text="the marker is behind you", mode=MODE_COACH)))
+    assert [result.status for result in pushed] == [SENT, SKIPPED]
+    assert pushed[1].channel == "tts"
+    assert "muted for the coach" in pushed[1].detail
+    assert tts.texts == [], "the voice stays quiet on its own"
+
+    asked = router.deliver(Answer(text="yes, that one", question="is that the relic?"))
+    assert [result.status for result in asked] == [SENT, SENT]
+    assert tts.texts == ["yes, that one"], "the ask still reaches the muted channel"
+
+
+def test_an_empty_mute_list_lets_the_coach_use_every_active_channel() -> None:
+    config = make_config(delivery__channels="panel, toast")
+    panel = FakeChannel("panel")
+    toast = FakeChannel("toast")
+    router = DeliveryRouter(
+        config, channels={"panel": panel, "toast": toast}, attached=lambda: True
+    )
+
+    report = router.deliver(Answer(text="hold the corner", mode=MODE_COACH))
+    assert [result.status for result in report] == [SENT, SENT]
+    assert router.coach_muted() == set()
 
 
 def test_router_delivers_in_the_configured_order() -> None:

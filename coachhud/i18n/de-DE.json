@@ -93,6 +93,7 @@
   "capture.unavailable": "Die Fensterliste braucht eine Anzeige: {detail}",
   "channels.none": "Wähle mindestens einen Kanal.",
   "channels.title": "Ausgabekanäle",
+  "channels.coach_muted_title": "Coach: diese Kanäle still halten",
   "coach.pause.budget": "Budget aufgebraucht",
   "coach.pause.fullscreen": "exklusiver Vollbildmodus: stelle das Spiel auf rahmenlos um",
   "coach.pause.model_unloaded": "Modell entladen",

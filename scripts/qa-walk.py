@@ -662,6 +662,7 @@ class Walk:
             "the Triggers page starts and stops the optional timer through its own button",
             window.settings_dialog,
         )
+        self.mute_the_coach_on_one_channel(window)
         self.click(window.settings_dialog.close_button)
 
         self.browse_memory(window)
@@ -710,6 +711,41 @@ class Walk:
             "shell.shutdown", "mouse", "closing the window leaves no request running", window
         )
         return window
+
+    def mute_the_coach_on_one_channel(self, window: Any) -> None:
+        """Keep one channel quiet for the coach while the player's own asks still use it.
+
+        The two checklists answer two different questions, and the walk proves the
+        difference: the channel stays active, the coach's advice stops using it, and Save
+        writes the mute into the file.
+        """
+        active = window.channel_list
+        muted = window.coach_mute_list
+        if "tts" not in active.checked():
+            self.click_checkbox(active.boxes["tts"])
+        self.click_checkbox(muted.boxes["tts"])
+        self.click(window.settings_dialog.save_button)
+        self.settle(80)
+        if "tts" not in (window.config.get("delivery.channels") or []):
+            raise WalkError("muting the coach switched the voice channel off")
+        if window.config.get("delivery.coach_muted") != ["tts"]:
+            raise WalkError(
+                f"the coaching page stored {window.config.get('delivery.coach_muted')!r}"
+            )
+        saved = window.config.source_path
+        if saved is None or "coach_muted" not in Path(saved).read_text(encoding="utf-8"):
+            raise WalkError("the coach mute was not written to the configuration file")
+        self.record(
+            "shell.coach_mute",
+            "mouse",
+            "the coaching page mutes the coach on one channel and leaves the channel on",
+            window.settings_dialog,
+        )
+        self.click_checkbox(muted.boxes["tts"])
+        self.click(window.settings_dialog.save_button)
+        self.settle(80)
+        if window.config.get("delivery.coach_muted"):
+            raise WalkError("clearing the box did not let the coach speak there again")
 
     def transfer_configuration(self, window: Any) -> None:
         """Export the configuration, edit the file, import it back, then reset.

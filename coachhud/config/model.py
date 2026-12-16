@@ -334,6 +334,15 @@ class Config:
                 if channel not in CHANNELS
             )
 
+        muted = self.get("delivery.coach_muted")
+        if isinstance(muted, list):
+            problems.extend(
+                f"delivery.coach_muted: unknown channel {channel!r} "
+                f"(allowed: {', '.join(CHANNELS)})"
+                for channel in muted
+                if channel not in CHANNELS
+            )
+
         problems.extend(self._validate_profiles())
         return problems
 

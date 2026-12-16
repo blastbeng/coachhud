@@ -93,6 +93,7 @@
   "capture.unavailable": "L'elenco delle finestre richiede un display: {detail}",
   "channels.none": "Scegli almeno un canale.",
   "channels.title": "Canali di consegna",
+  "channels.coach_muted_title": "Coach: tieni zitti questi canali",
   "coach.pause.budget": "budget esaurito",
   "coach.pause.fullscreen": "fullscreen esclusivo: passa il gioco a finestra senza bordi",
   "coach.pause.model_unloaded": "modello scaricato",

@@ -281,7 +281,12 @@ class SettingsForm(QWidget):
 
 
 class ChannelList(QWidget):
-    """The enabled delivery channels, as a checklist instead of a text field."""
+    """A set of delivery channels, as a checklist instead of a text field.
+
+    The same control serves two lists, because they are the same question asked twice:
+    which channels deliver an answer (``delivery.channels``) and which ones the coach may
+    push its own advice on (``delivery.coach_muted``, where a ticked box means quiet).
+    """
 
     changed = Signal()
 
@@ -290,14 +295,17 @@ class ChannelList(QWidget):
         config: Config | None = None,
         *,
         translator: Translator | None = None,
+        path: str = "delivery.channels",
+        title_key: str = "channels.title",
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.config = config or Config.defaults()
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self.path = path
         self.boxes: dict[str, QCheckBox] = {}
 
-        self.title = QLabel(self.translator.text("channels.title"))
+        self.title = QLabel(self.translator.text(title_key))
         layout = QVBoxLayout(self)
         layout.addWidget(self.title)
         for name in CHANNELS:
@@ -320,14 +328,14 @@ class ChannelList(QWidget):
             box.blockSignals(False)
 
     def load_from_config(self, config: Config) -> None:
-        """Show the channels of ``config``."""
+        """Show the channels listed in ``path`` of ``config``."""
         self.config = config
-        self.set_checked([str(name) for name in (config.get("delivery.channels") or [])])
+        self.set_checked([str(name) for name in (config.get(self.path) or [])])
 
     def apply_to_config(self, config: Config | None = None) -> Config:
         """Write the checked channels into ``config`` and return it."""
         target = config if config is not None else self.config
-        target.set("delivery.channels", self.checked())
+        target.set(self.path, self.checked())
         self.config = target
         return target
 

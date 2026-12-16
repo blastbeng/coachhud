@@ -93,6 +93,7 @@
   "capture.unavailable": "The window list needs a display: {detail}",
   "channels.none": "Pick at least one channel.",
   "channels.title": "Delivery channels",
+  "channels.coach_muted_title": "Coach: keep these channels quiet",
   "coach.pause.budget": "budget exhausted",
   "coach.pause.fullscreen": "exclusive fullscreen: switch the game to borderless",
   "coach.pause.model_unloaded": "model unloaded",

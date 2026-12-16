@@ -45,6 +45,7 @@ redaction = []
 
 [delivery]
 channels = ["panel"]
+coach_muted = []
 panel_anchor = "top-right"
 panel_monitor = 0
 panel_offset_x = -1

@@ -93,6 +93,7 @@
   "capture.unavailable": "Списку окон нужен дисплей: {detail}",
   "channels.none": "Выберите хотя бы один канал.",
   "channels.title": "Каналы доставки",
+  "channels.coach_muted_title": "Тренер: не говорить через эти каналы",
   "coach.pause.budget": "бюджет исчерпан",
   "coach.pause.fullscreen": "эксклюзивный полный экран: переключите игру в безрамочный режим",
   "coach.pause.model_unloaded": "модель выгружена",

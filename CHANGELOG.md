@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A channel can be kept quiet for the coach while staying on for the player.** The delivery
+  section could switch a channel off entirely, so a voice that was pleasant for the player's own
+  questions had to be silenced for the pushed advice too. `delivery.coach_muted` names the
+  channels the loop's advice skips: the channel stays active, an ask still reaches it, and the
+  router reports the skip as `muted for the coach` instead of hiding it. The list is a checklist on
+  the *Triggers* page next to the continuous switch, written by the same `ChannelList` control as
+  the active channels, and an unknown channel name is a validation error like any other. The
+  scripted walkthrough drives the box, saves it and asserts the channel is still enabled, and the
+  file is written. Closes the mute-per-channel clause of *Delivery* and M7.
 - **The optional accelerator now exists on Linux.** `create_hotkey_backend()` returned the null
   backend off Windows, so a Linux user had no system-wide hotkey and no way to know whether one
   could exist, and the refusal still promised an in-app shortcut "with the GUI" that had already

@@ -29,6 +29,7 @@ from coachhud.delivery.history import HistoryStore
 from coachhud.delivery.spoken import DEFAULT_SENTENCES, spoken_sentences
 from coachhud.delivery.templates import TemplateError, prepare
 from coachhud.delivery.tts import Speaker, VoiceChoice, create_speaker, voice_for_locale
+from coachhud.prompts import MODE_COACH
 from coachhud.theme import Theme
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -457,6 +458,13 @@ class DeliveryRouter:
                 names.append(name)
         return names
 
+    def coach_muted(self) -> set[str]:
+        """Return the channels the coach keeps quiet, whatever their active state."""
+        configured = self.config.get("delivery.coach_muted") or []
+        if not isinstance(configured, (list, tuple)):
+            return set()
+        return {str(name) for name in configured}
+
     def existing(self, name: str) -> Channel | None:
         """Return a channel that is already built, or None — never builds one.
 
@@ -516,7 +524,15 @@ class DeliveryRouter:
             )
 
         results: list[ChannelResult] = []
+        muted = self.coach_muted()
         for name in names:
+            if answer.mode == MODE_COACH and name in muted:
+                # The channel stays on for the player's own questions: muting the coach
+                # is not switching the channel off, it is keeping it quiet on its own.
+                results.append(
+                    ChannelResult(name, SKIPPED, "muted for the coach: an ask still uses it")
+                )
+                continue
             max_lines = self._max_lines(name)
             max_chars = self._max_chars(name)
             try:

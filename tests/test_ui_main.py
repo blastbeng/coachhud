@@ -346,6 +346,18 @@ def test_saving_writes_every_tab(app, tmp_path) -> None:
     assert "Configuration saved to" in window.status.text()
 
 
+def test_the_coach_mute_box_saves_without_switching_the_channel_off(app, tmp_path) -> None:
+    """The Coaching page keeps a channel on for the player and quiet for the coach."""
+    window = make_window(tmp_path)
+    assert window.coach_mute_list.checked() == []
+    window.coach_mute_list.boxes["panel"].setChecked(True)
+    saved = window.save()
+    assert saved is not None
+    reread = load(saved)
+    assert reread.get("delivery.coach_muted") == ["panel"]
+    assert "panel" in reread.get("delivery.channels"), "the channel is still on"
+
+
 def test_a_save_failure_is_reported_in_the_footer(app, tmp_path) -> None:
     window = make_window(tmp_path)
     window.path = tmp_path  # a directory, so the write cannot succeed

@@ -31,6 +31,22 @@ Il canale appunti è permesso solo con `delivery.clipboard_copy = true`, la voce
 `delivery.tts_enabled = true`: mettere un canale nella lista non lo fa copiare o parlare a
 sorpresa.
 
+## Tenere zitto il coach su un canale
+
+Il coach spinge i suoi consigli da solo, e alcuni canali è meglio lasciarli alle domande che
+scrivi tu. `delivery.coach_muted` li elenca: il canale resta attivo — una domanda lo usa ancora —
+e solo il consiglio prodotto dal ciclo lo salta.
+
+```toml
+[delivery]
+channels = ["panel", "tts"]
+coach_muted = ["tts"]   # la voce parla solo quando chiedi tu
+```
+
+La stessa lista è una checklist nella pagina *Trigger*, accanto all'interruttore del continuo,
+perché il coach vive lì. Vuota significa "il coach può parlare ovunque", quindi un canale che
+attivi dopo non resta mai fuori per sbaglio.
+
 ## Template e brevità
 
 Ogni canale ha il proprio template e il proprio limite: il pannello può mostrare sei righe, un

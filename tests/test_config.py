@@ -95,6 +95,7 @@ def test_unknown_keys_are_rejected(tmp_path) -> None:
         ("provider.temperature", 3.0),
         ("delivery.channels", []),
         ("delivery.channels", ["bogus"]),
+        ("delivery.coach_muted", ["bogus"]),
         ("capture.target_title_regex", "(["),
         ("memory.top_k", 0),
         ("capture.backend", "magic"),

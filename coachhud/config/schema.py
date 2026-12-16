@@ -268,6 +268,13 @@ SECTIONS: tuple[Section, ...] = (
                 "Active channels; no channel ever takes focus from the game.",
             ),
             Field(
+                "coach_muted",
+                "list_str",
+                [],
+                "Channels the coach never pushes advice on, while an explicit ask still "
+                "uses them. Empty means the coach speaks on every active channel.",
+            ),
+            Field(
                 "panel_anchor",
                 "enum",
                 "top-right",

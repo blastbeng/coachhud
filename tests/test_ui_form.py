@@ -83,7 +83,9 @@ def test_every_section_and_prefix_is_covered(app) -> None:
         for field in section.fields
         if section.name not in owned
         and field.kind not in {"table_list", "map_str"}
-        and field.name != "channels"
+        # The two channel lists are checklists, not typed lines: `ChannelList` owns both,
+        # one for the active channels and one for the channels the coach keeps quiet.
+        and field.name not in {"channels", "coach_muted"}
     }
     expected -= {("delivery", "history_max_entries"), ("delivery", "history_template")}
     assert sorted(expected - covered) == []
@@ -228,6 +230,25 @@ def test_the_channel_list_loads_and_writes_the_configuration(app, tmp_path) -> N
     widget.apply_to_config()
     assert config.get("delivery.channels") == ["toast", "clipboard"]
     assert set(widget.boxes) == set(CHANNELS)
+
+
+def test_the_same_list_serves_the_channels_the_coach_keeps_quiet(app, tmp_path) -> None:
+    """One control, two lists: the coach's own silence is not the same as a channel off."""
+    config = make_config(tmp_path, delivery__channels=["panel", "tts"])
+    widget = ChannelList(
+        config,
+        translator=make_translator("en"),
+        path="delivery.coach_muted",
+        title_key="channels.coach_muted_title",
+    )
+    assert widget.checked() == [], "the coach speaks on every channel by default"
+    assert widget.title.text() == "Coach: keep these channels quiet"
+
+    widget.boxes["tts"].setChecked(True)
+    widget.apply_to_config()
+
+    assert config.get("delivery.coach_muted") == ["tts"]
+    assert config.get("delivery.channels") == ["panel", "tts"], "the channel stays enabled"
 
 
 def test_the_channel_list_keeps_the_canonical_order(app) -> None:

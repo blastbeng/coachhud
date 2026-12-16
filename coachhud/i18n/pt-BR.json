@@ -93,6 +93,7 @@
   "capture.unavailable": "A lista de janelas precisa de uma tela: {detail}",
   "channels.none": "Escolha pelo menos um canal.",
   "channels.title": "Canais de entrega",
+  "channels.coach_muted_title": "Coach: manter estes canais em silêncio",
   "coach.pause.budget": "orçamento esgotado",
   "coach.pause.fullscreen": "tela cheia exclusiva: mude o jogo para sem bordas",
   "coach.pause.model_unloaded": "modelo descarregado",

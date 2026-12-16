@@ -1099,6 +1099,16 @@ class MainWindow(QWidget):
         self.online_warning_page.setWordWrap(True)
         self.online_warning_page.setProperty("role", "warning")
         triggers_layout.addWidget(self.online_warning_page)
+        # Muting the coach per channel is not switching the channel off: the player's own
+        # questions keep using it, and the box that says so sits where the coach lives.
+        self.coach_mute_list = ChannelList(
+            self.config,
+            translator=self.translator,
+            path="delivery.coach_muted",
+            title_key="channels.coach_muted_title",
+            parent=triggers_page,
+        )
+        triggers_layout.addWidget(self.coach_mute_list)
         learning_title = QLabel(self.translator.text("learning.title"), triggers_page)
         learning_title.setObjectName("cardTitle")
         triggers_layout.addWidget(learning_title)
@@ -1188,6 +1198,7 @@ class MainWindow(QWidget):
             self.learning_form,
             self.theme_editor,
             self.channel_list,
+            self.coach_mute_list,
             self.history_form,
             self.clipboard_form,
             self.pipeline_form,

@@ -85,6 +85,7 @@ How an answer reaches the player, and how loud it is.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `delivery.channels` | list of strings | `["panel"]` | Active channels; no channel ever takes focus from the game. |
+| `delivery.coach_muted` | list of strings | `[]` | Channels the coach never pushes advice on, while an explicit ask still uses them. Empty means the coach speaks on every active channel. |
 | `delivery.panel_anchor` | enum (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, `bottom-center`) | `"top-right"` | Where the overlay panel sits on the monitor. |
 | `delivery.panel_monitor` | integer — min 0, max 8 | `0` | Zero-based index of the monitor the panel opens on. |
 | `delivery.panel_offset_x` | integer — min -1, max 16000 | `-1` | Custom x in pixels from the monitor's left edge; -1 follows the anchor. |
