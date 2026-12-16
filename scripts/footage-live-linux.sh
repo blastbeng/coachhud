@@ -1,0 +1,291 @@
+#!/bin/sh
+# One video window on a real desktop, with the coach watching it.
+#
+#   scripts/footage-live-linux.sh --file ./replay-corpus/arpg/poe2/source.mp4 --seconds 600
+#   scripts/footage-live-linux.sh --url https://example.invalid/clip.mp4 --player mpv
+#   scripts/footage-live-linux.sh --file clip.mkv --no-app
+#
+# This is one of the six harness scripts the brief allows to open a window, and it opens
+# exactly one: a local player (mpv, vlc or ffplay) on a file or an http(s) URL the operator
+# provided. Never a game, never a store or launcher URI, never a browser, and never a
+# download — the harness contains no fetch tool. The window is killed on every exit path,
+# including a signal and an error, so the desktop is left exactly as it was found.
+#
+# Why it exists: the live pass can run on footage instead of on a running title. A recorded
+# gameplay video playing on screen exercises the real capture path, the real overlay and the
+# real engine, which a fixture in a test cannot. The operator attaches the window from the
+# picker — the app never attaches itself and never launches anything.
+#
+# Exit codes: 0 PASS, 3 PENDING with an enumerated reason (`no footage available`,
+# `no interactive session`), 1 setup error (no player installed, unreadable file, a URL that
+# is not http/https). `no footage available` and `no interactive session` are the brief's
+# own vocabulary for this mechanism, printed verbatim.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+PY=${COACHHUD_PY:-$ROOT/.venv/bin/python}
+
+#: The declared player binaries, and nothing else. The harness starts one of these three
+#: with a fixed argv built here, never "whatever it is given".
+PLAYERS="mpv vlc ffplay"
+
+FILE=
+URL=
+SECONDS_ON_SCREEN=600
+PLAYER=auto
+TITLE="CoachHUD footage"
+LAUNCH_APP=1
+OUT=
+DRY_RUN=0
+ENUMERATE_TIMEOUT=15
+
+usage() {
+    cat >&2 <<'USAGE'
+usage: scripts/footage-live-linux.sh --file PATH | --url URL [options]
+
+  --file PATH        the video to put on screen (mp4, mkv, webm, ...); never downloaded
+  --url URL          an http(s) URL a player may stream; any other scheme is a setup error
+  --seconds N        how long the footage stays on screen, and the coach watches (default 600)
+  --player NAME      mpv, vlc, ffplay or auto (default auto: the first one installed)
+  --title TEXT       window title, so the picker list is unambiguous (default "CoachHUD footage")
+  --no-app           do not start CoachHUD; only put the footage on screen
+  --out DIR          write footage.json (player, source, seconds, window state) into DIR
+  --dry-run          print what would run and exit 0
+USAGE
+    exit 1
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --file)
+            [ "$#" -ge 2 ] || usage
+            FILE=$2
+            shift 2
+            ;;
+        --url)
+            [ "$#" -ge 2 ] || usage
+            URL=$2
+            shift 2
+            ;;
+        --seconds)
+            [ "$#" -ge 2 ] || usage
+            SECONDS_ON_SCREEN=$2
+            shift 2
+            ;;
+        --player)
+            [ "$#" -ge 2 ] || usage
+            PLAYER=$2
+            shift 2
+            ;;
+        --title)
+            [ "$#" -ge 2 ] || usage
+            TITLE=$2
+            shift 2
+            ;;
+        --no-app)
+            LAUNCH_APP=0
+            shift
+            ;;
+        --out)
+            [ "$#" -ge 2 ] || usage
+            OUT=$2
+            shift 2
+            ;;
+        --dry-run)
+            DRY_RUN=1
+            shift
+            ;;
+        -h | --help) usage ;;
+        *)
+            echo "footage-live: unknown argument '$1'" >&2
+            usage
+            ;;
+    esac
+done
+
+pending() {
+    echo "footage-live: PENDING ($1)" >&2
+    exit 3
+}
+
+# --- exactly one source, and it has to be real ---------------------------------
+if [ -n "$FILE" ] && [ -n "$URL" ]; then
+    echo "footage-live: --file and --url are exclusive: one window, one source" >&2
+    exit 1
+fi
+if [ -z "$FILE" ] && [ -z "$URL" ]; then
+    pending "no footage available"
+fi
+if [ -n "$FILE" ] && [ ! -f "$FILE" ]; then
+    echo "footage-live: no such file: $FILE" >&2
+    exit 1
+fi
+if [ -n "$URL" ]; then
+    case "$URL" in
+        http://* | https://*) ;;
+        *)
+            echo "footage-live: only http(s) URLs are accepted, got '${URL%%:*}:'" >&2
+            echo "footage-live: a file://, store:// or launcher URI is not footage this harness opens" >&2
+            exit 1
+            ;;
+    esac
+fi
+case "$SECONDS_ON_SCREEN" in
+    '' | *[!0-9]*)
+        echo "footage-live: --seconds takes a whole number of seconds" >&2
+        exit 1
+        ;;
+esac
+
+SOURCE=${FILE:-$URL}
+SOURCE_KIND=file
+[ -n "$URL" ] && SOURCE_KIND=url
+
+# --- the player: auto picks the first of the three that is installed ------------
+if [ "$PLAYER" = auto ]; then
+    for candidate in $PLAYERS; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            PLAYER=$candidate
+            break
+        fi
+    done
+fi
+case " $PLAYERS " in
+    *" $PLAYER "*) ;;
+    *)
+        echo "footage-live: '$PLAYER' is not one of the declared players ($PLAYERS)" >&2
+        exit 1
+        ;;
+esac
+if ! command -v "$PLAYER" >/dev/null 2>&1; then
+    echo "footage-live: $PLAYER is not installed; install one of: $PLAYERS" >&2
+    echo "footage-live: nothing is installed by this script and nothing is downloaded" >&2
+    exit 1
+fi
+
+# --- the session: no display means no window, and that is PENDING, not a failure ----
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    pending "no interactive session"
+fi
+
+# A looped clip keeps the screen moving: a frozen frame is honest silence from the coach,
+# but it is not what this pass is measuring.
+player_argv() {
+    case "$PLAYER" in
+        mpv)
+            # shellcheck disable=SC2086 # the title is one argument on purpose
+            printf '%s\n' "--loop=inf" "--no-terminal" "--really-quiet" "--title=$TITLE"
+            ;;
+        vlc)
+            printf '%s\n' "--loop" "--quiet" "--no-video-title-show"
+            ;;
+        ffplay)
+            printf '%s\n' "-loop" "0" "-autoexit" "-loglevel" "error" "-window_title" "$TITLE"
+            ;;
+    esac
+}
+
+if [ "$DRY_RUN" = 1 ]; then
+    echo "footage-live: would start $PLAYER on $SOURCE_KIND '$SOURCE'"
+    echo "footage-live: window title: $TITLE"
+    echo "footage-live: seconds on screen: $SECONDS_ON_SCREEN"
+    echo "footage-live: coach: $([ "$LAUNCH_APP" = 1 ] && echo "start CoachHUD" || echo "not started")"
+    exit 0
+fi
+
+mkdir -p "$OUT" 2>/dev/null || OUT=
+log=${OUT:-/dev/null}
+[ -n "$OUT" ] && log=$OUT/player.log
+
+player_pid=
+app_pid=
+
+# --- cleanup on every path, including a signal --------------------------------
+stop_tree() {
+    # $1 is the pid of a process this script started, and the only kind it kills: its own
+    # child. The player is started with `setsid` when available, so the whole group goes.
+    pid=$1
+    [ -n "$pid" ] || return 0
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    waited=0
+    while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 15 ]; do
+        sleep 0.2 2>/dev/null || sleep 1
+        waited=$((waited + 1))
+    done
+    kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+}
+
+cleanup() {
+    status=$?
+    stop_tree "${app_pid:-}"
+    stop_tree "${player_pid:-}"
+    app_pid=
+    player_pid=
+    exit "$status"
+}
+trap cleanup EXIT INT TERM HUP
+
+# --- one window, one fixed argv ----------------------------------------------
+# `setsid` gives the player its own group so a child of it cannot outlive the run.
+if command -v setsid >/dev/null 2>&1; then
+    setsid "$PLAYER" $(player_argv) "$SOURCE" >"$log" 2>&1 &
+else
+    "$PLAYER" $(player_argv) "$SOURCE" >"$log" 2>&1 &
+fi
+player_pid=$!
+
+# The product's own enumeration is the evidence that a window exists: no extra tool, and
+# the same list the picker shows. It is best effort — a Wayland compositor may not expose
+# another application's window at all, and the region path is what the operator picks then.
+enumerated=0
+waited=0
+while [ "$waited" -lt "$ENUMERATE_TIMEOUT" ]; do
+    if ! kill -0 "$player_pid" 2>/dev/null; then
+        echo "footage-live: $PLAYER exited immediately; see $log" >&2
+        exit 1
+    fi
+    if "$PY" -m coachhud --list-windows 2>/dev/null | grep -Fq -- "$TITLE"; then
+        enumerated=1
+        break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+done
+
+if [ "$enumerated" = 1 ]; then
+    echo "footage-live: '$TITLE' is on screen and attachable from the picker"
+else
+    echo "footage-live: '$TITLE' is on screen; this session does not enumerate it (best effort),"
+    echo "footage-live: so pick its region in the picker"
+fi
+
+if [ "$LAUNCH_APP" = 1 ]; then
+    if [ -x "$PY" ]; then
+        "$PY" -m coachhud >"${OUT:+$OUT/app.log}" 2>&1 &
+        app_pid=$!
+        echo "footage-live: CoachHUD is running; attach '$TITLE' and let it coach"
+    else
+        echo "footage-live: no interpreter at $PY, so only the footage is on screen" >&2
+    fi
+fi
+
+echo "footage-live: watching for ${SECONDS_ON_SCREEN}s (Ctrl-C stops everything)"
+
+remaining=$SECONDS_ON_SCREEN
+while [ "$remaining" -gt 0 ]; do
+    if ! kill -0 "$player_pid" 2>/dev/null; then
+        echo "footage-live: the player ended before the session did (${remaining}s left)" >&2
+        exit 1
+    fi
+    sleep 1
+    remaining=$((remaining - 1))
+done
+
+if [ -n "$OUT" ]; then
+    printf '{\n  "player": "%s",\n  "source": "%s",\n  "source_kind": "%s",\n  "title": "%s",\n  "seconds": %s,\n  "enumerated": %s,\n  "app_started": %s\n}\n' \
+        "$PLAYER" "$SOURCE" "$SOURCE_KIND" "$TITLE" "$SECONDS_ON_SCREEN" \
+        "$([ "$enumerated" = 1 ] && echo true || echo false)" \
+        "$([ "$LAUNCH_APP" = 1 ] && echo true || echo false)" >"$OUT/footage.json"
+fi
+
+echo "footage-live: PASS (player: $PLAYER, window: $TITLE, ${SECONDS_ON_SCREEN}s)"

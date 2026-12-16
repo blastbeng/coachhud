@@ -63,6 +63,7 @@ from coachhud.providers.registry import create as create_provider
 from coachhud.search import SearchError, SearchService, search_enabled
 from coachhud.security.untrusted import fence
 from coachhud.triggers.controller import COACH_QUESTION
+from coachhud.triggers.policy import fingerprint
 
 DEFAULT_QUESTION = (
     "You are the player's coach. Look at the screen now and tell the player the single next "
@@ -602,6 +603,9 @@ class Pipeline:
             profile=self.config.active_profile,
             provider=str(getattr(self.provider, "id", "")),
             model=completion.model or str(getattr(self.provider, "model", "")),
+            # The advisory's id is its dedupe fingerprint, so the prompt's ``#<id>``, the
+            # history record, the log line and a correction's evidence name one advisory.
+            fingerprint=fingerprint(completion.text),
             notes=tuple(notes),
             mode=mode,
         )
@@ -615,11 +619,19 @@ class Pipeline:
         # player corrected is not delivered, because arguing with a correction is a
         # defect and catching it here is what keeps the rule honest.
         conflicts: list[Fact] = []
+        rejected: Fact | None = None
         if not silent:
             try:
                 conflicts = self.facts.contradictions(completion.text)
             except Exception as exc:
                 notes.append(f"learning: could not check the advice ({exc})")
+            # A rejection is the player's own judgement on that sentence, stored as a fact
+            # by the history panel. It outlives the dedupe fingerprint, so a repeat is
+            # suppressed in this game until the player forgets the fact.
+            try:
+                rejected = self.facts.rejected(completion.text)
+            except Exception as exc:
+                notes.append(f"learning: could not check the rejected advice ({exc})")
         if silent:
             notes.append(
                 "advice: the coach stayed silent — the frame offered nothing to act on, so "
@@ -632,6 +644,14 @@ class Pipeline:
             notes.append(
                 f"advice: suppressed — it contradicted a learned fact ({named}); the fact "
                 "outranks a fresh guess, so nothing was delivered, recorded or remembered"
+            )
+            report, write = DeliveryReport(), MemoryWrite("off")
+        elif rejected is not None:
+            suppressed = True
+            notes.append(
+                f"advice: suppressed — the player marked this advice wrong ({rejected.key}); "
+                "the rejection outranks the dedupe TTL, so nothing was delivered, recorded or "
+                "remembered"
             )
             report, write = DeliveryReport(), MemoryWrite("off")
         elif suppressed:
@@ -1027,6 +1047,7 @@ class Pipeline:
             "profile": answer.profile,
             "game": answer.game,
             "mode": answer.mode,
+            "advice_id": answer.fingerprint,
             "provider": answer.provider,
             "model": answer.model,
             "question": answer.question,

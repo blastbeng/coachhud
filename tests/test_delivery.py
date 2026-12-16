@@ -248,6 +248,18 @@ def test_history_keeps_the_tool_notes_so_a_skipped_tool_is_still_explained(tmp_p
     assert rebuilt.notes == ("search: needs setup",)
 
 
+def test_history_keeps_the_advice_id_so_a_correction_can_name_it(tmp_path: Path) -> None:
+    """The advisory id is the dedupe fingerprint: one token for prompt, log and history."""
+    from coachhud.triggers.policy import fingerprint
+
+    store = HistoryStore(tmp_path / "history.jsonl")
+    advice_id = fingerprint("Turn left at the arch.")
+    store.append(Answer(text="Turn left at the arch.", fingerprint=advice_id))
+    record = store.entries()[0]
+    assert record["fingerprint"] == advice_id
+    assert Answer.from_dict(record).fingerprint == advice_id
+
+
 def test_history_trims_to_the_newest_entries(tmp_path: Path) -> None:
     store = HistoryStore(tmp_path / "history.jsonl", max_entries=2)
     for index in range(5):

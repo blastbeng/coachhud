@@ -36,6 +36,10 @@ class Answer:
     #: The vocabulary lives in :data:`coachhud.pipeline.prompt.MODE_ASK` / ``MODE_COACH``; a
     #: test asserts the two agree instead of this module importing the pipeline.
     mode: str = "ask"
+    #: The advisory's short id: the fingerprint the coaching loop uses for dedupe, so the
+    #: prompt's ``#<id>``, the history record, the JSONL log and a correction's evidence all
+    #: name the same advisory. Empty for an answer produced outside the loop.
+    fingerprint: str = ""
     notes: tuple[str, ...] = ()
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
 
@@ -51,6 +55,8 @@ class Answer:
             "question": self.question,
             "answer": self.text,
         }
+        if self.fingerprint:
+            record["fingerprint"] = self.fingerprint
         if self.notes:
             # Tool availability, so a stored answer still says why a tool was skipped.
             record["notes"] = list(self.notes)
@@ -69,6 +75,7 @@ class Answer:
             mode=str(record.get("mode", "ask") or "ask"),
             provider=str(record.get("provider", "")),
             model=str(record.get("model", "")),
+            fingerprint=str(record.get("fingerprint", "") or ""),
             notes=notes,
             created_at=str(record.get("time", "")),
         )

@@ -92,6 +92,13 @@ where input is allowed:
 Correcting costs a sentence and never a pause: the coach keeps reading the screen while you type,
 and a contradicted advice is suppressed from the next tick.
 
+Every advisory carries a short id — the fingerprint the coaching loop already uses to suppress
+repeats, the same `#<id>` the prompt shows in `{{advice_history}}`. The history row prints it, the
+request log records it as `advice_id`, and the fact stores it as evidence (`advice #3f9a1c2b`), so
+a correction, a log line and a learned fact all name the one advisory they are about. A history
+file written before the id existed still corrects normally; its evidence is the timestamp and the
+text.
+
 ## Settings
 
 | Key | Default | What it does |

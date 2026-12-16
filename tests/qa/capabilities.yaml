@@ -432,6 +432,16 @@
     - tests/test_learning.py::test_ownership_labels_are_closed_and_unknown_is_a_value
     - tests/test_learning.py::test_evidence_is_redacted_before_it_is_written
 
+- id: learning.advice_id
+  name: Every advisory carries its short id in the history row, the log and the correction evidence
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_delivery.py::test_history_keeps_the_advice_id_so_a_correction_can_name_it
+    - tests/test_pipeline.py::test_a_delivered_advice_carries_its_id_in_the_history_and_the_log
+    - tests/test_ui_learned.py::test_the_evidence_and_the_row_name_the_advice_id
+    - tests/test_ui_learned.py::test_a_record_from_before_the_advice_id_still_corrects_fine
+
 - id: learning.forget
   name: Forget a fact, a session or a game, and export or import the facts
   milestone: M11

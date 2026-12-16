@@ -201,6 +201,25 @@ def test_the_request_log_records_which_entry_point_produced_the_answer(tmp_path)
     assert record["mode"] == MODE_COACH
 
 
+def test_a_delivered_advice_carries_its_id_in_the_history_and_the_log(tmp_path) -> None:
+    """One id for one advisory: the dedupe fingerprint, in the log and in the history."""
+    from coachhud.triggers.policy import fingerprint
+
+    config = make_config(tmp_path)
+    config.set("pipeline.log_requests", True)
+    history = HistoryStore(tmp_path / "history.jsonl")
+    pipeline, _provider, _channel = make_pipeline(
+        tmp_path, config, provider=RecordingProvider(text="Step left and block."), history=history
+    )
+
+    outcome = pipeline.ask("what now?", mode=MODE_COACH)
+
+    wanted = fingerprint("Step left and block.")
+    assert outcome.answer.fingerprint == wanted
+    assert history.entries()[0]["fingerprint"] == wanted
+    assert pipeline._request_log.entries()[0]["advice_id"] == wanted
+
+
 def test_the_silence_token_is_never_delivered_or_remembered(tmp_path) -> None:
     config = make_config(tmp_path)
     history = HistoryStore(tmp_path / "history.jsonl")

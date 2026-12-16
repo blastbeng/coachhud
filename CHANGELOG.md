@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Every advisory now carries a short id.** A stored advice had none, so a correction could only
+  name it by a timestamp and a truncated sentence. The id is the fingerprint the coaching loop
+  already computes for dedupe — the same `#<id>` the prompt prints in `{{advice_history}}` — so one
+  token names one advisory in all four places it appears: the History row shows it, the request log
+  records it as `advice_id`, and the learned fact stores `advice #3f9a1c2b` as its evidence. A
+  history file written before the id existed still corrects normally, on the timestamp and text.
+
 ### Fixed
 
 - **The window picker no longer offers CoachHUD its own windows.** Attaching the app to itself

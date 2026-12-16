@@ -20,7 +20,7 @@ from typing import Any
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
-from coachhud.memory import FactError, FactStore, content_hash
+from coachhud.memory import FactError, FactStore
 from coachhud.prompts import MODE_ASK, MODE_COACH
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -73,7 +73,7 @@ def short_time(value: str) -> str:
         return text
 
 
-def row_title(record: dict[str, Any], mode_label: str = "") -> str:
+def row_title(record: dict[str, Any], mode_label: str = "", badge: str = "") -> str:
     """Return the one line that identifies a record in the list."""
     game = str(record.get("game") or record.get("profile") or "default").strip()
     # A coaching tick asks the same internal question every interval: the record says the
@@ -87,6 +87,15 @@ def row_title(record: dict[str, Any], mode_label: str = "") -> str:
     head = f"{stamp} · {game}" if stamp else game
     if mode_label:
         head = f"{head} · {mode_label}"
+    # The advisory's short id, the same ``#<id>`` the prompt shows: a record from a build
+    # without it keeps the old row instead of gaining an empty marker.
+    advice_id = str(record.get("fingerprint") or "").strip()
+    if advice_id:
+        head = f"{head} · #{advice_id}"
+    # The player's own judgement, where the click is allowed: a row the coach will never
+    # repeat says so, instead of looking like any other advisory.
+    if badge:
+        head = f"{head} · {badge}"
     return f"{head}\n{question}" if question else head
 
 
@@ -288,10 +297,14 @@ class HistoryPanel(QWidget):
             self.status.setText(self.translator.text("history.failed", detail=str(exc)))
             return []
         selected = self.selected_record()
+        rejected = self.rejected_rows()
+        badge = self.translator.text("history.row_corrected")
         self.list.blockSignals(True)
         self.list.clear()
-        for record in self._records:
-            item = QListWidgetItem(row_title(record, self.mode_label(record)))
+        for row, record in enumerate(self._records):
+            item = QListWidgetItem(
+                row_title(record, self.mode_label(record), badge if row in rejected else "")
+            )
             item.setData(ROLE, record)
             item.setToolTip(str(record.get("time") or ""))
             self.list.addItem(item)
@@ -314,6 +327,30 @@ class HistoryPanel(QWidget):
             self.list.setCurrentRow(0)
         self.show_selected()
         return self._records
+
+    def rejected_rows(self) -> set[int]:
+        """Return the rows the player marked wrong, so the list can say so on each one.
+
+        The rejection is a learned fact, not a column of the history file: it is read back
+        through the same store the pipeline consults before delivering, so the badge and the
+        suppression can never disagree. A store that is unavailable marks nothing and never
+        breaks the list.
+        """
+        marked: set[int] = set()
+        try:
+            store = self.facts()
+        except (FactError, OSError):
+            return marked
+        for row, record in enumerate(self._records):
+            advice = str(record.get("answer") or "").strip()
+            if not advice:
+                continue
+            try:
+                if store.rejected(advice) is not None:
+                    marked.add(row)
+            except Exception:  # a broken fact store is a badge that is missing, not a crash
+                return marked
+        return marked
 
     def selected_record(self) -> dict[str, Any] | None:
         """Return the record under the selection, or None."""
@@ -392,10 +429,20 @@ class HistoryPanel(QWidget):
         return ""
 
     def correction_evidence(self, record: dict[str, Any], ownership: str) -> str:
-        """Return the evidence stored with the fact: the advisory it corrects."""
+        """Return the evidence stored with the fact: the one advisory it corrects.
+
+        The advice id is the fingerprint the coaching loop already prints in the prompt as
+        ``#<id>``, so the same token names this advisory in the history, in the request log
+        and in the learned fact. A record written before the id existed has none, and the
+        timestamp plus the text are what is left.
+        """
         stamp = str(record.get("time") or "").strip()
+        advice_id = str(record.get("fingerprint") or "").strip()
         advice = " ".join(str(record.get("answer") or "").split())[:160]
-        head = f"the player corrected the advice of {stamp}" if stamp else "the player corrected"
+        named = f"advice #{advice_id}" if advice_id else "the advice"
+        head = (
+            f"the player corrected {named} of {stamp}" if stamp else f"the player corrected {named}"
+        )
         wanted = (
             f"ownership {ownership}: {head} ({advice})"
             if advice
@@ -459,7 +506,7 @@ class HistoryPanel(QWidget):
         try:
             store = self.facts()
             fact = store.learn(
-                f"advice.rejected:{content_hash(advice)[:8]}",
+                store.rejection_key(advice),
                 advice[:120],
                 scope=scope,
                 source="user-corrected",

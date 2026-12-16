@@ -136,6 +136,59 @@ def test_correcting_a_past_advice_stores_a_fact_the_learned_list_shows(widgets) 
     assert learned.table.item(0, 2).text() == SCOPE_GAME
 
 
+def test_the_evidence_and_the_row_name_the_advice_id(tmp_path: Path) -> None:
+    """One advisory, one id: the fingerprint the prompt prints as ``#<id>``.
+
+    A correction names the advisory it corrects by that id instead of a timestamp and a
+    truncated sentence, so the learned fact and the history row point at the same advice.
+    """
+    from coachhud.triggers.policy import fingerprint
+
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    advice = "Kill the four minions around you, then take the left arch."
+    advice_id = fingerprint(advice)
+    history = HistoryStore(tmp_path / "history.jsonl")
+    history.append(Answer(text=advice, game="Path of Exile 2", mode="coach", fingerprint=advice_id))
+    panel = HistoryPanel(make_translator("en"), store=history, facts_factory=lambda: facts)
+    panel.show()
+    try:
+        assert f"#{advice_id}" in panel.list.item(0).text()
+        panel.list.setCurrentRow(0)
+        QTest.keyClicks(panel.correct_subject, "the four minions")
+        click(panel.correct_buttons["mine"])
+
+        fact = facts.lookup(f"{OWNERSHIP_KEY}:the four minions")
+        assert fact is not None
+        assert f"advice #{advice_id}" in fact.evidence
+    finally:
+        panel.close()
+        facts.close()
+
+
+def test_a_record_from_before_the_advice_id_still_corrects_fine(tmp_path: Path) -> None:
+    """An old history file has no id; the correction must not need one to work."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    history = HistoryStore(tmp_path / "history.jsonl")
+    history.append(Answer(text="Your stamina is low: block instead of dodging.", mode="coach"))
+    panel = HistoryPanel(make_translator("en"), store=history, facts_factory=lambda: facts)
+    panel.show()
+    try:
+        assert "#" not in panel.list.item(0).text()
+        panel.list.setCurrentRow(0)
+        QTest.keyClicks(panel.correct_subject, "the red barrels")
+        click(panel.correct_buttons["enemy"])
+
+        fact = facts.lookup(f"{OWNERSHIP_KEY}:the red barrels")
+        assert fact is not None
+        assert "advice #" not in fact.evidence
+        assert "the advice" in fact.evidence
+    finally:
+        panel.close()
+        facts.close()
+
+
 def test_the_scope_of_a_correction_is_the_one_the_player_picked(widgets) -> None:
     panel, _learned, facts, _history = widgets
     panel.list.setCurrentRow(0)
@@ -187,6 +240,41 @@ def test_ignoring_an_advice_is_a_fact_with_its_own_key(widgets) -> None:
     assert "rejected" in rejected[0].evidence
     learned.refresh()
     assert learned.table.rowCount() == 1
+
+    # The row the player judged says so, and only that row: the other advisory keeps its
+    # plain title, so the badge is information and not decoration.
+    panel.refresh()
+    badge = make_translator("en").text("history.row_corrected")
+    assert badge in panel.list.item(1).text()
+    assert badge not in panel.list.item(0).text()
+
+
+def test_the_rejection_badge_survives_a_restart_inside_the_same_game(tmp_path: Path) -> None:
+    """The badge is read from the fact store, so a new run of the app still shows it."""
+    config = make_config(tmp_path)
+    first = FactStore(config)
+    history = HistoryStore(tmp_path / "history.jsonl")
+    history.append(
+        Answer(text="Kill the four minions around you, then take the left arch.", mode="coach")
+    )
+    panel = HistoryPanel(make_translator("en"), store=history, facts_factory=lambda: first)
+    panel.show()
+    try:
+        panel.list.setCurrentRow(0)
+        click(panel.correct_ignore)
+    finally:
+        panel.close()
+        first.close()
+
+    second = FactStore(config)
+    reopened = HistoryPanel(make_translator("en"), store=history, facts_factory=lambda: second)
+    reopened.show()
+    try:
+        badge = make_translator("en").text("history.row_corrected")
+        assert badge in reopened.list.item(0).text()
+    finally:
+        reopened.close()
+        second.close()
 
 
 def test_correcting_needs_a_selected_advice(tmp_path: Path) -> None:

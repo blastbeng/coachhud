@@ -89,6 +89,13 @@ l'input è permesso:
    sessione, dimentica questo gioco, esporta o importa JSON.
 4. `coachhud --learned` stampa la stessa lista, con ambito, sorgente ed età.
 
+Ogni consiglio porta un id breve: è l'impronta che il loop usa già per sopprimere le ripetizioni,
+lo stesso `#<id>` che il prompt mostra in `{{advice_history}}`. La riga della cronologia lo stampa,
+il log delle richieste lo registra come `advice_id` e il fatto lo conserva come evidenza
+(`advice #3f9a1c2b`), così una correzione, una riga di log e un fatto appreso nominano lo stesso
+consiglio. Un file di cronologia scritto prima che l'id esistesse si corregge comunque: la sua
+evidenza è il timestamp e il testo.
+
 Correggere costa una frase e mai una pausa: il coach continua a leggere lo schermo mentre scrivi,
 e un consiglio contraddetto viene soppresso dal tick successivo.
 
