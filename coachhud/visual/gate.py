@@ -323,6 +323,38 @@ def _history_surface(config):
     return panel
 
 
+def _learned_surface(config):
+    """Build the learned panel over a throwaway store holding two facts.
+
+    The panel is where a correction becomes visible, so it renders with a fixed statement,
+    a fixed source and a fixed age: the clock is injected, never read.
+    """
+    import tempfile
+
+    from coachhud.i18n import translator
+    from coachhud.memory import FactStore
+    from coachhud.ui.learned_panel import LearnedPanel
+
+    root = Path(tempfile.mkdtemp(prefix="coachhud-visual-learned-"))
+    _KEEP.append(root)
+    store = FactStore(config, path=root / "learning.db", game="Practice Game", clock=lambda: 0.0)
+    store.correct_ownership("the four minions", "mine", evidence="the player corrected it")
+    store.learn(
+        "player.goal:this sitting",
+        "clear the second gate without dying",
+        scope="game",
+        evidence="the player said so",
+    )
+    panel = LearnedPanel(
+        translator(str(config.get("app.language", "en"))),
+        store_factory=lambda: store,
+    )
+    panel.resize(1100, 520)
+    panel.refresh()
+    panel.table.selectRow(0)
+    return panel
+
+
 def _surfaces(config):
     """Build every surface with fixed sample content; return name -> widget."""
     from coachhud.capture import FakeEnumerator
@@ -369,6 +401,7 @@ def _surfaces(config):
         "onboarding": onboarding,
         "picker": picker,
         "history": _history_surface(config),
+        "learned": _learned_surface(config),
         "panel": panel,
         "toast": toast,
     }
@@ -635,6 +668,7 @@ LOCALISED_SURFACES = (
     "onboarding",
     "picker",
     "history",
+    "learned",
 )
 
 
