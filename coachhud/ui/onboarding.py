@@ -27,8 +27,9 @@ from coachhud.i18n import LANGUAGE_LABELS, Translator, available_languages
 from coachhud.i18n import translator as make_translator
 from coachhud.mcpclient import mcp_enabled
 from coachhud.memory import memory_enabled
+from coachhud.pipeline.availability import search_state
 from coachhud.providers.keys import store_api_key
-from coachhud.search import search_enabled
+from coachhud.search import build_providers, search_enabled
 from coachhud.ui.form import ChannelList
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -68,6 +69,9 @@ FIRST_ATTACHMENT = "panel"
 DEFAULT_PROVIDER = "llamacpp-managed"
 #: The provider the external branch opens on.
 DEFAULT_EXTERNAL_PROVIDER = "openai"
+
+#: The query the search test sends: a neutral string no provider has a reason to refuse.
+SEARCH_TEST_QUERY = "coachhud search setup test"
 
 #: Page indices, in the order the stack holds them.
 FAIR_PLAY = 0
@@ -197,6 +201,7 @@ class OnboardingWizard(QDialog):
         key_store: KeyStore | None = None,
         catalog: Sequence[ProviderSpec] | None = None,
         installer: Installer | None = None,
+        search_tester: Callable[[], str] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -207,6 +212,7 @@ class OnboardingWizard(QDialog):
         self._key_store = key_store or store_api_key
         self._catalog = list(catalog) if catalog is not None else list(specs())
         self._installer = installer or install_model
+        self._search_tester = search_tester
         self._cached_targets: list[Target] = []
         self._keep_message = ""
         self._install_thread: _InstallThread | None = None
@@ -476,19 +482,133 @@ class OnboardingWizard(QDialog):
 
     def _tools_page(self) -> QWidget:
         page, layout = self._page("onboarding.optional.title", "onboarding.optional.body")
-        self.search = QCheckBox(self.translator.text("onboarding.optional.search"), page)
-        self.memory = QCheckBox(self.translator.text("onboarding.optional.memory"), page)
-        self.mcp = QCheckBox(self.translator.text("onboarding.optional.mcp"), page)
+        text = self.translator.text
+        self.search = QCheckBox(text("onboarding.optional.search"), page)
+        self.memory = QCheckBox(text("onboarding.optional.memory"), page)
+        self.mcp = QCheckBox(text("onboarding.optional.mcp"), page)
         # The disclosure shows the real defaults: search and memory arrive switched on,
         # MCP stays off until a server exists. One click disables either of the two.
         effective = self.config.effective()
         self.search.setChecked(search_enabled(effective))
         self.memory.setChecked(memory_enabled(effective))
         self.mcp.setChecked(mcp_enabled(effective))
-        for box in (self.search, self.memory, self.mcp):
-            layout.addWidget(box)
+
+        # "On" is not the same as "working": search ships enabled and needs a backend, and
+        # the first run is where the player can give it one instead of discovering it later
+        # from a log. The line below the switch says which of the two it is.
+        self.search_state = QLabel(page)
+        self.search_state.setObjectName("onboardingSearchState")
+        self.search_state.setWordWrap(True)
+        self.search_state.setProperty("role", "muted")
+
+        self.configure_search = QPushButton(text("onboarding.optional.configure_search"), page)
+        self.configure_search.setObjectName("onboardingConfigureSearch")
+        self.configure_search.setToolTip(text("onboarding.optional.configure_search_hint"))
+        self.configure_search.clicked.connect(self.reveal_search_setup)
+
+        self.search_setup = QFrame(page)
+        self.search_setup.setObjectName("onboardingSearchSetup")
+        self.search_setup.setVisible(False)
+        self.search_url = QLineEdit(self.search_setup)
+        self.search_url.setObjectName("onboardingSearchUrl")
+        self.search_url.setPlaceholderText(text("search.url_placeholder"))
+        self.search_url.setClearButtonEnabled(True)
+        self.search_url.setAccessibleName(text("search.url"))
+        self.search_url.setText(str(effective.get("search.searxng_url", "") or ""))
+        self.search_url.textChanged.connect(lambda _value: self.refresh_search_state())
+        self.search_test = QPushButton(text("search.test"), self.search_setup)
+        self.search_test.setObjectName("onboardingSearchTest")
+        self.search_test.clicked.connect(self.test_search)
+        self.search_status = QLabel(self.search_setup)
+        self.search_status.setObjectName("onboardingSearchStatus")
+        self.search_status.setWordWrap(True)
+        setup_row = QHBoxLayout()
+        setup_row.setSpacing(8)
+        setup_row.addWidget(self.search_url, 1)
+        setup_row.addWidget(self.search_test)
+        setup_body = QVBoxLayout(self.search_setup)
+        setup_body.setContentsMargins(12, 10, 12, 10)
+        setup_body.setSpacing(6)
+        setup_body.addLayout(setup_row)
+        setup_body.addWidget(self.search_status)
+
+        layout.addWidget(self.search)
+        layout.addWidget(self.search_state)
+        layout.addWidget(self.configure_search)
+        layout.addWidget(self.search_setup)
+        layout.addWidget(self.memory)
+        layout.addWidget(self.mcp)
         layout.addStretch(1)
+        self.search.toggled.connect(lambda _checked: self.refresh_search_state())
+        self.refresh_search_state()
         return page
+
+    def reveal_search_setup(self) -> bool:
+        """Show the SearXNG field and its test; return whether it is visible now."""
+        self.search_setup.setVisible(True)
+        self.search_url.setFocus()
+        return True
+
+    def search_probe_config(self) -> Config:
+        """Return the configuration the page describes right now, without writing it.
+
+        The URL typed here is applied to a copy, so the state line and the test button tell
+        the truth about what the player is looking at instead of about the saved file.
+        """
+        probe = Config(self.config.to_dict())
+        typed = self.search_url.text().strip()
+        if typed:
+            probe.set("search.searxng_url", typed)
+        probe.set("search.enabled", self.search.isChecked())
+        return probe.effective()
+
+    def refresh_search_state(self) -> str:
+        """Say what the switch means right now: off, needs a backend, or ready with which.
+
+        A fresh install is exactly the middle case — search is on and unusable — and saying
+        "on" without saying that would leave the player with a tool that reports ``needs
+        setup`` on every ask and no hint about what to do. The sentence comes from
+        :func:`coachhud.pipeline.availability.search_state`, the same state the badge, the
+        ask and ``--doctor`` read, so the first run cannot promise what the product will not
+        do.
+        """
+        text = self.translator.text
+        config = self.search_probe_config()
+        state = search_state(config)
+        if not self.search.isChecked():
+            message = text("onboarding.optional.search_off")
+        elif state.needs_setup:
+            message = text("onboarding.optional.search_needs_backend", reason=state.reason)
+        else:
+            usable = [slot.name for slot in build_providers(config) if slot.usable]
+            message = text("onboarding.optional.search_ready", providers=", ".join(usable))
+        self.search_state.setText(message)
+        self.configure_search.setVisible(self.search.isChecked())
+        return message
+
+    def test_search(self) -> str:
+        """Run one query through the chain as configured; return the sentence shown."""
+        text = self.translator.text
+        try:
+            detail = (
+                self._search_tester() if self._search_tester is not None else self.run_search_test()
+            )
+        except Exception as exc:  # a failing test must never close the wizard
+            detail = text("search.failed", detail=f"{type(exc).__name__}: {exc}")
+        self.search_status.setText(detail)
+        self.refresh_search_state()
+        return detail
+
+    def run_search_test(self) -> str:
+        """Query the chain once and report the hit count, or the state that blocks it."""
+        from coachhud.search import SearchService
+
+        service = SearchService(self.search_probe_config())
+        bundle = service.search(SEARCH_TEST_QUERY, max_results=3, use_cache=False)
+        if bundle.empty:
+            notes = "; ".join(bundle.notes) or self.translator.text("search.check_chain")
+            return self.translator.text("search.no_hit", notes=notes)
+        return f"search: {bundle.describe()}"
 
     # ------------------------------------------------------------- navigation
     @property
@@ -769,6 +889,11 @@ class OnboardingWizard(QDialog):
         target.set("delivery.channels", channels)
         if not target.get("app.safe_mode"):
             target.set("search.enabled", self.search.isChecked())
+            # The guided field is the one place a fresh install can give search a backend:
+            # what is typed here is what the first ask will use, not a value kept for later.
+            typed_url = self.search_url.text().strip()
+            if typed_url:
+                target.set("search.searxng_url", typed_url)
             target.set("memory.enabled", self.memory.isChecked())
             target.set("mcp.enabled", self.mcp.isChecked())
 

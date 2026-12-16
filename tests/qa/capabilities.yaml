@@ -31,6 +31,18 @@
     - tests/test_config.py::test_defaults_are_complete_and_valid
     - scripts/qa-walk.py#onboarding.tools
 
+- id: onboarding.search_setup
+  name: The first run says search is on but needs a backend and configures one in place
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_tools_step_says_search_is_on_and_still_needs_a_backend
+    - tests/test_ui_onboarding.py::test_configuring_searxng_in_the_first_run_makes_the_state_ready
+    - tests/test_ui_onboarding.py::test_the_search_test_button_reports_what_the_chain_did
+    - tests/test_ui_onboarding.py::test_a_failing_search_test_is_a_sentence_not_a_crash
+    - tests/test_ui_onboarding.py::test_switching_search_off_on_the_tools_step_says_off
+    - scripts/qa-walk.py#onboarding.search_setup
+
 - id: onboarding.language
   name: Interface language chosen during the walkthrough and stored
   milestone: M14
