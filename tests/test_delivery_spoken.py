@@ -20,6 +20,7 @@ from coachhud.delivery.spoken import (
     spell_digits,
     split_locale,
     spoken_form,
+    spoken_sentences,
 )
 
 
@@ -154,7 +155,10 @@ def test_the_channel_speaks_the_spoken_form_not_the_panel_text() -> None:
     assert channel.wait_idle(2.0) is True
     channel.close()
 
-    assert speaker.spoken == ["Rotate Rotate left now. Second sentence."]
+    # The voice receives the spoken form, one sentence at a time: the first one starts
+    # instead of waiting for the last, and the text is exactly the capped spoken form.
+    assert speaker.spoken == ["Rotate Rotate left now.", "Second sentence."]
+    assert " ".join(speaker.spoken) == spoken_form(text, locale="en", sentences=2)
 
 
 def test_the_channel_honours_the_configured_sentence_cap_and_spelling() -> None:
@@ -208,6 +212,78 @@ def test_mute_stops_the_voice_and_drops_what_is_queued() -> None:
     assert speaker.stops >= 1
     assert channel._queue.qsize() == 0
     channel.close()
+
+
+class StepSpeaker:
+    """A voice that speaks one sentence per call and can hold the first one."""
+
+    name = "step"
+
+    def __init__(self) -> None:
+        self.sentences: list[str] = []
+        self.first = threading.Event()
+        self.release_first = threading.Event()
+
+    def describe(self) -> str:
+        return "step speaker"
+
+    def speak(self, text: str) -> None:
+        self.sentences.append(text)
+        if len(self.sentences) == 1:
+            self.first.set()
+            self.release_first.wait(5.0)
+
+    def stop(self) -> None:
+        """Nothing to stop: the test releases the first sentence by hand."""
+
+
+def test_the_voice_starts_with_the_first_sentence_instead_of_the_whole_answer() -> None:
+    """The latency clause: a long answer must start talking immediately, not at the end."""
+    config = _config()
+    speaker = StepSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+    text = "Turn left at the arch. Then hold the pack."
+
+    channel.deliver(text, Answer(text=text), config)
+
+    assert speaker.first.wait(2.0) is True
+    # The voice is already speaking the first sentence while the second is still pending.
+    assert speaker.sentences == ["Turn left at the arch."]
+    assert channel.speaking is True
+
+    speaker.release_first.set()
+    assert channel.wait_idle(2.0) is True
+    channel.close()
+
+    assert speaker.sentences == ["Turn left at the arch.", "Then hold the pack."]
+
+
+def test_a_new_answer_abandons_the_rest_of_the_old_one_between_sentences() -> None:
+    config = _config()
+    speaker = StepSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+
+    channel.deliver("Old advice. The rest of the old answer.", Answer(text="x"), config)
+    assert speaker.first.wait(2.0) is True
+    channel.deliver("New advice.", Answer(text="x"), config)
+    speaker.release_first.set()
+    assert channel.wait_idle(3.0) is True
+    channel.close()
+
+    assert "New advice." in speaker.sentences
+    assert "The rest of the old answer." not in speaker.sentences
+
+
+def test_the_spoken_sentences_are_the_spoken_form_one_sentence_at_a_time() -> None:
+    text = "Rotate left now. Then hold the corner. Third sentence."
+    pieces = spoken_sentences(text, locale="en", sentences=2)
+
+    assert pieces == ("Rotate left now.", "Then hold the corner.")
+    assert " ".join(pieces) == spoken_form(text, locale="en", sentences=2)
+    assert spoken_sentences("", locale="en") == ()
+    assert spoken_sentences("Use item 12.", locale="en", sentences=1, spell_numbers=True) == (
+        "Use item one two.",
+    )
 
 
 def test_a_muted_channel_reports_it_instead_of_speaking() -> None:

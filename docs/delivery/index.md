@@ -209,6 +209,13 @@ other language the text is spoken as the model wrote it, never mangled by a gues
 cancels the sentence being spoken and replaces it: the queue never holds more than one
 utterance, so asking twice does not leave the voice a minute behind the screen.
 
+The voice is handed the spoken form **one sentence at a time**, not as one block: the first
+sentence starts as soon as it is ready, while the rest is still waiting, so a two-sentence
+advice begins talking immediately instead of after the last word has been prepared. The text is
+the same — the pieces join back to exactly the capped spoken form — and a new answer, a stop or
+a mute abandons the remaining sentences of the old one between two of them, which is why the
+stop is as instant as it was with one block.
+
 ## History
 
 Every answer is appended to `history.jsonl` in the per-user data directory as

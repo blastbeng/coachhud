@@ -400,6 +400,15 @@
     - tests/test_delivery_spoken.py::test_digits_are_spelt_only_where_the_language_has_a_table
     - tests/test_delivery_spoken.py::test_the_channel_speaks_the_spoken_form_not_the_panel_text
 
+- id: tts.first_sentence_latency
+  name: The voice starts with the first sentence instead of waiting for the whole answer
+  milestone: M9
+  state: works
+  tests:
+    - tests/test_delivery_spoken.py::test_the_voice_starts_with_the_first_sentence_instead_of_the_whole_answer
+    - tests/test_delivery_spoken.py::test_the_spoken_sentences_are_the_spoken_form_one_sentence_at_a_time
+    - tests/test_delivery_spoken.py::test_a_new_answer_abandons_the_rest_of_the_old_one_between_sentences
+
 - id: tts.replaces_previous
   name: A new answer cancels the utterance in flight, one utterance at most is queued
   milestone: M9
@@ -407,6 +416,7 @@
   tests:
     - tests/test_delivery_spoken.py::test_a_new_answer_replaces_the_one_being_spoken
     - tests/test_delivery_spoken.py::test_mute_stops_the_voice_and_drops_what_is_queued
+    - tests/test_delivery_spoken.py::test_a_new_answer_abandons_the_rest_of_the_old_one_between_sentences
 
 - id: visual.offscreen
   name: Every surface is rendered offscreen and checked for contrast and tofu

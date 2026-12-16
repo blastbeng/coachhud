@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The voice starts with the first sentence.** The spoken form was handed to the backend as one
+  block, so a two-sentence advice began talking only after the last word had been prepared. The
+  channel now receives it one sentence at a time (`spoken_sentences`), the first starts while the
+  rest is still pending, and a new answer, a stop or a mute abandons the remaining sentences
+  between two of them. The spoken text is unchanged — the pieces join back to exactly the capped
+  spoken form. Closes #33.
 - **The probe allowlist and its consent are controls.** `capture.probe_allowlist` could only be
   edited by hand in `config.toml`, and the consent could only ever be turned *on* — in memory, so
   the next start asked again while the documentation said the page had stored it. The Window page

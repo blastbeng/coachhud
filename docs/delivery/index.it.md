@@ -212,6 +212,13 @@ un'ipotesi. Una nuova risposta annulla la frase in corso e la sostituisce: la co
 più di una frase, quindi chiedere due volte non lascia la voce un minuto indietro rispetto allo
 schermo.
 
+La voce riceve la forma parlata **una frase alla volta**, non come un blocco unico: la prima
+frase parte appena è pronta, mentre il resto è ancora in attesa, così un consiglio di due frasi
+comincia a parlare subito invece che dopo l'ultima parola. Il testo è lo stesso — i pezzi
+ricompongono esattamente la forma parlata tagliata — e una nuova risposta, uno stop o un mute
+abbandonano le frasi rimanenti di quella vecchia fra due frasi, ed è per questo che lo stop resta
+istantaneo come lo era con un blocco unico.
+
 ## Cronologia
 
 Ogni risposta viene aggiunta a `history.jsonl` nella directory dati dell'utente come

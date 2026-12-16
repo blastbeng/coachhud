@@ -132,8 +132,8 @@ def spell_digits(text: str, language: str) -> str:
     return _DIGITS.sub(lambda match: " ".join(words[int(digit)] for digit in match.group(0)), text)
 
 
-def first_sentences(text: str, count: int) -> str:
-    """Return the first ``count`` sentences, keeping decimals and honorifics intact."""
+def split_sentences(text: str) -> list[str]:
+    """Return the sentences of ``text``, keeping decimals and honorifics intact."""
     kept: list[str] = []
 
     def stash(match: re.Match[str]) -> str:
@@ -144,6 +144,15 @@ def first_sentences(text: str, count: int) -> str:
     parts: list[str] = []
     for chunk in _ASCII_SENTENCE.split(guarded):
         parts.extend(part for part in _CJK_SENTENCE.split(chunk) if part.strip())
+    return [
+        re.sub(r"\u0001(\d+)\u0001", lambda match: kept[int(match.group(1))], part)
+        for part in parts
+    ]
+
+
+def first_sentences(text: str, count: int) -> str:
+    """Return the first ``count`` sentences, keeping decimals and honorifics intact."""
+    parts = split_sentences(text)
     if count > 0:
         parts = parts[:count]
     joined = ""
@@ -152,7 +161,7 @@ def first_sentences(text: str, count: int) -> str:
         if joined and not joined.endswith(_CJK_ENDERS):
             joined += " "
         joined += part
-    return re.sub(r"\u0001(\d+)\u0001", lambda match: kept[int(match.group(1))], joined)
+    return joined
 
 
 def flatten(text: str) -> str:
@@ -196,6 +205,32 @@ def spoken_form(
     return _SPACES.sub(" ", capped).strip()
 
 
+def spoken_sentences(
+    text: str,
+    *,
+    locale: str = "en",
+    sentences: int = DEFAULT_SENTENCES,
+    spell_numbers: bool = False,
+) -> tuple[str, ...]:
+    """Return the spoken form one sentence at a time, in the order the voice reads it.
+
+    The voice is a process, a synthesizer or an HTTP request: handing it the whole answer
+    makes it start after the last sentence has been prepared, while handing it one sentence
+    at a time makes it start with the first. Same text, same cap, same spoken form — only
+    the unit the backend receives changes, and it is the unit the backend already works
+    with (``stop`` between sentences is how a new answer replaces an old one).
+    """
+    spoken = spoken_form(
+        text,
+        locale=locale,
+        sentences=sentences,
+        spell_numbers=spell_numbers,
+    )
+    if not spoken:
+        return ()
+    return tuple(part.strip() for part in split_sentences(spoken) if part.strip())
+
+
 __all__ = [
     "ABBREVIATIONS",
     "DEFAULT_SENTENCES",
@@ -205,5 +240,7 @@ __all__ = [
     "flatten",
     "spell_digits",
     "split_locale",
+    "split_sentences",
     "spoken_form",
+    "spoken_sentences",
 ]

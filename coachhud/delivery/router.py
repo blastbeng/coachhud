@@ -26,7 +26,7 @@ from coachhud.delivery.base import (
 )
 from coachhud.delivery.clipboard import ClipboardBackend, create_clipboard
 from coachhud.delivery.history import HistoryStore
-from coachhud.delivery.spoken import DEFAULT_SENTENCES, spoken_form
+from coachhud.delivery.spoken import DEFAULT_SENTENCES, spoken_sentences
 from coachhud.delivery.templates import TemplateError, prepare
 from coachhud.delivery.tts import Speaker, VoiceChoice, create_speaker, voice_for_locale
 from coachhud.theme import Theme
@@ -182,7 +182,11 @@ class TtsChannel:
         self.last_error = ""
         #: The one-line notice a locale without a voice produces, shown once in the window.
         self.notice = ""
-        self._queue: queue.Queue[str | None] = queue.Queue()
+        #: One item per answer: ``(generation, sentences)``. Bumping the generation is
+        #: what makes a new answer, a stop or a mute abandon the rest of an old one
+        #: between two sentences instead of talking over it.
+        self._queue: queue.Queue[tuple[int, tuple[str, ...]] | None] = queue.Queue()
+        self._generation = 0
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._idle = threading.Event()
@@ -249,8 +253,8 @@ class TtsChannel:
             return ChannelResult(self.name, SKIPPED, "delivery.tts_enabled is off")
         if self._muted:
             return ChannelResult(self.name, SKIPPED, "muted")
-        spoken = self.spoken(text, config)
-        if not spoken:
+        utterances = self.uttered(text, config)
+        if not utterances:
             return ChannelResult(self.name, SKIPPED, "there is nothing to speak")
         choice = self.voice
         if self._injected is None and not choice.speaks:
@@ -258,7 +262,7 @@ class TtsChannel:
             # reason is one line the window can show instead of a voice that never starts.
             self.notice = choice.describe()
             return ChannelResult(self.name, SKIPPED, self.notice)
-        self._enqueue(spoken)
+        self._enqueue(utterances)
         detail = f"queued on {self.speaker.describe()}"
         if self._injected is None:
             detail = f"queued on {choice.describe()}; {detail}"
@@ -277,17 +281,17 @@ class TtsChannel:
             return ChannelResult(self.name, SKIPPED, "delivery.tts_enabled is off")
         if self._muted:
             return ChannelResult(self.name, SKIPPED, "muted")
-        spoken = self.spoken(text, live)
-        if not spoken:
+        utterances = self.uttered(text, live)
+        if not utterances:
             return ChannelResult(self.name, SKIPPED, "there is nothing to speak")
         choice = self.voice
         if self._injected is None and not choice.speaks:
             self.notice = choice.describe()
             return ChannelResult(self.name, SKIPPED, self.notice)
-        self._enqueue(spoken)
+        self._enqueue(utterances)
         return ChannelResult(self.name, SENT, f"queued on {self.speaker.describe()}")
 
-    def _enqueue(self, spoken: str) -> None:
+    def _enqueue(self, spoken: tuple[str, ...]) -> None:
         """Replace what is pending with one utterance, on this channel's own worker."""
         with self._lock:
             # A new answer replaces the one being spoken: the panel already shows the new
@@ -297,14 +301,24 @@ class TtsChannel:
                 self._thread = threading.Thread(target=self._run, name="coachhud-tts", daemon=True)
                 self._thread.start()
             self._idle.clear()
-            self._queue.put(spoken)
+            self._queue.put((self._generation, spoken))
 
     def spoken(self, text: str, config: Config) -> str:
         """Return the spoken form of one channel render: flat, expanded and capped."""
+        return " ".join(self.uttered(text, config))
+
+    def uttered(self, text: str, config: Config) -> tuple[str, ...]:
+        """Return the spoken form one sentence at a time, which is what the voice gets.
+
+        The whole answer is prepared here, but it is handed to the backend one utterance at
+        a time: the first sentence starts as soon as it is ready instead of after the last
+        one, and a new answer abandons the rest of the old one where it stands.
+
+        """
         sentences = int(
             config.get("delivery.tts_sentences", DEFAULT_SENTENCES) or DEFAULT_SENTENCES
         )
-        return spoken_form(
+        return spoken_sentences(
             text,
             locale=self.locale(),
             sentences=sentences,
@@ -318,6 +332,9 @@ class TtsChannel:
                 self._queue.get_nowait()
             except queue.Empty:
                 break
+        # Between two sentences of a long answer the worker looks at this number: a stop, a
+        # mute or a new answer moves it on, and the rest of the old text is never spoken.
+        self._generation += 1
         self.speaker.stop()
 
     def mute(self) -> None:
@@ -336,11 +353,17 @@ class TtsChannel:
 
     def _run(self) -> None:
         while True:
-            text = self._queue.get()
-            if text is None:
+            item = self._queue.get()
+            if item is None:
                 return
+            generation, sentences = item
             try:
-                self.speaker.speak(text)
+                for sentence in sentences:
+                    if generation != self._generation:
+                        # A new answer, a stop or a mute moved on: the rest of this one is
+                        # dropped between two sentences instead of talking over the new one.
+                        break
+                    self.speaker.speak(sentence)
             except DeliveryError as exc:
                 self.last_error = str(exc)
             except Exception as exc:
