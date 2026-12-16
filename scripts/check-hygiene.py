@@ -38,9 +38,6 @@ ALLOWED_SYMBOL_PATHS = {
     # The single, declared place where elevation is allowed to exist: it installs the
     # Linux system packages from scripts/system-deps.txt and is never called by a gate.
     "scripts/system-deps.sh",
-    # The Windows probe payload asserts its own literal strings, `start "" <target>`
-    # included: naming what the harness does is not doing it.
-    "tests/test_remote_probe_script.py",
     # The page and the test that document and simulate that one install path: they have
     # to name the command they describe, and they never run it against the real machine.
     "docs/development/system-dependencies.md",
@@ -163,9 +160,16 @@ LAUNCHER_ALLOWED_PREFIXES = (
 )
 
 
+#: Tests that assert on the harness payload string by string: they name what the probe does,
+#: which is not doing it. Only the launcher rules are waived for them — a key, an input
+#: primitive or a secret in one of these files is still a finding, which the blanket symbol
+#: exemption this replaces used to hide.
+LAUNCHER_PAYLOAD_PATHS = {"tests/test_remote_probe_script.py"}
+
+
 def launcher_allowed(rel: str) -> bool:
-    """Is this file in the harness carve-out, or one of the named build scripts?"""
-    if rel in LAUNCHER_ALLOWED_PATHS:
+    """Is this file in the harness carve-out, one of the build scripts, or naming a payload?"""
+    if rel in LAUNCHER_ALLOWED_PATHS or rel in LAUNCHER_PAYLOAD_PATHS:
         return True
     return any(rel.startswith(prefix) for prefix in LAUNCHER_ALLOWED_PREFIXES)
 

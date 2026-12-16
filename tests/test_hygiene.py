@@ -114,11 +114,36 @@ def test_only_the_harness_group_may_launch_a_window(gate) -> None:
     # its one declared window, flagged everywhere else, the app included.
     assert gate.check_line('start "" "video.mp4"', "scripts/footage-live-win.ps1") == []
     assert gate.check_line('start "" "video.mp4"', "coachhud/ui/app.py")
+    # The payload test names the string the probe sends, so only the launcher rule is waived
+    # there: a secret or an input primitive in that file is still a finding.
+    payload = "tests/test_remote_probe_script.py"
+    assert gate.check_line('start "" mspaint.exe', payload) == []
+    assert gate.check_line("SendInput(hwnd)", payload), "the waiver is the launcher rule only"
+    assert gate.check_line('api_key = "sk-live-0123456789abcdef"', payload)
     # A store/launcher URI is different: it resolves through a protocol handler and starts
     # something by name, so it is flagged even inside the carve-out.
     assert gate.check_line('explorer "steam://rungameid/730"', "scripts/footage-live-win.ps1") == [
         "launcher primitive (no game launcher)"
     ]
+
+
+def test_the_harness_group_is_exactly_the_six_declared_scripts() -> None:
+    # "Those six are the only members of this group": the carve-out is a closed list, so a
+    # seventh script inheriting the prefix would be a contract change, not a new file.
+    declared = {
+        "probe-remote-win.sh",
+        "probe-remote-linux.sh",
+        "visual-remote-win.sh",
+        "visual-remote-linux.sh",
+        "footage-live-win.ps1",
+        "footage-live-linux.sh",
+    }
+    present = {
+        path.name
+        for path in (ROOT / "scripts").iterdir()
+        if path.name.startswith(("probe-remote-", "visual-remote-", "footage-live-"))
+    }
+    assert present == declared, sorted(present ^ declared)
 
 
 def test_a_process_spawn_is_only_allowed_in_the_chokepoint(gate) -> None:
