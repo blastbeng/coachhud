@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import os
 import sys
 from pathlib import Path
@@ -266,6 +267,77 @@ def test_an_upgraded_configuration_round_trips_and_validates(tmp_path) -> None:
     assert upgraded.get("coach.enabled") is True
     again = load(upgraded.save(tmp_path / "rewritten.toml"))
     assert again.to_dict() == upgraded.to_dict()
+
+
+def test_version_7_moves_the_coaching_keys_and_nests_what_was_learned() -> None:
+    """A v6 file keeps every value it carried: only the table names and four keys change.
+
+    The section was ``[triggers]``, named after the scheduler, and the learned facts sat in
+    a flat ``[learning]`` table. Version 7 renamed the section, dropped the ``continuous_``
+    prefix the section already carried, and nested the fact store — so a player's cadence,
+    their cap, their pause and a hotkey they bound have to survive the rewrite untouched.
+    """
+    migrated = migrate(
+        {
+            "schema_version": 6,
+            "triggers": {
+                "continuous_enabled": False,
+                "continuous_interval_s": 12,
+                "continuous_max_asks": 5,
+                "continuous_stop_on_error": True,
+                "paused_profiles": ["ranked"],
+                "ask_hotkey": "ctrl+alt+k",
+            },
+            "learning": {
+                "enabled": False,
+                "game_fact_cap": 40,
+                "session_ttl_days": 7,
+                "session_persist": True,
+            },
+        }
+    )
+
+    assert "triggers" not in migrated
+    assert "learning" not in migrated
+    coach = migrated["coach"]
+    assert coach["enabled"] is False
+    assert coach["tick_interval_s"] == 12
+    assert coach["max_asks"] == 5
+    assert coach["stop_on_error"] is True
+    assert coach["paused_profiles"] == ["ranked"]
+    assert coach["ask_hotkey"] == "ctrl+alt+k"
+    # The switch on the sitting belongs to the sitting, not to the fact store.
+    assert coach["session_persist"] is True
+    assert coach["learning"] == {"enabled": False, "game_fact_cap": 40, "session_ttl_days": 7}
+    # The migrated tree is addressable by the new paths, which is what every reader uses.
+    assert Config(migrated).get("coach.session_persist") is True
+    assert Config(migrated).get("coach.learning.game_fact_cap") == 40
+
+
+def test_a_version_7_file_is_never_rewritten_again() -> None:
+    """Migration is a rewrite of old shapes, not a normalisation of the current one."""
+    data = {
+        "schema_version": 7,
+        "coach": {"enabled": False, "session_persist": True, "learning": {"enabled": True}},
+    }
+    before = copy.deepcopy(data)
+    assert migrate(data) == before
+
+
+def test_an_upgraded_version_6_file_on_disk_keeps_the_sitting_switch(tmp_path) -> None:
+    """The one nesting decision a reader cannot guess is asserted through a real load."""
+    path = tmp_path / "config.toml"
+    path.write_text(
+        "schema_version = 6\n\n"
+        "[triggers]\ncontinuous_interval_s = 8\n\n"
+        "[learning]\nsession_persist = true\n",
+        encoding="utf-8",
+    )
+    loaded = load(path)
+    loaded.require_valid()
+    assert loaded.get("coach.tick_interval_s") == 8
+    assert loaded.get("coach.session_persist") is True
+    assert loaded.get("coach.learning.enabled") is True
 
 
 def test_the_factory_configuration_recalls_the_game_not_the_profile() -> None:
