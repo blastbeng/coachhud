@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A corpus entry now proves it is the recording that was scored.** `meta.json` declared a title,
+  a licence, a frame count and the SHA256 of the extracted sequence, and the harness read only the
+  first three words of it: replacing the frames of an entry or re-extracting it at another cadence
+  produced a run whose numbers could not be traced back to any footage. `coach-replay.py` now
+  verifies every declared field against the frames on disk — `frame_count` and `sequence_sha256`,
+  the same digest definition the acquisition step wrote — prints `sequence verified` on the entry
+  line, and stops with `corpus metadata: …` and exit code `1` when they disagree. A plain folder of
+  stills still needs no metadata. The bench carries three genres now: racing, first-person shooter
+  and platformer.
+
 ### Fixed
 
 - **The settings dialog no longer truncates itself at its minimum size.** It declared 760×520

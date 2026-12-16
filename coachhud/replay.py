@@ -28,6 +28,7 @@ repeats when it repeats one, and the timings.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import time
@@ -35,8 +36,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from coachhud.capture import FakeGrabber, create_replay_grabber
+from coachhud.capture import FakeGrabber, create_replay_grabber, frame_paths, frames_directory
 from coachhud.capture.base import CaptureError, Grabber
+from coachhud.capture.replay import FRAMES_FOLDER
 from coachhud.config import Config
 from coachhud.delivery.history import HistoryStore
 from coachhud.pipeline import Pipeline
@@ -54,6 +56,87 @@ REPORT_FILE = "report.json"
 
 class ReplayUnavailable(RuntimeError):
     """The run cannot start, with one of the PENDING reasons the report quotes verbatim."""
+
+
+#: What a corpus entry must declare before a run may quote it as evidence: the contract's
+#: ``meta.json`` clause, one field per line. It is checked rather than trusted, because
+#: provenance nobody verifies is a comment, and a hash that is never recomputed cannot tell
+#: a recording from a half-extracted one.
+CORPUS_FIELDS = (
+    "title",
+    "genre",
+    "slug",
+    "source_url",
+    "source_licence",
+    "captured",
+    "resolution",
+    "fps",
+    "frame_count",
+    "source_sha256",
+    "sequence_sha256",
+    "expected_notices",
+)
+
+
+class CorpusMetadataError(ValueError):
+    """A corpus entry's ``meta.json`` is incomplete, or no longer matches its frames."""
+
+
+def sequence_digest(frames: Any) -> str:
+    """Return the digest of a recorded sequence, from its frame names and their bytes.
+
+    Defined once, here, because the number is written into ``meta.json`` when a recording is
+    acquired and re-computed on every run afterwards: a second implementation would drift
+    and the check would start failing on a recording nobody touched.
+    """
+    digest = hashlib.sha256()
+    for frame in frames:
+        path = Path(frame)
+        digest.update(path.name.encode("utf-8"))
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def read_corpus_meta(directory: str | Path) -> dict[str, Any] | None:
+    """Return a corpus entry's metadata, verified against the frames it describes.
+
+    ``None`` when the recording carries no ``meta.json``, which is the ordinary case for a
+    folder of stills: a plain vision smoke test has nothing to declare. A ``meta.json`` that
+    exists is held to the contract — every field present, ``frame_count`` equal to the frames
+    actually in the folder, ``sequence_sha256`` equal to their digest. A recording whose hash
+    no longer matches is not the recording that was scored, so the run stops instead of
+    quoting it as evidence.
+    """
+    frames = frames_directory(directory)
+    entry = frames.parent if frames.name == FRAMES_FOLDER else frames
+    meta = entry / "meta.json"
+    if not meta.is_file():
+        return None
+    try:
+        payload = json.loads(meta.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CorpusMetadataError(f"{meta}: unreadable metadata: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise CorpusMetadataError(f"{meta}: metadata is not an object")
+    for name in CORPUS_FIELDS:
+        value = payload.get(name)
+        if value is None or (not isinstance(value, (list, tuple, dict)) and not str(value).strip()):
+            raise CorpusMetadataError(f"{meta}: missing {name}")
+    if not payload["expected_notices"]:
+        raise CorpusMetadataError(f"{meta}: expected_notices is empty")
+    pictures = frame_paths(frames) if frames.is_dir() else ()
+    if not pictures:
+        return payload
+    if str(payload["frame_count"]).strip() != str(len(pictures)):
+        raise CorpusMetadataError(
+            f"{meta}: frame_count {payload['frame_count']} but {len(pictures)} frame(s) present"
+        )
+    digest = sequence_digest(pictures)
+    if str(payload["sequence_sha256"]).strip() != digest:
+        raise CorpusMetadataError(
+            f"{meta}: sequence_sha256 does not match the frames (found {digest})"
+        )
+    return payload
 
 
 @dataclass(frozen=True)
@@ -428,6 +511,9 @@ def run_replay(
     recording or a model that cannot be built raises :class:`ReplayUnavailable` carrying a
     PENDING reason from the report vocabulary, never a crash.
     """
+    # A corpus entry declares its provenance; a declared one is verified before it is played,
+    # so a recording whose frames were replaced cannot pass as the one that was scored.
+    read_corpus_meta(directory)
     try:
         grabber = create_replay_grabber(directory, fps=fps, config=config)
     except CaptureError as exc:
@@ -482,12 +568,16 @@ __all__ = [
     "ADVICE_LOG",
     "ARTIFACTS_DIR",
     "COACH_QUESTION",
+    "CORPUS_FIELDS",
     "REPORT_FILE",
+    "CorpusMetadataError",
     "ReplayAdvice",
     "ReplayReport",
     "ReplayUnavailable",
     "default_out",
     "fingerprint",
+    "read_corpus_meta",
     "run_coach",
     "run_replay",
+    "sequence_digest",
 ]

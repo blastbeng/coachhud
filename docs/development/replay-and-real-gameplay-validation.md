@@ -90,8 +90,16 @@ replay-corpus/
 
 `meta.json` carries `title`, `genre`, `slug`, `source_url`, a licence or terms note, the capture
 date, the resolution, the fps, the SHA256 of the source and of the extracted sequence, and what
-the coach is expected to notice. `coach-replay.py` prints the entry it is about to play when
-that file is present.
+the coach is expected to notice.
+
+That file is not decoration: `coach-replay.py` verifies it before it plays anything, and the line
+it prints says so (`replay: corpus fps/duel — … (60 frame(s), sequence verified)`). Every declared
+field must be present, `frame_count` must equal the frames actually in the folder, and
+`sequence_sha256` must equal the digest of those frames — names and bytes, in playback order, the
+same definition the acquisition step wrote. A recording whose frames were replaced or re-extracted
+differently is no longer the recording that was scored: the run stops with `corpus metadata: …` and
+exit code `1` instead of quoting untraceable footage. A plain folder of stills has no `meta.json`
+and needs none; it is a vision smoke test, not a corpus entry.
 
 Rules that do not move:
 

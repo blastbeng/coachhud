@@ -26,7 +26,6 @@ one of the report's reasons on stderr (``no footage available``, ``no model inst
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -89,20 +88,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _corpus_line(frames: str) -> str:
-    """Return one line naming the corpus entry, when the recording carries its metadata."""
-    entry = Path(frames).expanduser()
-    meta = (entry / "meta.json") if (entry / "meta.json").is_file() else entry.parent / "meta.json"
-    if not meta.is_file():
-        return ""
-    try:
-        payload = json.loads(meta.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    """Return one line naming the corpus entry, when the recording carries its metadata.
+
+    The metadata is not just read, it is verified against the frames on disk: the line says
+    so, because "this is the recording the rubric scored" is the only reason a corpus entry
+    is worth more than any other folder of stills.
+    """
+    from coachhud.replay import read_corpus_meta
+
+    payload = read_corpus_meta(frames)
+    if payload is None:
         return ""
     title = str(payload.get("title", "") or "").strip()
-    genre = str(payload.get("genre", "") or "").strip() or entry.parent.name
-    slug = str(payload.get("slug", "") or "").strip() or entry.name
-    name = f"{genre}/{slug}"
-    return f"replay: corpus {name}" + (f" — {title}" if title else "")
+    genre = str(payload.get("genre", "") or "").strip()
+    slug = str(payload.get("slug", "") or "").strip()
+    line = f"replay: corpus {genre}/{slug}" + (f" — {title}" if title else "")
+    return f"{line} ({payload.get('frame_count')} frame(s), sequence verified)"
 
 
 def _configuration(offline: bool):
@@ -126,7 +127,7 @@ def _configuration(offline: bool):
 def main(argv: list[str] | None = None) -> int:
     """Run one replay and print what the loop advised."""
     args = build_parser().parse_args(argv)
-    from coachhud.replay import ReplayUnavailable, run_replay
+    from coachhud.replay import CorpusMetadataError, ReplayUnavailable, run_replay
 
     offline = args.provider == "echo"
     try:
@@ -135,7 +136,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"coach-replay: cannot read the configuration: {exc}", file=sys.stderr)
         return EXIT_ERROR
 
-    corpus = _corpus_line(args.frames)
+    try:
+        corpus = _corpus_line(args.frames)
+    except CorpusMetadataError as exc:
+        # A broken corpus entry is a defect in the bench, not a PENDING: the run would quote
+        # footage nobody can trace back, so it stops and names the field.
+        print(f"coach-replay: FAIL (corpus metadata: {exc})", file=sys.stderr)
+        return EXIT_ERROR
     if corpus:
         print(corpus)
     print(

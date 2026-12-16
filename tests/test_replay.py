@@ -28,10 +28,13 @@ from coachhud.config import Config, ConfigError
 from coachhud.replay import (
     ADVICE_LOG,
     REPORT_FILE,
+    CorpusMetadataError,
     ReplayUnavailable,
     fingerprint,
+    read_corpus_meta,
     run_coach,
     run_replay,
+    sequence_digest,
 )
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "coach-replay.py"
@@ -423,3 +426,83 @@ def test_the_corpus_run_ignores_the_configuration_on_this_disk(tmp_path, monkeyp
     assert [advice.at_s for advice in as_loaded.advisories] != [
         advice["at_s"] for advice in clean_advices
     ]
+
+
+# ------------------------------------------------- the corpus entry's provenance
+
+
+def _corpus_entry(root: Path, *, frames: int = 3, **overrides: object) -> Path:
+    """Write a corpus entry the way the acquisition step does, metadata included."""
+    entry = root / "fps" / "sample"
+    _write_changing_frames(entry / "frames", frames)
+    meta: dict[str, object] = {
+        "title": "Sample duel",
+        "genre": "fps",
+        "slug": "sample",
+        "source_url": "https://example.invalid/sample.webm",
+        "source_licence": "CC0 — public domain",
+        "captured": "2026-01-01",
+        "resolution": "160x90",
+        "fps": 1.0,
+        "frame_count": frames,
+        "source_sha256": "0" * 64,
+        "sequence_sha256": sequence_digest(frame_paths(entry)),
+        "expected_notices": ["A HUD is on screen."],
+    }
+    meta.update(overrides)
+    (entry / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    return entry
+
+
+def test_a_corpus_entry_that_declares_its_provenance_is_verified_and_played(tmp_path) -> None:
+    entry = _corpus_entry(tmp_path, frames=4)
+    meta = read_corpus_meta(entry)
+    assert meta is not None
+    assert meta["genre"] == "fps"
+    line = _replay_script()._corpus_line(str(entry))
+    # The line is the evidence: the recording is named *and* its hash was recomputed.
+    assert "fps/sample" in line and "4 frame(s), sequence verified" in line
+    report = run_replay(make_config(), entry, fps=1.0, out=tmp_path / "out")
+    assert report.ticks == 4
+
+
+def test_a_folder_of_stills_needs_no_metadata(tmp_path) -> None:
+    folder = _write_changing_frames(tmp_path / "clip", 2)
+    assert read_corpus_meta(folder) is None
+    assert _replay_script()._corpus_line(str(folder)) == ""
+    assert run_replay(make_config(), folder, fps=1.0, out=tmp_path / "out").ticks == 2
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"source_licence": ""}, "missing source_licence"),
+        ({"genre": None}, "missing genre"),
+        ({"expected_notices": []}, "expected_notices is empty"),
+        ({"frame_count": 99}, r"frame_count 99 but 3 frame\(s\) present"),
+    ],
+)
+def test_incomplete_metadata_names_what_is_missing(tmp_path, overrides, expected) -> None:
+    entry = _corpus_entry(tmp_path, **overrides)
+    with pytest.raises(CorpusMetadataError, match=expected):
+        read_corpus_meta(entry)
+    with pytest.raises(CorpusMetadataError, match=expected):
+        run_replay(make_config(), entry, fps=1.0, out=tmp_path / "out")
+
+
+def test_frames_that_no_longer_match_the_hash_are_not_played_as_evidence(tmp_path) -> None:
+    entry = _corpus_entry(tmp_path, frames=3)
+    # A re-extraction with different settings leaves the count intact and the footage changed.
+    Image.new("RGB", (160, 90), (10, 20, 30)).save(entry / "frames" / "frame1.png", format="PNG")
+    with pytest.raises(CorpusMetadataError, match="sequence_sha256 does not match"):
+        read_corpus_meta(entry)
+    # The harness turns it into a named failure, never a run that quotes untraceable footage.
+    exit_code = _replay_script().main(["--frames", str(entry), "--out", str(tmp_path / "out")])
+    assert exit_code == 1
+
+
+def test_an_unreadable_metadata_file_is_a_named_error(tmp_path) -> None:
+    entry = _corpus_entry(tmp_path, frames=2)
+    (entry / "meta.json").write_text("{ not json", encoding="utf-8")
+    with pytest.raises(CorpusMetadataError, match="unreadable metadata"):
+        read_corpus_meta(entry)

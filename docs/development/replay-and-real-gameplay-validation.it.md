@@ -93,8 +93,17 @@ replay-corpus/
 
 `meta.json` contiene `title`, `genre`, `slug`, `source_url`, una nota su licenza o termini, la
 data di cattura, la risoluzione, gli fps, lo SHA256 della sorgente e della sequenza estratta, e
-cosa il coach dovrebbe notare. `coach-replay.py` stampa la voce che sta per riprodurre quando quel
-file c'è.
+cosa il coach dovrebbe notare.
+
+Quel file non è decorazione: `coach-replay.py` lo verifica prima di riprodurre qualsiasi cosa, e la
+riga che stampa lo dice (`replay: corpus fps/duel — … (60 frame(s), sequence verified)`). Ogni campo
+dichiarato deve esserci, `frame_count` deve coincidere con i fotogrammi realmente presenti nella
+cartella, e `sequence_sha256` con il digest di quei fotogrammi — nomi e byte, in ordine di
+riproduzione, la stessa definizione scritta al momento dell'acquisizione. Una registrazione i cui
+fotogrammi sono stati sostituiti o riestratti in modo diverso non è più quella che è stata valutata:
+l'esecuzione si ferma con `corpus metadata: …` ed exit code `1` invece di citare materiale non
+tracciabile. Una semplice cartella di immagini non ha `meta.json` e non ne ha bisogno: è uno smoke
+test di visione, non una voce del corpus.
 
 Regole che non si muovono:
 
