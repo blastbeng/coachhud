@@ -57,9 +57,13 @@ mai il processo di un gioco.
   per `en`, `it`, `de`, `fr`, `es`, `pt` e `ru`; un'altra lingua viene letta come è scritta, e una
   lingua la cui voce legge male le cifre senza una tabella se le tiene così.
 - **La voce parte con la prima frase della risposta**, appena la risposta esiste, e legge il
-  resto una frase alla volta; una nuova risposta o *Stop* abbandonano il resto fra due frasi. La
-  sintesi in streaming, con la prima frase detta prima che la risposta sia completa, non è
-  ancora implementata.
+  resto una frase alla volta; una nuova risposta o *Stop* abbandonano il resto fra due frasi.
+  Quello che la voce *non* fa è partire sul testo parziale del modello: un consiglio di coaching
+  resta non filtrato finché non è completo, e l'impronta dei duplicati, un fatto appreso che il
+  giocatore ha corretto e il suo stesso "questo consiglio è sbagliato" decidono *dopo* che la
+  risposta esiste. Dirlo prima significherebbe leggere ad alta voce un consiglio che il coach poi
+  ritira, cioè l'unica cosa che il [ciclo del coach](triggers.md#the-coach-loop) vieta, quindi
+  la prima frase parte appena il consiglio accettato esiste e non un token prima.
 - **Nessuna funzione richiede una hotkey**: la hotkey è un acceleratore opzionale e può essere
   scollegata. Su Wayland esiste solo tramite il portale `GlobalShortcuts` del desktop: un desktop
   senza quel portale non ha acceleratori globali, l'app dice quale pacchetto lo fornisce, e una

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A settings row whose key names an acronym reads as one.** The schema-driven forms built every
+  row label by humanising the key, so the provider row read "Api key", the memory row "Db path",
+  the managed-model row "Vram headroom mb" and the voice row "Tts enabled" in all seven shipped
+  languages at once — the last English surface a translation cannot fix, because the text was
+  never a word. `label_for()` now upper-cases a fragment that is an acronym (`API key`, `DB path`,
+  `TTS enabled`, `VRAM headroom MB`, `Google CSE key`) and leaves units and coordinates
+  alone (`Auto hide s`, `Fade in ms`, `px`, `x`). `tests/test_ui_form.py` pins both halves, so a
+  key that reintroduces a capitalised acronym is a red test.
 - **The settings pages stop scrolling sideways in every language, not only in English.** The
   layout gate asserted the reference language, and only the reference language fitted: at the
   dialog's own minimum size the prompt page scrolled by 159px in German and 204px in Russian, and
