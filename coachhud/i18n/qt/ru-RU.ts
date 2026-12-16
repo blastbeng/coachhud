@@ -352,7 +352,7 @@
     </message>
     <message>
         <source>capture.portal_preview</source>
-        <translation>Портал рабочего стола выдаёт один снимок на запрос, поэтому живого просмотра здесь нет: задайте вопрос, и модель получит свежий кадр.</translation>
+        <translation>Портал рабочего стола выдаёт один снимок на запрос, если не установлено дополнение [fast-capture], поэтому живого просмотра здесь может не быть: задайте вопрос, и модель получит свежий кадр.</translation>
     </message>
     <message>
         <source>capture.portal_region</source>
@@ -585,6 +585,438 @@
     <message>
         <source>common.remove</source>
         <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>field.app.answer_language.label</source>
+        <translation>Язык ответов</translation>
+    </message>
+    <message>
+        <source>field.app.fair_play_ack.label</source>
+        <translation>Честная игра принята</translation>
+    </message>
+    <message>
+        <source>field.app.language.label</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <source>field.app.onboarded.label</source>
+        <translation>Знакомство пройдено</translation>
+    </message>
+    <message>
+        <source>field.app.reduced_motion.label</source>
+        <translation>Меньше анимации</translation>
+    </message>
+    <message>
+        <source>field.app.safe_mode.label</source>
+        <translation>Безопасный режим</translation>
+    </message>
+    <message>
+        <source>field.capture.backend.label</source>
+        <translation>Бэкенд</translation>
+    </message>
+    <message>
+        <source>field.capture.client_area_only.label</source>
+        <translation>Только клиентская область</translation>
+    </message>
+    <message>
+        <source>field.capture.jpeg_quality.label</source>
+        <translation>Качество JPEG</translation>
+    </message>
+    <message>
+        <source>field.capture.max_width.label</source>
+        <translation>Макс. ширина</translation>
+    </message>
+    <message>
+        <source>field.capture.portal_timeout.label</source>
+        <translation>Таймаут портала</translation>
+    </message>
+    <message>
+        <source>field.capture.region.label</source>
+        <translation>Область</translation>
+    </message>
+    <message>
+        <source>field.capture.stream.label</source>
+        <translation>Поток</translation>
+    </message>
+    <message>
+        <source>field.capture.target_class.label</source>
+        <translation>Класс окна</translation>
+    </message>
+    <message>
+        <source>field.capture.target_hwnd.label</source>
+        <translation>HWND окна</translation>
+    </message>
+    <message>
+        <source>field.capture.target_process.label</source>
+        <translation>Процесс окна</translation>
+    </message>
+    <message>
+        <source>field.capture.target_title_regex.label</source>
+        <translation>Regex заголовка</translation>
+    </message>
+    <message>
+        <source>field.delivery.clipboard_copy.label</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>field.delivery.clipboard_template.label</source>
+        <translation>Шаблон</translation>
+    </message>
+    <message>
+        <source>field.delivery.history_max_entries.label</source>
+        <translation>Макс. записей</translation>
+    </message>
+    <message>
+        <source>field.delivery.history_template.label</source>
+        <translation>Шаблон истории</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_always_on_top.label</source>
+        <translation>Поверх всех окон</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_anchor.label</source>
+        <translation>Привязка</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_auto_hide_s.label</source>
+        <translation>Скрыть через (секунды)</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_border.label</source>
+        <translation>Рамка</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_fade_in_ms.label</source>
+        <translation>Появление (мс)</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_font_family.label</source>
+        <translation>Семейство шрифтов</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_font_size.label</source>
+        <translation>Размер шрифта</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_max_lines.label</source>
+        <translation>Макс. строк</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_monitor.label</source>
+        <translation>Монитор</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_no_activate.label</source>
+        <translation>Не забирать фокус</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_offset_x.label</source>
+        <translation>Смещение x</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_offset_y.label</source>
+        <translation>Смещение y</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_opacity.label</source>
+        <translation>Непрозрачность</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_safe_margin.label</source>
+        <translation>Безопасный отступ</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_shadow.label</source>
+        <translation>Тень</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_template.label</source>
+        <translation>Шаблон</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_theme.label</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_width.label</source>
+        <translation>Ширина</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_corner.label</source>
+        <translation>Угол</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_duration_ms.label</source>
+        <translation>Длительность (мс)</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_margin.label</source>
+        <translation>Отступ</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_max_lines.label</source>
+        <translation>Макс. строк</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_max_queue.label</source>
+        <translation>Макс. очередь</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_monitor.label</source>
+        <translation>Монитор</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_sound.label</source>
+        <translation>Звук</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_stack.label</source>
+        <translation>Стопка</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_template.label</source>
+        <translation>Шаблон</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_theme.label</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_width.label</source>
+        <translation>Ширина</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_backend.label</source>
+        <translation>Бэкенд</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_enabled.label</source>
+        <translation>Включено</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_max_chars.label</source>
+        <translation>Макс. символов</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_model.label</source>
+        <translation>Модель</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_rate.label</source>
+        <translation>Скорость</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_sentences.label</source>
+        <translation>Предложения</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_spell_numbers.label</source>
+        <translation>Числа словами</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_template.label</source>
+        <translation>Шаблон</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_voice.label</source>
+        <translation>Голос</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_volume.label</source>
+        <translation>Громкость</translation>
+    </message>
+    <message>
+        <source>field.learning.correction_prompts.label</source>
+        <translation>Запросы на исправление</translation>
+    </message>
+    <message>
+        <source>field.learning.db_path.label</source>
+        <translation>Путь к БД</translation>
+    </message>
+    <message>
+        <source>field.learning.enabled.label</source>
+        <translation>Включено</translation>
+    </message>
+    <message>
+        <source>field.learning.game_fact_cap.label</source>
+        <translation>Предел фактов на игру</translation>
+    </message>
+    <message>
+        <source>field.learning.prompt_facts.label</source>
+        <translation>Факты в промпте</translation>
+    </message>
+    <message>
+        <source>field.learning.session_persist.label</source>
+        <translation>Сохранять сеанс</translation>
+    </message>
+    <message>
+        <source>field.learning.session_ttl_days.label</source>
+        <translation>Срок сеанса (дней)</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.binary_mode.label</source>
+        <translation>Режим бинарника</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.binary_path.label</source>
+        <translation>Путь к бинарнику</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.extra_args.label</source>
+        <translation>Доп. аргументы</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.idle_unload_s.label</source>
+        <translation>Выгрузить после простоя (секунды)</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.models_dir.label</source>
+        <translation>Папка моделей</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.port.label</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.reasoning.label</source>
+        <translation>Рассуждение</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.startup_timeout_s.label</source>
+        <translation>Таймаут запуска (секунды)</translation>
+    </message>
+    <message>
+        <source>field.pipeline.clipboard_char_cap.label</source>
+        <translation>Предел символов буфера обмена</translation>
+    </message>
+    <message>
+        <source>field.pipeline.context_char_cap.label</source>
+        <translation>Предел символов контекста</translation>
+    </message>
+    <message>
+        <source>field.pipeline.context_files.label</source>
+        <translation>Файлы контекста</translation>
+    </message>
+    <message>
+        <source>field.pipeline.history_turns.label</source>
+        <translation>Ходов истории</translation>
+    </message>
+    <message>
+        <source>field.pipeline.include_clipboard.label</source>
+        <translation>Включать буфер обмена</translation>
+    </message>
+    <message>
+        <source>field.pipeline.log_max_entries.label</source>
+        <translation>Макс. записей журнала</translation>
+    </message>
+    <message>
+        <source>field.pipeline.log_requests.label</source>
+        <translation>Записывать запросы</translation>
+    </message>
+    <message>
+        <source>field.pipeline.memory_char_cap.label</source>
+        <translation>Предел символов памяти</translation>
+    </message>
+    <message>
+        <source>field.pipeline.search_char_cap.label</source>
+        <translation>Предел символов поиска</translation>
+    </message>
+    <message>
+        <source>field.provider.budget_requests_per_session.label</source>
+        <translation>Запросов за сеанс</translation>
+    </message>
+    <message>
+        <source>field.provider.budget_tokens_per_session.label</source>
+        <translation>Токенов за сеанс</translation>
+    </message>
+    <message>
+        <source>field.provider.max_tokens.label</source>
+        <translation>Макс. токенов</translation>
+    </message>
+    <message>
+        <source>field.provider.retries.label</source>
+        <translation>Повторы</translation>
+    </message>
+    <message>
+        <source>field.provider.temperature.label</source>
+        <translation>Температура</translation>
+    </message>
+    <message>
+        <source>field.provider.timeout_s.label</source>
+        <translation>Таймаут (секунды)</translation>
+    </message>
+    <message>
+        <source>field.provider.vision.label</source>
+        <translation>Зрение</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_min_gap_s.label</source>
+        <translation>Минимальная пауза между советами (секунды)</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_per_hour.label</source>
+        <translation>Советов в час</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_per_minute.label</source>
+        <translation>Советов в минуту</translation>
+    </message>
+    <message>
+        <source>field.triggers.ask_hotkey.label</source>
+        <translation>Клавиша вопроса</translation>
+    </message>
+    <message>
+        <source>field.triggers.ask_min_interval_s.label</source>
+        <translation>Минимальный интервал вопросов (секунды)</translation>
+    </message>
+    <message>
+        <source>field.triggers.change_threshold.label</source>
+        <translation>Порог изменений</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_enabled.label</source>
+        <translation>Непрерывный коучинг включён</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_interval_s.label</source>
+        <translation>Интервал коучинга (секунды)</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_max_asks.label</source>
+        <translation>Макс. советов за сеанс</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_stop_on_error.label</source>
+        <translation>Останавливать коучинг при ошибке</translation>
+    </message>
+    <message>
+        <source>field.triggers.fingerprint_ttl_s.label</source>
+        <translation>Срок отпечатка совета (секунды)</translation>
+    </message>
+    <message>
+        <source>field.triggers.frames_per_minute.label</source>
+        <translation>Кадров в минуту</translation>
+    </message>
+    <message>
+        <source>field.triggers.observation_window.label</source>
+        <translation>Окно наблюдения</translation>
+    </message>
+    <message>
+        <source>field.triggers.paused_profiles.label</source>
+        <translation>Профили на паузе</translation>
+    </message>
+    <message>
+        <source>field.triggers.stop_hotkey.label</source>
+        <translation>Клавиша остановки</translation>
+    </message>
+    <message>
+        <source>field.triggers.stuck_after_s.label</source>
+        <translation>Застревание после (секунды)</translation>
+    </message>
+    <message>
+        <source>field.triggers.warmup_frames.label</source>
+        <translation>Кадры прогрева</translation>
     </message>
     <message>
         <source>form.list_hint</source>

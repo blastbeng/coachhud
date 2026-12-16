@@ -93,6 +93,32 @@ python scripts/i18n-status.py --check  # fallisce se una locale spedita è sotto
 `make check` esegue entrambi prima dei test, e la CI ha un job `i18n` che lancia lo stesso
 script: una traduzione committata ma non compilata non può passare.
 
+## Le righe delle impostazioni e lo schema
+
+Gran parte dell'interfaccia è fatta di dialoghi scritti a mano, ma le pagine delle
+impostazioni sono costruite da `coachhud.config.schema`: una riga per chiave di
+configurazione, con tipo, intervallo e valore predefinito. Anche l'etichetta di quella riga
+è una voce di catalogo, sotto una chiave derivata dallo schema —
+`field.<section>.<name>.label`, quindi `delivery.panel_opacity` diventa
+`field.delivery.panel_opacity.label`. `coachhud/ui/labels.py` contiene quella derivazione e
+il ripiego che le sta dietro: quando una chiave dello schema è nuova e nessuno l'ha ancora
+tradotta, la riga mostra l'etichetta che il nome del campo produce (`max_lines` →
+"Max lines"), ed è ciò che rende utilizzabile una chiave il giorno stesso in cui viene
+scritta.
+
+Il catalogo inglese contiene esattamente il testo che quel ripiego produce, così una riga
+non cambia mai fra i due percorsi. Una traduzione è una voce per riga, e le sette lingue
+distribuite le hanno tutte. `tests/qa/test_qa_labels.py` è il cancello: costruisce la
+finestra vera e il dialogo delle impostazioni vero, raccoglie ogni riga che disegnano e
+fallisce quando una riga non ha una voce in una lingua distribuita, quando una voce nomina
+una chiave che lo schema non dichiara, o quando la voce inglese si allontana
+dall'etichetta derivata.
+
+Le unità di misura restano dentro l'etichetta, mai una concatenazione a runtime: la stessa
+riga legge `Timeout (secondi)` in italiano e `Timeout s` in inglese, e nessun catalogo può
+contenere un `(s)` incollato a una parola — il cancello dei plurali rifiuta quella stringa
+in ogni lingua.
+
 ## La pseudo-locale
 
 `en-XA` è generata dall'inglese al caricamento: ogni stringa cresce di circa il 30% e

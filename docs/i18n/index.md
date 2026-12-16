@@ -90,6 +90,28 @@ python scripts/i18n-status.py --check  # fail when a shipped locale is below its
 `make check` runs both before the tests, and CI has an `i18n` job that runs the same
 script, so a translation that is committed but not compiled cannot pass.
 
+## Settings rows and the schema
+
+Most of the interface is hand-written dialogs, but the settings pages are built from
+`coachhud.config.schema`: one row per configuration key, with its type, its range and its
+default. The label of that row is a catalogue entry too, under a key derived from the
+schema — `field.<section>.<name>.label`, so `delivery.panel_opacity` is
+`field.delivery.panel_opacity.label`. `coachhud/ui/labels.py` holds that derivation and the
+fallback behind it: when a schema key is added and nobody has translated it yet, the row
+reads the label the field name produces (`max_lines` → "Max lines"), which is what makes a
+new key usable the day it is written.
+
+The English catalogue carries exactly the text that fallback produces, so a row never
+changes between the two paths. A translation is one entry per row, and the seven shipped
+locales carry all of them. `tests/qa/test_qa_labels.py` is the gate: it builds the real
+window and the real settings dialog, collects every row they draw, and fails when a row has
+no catalogue entry in a shipped locale, when an entry names a key the schema does not
+declare, or when the English entry drifts from the derived label.
+
+Units stay inside the label, never a runtime concatenation: the same row reads
+`Timeout (secondi)` in Italian and `Timeout s` in English, and no catalogue may contain a
+`(s)` glued onto a word — the plural gate refuses that string in every language.
+
 ## The pseudo-locale
 
 `en-XA` is generated from English at load time: every string grows by about 30% and

@@ -20,6 +20,7 @@ from coachhud.i18n import (
     coverage,
 )
 from coachhud.i18n import translator as make_translator
+from coachhud.ui.labels import field_label, humanised
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Signal
@@ -78,69 +79,15 @@ def theme_choices(translator: Translator) -> list[tuple[str, str]]:
     return choices
 
 
-#: Name fragments that are acronyms, not words, and are therefore upper-cased in a label.
-#: The schema spells them in lower case (``api_key``, ``vram_headroom_mb``, ``db_path``) and
-#: capitalising only the first letter of the name gives "Api key" and "Vram headroom mb" on
-#: every one of the seven shipped languages. Deliberately not in the set: ``s`` and ``ms``
-#: (seconds and milliseconds are units, not acronyms), ``k`` (``top_k`` is read as "top k"
-#: everywhere the retrieval literature does), and ``x``/``y`` (coordinates).
-ACRONYMS = frozenset(
-    {
-        "api",
-        "cpu",
-        "cse",
-        "cuda",
-        "db",
-        "dpi",
-        "fps",
-        "gguf",
-        "gpu",
-        "hdr",
-        "hf",
-        "http",
-        "https",
-        "hwnd",
-        "id",
-        "jpeg",
-        "json",
-        "kv",
-        "llm",
-        "mb",
-        "mcp",
-        "ocr",
-        "png",
-        "px",
-        "ram",
-        "rocm",
-        "sse",
-        "toml",
-        "tts",
-        "ui",
-        "uri",
-        "url",
-        "vram",
-        "vulkan",
-    }
-)
-
-
 def label_for(field: Field, prefix: str = "") -> str:
-    """Return the row label: the field name, without a surface prefix, capitalised.
+    """Return the label a field name produces in English, with its acronyms upper-cased.
 
-    A fragment that names an acronym is upper-cased, so the row reads ``API key``, ``DB
-    path``, ``TTS enabled`` and ``VRAM headroom MB``; every other fragment is a word and
-    only the first one is capitalised. The text stays English because the schema is, and
-    the catalogue lookup that will translate it falls back to exactly this string, so a new
-    schema key is readable before it is translated.
+    Kept as the documented fallback for :func:`coachhud.ui.labels.field_label`: a schema key
+    that no catalogue knows yet still reads ``Max lines`` rather than
+    ``field.delivery.panel_max_lines.label``, and the English catalogue holds exactly this
+    text, so the translated row and the fallback row are the same string in ``en``.
     """
-    name = field.name[len(prefix) :] if prefix and field.name.startswith(prefix) else field.name
-    words = [word for word in name.split("_") if word]
-    if not words:
-        return ""
-    text = " ".join(word.upper() if word in ACRONYMS else word for word in words)
-    if words[0] not in ACRONYMS:
-        text = text[:1].upper() + text[1:]
-    return text
+    return humanised(field.name, prefix)
 
 
 def fields_for(
@@ -225,7 +172,7 @@ class SettingsForm(QWidget):
         for field in self.fields:
             widget = self._build(field)
             self.widgets[field.name] = widget
-            layout.addRow(label_for(field, prefix), widget)
+            layout.addRow(field_label(self.translator, section, field, prefix), widget)
         self.load_from_config(self.config)
 
     # --------------------------------------------------------------------- build
@@ -270,7 +217,7 @@ class SettingsForm(QWidget):
             line.textChanged.connect(self.changed)
             widget = line
         widget.setToolTip(self._tooltip(field))
-        widget.setAccessibleName(label_for(field, self.prefix))
+        widget.setAccessibleName(field_label(self.translator, self.section, field, self.prefix))
         return widget
 
     @staticmethod

@@ -320,7 +320,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>capture.portal_preview</source>
-        <translation>El portal del escritorio entrega una captura por solicitud, así que aquí no hay vista previa en vivo: pregunta y el modelo recibe una imagen nueva.</translation>
+        <translation>El portal del escritorio entrega una captura por solicitud salvo que esté instalado el extra [fast-capture], así que puede que aquí no haya vista previa en vivo: pregunta y el modelo recibe una imagen nueva.</translation>
     </message>
     <message>
         <source>capture.portal_region</source>
@@ -553,6 +553,438 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>common.remove</source>
         <translation>Quitar</translation>
+    </message>
+    <message>
+        <source>field.app.answer_language.label</source>
+        <translation>Idioma de las respuestas</translation>
+    </message>
+    <message>
+        <source>field.app.fair_play_ack.label</source>
+        <translation>Fair play aceptado</translation>
+    </message>
+    <message>
+        <source>field.app.language.label</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>field.app.onboarded.label</source>
+        <translation>Presentación completada</translation>
+    </message>
+    <message>
+        <source>field.app.reduced_motion.label</source>
+        <translation>Movimiento reducido</translation>
+    </message>
+    <message>
+        <source>field.app.safe_mode.label</source>
+        <translation>Modo seguro</translation>
+    </message>
+    <message>
+        <source>field.capture.backend.label</source>
+        <translation>Backend</translation>
+    </message>
+    <message>
+        <source>field.capture.client_area_only.label</source>
+        <translation>Solo área cliente</translation>
+    </message>
+    <message>
+        <source>field.capture.jpeg_quality.label</source>
+        <translation>Calidad JPEG</translation>
+    </message>
+    <message>
+        <source>field.capture.max_width.label</source>
+        <translation>Ancho máximo</translation>
+    </message>
+    <message>
+        <source>field.capture.portal_timeout.label</source>
+        <translation>Espera del portal</translation>
+    </message>
+    <message>
+        <source>field.capture.region.label</source>
+        <translation>Región</translation>
+    </message>
+    <message>
+        <source>field.capture.stream.label</source>
+        <translation>Flujo</translation>
+    </message>
+    <message>
+        <source>field.capture.target_class.label</source>
+        <translation>Clase de la ventana</translation>
+    </message>
+    <message>
+        <source>field.capture.target_hwnd.label</source>
+        <translation>HWND de la ventana</translation>
+    </message>
+    <message>
+        <source>field.capture.target_process.label</source>
+        <translation>Proceso de la ventana</translation>
+    </message>
+    <message>
+        <source>field.capture.target_title_regex.label</source>
+        <translation>Regex del título</translation>
+    </message>
+    <message>
+        <source>field.delivery.clipboard_copy.label</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>field.delivery.clipboard_template.label</source>
+        <translation>Plantilla</translation>
+    </message>
+    <message>
+        <source>field.delivery.history_max_entries.label</source>
+        <translation>Entradas máximas</translation>
+    </message>
+    <message>
+        <source>field.delivery.history_template.label</source>
+        <translation>Plantilla del historial</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_always_on_top.label</source>
+        <translation>Siempre encima</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_anchor.label</source>
+        <translation>Anclaje</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_auto_hide_s.label</source>
+        <translation>Ocultar tras (segundos)</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_border.label</source>
+        <translation>Borde</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_fade_in_ms.label</source>
+        <translation>Fundido (ms)</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_font_family.label</source>
+        <translation>Familia tipográfica</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_font_size.label</source>
+        <translation>Tamaño de fuente</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_max_lines.label</source>
+        <translation>Líneas máximas</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_monitor.label</source>
+        <translation>Monitor</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_no_activate.label</source>
+        <translation>No robar el foco</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_offset_x.label</source>
+        <translation>Desplazamiento x</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_offset_y.label</source>
+        <translation>Desplazamiento y</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_opacity.label</source>
+        <translation>Opacidad</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_safe_margin.label</source>
+        <translation>Margen de seguridad</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_shadow.label</source>
+        <translation>Sombra</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_template.label</source>
+        <translation>Plantilla</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_theme.label</source>
+        <translation>Tema</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_width.label</source>
+        <translation>Ancho</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_corner.label</source>
+        <translation>Esquina</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_duration_ms.label</source>
+        <translation>Duración (ms)</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_margin.label</source>
+        <translation>Margen</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_max_lines.label</source>
+        <translation>Líneas máximas</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_max_queue.label</source>
+        <translation>Cola máxima</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_monitor.label</source>
+        <translation>Monitor</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_sound.label</source>
+        <translation>Sonido</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_stack.label</source>
+        <translation>Apilado</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_template.label</source>
+        <translation>Plantilla</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_theme.label</source>
+        <translation>Tema</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_width.label</source>
+        <translation>Ancho</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_backend.label</source>
+        <translation>Backend</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_enabled.label</source>
+        <translation>Activo</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_max_chars.label</source>
+        <translation>Caracteres máximos</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_model.label</source>
+        <translation>Modelo</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_rate.label</source>
+        <translation>Velocidad</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_sentences.label</source>
+        <translation>Frases</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_spell_numbers.label</source>
+        <translation>Números con letras</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_template.label</source>
+        <translation>Plantilla</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_voice.label</source>
+        <translation>Voz</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_volume.label</source>
+        <translation>Volumen</translation>
+    </message>
+    <message>
+        <source>field.learning.correction_prompts.label</source>
+        <translation>Avisos de corrección</translation>
+    </message>
+    <message>
+        <source>field.learning.db_path.label</source>
+        <translation>Ruta de la BD</translation>
+    </message>
+    <message>
+        <source>field.learning.enabled.label</source>
+        <translation>Activo</translation>
+    </message>
+    <message>
+        <source>field.learning.game_fact_cap.label</source>
+        <translation>Límite de hechos por juego</translation>
+    </message>
+    <message>
+        <source>field.learning.prompt_facts.label</source>
+        <translation>Hechos en el prompt</translation>
+    </message>
+    <message>
+        <source>field.learning.session_persist.label</source>
+        <translation>Guardar la sesión</translation>
+    </message>
+    <message>
+        <source>field.learning.session_ttl_days.label</source>
+        <translation>Duración de la sesión (días)</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.binary_mode.label</source>
+        <translation>Modo del binario</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.binary_path.label</source>
+        <translation>Ruta del binario</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.extra_args.label</source>
+        <translation>Argumentos adicionales</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.idle_unload_s.label</source>
+        <translation>Descargar tras inactividad (segundos)</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.models_dir.label</source>
+        <translation>Carpeta de modelos</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.port.label</source>
+        <translation>Puerto</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.reasoning.label</source>
+        <translation>Razonamiento</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.startup_timeout_s.label</source>
+        <translation>Espera del arranque (segundos)</translation>
+    </message>
+    <message>
+        <source>field.pipeline.clipboard_char_cap.label</source>
+        <translation>Límite de caracteres del portapapeles</translation>
+    </message>
+    <message>
+        <source>field.pipeline.context_char_cap.label</source>
+        <translation>Límite de caracteres del contexto</translation>
+    </message>
+    <message>
+        <source>field.pipeline.context_files.label</source>
+        <translation>Archivos de contexto</translation>
+    </message>
+    <message>
+        <source>field.pipeline.history_turns.label</source>
+        <translation>Turnos de historial</translation>
+    </message>
+    <message>
+        <source>field.pipeline.include_clipboard.label</source>
+        <translation>Incluir el portapapeles</translation>
+    </message>
+    <message>
+        <source>field.pipeline.log_max_entries.label</source>
+        <translation>Entradas máximas del registro</translation>
+    </message>
+    <message>
+        <source>field.pipeline.log_requests.label</source>
+        <translation>Registrar las peticiones</translation>
+    </message>
+    <message>
+        <source>field.pipeline.memory_char_cap.label</source>
+        <translation>Límite de caracteres de la memoria</translation>
+    </message>
+    <message>
+        <source>field.pipeline.search_char_cap.label</source>
+        <translation>Límite de caracteres de la búsqueda</translation>
+    </message>
+    <message>
+        <source>field.provider.budget_requests_per_session.label</source>
+        <translation>Peticiones por sesión</translation>
+    </message>
+    <message>
+        <source>field.provider.budget_tokens_per_session.label</source>
+        <translation>Tokens por sesión</translation>
+    </message>
+    <message>
+        <source>field.provider.max_tokens.label</source>
+        <translation>Tokens máximos</translation>
+    </message>
+    <message>
+        <source>field.provider.retries.label</source>
+        <translation>Reintentos</translation>
+    </message>
+    <message>
+        <source>field.provider.temperature.label</source>
+        <translation>Temperatura</translation>
+    </message>
+    <message>
+        <source>field.provider.timeout_s.label</source>
+        <translation>Espera máxima (segundos)</translation>
+    </message>
+    <message>
+        <source>field.provider.vision.label</source>
+        <translation>Visión</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_min_gap_s.label</source>
+        <translation>Separación mínima entre consejos (segundos)</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_per_hour.label</source>
+        <translation>Consejos por hora</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_per_minute.label</source>
+        <translation>Consejos por minuto</translation>
+    </message>
+    <message>
+        <source>field.triggers.ask_hotkey.label</source>
+        <translation>Atajo para preguntar</translation>
+    </message>
+    <message>
+        <source>field.triggers.ask_min_interval_s.label</source>
+        <translation>Intervalo mínimo entre preguntas (segundos)</translation>
+    </message>
+    <message>
+        <source>field.triggers.change_threshold.label</source>
+        <translation>Umbral de cambio</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_enabled.label</source>
+        <translation>Coach continuo activo</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_interval_s.label</source>
+        <translation>Intervalo del coach continuo (segundos)</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_max_asks.label</source>
+        <translation>Consejos máximos del coach continuo</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_stop_on_error.label</source>
+        <translation>Detener el coach continuo si hay error</translation>
+    </message>
+    <message>
+        <source>field.triggers.fingerprint_ttl_s.label</source>
+        <translation>Duración de la huella de un consejo (segundos)</translation>
+    </message>
+    <message>
+        <source>field.triggers.frames_per_minute.label</source>
+        <translation>Fotogramas por minuto</translation>
+    </message>
+    <message>
+        <source>field.triggers.observation_window.label</source>
+        <translation>Ventana de observación</translation>
+    </message>
+    <message>
+        <source>field.triggers.paused_profiles.label</source>
+        <translation>Perfiles en pausa</translation>
+    </message>
+    <message>
+        <source>field.triggers.stop_hotkey.label</source>
+        <translation>Atajo de parada</translation>
+    </message>
+    <message>
+        <source>field.triggers.stuck_after_s.label</source>
+        <translation>Atascado tras (segundos)</translation>
+    </message>
+    <message>
+        <source>field.triggers.warmup_frames.label</source>
+        <translation>Fotogramas de calentamiento</translation>
     </message>
     <message>
         <source>form.list_hint</source>

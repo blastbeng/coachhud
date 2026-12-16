@@ -64,6 +64,7 @@ ACRONYMS = frozenset(
         "uri",
         "url",
         "vram",
+        "vulkan",
     }
 )
 

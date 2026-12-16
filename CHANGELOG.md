@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Wayland gets its live capture path.** Capture on Wayland had only the `Screenshot` portal:
+  one image per request, so the picker could not preview and a fast tick had nothing to read.
+  The preferred transport the brief names now exists — `org.freedesktop.portal.ScreenCast`, a
+  portal session (`CreateSession` → `SelectSources` → `Start` → `OpenPipeWireRemote`) whose
+  PipeWire node is decoded with GStreamer into RGB frames whose pipeline drops stale buffers.
+  The decoder is the new optional `[fast-capture]` extra (PyGObject, never a system Python
+  binding, never mandatory): when it is importable the preview follows the stream at a real
+  rate and the coaching tick reads live frames; when it is not, the grabber falls back to one
+  screenshot per request and both `--doctor` and the picker say exactly why. The picker holds
+  one grabber per listed window, so a live session is opened once and released on attach,
+  cancel and close, never reopened per preview frame. `capture.stream = true` is the shipped
+  default and the way to force the single-shot path. Offline tests cover the whole
+  negotiation against a scripted bus, a cancelled dialog, a desktop without the interface, a
+  desktop without the decoder, a stalled stream, and the grabber preferring the stream while
+  never touching the screenshot portal.
+
+### Fixed
+
+- **The settings rows are translated instead of derived from the English field name.** The
+  pages under *Advanced* and *Coaching* are built from the configuration schema, and their row
+  labels came from the field name (`panel_max_lines` → "Max lines"), so a German window showed
+  a German tab title over an English form — the last English surface in a shipped locale. Every
+  row now reads `field.<section>.<name>.label` through the new Qt-free `coachhud/ui/labels.py`,
+  which keeps the derivation as the fallback for a key nobody has translated yet; the seven
+  Tier 1 catalogues carry all 108 entries (843 keys each, still 100%), and English keeps exactly
+  the text the derivation produces so nothing moved there. Units stay inside the label, which
+  also removed the last `(s)`-glued entries the plural gate refuses.
+  `tests/qa/test_qa_labels.py` builds the real window and settings dialog, collects every row
+  they draw and fails on a missing entry, an entry for a key the schema does not declare, or an
+  English entry that drifted from the derivation.
+- **The replay tooling is the declared `media` extra again.** `yt-dlp` is the only way the
+  harness acquires footage, and the brief puts it in a `[media]` extra that
+  `requirements-dev.txt` installs; the extra had disappeared and the requirements file asked
+  for `.[dev,packaging]`, so a fresh venv could not download a clip and nothing declared why.
+  The extra is back (`media = ["yt-dlp>=2024.10"]`), the dev requirements install it once, a
+  test asserts both and that `coachhud/**` never imports it, and the remote and CI install
+  lines stay `.[dev,packaging]` because the harness tools are local-only.
+
 ## [1.31.0] - 2026-12-16
 
 ### Added

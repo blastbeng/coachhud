@@ -320,7 +320,7 @@
     </message>
     <message>
         <source>capture.portal_preview</source>
-        <translation>Le portail du bureau fournit une capture par demande, il n'y a donc pas d'aperçu en direct ici : demandez, et le modèle reçoit une image fraîche.</translation>
+        <translation>Le portail du bureau fournit une capture par demande sauf si l'extra [fast-capture] est installé, il n'y a donc peut-être pas d'aperçu en direct ici : demandez, et le modèle reçoit une image fraîche.</translation>
     </message>
     <message>
         <source>capture.portal_region</source>
@@ -553,6 +553,438 @@
     <message>
         <source>common.remove</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>field.app.answer_language.label</source>
+        <translation>Langue des réponses</translation>
+    </message>
+    <message>
+        <source>field.app.fair_play_ack.label</source>
+        <translation>Fair-play accepté</translation>
+    </message>
+    <message>
+        <source>field.app.language.label</source>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>field.app.onboarded.label</source>
+        <translation>Introduction terminée</translation>
+    </message>
+    <message>
+        <source>field.app.reduced_motion.label</source>
+        <translation>Mouvement réduit</translation>
+    </message>
+    <message>
+        <source>field.app.safe_mode.label</source>
+        <translation>Mode sans échec</translation>
+    </message>
+    <message>
+        <source>field.capture.backend.label</source>
+        <translation>Backend</translation>
+    </message>
+    <message>
+        <source>field.capture.client_area_only.label</source>
+        <translation>Zone cliente seulement</translation>
+    </message>
+    <message>
+        <source>field.capture.jpeg_quality.label</source>
+        <translation>Qualité JPEG</translation>
+    </message>
+    <message>
+        <source>field.capture.max_width.label</source>
+        <translation>Largeur maximale</translation>
+    </message>
+    <message>
+        <source>field.capture.portal_timeout.label</source>
+        <translation>Délai du portail</translation>
+    </message>
+    <message>
+        <source>field.capture.region.label</source>
+        <translation>Région</translation>
+    </message>
+    <message>
+        <source>field.capture.stream.label</source>
+        <translation>Flux</translation>
+    </message>
+    <message>
+        <source>field.capture.target_class.label</source>
+        <translation>Classe de la fenêtre</translation>
+    </message>
+    <message>
+        <source>field.capture.target_hwnd.label</source>
+        <translation>HWND de la fenêtre</translation>
+    </message>
+    <message>
+        <source>field.capture.target_process.label</source>
+        <translation>Processus de la fenêtre</translation>
+    </message>
+    <message>
+        <source>field.capture.target_title_regex.label</source>
+        <translation>Regex du titre</translation>
+    </message>
+    <message>
+        <source>field.delivery.clipboard_copy.label</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>field.delivery.clipboard_template.label</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>field.delivery.history_max_entries.label</source>
+        <translation>Entrées maximales</translation>
+    </message>
+    <message>
+        <source>field.delivery.history_template.label</source>
+        <translation>Modèle d'historique</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_always_on_top.label</source>
+        <translation>Toujours au premier plan</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_anchor.label</source>
+        <translation>Ancrage</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_auto_hide_s.label</source>
+        <translation>Masquer après (secondes)</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_border.label</source>
+        <translation>Bordure</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_fade_in_ms.label</source>
+        <translation>Fondu (ms)</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_font_family.label</source>
+        <translation>Famille de police</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_font_size.label</source>
+        <translation>Taille de police</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_max_lines.label</source>
+        <translation>Lignes maximales</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_monitor.label</source>
+        <translation>Écran</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_no_activate.label</source>
+        <translation>Ne pas prendre le focus</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_offset_x.label</source>
+        <translation>Décalage x</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_offset_y.label</source>
+        <translation>Décalage y</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_opacity.label</source>
+        <translation>Opacité</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_safe_margin.label</source>
+        <translation>Marge de sécurité</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_shadow.label</source>
+        <translation>Ombre</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_template.label</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_theme.label</source>
+        <translation>Thème</translation>
+    </message>
+    <message>
+        <source>field.delivery.panel_width.label</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_corner.label</source>
+        <translation>Coin</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_duration_ms.label</source>
+        <translation>Durée (ms)</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_margin.label</source>
+        <translation>Marge</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_max_lines.label</source>
+        <translation>Lignes maximales</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_max_queue.label</source>
+        <translation>File maximale</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_monitor.label</source>
+        <translation>Écran</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_sound.label</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_stack.label</source>
+        <translation>Empilement</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_template.label</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_theme.label</source>
+        <translation>Thème</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_width.label</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_backend.label</source>
+        <translation>Backend</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_enabled.label</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_max_chars.label</source>
+        <translation>Caractères maximaux</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_model.label</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_rate.label</source>
+        <translation>Vitesse</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_sentences.label</source>
+        <translation>Phrases</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_spell_numbers.label</source>
+        <translation>Nombres en toutes lettres</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_template.label</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_voice.label</source>
+        <translation>Voix</translation>
+    </message>
+    <message>
+        <source>field.delivery.tts_volume.label</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>field.learning.correction_prompts.label</source>
+        <translation>Invitations à corriger</translation>
+    </message>
+    <message>
+        <source>field.learning.db_path.label</source>
+        <translation>Chemin de la base</translation>
+    </message>
+    <message>
+        <source>field.learning.enabled.label</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>field.learning.game_fact_cap.label</source>
+        <translation>Plafond de faits par jeu</translation>
+    </message>
+    <message>
+        <source>field.learning.prompt_facts.label</source>
+        <translation>Faits dans le prompt</translation>
+    </message>
+    <message>
+        <source>field.learning.session_persist.label</source>
+        <translation>Conserver la session</translation>
+    </message>
+    <message>
+        <source>field.learning.session_ttl_days.label</source>
+        <translation>Durée de session (jours)</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.binary_mode.label</source>
+        <translation>Mode du binaire</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.binary_path.label</source>
+        <translation>Chemin du binaire</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.extra_args.label</source>
+        <translation>Arguments supplémentaires</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.idle_unload_s.label</source>
+        <translation>Décharger après inactivité (secondes)</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.models_dir.label</source>
+        <translation>Dossier des modèles</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.port.label</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.reasoning.label</source>
+        <translation>Raisonnement</translation>
+    </message>
+    <message>
+        <source>field.llamacpp.startup_timeout_s.label</source>
+        <translation>Délai de démarrage (secondes)</translation>
+    </message>
+    <message>
+        <source>field.pipeline.clipboard_char_cap.label</source>
+        <translation>Plafond de caractères du presse-papiers</translation>
+    </message>
+    <message>
+        <source>field.pipeline.context_char_cap.label</source>
+        <translation>Plafond de caractères du contexte</translation>
+    </message>
+    <message>
+        <source>field.pipeline.context_files.label</source>
+        <translation>Fichiers de contexte</translation>
+    </message>
+    <message>
+        <source>field.pipeline.history_turns.label</source>
+        <translation>Tours d'historique</translation>
+    </message>
+    <message>
+        <source>field.pipeline.include_clipboard.label</source>
+        <translation>Inclure le presse-papiers</translation>
+    </message>
+    <message>
+        <source>field.pipeline.log_max_entries.label</source>
+        <translation>Entrées maximales du journal</translation>
+    </message>
+    <message>
+        <source>field.pipeline.log_requests.label</source>
+        <translation>Journaliser les requêtes</translation>
+    </message>
+    <message>
+        <source>field.pipeline.memory_char_cap.label</source>
+        <translation>Plafond de caractères de la mémoire</translation>
+    </message>
+    <message>
+        <source>field.pipeline.search_char_cap.label</source>
+        <translation>Plafond de caractères de la recherche</translation>
+    </message>
+    <message>
+        <source>field.provider.budget_requests_per_session.label</source>
+        <translation>Requêtes par session</translation>
+    </message>
+    <message>
+        <source>field.provider.budget_tokens_per_session.label</source>
+        <translation>Jetons par session</translation>
+    </message>
+    <message>
+        <source>field.provider.max_tokens.label</source>
+        <translation>Jetons maximaux</translation>
+    </message>
+    <message>
+        <source>field.provider.retries.label</source>
+        <translation>Nouvelles tentatives</translation>
+    </message>
+    <message>
+        <source>field.provider.temperature.label</source>
+        <translation>Température</translation>
+    </message>
+    <message>
+        <source>field.provider.timeout_s.label</source>
+        <translation>Délai maximal (secondes)</translation>
+    </message>
+    <message>
+        <source>field.provider.vision.label</source>
+        <translation>Vision</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_min_gap_s.label</source>
+        <translation>Écart minimal entre conseils (secondes)</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_per_hour.label</source>
+        <translation>Conseils par heure</translation>
+    </message>
+    <message>
+        <source>field.triggers.advice_per_minute.label</source>
+        <translation>Conseils par minute</translation>
+    </message>
+    <message>
+        <source>field.triggers.ask_hotkey.label</source>
+        <translation>Raccourci pour demander</translation>
+    </message>
+    <message>
+        <source>field.triggers.ask_min_interval_s.label</source>
+        <translation>Écart minimal entre questions (secondes)</translation>
+    </message>
+    <message>
+        <source>field.triggers.change_threshold.label</source>
+        <translation>Seuil de changement</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_enabled.label</source>
+        <translation>Coach continu activé</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_interval_s.label</source>
+        <translation>Intervalle du coach continu (secondes)</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_max_asks.label</source>
+        <translation>Conseils maximaux du coach continu</translation>
+    </message>
+    <message>
+        <source>field.triggers.continuous_stop_on_error.label</source>
+        <translation>Arrêter le coach continu en cas d'erreur</translation>
+    </message>
+    <message>
+        <source>field.triggers.fingerprint_ttl_s.label</source>
+        <translation>Durée de l'empreinte d'un conseil (secondes)</translation>
+    </message>
+    <message>
+        <source>field.triggers.frames_per_minute.label</source>
+        <translation>Images par minute</translation>
+    </message>
+    <message>
+        <source>field.triggers.observation_window.label</source>
+        <translation>Fenêtre d'observation</translation>
+    </message>
+    <message>
+        <source>field.triggers.paused_profiles.label</source>
+        <translation>Profils en pause</translation>
+    </message>
+    <message>
+        <source>field.triggers.stop_hotkey.label</source>
+        <translation>Raccourci d'arrêt</translation>
+    </message>
+    <message>
+        <source>field.triggers.stuck_after_s.label</source>
+        <translation>Bloqué après (secondes)</translation>
+    </message>
+    <message>
+        <source>field.triggers.warmup_frames.label</source>
+        <translation>Images de préchauffage</translation>
     </message>
     <message>
         <source>form.list_hint</source>
