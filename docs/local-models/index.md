@@ -114,6 +114,16 @@ effective one by `--llamacpp status`, the configured one by `--doctor --llamacpp
 `--llamacpp start` says in its own output that it stops the server when the command exits,
 because a shell command cannot outlive itself.
 
+**Server and binary settings.** The Local model screen draws the keys that used to live only
+in the file: `llamacpp.binary_mode` (`managed` or `external`) and `llamacpp.binary_path` under
+the binary card, then `llamacpp.port`, `startup_timeout_s`, `idle_unload_s`, `reasoning`,
+`models_dir` and `extra_args` under the start/stop controls that read them. A row written
+there goes into the configuration at once, because the binary manager resolves the executable
+when it is asked and the server reads the rest at spawn time — nothing waits for Save, and a
+typed port is the port the next start listens on. Three keys still have no control and are set
+with `--set` or by editing the file: `memory.db_path`, `search.fetch_max_bytes` and
+`search.google_cse_cx`.
+
 ## Hardware: two GPUs, one GPU, no GPU
 
 Two GPUs are the recommended setup: the game renders on one, the model runs on the

@@ -116,6 +116,16 @@ sono stampati — quello effettivo da `--llamacpp status`, quello configurato da
 `--doctor --llamacpp` — e `--llamacpp start` dice nel suo output che ferma il server
 all'uscita del comando, perché un comando di shell non può sopravvivere a se stesso.
 
+**Impostazioni del server e del binario.** La schermata Modello locale disegna le chiavi che
+prima esistevano solo nel file: `llamacpp.binary_mode` (`managed` o `external`) e
+`llamacpp.binary_path` sotto la scheda del binario, poi `llamacpp.port`, `startup_timeout_s`,
+`idle_unload_s`, `reasoning`, `models_dir` e `extra_args` sotto i comandi di avvio e arresto
+che le leggono. Una riga scritta lì finisce subito nella configurazione, perché il gestore del
+binario risolve l'eseguibile quando viene interrogato e il server legge il resto al momento
+dell'avvio: niente aspetta Salva, e la porta digitata è quella su cui si mette in ascolto il
+prossimo avvio. Tre chiavi restano senza controllo e si impostano con `--set` o modificando il
+file: `memory.db_path`, `search.fetch_max_bytes` e `search.google_cse_cx`.
+
 ## Hardware: due GPU, una GPU, nessuna GPU
 
 Due GPU sono la configurazione consigliata: il gioco renderizza su una, il modello gira

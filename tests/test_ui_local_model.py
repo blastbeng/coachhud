@@ -774,3 +774,52 @@ def test_a_check_that_cannot_reach_the_feed_is_a_sentence_not_a_crash(app, tmp_p
     assert page.update_binary_note.isHidden() is False
     assert "no route to host" in page.update_binary_note.text()
     assert page.update_binary_button.isHidden() is True
+
+
+def test_the_runtime_rows_are_editable_and_live_in_the_configuration(app, tmp_path) -> None:
+    """The port and the extra arguments used to have no control at all."""
+    page, config, _binary, _models, _server = make_page(tmp_path)
+
+    page.runtime_form.widgets["port"].setValue(8123)
+    page.runtime_form.widgets["extra_args"].setText("--flash-attn, --parallel 2")
+    page.runtime_form.widgets["reasoning"].setCurrentIndex(
+        page.runtime_form.widgets["reasoning"].findData("on")
+    )
+
+    assert config.get("llamacpp.port") == 8123
+    assert config.get("llamacpp.extra_args") == ["--flash-attn", "--parallel 2"]
+    assert config.get("llamacpp.reasoning") == "on"
+
+
+def test_an_external_binary_is_configured_from_the_window(app, tmp_path) -> None:
+    """``llamacpp.binary_mode`` and ``binary_path`` were files-only settings."""
+    page, config, _binary, _models, _server = make_page(tmp_path)
+
+    page.binary_form.choose("binary_mode", "external")
+    page.binary_form.widgets["binary_path"].setText("/usr/local/bin/llama-server")
+
+    assert config.get("llamacpp.binary_mode") == "external"
+    assert config.get("llamacpp.binary_path") == "/usr/local/bin/llama-server"
+
+
+def test_the_runtime_rows_travel_with_a_save(app, tmp_path) -> None:
+    """Save collects every page: the rows typed here have to reach the tree it writes."""
+    page, _config, _binary, _models, _server = make_page(tmp_path)
+    page.runtime_form.widgets["startup_timeout_s"].setValue(90)
+
+    target = Config.defaults()
+    page.apply_to_config(target)
+
+    assert target.get("llamacpp.startup_timeout_s") == 90
+
+
+def test_a_reloaded_configuration_shows_the_runtime_rows(app, tmp_path) -> None:
+    """Opening the page again shows what the file says, not the factory defaults."""
+    page, config, _binary, _models, _server = make_page(tmp_path)
+    config.set("llamacpp.port", 8787)
+    config.set("llamacpp.binary_mode", "external")
+
+    page.load_from_config()
+
+    assert page.runtime_form.widgets["port"].value() == 8787
+    assert page.binary_form.widgets["binary_mode"].currentData() == "external"

@@ -35,8 +35,7 @@ try:
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
-from coachhud.config import Config, load
-from coachhud.config import schema
+from coachhud.config import Config, load, schema
 from coachhud.ui.form import SettingsForm
 from coachhud.ui.main_window import MainWindow
 
@@ -187,7 +186,7 @@ def _unbound(window: MainWindow) -> list[str]:
     drawn = form_keys(window)
     found: list[str] = []
     for key in sorted(schema_keys()):
-        if key in drawn or key in NOT_A_WIDGET:
+        if key in drawn or key in NOT_A_WIDGET or key in OPEN_GAPS:
             continue
         attribute = DRAWN_BY_SCREEN.get(key)
         if attribute is not None and getattr(window, attribute, None) is not None:

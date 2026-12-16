@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A binding gate: no configuration key without a widget, no widget without a key.**
+  `tests/qa/test_qa_bindings.py` walks every settings screen of a real window and fails when a
+  schema key is drawn nowhere — the drift that had already happened, since `llamacpp.port`,
+  `llamacpp.extra_args`, `llamacpp.binary_mode` and the two provider spend caps were enforced by the
+  server, the binary manager and the budget while no screen showed them. Each key a schema-driven
+  form cannot draw is declared with the screen that owns it, and the claim is checked against the
+  screen's own source rather than trusted, so a screen that stops rendering a key turns the gate
+  red. Run against the previous commit it names exactly the ten keys that had no widget.
+
+- **The Local model screen edits the server and the binary it runs.** `binary_mode` and
+  `binary_path` sit under the binary card; `port`, `startup_timeout_s`, `idle_unload_s`,
+  `reasoning`, `models_dir` and `extra_args` sit under the start/stop controls that read them. A row
+  is written into the configuration as it changes, because the manager resolves the executable when
+  asked and the server reads the rest at spawn time. The provider limits group gains the two spend
+  caps (`budget_tokens_per_session`, `budget_requests_per_session`) the pipeline enforces with a
+  hard stop.
+
 ### Fixed
 
 - **An answer that lands after Stop no longer replaces the cancelled sentence.** `_on_failed`

@@ -49,7 +49,17 @@ try:  # pragma: no cover - import guard for the headless gates
 except ImportError as exc:  # pragma: no cover
     raise ImportError("the provider page needs PySide6; install the runtime dependencies") from exc
 
-LIMIT_FIELDS = ("max_tokens", "temperature", "timeout_s", "retries", "vision")
+LIMIT_FIELDS = (
+    "max_tokens",
+    "temperature",
+    "timeout_s",
+    "retries",
+    "vision",
+    # The two spend caps. The pipeline enforces them with a hard stop, so leaving them out
+    # of the limits group made the only way to set a budget the file itself.
+    "budget_tokens_per_session",
+    "budget_requests_per_session",
+)
 KEY_STORAGES = ("keyring", "env", "plaintext")
 #: The bundled llama.cpp provider, the one whose cost is the user own hardware.
 MANAGED_PROVIDER = "llamacpp-managed"

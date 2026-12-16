@@ -49,6 +49,7 @@ from coachhud.llamacpp.policy import (
 )
 from coachhud.llamacpp.runtime import LocalError, LocalRuntime
 from coachhud.llamacpp.server import ServerError, ServerManager
+from coachhud.ui.form import SettingsForm
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, QThread, Signal
@@ -86,6 +87,21 @@ BACKENDS = ("auto", "cuda", "vulkan", "rocm", "metal", "cpu")
 #: How many search hits are judged. Each one costs a file listing, so the screen assesses a
 #: page of results rather than every repository HuggingFace knows about.
 SEARCH_LIMIT = 10
+#: The binary settings, edited next to the binary card. Until this form existed the two keys
+#: were readable by the manager and unreachable from the window: an external build could only
+#: be configured by editing the file by hand.
+BINARY_KEYS: tuple[str, ...] = ("binary_mode", "binary_path")
+#: The rest of the runtime settings, edited next to the start/stop controls that read them.
+#: The server takes the port, the timeouts and the extra arguments at spawn time, so a change
+#: here is written into the configuration immediately and the next start uses it.
+RUNTIME_KEYS: tuple[str, ...] = (
+    "port",
+    "startup_timeout_s",
+    "idle_unload_s",
+    "reasoning",
+    "models_dir",
+    "extra_args",
+)
 
 
 def megabytes(value: float) -> str:
@@ -174,6 +190,10 @@ class LocalModelPage(QWidget):
         layout.addWidget(self._build_hardware_card())
         layout.addWidget(self._build_process_card())
         layout.addStretch(1)
+        # Both rows write straight into the configuration, which is what the manager and the
+        # spawn read; the connection is made once both forms exist so neither can fire first.
+        self.binary_form.changed.connect(self._on_runtime_changed)
+        self.runtime_form.changed.connect(self._on_runtime_changed)
         self.refresh()
 
     # ------------------------------------------------------------------ managers
@@ -270,9 +290,20 @@ class LocalModelPage(QWidget):
         buttons.addStretch(1)
         self.binary_progress = QProgressBar(card)
         self.binary_progress.setVisible(False)
+        # Managed or external is a configuration key the manager already honoured: the two
+        # rows that used to be missing are the ones that let the user point at their own
+        # build instead of editing the file.
+        self.binary_form = SettingsForm(
+            self.config,
+            section="llamacpp",
+            only=BINARY_KEYS,
+            translator=self.translator,
+            parent=card,
+        )
         layout.addWidget(self.binary_label)
         layout.addWidget(self.binary_note)
         layout.addWidget(self.update_binary_note)
+        layout.addWidget(self.binary_form)
         layout.addLayout(buttons)
         layout.addWidget(self.binary_progress)
         return card
@@ -510,11 +541,22 @@ class LocalModelPage(QWidget):
         self.server_log.setObjectName("mono")
         self.server_log.setReadOnly(True)
         self.server_log.setMaximumHeight(150)
+        # The port, the two timeouts, the reasoning mode and the extra arguments are read by
+        # the spawn, and every one of them had no control: the client of a local server had
+        # to know the key names to change the port it listens on.
+        self.runtime_form = SettingsForm(
+            self.config,
+            section="llamacpp",
+            only=RUNTIME_KEYS,
+            translator=self.translator,
+            parent=card,
+        )
         row = QHBoxLayout()
         row.addWidget(self.start_button)
         row.addWidget(self.stop_button)
         row.addStretch(1)
         layout.addWidget(self.server_state)
+        layout.addWidget(self.runtime_form)
         layout.addLayout(row)
         layout.addWidget(self.server_log)
         return card
@@ -649,6 +691,17 @@ class LocalModelPage(QWidget):
         """Store the preset switch and repaint the note that explains it."""
         self.config.set("llamacpp.coexistence", bool(state))
         self.coexistence_note.setEnabled(bool(state))
+        self.changed.emit()
+
+    def _on_runtime_changed(self) -> None:
+        """Write the binary and runtime rows into the configuration as they are edited.
+
+        The manager reads ``llamacpp.binary_*`` when it resolves the executable and the server
+        reads the rest at spawn time: a value typed here has to be live before the next Start,
+        not only after the window is saved.
+        """
+        self.binary_form.apply_to_config(self.config)
+        self.runtime_form.apply_to_config(self.config)
         self.changed.emit()
 
     def backend_options(self, report: DevicesReport | None = None) -> tuple[str, ...]:
@@ -1185,8 +1238,12 @@ class LocalModelPage(QWidget):
 
     # ------------------------------------------------------------------- config
     def apply_to_config(self, config: Config | None = None) -> Config:
-        """Write the device and binary choices into the configuration."""
+        """Write the device, binary and runtime choices into the configuration."""
         target = config if config is not None else self.config
+        # The two schema-driven forms own their keys outright, so they write into whatever
+        # tree the caller is collecting — the same one a Save writes to disk.
+        self.binary_form.apply_to_config(target)
+        self.runtime_form.apply_to_config(target)
         if target is not self.config:
             for key in (
                 "provider.id",
@@ -1226,6 +1283,8 @@ class LocalModelPage(QWidget):
         self.headroom.setValue(int(self.config.get("llamacpp.vram_headroom_mb", 2048) or 0))
         for widget in (self.policy, self.device_index, self.split, self.headroom, self.backend):
             widget.blockSignals(False)
+        self.binary_form.load_from_config(self.config)
+        self.runtime_form.load_from_config(self.config)
         self._on_device_changed()
 
 
@@ -1242,7 +1301,9 @@ def plan_summary(plan: Mapping[str, Any] | None) -> str:  # pragma: no cover - d
 
 __all__ = [
     "BACKENDS",
+    "BINARY_KEYS",
     "POLICIES",
+    "RUNTIME_KEYS",
     "LocalModelPage",
     "Worker",
     "default_repo",
