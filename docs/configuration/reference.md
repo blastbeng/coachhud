@@ -212,6 +212,20 @@ Client-side MCP support; every server is third-party code and starts disabled.
 | `mcp.output_char_cap` | integer — min 200, max 40000 | `4000` | Characters kept from one tool output. |
 | `mcp.servers` | list of tables | `[]` | MCP servers, one [[mcp.servers]] table each; see docs/mcp. They start disabled and every tool starts at 'ask'. |
 
+## `learning` — Learning
+
+What the coach learned about this game and this session: on by default, local, inspectable and deletable.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `learning.enabled` | boolean | `true` | Learn from the session and from the player's corrections. On by default on every profile: a coach that cannot learn from the session is not this product. |
+| `learning.game_fact_cap` | integer — min 1, max 5000 | `200` | Facts kept per game. Above it the weakest and oldest are dropped. |
+| `learning.session_ttl_days` | integer — min 0, max 365 | `7` | Days a session fact survives; 0 keeps it for the whole sitting. |
+| `learning.session_persist` | boolean | `false` | Write the facts of this sitting to disk. Off by default, so a session leaves no trace unless the player asks for it. |
+| `learning.prompt_facts` | integer — min 1, max 100 | `12` | Facts carried by the prompt of one request, strongest first. |
+| `learning.correction_prompts` | boolean | `true` | When the frame contradicts a learned fact, say so once and ask instead of flipping silently between ticks. |
+| `learning.db_path` | string | `""` | Where the learned facts live; empty means learning.db in the data directory. |
+
 ## `pipeline` — Ask pipeline
 
 What one ask reads, how much is kept and whether it is logged.

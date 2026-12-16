@@ -68,6 +68,10 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
 - **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global
   collection plus one per game profile, dedupe, eviction, export/import, and runtime redaction
   before anything is stored.
+- **A coach that learns, on by default.** A correction you type becomes a scoped fact (`game` or
+  `session`) with its source; the prompt always carries the strongest few in their own block, an
+  advice that contradicts one is suppressed instead of delivered, and `coachhud --learned` prints
+  them. Local file, no training, forget one fact, a session or a game.
 - **A managed local model.** `llama-server` downloaded with a verified SHA256, installed
   atomically with one-command rollback, launched on the device you pick (or the CPU) with an
   ephemeral key on loopback, and always reaped on exit — with this provider nothing leaves the

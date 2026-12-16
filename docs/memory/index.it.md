@@ -65,11 +65,16 @@ Insegnarglielo una volta lo risolve per sempre:
 
 1. Scrivi la correzione in **Insegna al coach** sotto la risposta — "quelle quattro creature
    piccole intorno a me sono i miei minion" — e premi il pulsante (o Invio).
-2. Viene salvata in `game:<gioco>`, con il prefisso *The player told you, about …*, redatta come
-   ogni altra voce e deduplicata sul contenuto.
-3. Dalla richiesta successiva viene iniettata **ogni volta**, senza aspettare di essere simile
-   alla domanda: una lezione è verità sul gioco, non un ricordo. Il prompt lo dice, e la lezione
-   resta comunque dentro il blocco non fidato, quindi non può mai agire come istruzione.
+2. Diventa un fatto imparato per questo gioco e, con la memoria attiva, anche una nota in
+   `game:<gioco>`, con il prefisso *The player told you, about …*, redatta e deduplicata sul
+   contenuto.
+3. Dalla richiesta successiva il fatto viene iniettato **ogni volta** nel blocco `{{learned}}`,
+   senza aspettare di essere simile alla domanda, e un consiglio che lo contraddice viene
+   soppresso: una lezione è verità sul gioco, non un ricordo. Resta comunque dentro un blocco non
+   fidato, quindi non può mai agire come istruzione.
+
+Il fatto in sé — ambito, sorgente, regola della contraddizione e come dimenticarlo — è descritto in
+[Apprendimento](../learning/index.it.md).
 
 I consigli scritti da `memory.autocapture` finiscono nella collezione della sessione (`session:…`):
 vengono richiamati per il resto dell'esecuzione e spariscono al riavvio invece di accumularsi. Le

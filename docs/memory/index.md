@@ -64,11 +64,15 @@ that for good:
 
 1. Type the correction in **Teach the coach** under the answer — "those four small creatures
    around me are my minions" — and press the button (or Enter).
-2. It is stored in `game:<game>`, prefixed with *The player told you, about …*, redacted like
-   every other entry and deduplicated by content.
-3. From the next ask on it is injected **every time**, without waiting to be similar to the
-   question: a lesson is ground truth about the game, not a recollection. The prompt says so, and
-   the lesson still lives inside the untrusted block, so it can never act as an instruction.
+2. It becomes a learned fact for this game and, when memory is on, a note in `game:<game>` as
+   well, prefixed with *The player told you, about …*, redacted and deduplicated by content.
+3. From the next ask on the fact is injected **every time** in the `{{learned}}` block, without
+   waiting to be similar to the question, and an advice that contradicts it is suppressed: a
+   lesson is ground truth about the game, not a recollection. It still lives inside an untrusted
+   block, so it can never act as an instruction.
+
+The fact itself — its scope, its source, the contradiction rule and how to forget it — is
+described in [Learning](../learning/index.md).
 
 Advice written by `memory.autocapture` goes to the sitting's collection (`session:…`): it is
 recalled for the rest of the run and disappears when you restart instead of piling up forever.

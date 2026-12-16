@@ -91,6 +91,7 @@ nav:
   - Game profiles: profiles.md
   - Web search: search/index.md
   - Shared memory: memory/index.md
+  - Learning: learning/index.md
   - MCP tools: mcp/index.md
   - Interface and themes: theming/index.md
   - Configuration:
