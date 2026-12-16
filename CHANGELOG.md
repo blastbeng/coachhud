@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-16
+
+### Added
+
+- **Privacy masks you draw with the mouse.** The Capture page shows the last frame and a drag
+  turns into a region, stored as fractions of the frame and applied by the capture factory before
+  the preview, the change detector or a request sees the pixels. `--doctor` reports how many
+  masks it will apply. Closes #58.
+- **`triggers.stop_hotkey`.** An optional accelerator silences the voice from behind the game,
+  through the same trigger controller as the ask hotkey, with the state line saying so.
+  Closes #36.
+- **Corrections from the ask box.** The same actions the history panel offers (mine / enemy /
+  neutral / ignore) sit beside the question field and bind to the last advisory, so a wrong
+  ownership is corrected without opening the panel or pausing the coach. Both paths write the
+  same scoped fact through `coachhud/memory/correction.py`. Closes #77.
+- **The first run gives search a backend.** The built-in tools step now prints the state the
+  app will really report — off, `needs setup` with the reason, or ready with the provider that
+  answers — and **Configure SearXNG** opens one URL field plus a **Test** button in place. The
+  typed address is stored at finish, so the first ask already searches. Closes #61.
+
+### Fixed
+
+- A correction on a multi-word subject ("the four minions") never suppressed the advice that
+  repeated it: the matcher looked for the slugged key in prose. It now compares words.
+- The MaskCanvas named two colours directly instead of the theme tokens, which the theme gate
+  forbids; the fill is the theme background at 175/255 and the border is the error token.
+- The Qt `.ts`/`.qm` catalogues were stale in every locale, so `translator.describe()` reported
+  strings as missing that the JSON catalogues already carried.
+
 ## [1.27.0] - 2026-12-16
 
 ### Added
@@ -2167,7 +2196,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.27.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.28.0...HEAD
+[1.28.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.28.0
 [1.27.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.27.0
 [1.26.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.26.0
 [1.25.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.25.0
