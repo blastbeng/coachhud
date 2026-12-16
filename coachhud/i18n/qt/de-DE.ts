@@ -87,7 +87,7 @@
     </message>
     <message>
         <source>advanced.safe_mode_on</source>
-        <translation>Der sichere Modus ist aktiv: Websuche, Gedächtnis und MCP bleiben aus, unabhängig von ihren eigenen Schaltern.</translation>
+        <translation>Der sichere Modus ist aktiv: Websuche, Gedächtnis und MCP bleiben aus, unabhängig von ihren eigenen Schaltern, und der Coach bleibt pausiert, solange der sichere Modus aktiv ist.</translation>
     </message>
     <message>
         <source>advanced.toml_filter</source>

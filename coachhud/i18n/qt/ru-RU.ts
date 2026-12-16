@@ -87,7 +87,7 @@
     </message>
     <message>
         <source>advanced.safe_mode_on</source>
-        <translation>Включён безопасный режим: веб-поиск, память и MCP остаются выключенными, что бы ни говорили их собственные переключатели.</translation>
+        <translation>Включён безопасный режим: веб-поиск, память и MCP остаются выключенными, что бы ни говорили их собственные переключатели, а тренер остаётся на паузе, пока включён безопасный режим.</translation>
     </message>
     <message>
         <source>advanced.toml_filter</source>

@@ -87,7 +87,7 @@
     </message>
     <message>
         <source>advanced.safe_mode_on</source>
-        <translation>Safe mode is on: web search, memory and MCP stay off whatever their own switches say.</translation>
+        <translation>Safe mode is on: web search, memory and MCP stay off whatever their own switches say, and the coach is paused until safe mode is off.</translation>
     </message>
     <message>
         <source>advanced.toml_filter</source>

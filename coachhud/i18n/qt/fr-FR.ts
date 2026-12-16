@@ -87,7 +87,7 @@
     </message>
     <message>
         <source>advanced.safe_mode_on</source>
-        <translation>Le mode sûr est actif : la recherche web, la mémoire et MCP restent désactivés, quels que soient leurs propres interrupteurs.</translation>
+        <translation>Le mode sûr est actif : la recherche web, la mémoire et MCP restent désactivés, quels que soient leurs propres interrupteurs, et le coach reste en pause tant que le mode sûr est actif.</translation>
     </message>
     <message>
         <source>advanced.toml_filter</source>

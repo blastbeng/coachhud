@@ -87,7 +87,7 @@
     </message>
     <message>
         <source>advanced.safe_mode_on</source>
-        <translation>La modalità sicura è attiva: ricerca web, memoria e MCP restano spenti, qualunque cosa dicano i loro interruttori.</translation>
+        <translation>La modalità sicura è attiva: ricerca web, memoria e MCP restano spenti, qualunque cosa dicano i loro interruttori, e il coach resta in pausa finché la modalità sicura è attiva.</translation>
     </message>
     <message>
         <source>advanced.toml_filter</source>
