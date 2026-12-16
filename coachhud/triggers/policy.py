@@ -224,7 +224,11 @@ class CoachingPolicy:
     advice: deque[AdviceRecord] = field(default_factory=lambda: deque(maxlen=60))
     _previous: bytes | None = field(default=None, init=False)
     _stable_since: float | None = field(default=None, init=False)
-    _last_advice_at: float = field(default=0.0, init=False)
+    # `None` is "never advised", not `0.0`: the loop is driven by a fake clock that
+    # starts at zero in `--coach`, in the replay harness and in every test, and a zero
+    # sentinel would make the first advice indistinguishable from no advice at all —
+    # which silently switched the cooldown off for the whole run.
+    _last_advice_at: float | None = field(default=None, init=False)
     _last_advice_text: str = field(default="", init=False)
     _pause_reason: str = field(default="", init=False)
     _resume_at: float = field(default=0.0, init=False)
@@ -295,7 +299,7 @@ class CoachingPolicy:
                     )
                 return Decision(WAIT, "the screen has not changed", change, changed)
             self._stable_since = None
-            if self._last_advice_at and at - self._last_advice_at < self.min_gap_s:
+            if self._last_advice_at is not None and at - self._last_advice_at < self.min_gap_s:
                 remaining = int(self.min_gap_s - (at - self._last_advice_at))
                 return Decision(WAIT, f"cooling down: {remaining}s", change, changed)
             if self._count(self.advice, at, 60) >= self.per_minute:
@@ -513,7 +517,10 @@ class CoachingPolicy:
                 state = PAUSED
             elif self._thinking:
                 state = THINKING
-            elif self._last_advice_at and at - self._last_advice_at < self.tick_interval_s:
+            elif (
+                self._last_advice_at is not None
+                and at - self._last_advice_at < self.tick_interval_s
+            ):
                 state = ADVISING
             elif self.observations:
                 state = OBSERVING
@@ -537,7 +544,7 @@ class CoachingPolicy:
             self.advice.clear()
             self._previous = None
             self._stable_since = None
-            self._last_advice_at = 0.0
+            self._last_advice_at = None
             self._last_advice_text = ""
             self._pause_reason = ""
             self._resume_at = 0.0

@@ -8,6 +8,7 @@ never on an internal flag.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -33,6 +34,17 @@ from coachhud.replay import (
     run_replay,
 )
 
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "coach-replay.py"
+
+
+def _replay_script():
+    """Import the harness script so its messages are asserted, not copied."""
+    spec = importlib.util.spec_from_file_location("coach_replay", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 def _write_frames(folder: Path, count: int, *, size: tuple[int, int] = (160, 90)) -> Path:
     """Write ``count`` distinguishable frames, newest last, into ``folder``."""
@@ -40,6 +52,20 @@ def _write_frames(folder: Path, count: int, *, size: tuple[int, int] = (160, 90)
     for index in range(count):
         image = Image.new("RGB", size, (index * 20 % 256, 40, 90))
         image.save(folder / f"frame{index}.png", format="PNG")
+    return folder
+
+
+def _write_changing_frames(folder: Path, count: int, *, size: tuple[int, int] = (160, 90)) -> Path:
+    """Write ``count`` frames that really differ, one from the next.
+
+    Alternating black and white clears the change threshold on every consecutive pair, so a
+    run over them is gated by the cooldown alone. Frames that merely drift in hue do not:
+    the detector compares luminance, where a step of twenty in red is a step of six.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    for index in range(count):
+        colour = (255, 255, 255) if index % 2 else (0, 0, 0)
+        Image.new("RGB", size, colour).save(folder / f"frame{index}.png", format="PNG")
     return folder
 
 
@@ -306,3 +332,35 @@ def test_the_replay_never_reaches_the_network_or_the_memory_store(tmp_path, monk
 def test_an_invalid_interval_is_rejected_by_the_configuration(tmp_path) -> None:
     with pytest.raises(ConfigError):
         make_config(triggers__continuous_interval_s=-1)
+
+
+def test_stretching_the_same_frames_buys_the_run_more_advice(tmp_path) -> None:
+    """``--fps`` is the *recorded* cadence, so a lower value is a longer timeline.
+
+    The same eight frames are eight seconds of footage at 1 fps — one advisory at the
+    starting tick, then the 45 s cooldown keeps the loop quiet to the end — and eighty
+    seconds at 0.1 fps, which fits a second advisory past the cooldown. That is the lever
+    the silent-run hint has to name: stretching the clip, never shortening it.
+    """
+    config = make_config(
+        triggers__continuous_interval_s=1,
+        triggers__warmup_frames=0,
+        triggers__advice_min_gap_s=45,
+        triggers__fingerprint_ttl_s=0,
+    )
+    frames = _write_changing_frames(tmp_path / "clip", 8)
+    short = run_replay(config, frames, fps=1.0, out=tmp_path / "short")
+    stretched = run_replay(config, frames, fps=0.1, out=tmp_path / "long")
+    assert len(short.advisories) == 1
+    assert len(stretched.advisories) == 2
+    assert short.advisories[0].at_s == stretched.advisories[0].at_s == 0.0
+    assert stretched.advisories[1].at_s == 50.0
+
+
+def test_the_silent_hint_names_the_lever_that_works() -> None:
+    hint = _replay_script().SILENT_HINT
+    assert "lower --fps" in hint
+    assert "triggers.advice_min_gap_s" in hint
+    # The first draft named the two levers that make the problem worse or change nothing.
+    assert "raise --fps" not in hint
+    assert "continuous_interval_s" not in hint

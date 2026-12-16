@@ -34,6 +34,16 @@ EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_PENDING = 3
 
+#: What a run that produced no advice is told. ``--fps`` is the *recorded* cadence, so a
+#: shorter value stretches the same frames over a longer timeline: the lever that buys a
+#: clip another tick is *lowering* it, and the other lever is the cooldown between two
+#: pieces of advice, never the tick interval the first draft of this line named.
+SILENT_HINT = (
+    "replay: no advisory — at this cadence the recording is shorter than the cooldown "
+    "between two advices (lower --fps for a longer timeline, or lower "
+    "triggers.advice_min_gap_s)"
+)
+
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the parser for the replay harness."""
@@ -127,13 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     print(report.summary())
     if not report.advisories:
         # Silence is a legitimate outcome of this loop (no change, nothing actionable), so it
-        # is not a failure. A clip shorter than one tick is the usual cause, and saying so is
-        # more useful than a traceback or a green run nobody can explain.
-        print(
-            "replay: no advisory — at this cadence the recording is shorter than one tick "
-            "(raise --fps, or lower triggers.continuous_interval_s)",
-            file=sys.stderr,
-        )
+        # is not a failure. A clip shorter than the cooldown is the usual cause, and saying
+        # which lever fixes it is more useful than a green run nobody can explain.
+        print(SILENT_HINT, file=sys.stderr)
     return EXIT_OK
 
 

@@ -142,6 +142,28 @@ def test_the_minimum_gap_between_two_pieces_of_advice_is_respected() -> None:
     assert detector.observe(frame(0, marker=3)).action == ADVISE
 
 
+def test_the_cooldown_counts_from_an_advice_given_at_zero() -> None:
+    """``--coach`` and the replay harness start their fake clock at zero.
+
+    A zero sentinel for "when the last advice was given" made the first piece of advice
+    indistinguishable from no advice at all, so the minimum gap silently vanished and the
+    coach spoke on every accepted tick for the whole run.
+    """
+    clock = ManualClock(start=0.0)
+    detector, _ = policy(clock=clock, warmup_frames=0, min_gap_s=45, fingerprint_ttl_s=0)
+    assert detector.observe(frame(0, marker=0)).action == ADVISE
+    assert detector.allow_advice("turn left at the arch", clock())
+    assert clock() == 0.0
+
+    clock.advance(10)
+    cooling = detector.observe(frame(0, marker=1))
+    assert cooling.action == WAIT
+    assert "cooling down" in cooling.reason
+
+    clock.advance(40)
+    assert detector.observe(frame(0, marker=2)).action == ADVISE
+
+
 def test_a_stuck_screen_is_reported_without_inventing_advice() -> None:
     detector, clock = policy(warmup_frames=0, stuck_after_s=30)
     detector.observe(frame(0, marker=0))

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The cooldown counted the first advice as no advice, so a headless run spoke on every tick.**
+  The policy kept the time of the last advice in a float initialised to `0.0`, and `0.0` is exactly
+  where the fake clock of `--coach` and of the replay harness starts: the guard read the first
+  advisory as "never advised", the minimum gap silently disappeared, and a tick that reached the
+  model was a tick that emitted. `None` now means "never advised", so the 45-second floor holds from
+  the first piece of advice, and two tests start their clock at zero instead of at an arbitrary
+  thousand. The silent-run hint of the replay harness also named the wrong levers — it told the
+  operator to *raise* the playback cadence and to shorten the tick interval, when a shorter clip is
+  fixed by *lowering* the cadence and the gate that stopped the second advice is the cooldown.
+
 ## [1.30.0] - 2026-12-16
 
 ### Added
