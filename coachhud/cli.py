@@ -43,12 +43,13 @@ EXIT_PENDING = 3
 DESCRIPTION = """\
 CoachHUD — a read-only desktop gaming coach.
 
-Pick a window, ask a vision model, get advice without leaving the game.
+Pick a window and the coach watches it and pushes the next move on its own; the
+question box is there when you want to ask something specific.
 """
 
 EPILOG = """\
 examples:
-  coachhud                             open the window: window state, Ask now, settings
+  coachhud                             open the window: attach a target, the coach starts
   coachhud --gui                       open the window explicitly
   coachhud --learned [--game <id>]     print what the coach learned for this game
   coachhud --profiles                  list the game profiles and their knowledge

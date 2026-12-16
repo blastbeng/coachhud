@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--help` and the package description presented a question box, not the coach.** The first
+  sentence a stranger reads was "Pick a window, ask a vision model, get advice without leaving the
+  game", and `pyproject.toml` repeated the same framing to PyPI: the brief says a build where the
+  player must ask every time is not this product. The description now says that attaching a window
+  starts the coach and that the question box is the optional path, the first `examples:` line reads
+  "attach a target, the coach starts", and `pyproject.toml` describes what the app does. Proven by
+  `tests/test_cli.py::test_the_help_states_the_coach_and_not_only_the_question_box` and
+  `…::test_the_package_description_states_what_the_app_does`.
+
 - **The home pages counted 44 providers over a catalog of 45, and nothing read them.** `README.md`
   was checked against the catalog from the day the gate existed; `docs/index.md` and
   `docs/index.it.md` typed the same number by hand and had been two releases behind, so the site

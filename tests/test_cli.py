@@ -28,6 +28,31 @@ def test_help_prints_usage_and_exits_zero(flag: str, capsys: pytest.CaptureFixtu
     assert "--doctor" in output
 
 
+def test_the_help_states_the_coach_and_not_only_the_question_box(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`--help` is the first thing a stranger reads, so it states the main feature.
+
+    It used to open with "ask a vision model", which describes a question box with a
+    window attached: the brief says a build where the player must ask every time is not
+    this product. The question box is named as the optional path it is.
+    """
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    output = capsys.readouterr().out
+    assert "the coach watches it and pushes the next move on its own" in output
+    assert "question box is there when you want to ask" in output
+    assert "ask a vision model" not in output
+
+
+def test_the_package_description_states_what_the_app_does() -> None:
+    """PyPI and `pip show` repeat it, so it cannot describe a different product."""
+    data = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())
+    text = data["project"]["description"]
+    assert "coaches you on its own" in text
+    assert "asks a model for advice" not in text
+
+
 def test_no_arguments_prints_help_without_a_display(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
