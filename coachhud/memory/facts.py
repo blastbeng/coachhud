@@ -483,7 +483,13 @@ class FactStore:
         return None
 
     def prompt_facts(self, limit: int | None = None) -> list[Fact]:
-        """Return the facts the prompt carries: bounded, remembered and current."""
+        """Return the facts the prompt carries: bounded, remembered and current.
+
+        A rejection is not knowledge to reason about, it is a rule enforced before delivery:
+        it stays out of the block so a dozen rejected sentences cannot take the twelve slots
+        and push out what the coach actually knows about this game. ``rejected()`` is what
+        reads it.
+        """
         if not self.enabled():
             return []
         cap = int(
@@ -491,7 +497,8 @@ class FactStore:
             if limit is not None
             else self.config.get("learning.prompt_facts", DEFAULT_PROMPT_FACTS) or 0
         )
-        return self.facts(limit=max(1, cap))
+        usable = [fact for fact in self.facts() if not fact.key.startswith(f"{REJECTED_PREFIX}:")]
+        return usable[: max(1, cap)]
 
     def render(self, facts: Sequence[Fact] | None = None, *, now: float | None = None) -> str:
         """Return the block for ``{{learned}}``: one line per fact, with its source."""

@@ -236,6 +236,23 @@ def test_a_rejection_written_before_the_advisory_id_is_still_honoured(tmp_path) 
     assert any("marked this advice wrong" in note for note in outcome.notes)
 
 
+def test_a_rejection_does_not_take_a_prompt_slot(tmp_path) -> None:
+    """The block carries knowledge, not the list of sentences the player refused."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    for index in range(5):
+        advice = f"Advice number {index}: push the lane."
+        facts.learn(facts.rejection_key(advice), advice[:120], scope=SCOPE_GAME, weight=1.5)
+    facts.close()
+
+    reopened = FactStore(config)
+    keys = [fact.key for fact in reopened.prompt_facts()]
+    assert keys == [f"{OWNERSHIP_KEY}:minions"]
+    assert reopened.rejected("Advice number 3: push the lane.") is not None
+    reopened.close()
+
+
 def test_learning_off_rejects_nothing(tmp_path) -> None:
     """A disabled learning store is not a silent mute: the advice is still delivered."""
     config = make_config(tmp_path)
