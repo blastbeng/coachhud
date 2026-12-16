@@ -54,10 +54,14 @@ process.
 - **The spoken form is expanded, not translated.** Abbreviation and digit tables ship for `en`,
   `it`, `de`, `fr`, `es`, `pt` and `ru`; another answer language is spoken as written, and a
   language whose voice reads digits badly without a table keeps its digits.
-- **The voice starts when the answer is complete**, not with its first sentence: streaming
-  synthesis is not implemented yet.
+- **The voice starts with the first sentence of the answer**, as soon as the answer exists, and
+  reads the rest one sentence at a time; a new answer or *Stop* abandons the remainder between
+  two sentences. Provider-side streaming, where the first sentence is spoken before the answer is
+  complete, is not implemented yet.
 - **No hotkey is required** for any feature; the hotkey is an optional accelerator and can be
-  unbound.
+  unbound. On Wayland it exists only through the desktop's `GlobalShortcuts` portal: a desktop
+  without that portal has no system-wide accelerator, the app says which package provides it, and
+  a grab on XWayland is never presented as one.
 - **The loop is textual evidence only.** It compares downscaled pixels and the text the model
   reads; it does not run OCR locally, so "what changed" is a change signal plus what the model
   reports, not a parsed HUD. It never plays and never decides an input; `online` profiles keep it

@@ -661,8 +661,13 @@ def test_null_backend_explains_why_it_cannot_bind() -> None:
     assert backend.describe() == "no backend here"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the null backend is the Linux fallback")
-def test_the_default_backend_on_this_platform_is_honest() -> None:
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows always has a backend")
+def test_without_a_graphical_session_the_fallback_backend_says_what_to_do(monkeypatch) -> None:
+    # A bare SSH login has no display and no session bus, so there is nothing to bind on: the
+    # backend says so instead of pretending, and the button is the trigger.
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    monkeypatch.delenv("XDG_SESSION_TYPE", raising=False)
     backend = create_hotkey_backend()
     assert backend.available() is False
-    assert "Ask now button" in backend.describe() or "Windows" in backend.describe()
+    assert "Ask now is the trigger" in backend.describe()

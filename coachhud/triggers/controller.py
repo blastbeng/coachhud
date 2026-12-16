@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from coachhud.prompts import MODE_COACH
 from coachhud.triggers.hotkey import (
+    STOP_LABEL,
     Hotkey,
     HotkeyBackend,
     HotkeyError,
@@ -666,7 +667,7 @@ class TriggerController:
         # The voice has its own accelerator, on its own backend: a player who keeps the
         # window behind the game must be able to silence the coach without alt-tabbing.
         self.stop_voice = stop_voice
-        self.stop_hotkey_backend = stop_hotkey_backend or create_hotkey_backend()
+        self.stop_hotkey_backend = stop_hotkey_backend or create_hotkey_backend(STOP_LABEL)
         self.stop_hotkey: Hotkey | None = None
         self.stop_hotkey_error = ""
         self.stop_bound = False

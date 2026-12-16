@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The optional accelerator now exists on Linux.** `create_hotkey_backend()` returned the null
+  backend off Windows, so a Linux user had no system-wide hotkey and no way to know whether one
+  could exist, and the refusal still promised an in-app shortcut "with the GUI" that had already
+  arrived. There are now two backends: `X11HotkeyBackend` takes the grab with `XGrabKey` on the
+  root window through `ctypes` — one grab per CapsLock/NumLock variant so a lock key does not
+  disarm it, released and the display closed on exit, and an `XSetErrorHandler` trap so another
+  program owning the combination is a sentence instead of the process-abort the default Xlib
+  handler performs — and `PortalHotkeyBackend` asks the desktop through
+  `org.freedesktop.portal.GlobalShortcuts` with `dbus-next`, listening for `Activated` instead of
+  grabbing anything itself. A Wayland session never falls back to the X11 grab: an XWayland grab
+  only sees keys while an X11 client has focus, so a desktop without the portal gets a typed
+  reason naming the package that provides it, in the *Triggers* page and in `--triggers`. *Ask
+  now* keeps working when nothing binds. Closes #42.
 - **The voice starts with the first sentence.** The spoken form was handed to the backend as one
   block, so a two-sentence advice began talking only after the last word had been prepared. The
   channel now receives it one sentence at a time (`spoken_sentences`), the first starts while the

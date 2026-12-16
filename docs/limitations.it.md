@@ -56,12 +56,17 @@ mai il processo di un gioco.
 - Il **testo parlato viene espanso, non tradotto.** Le tabelle di abbreviazioni e cifre esistono
   per `en`, `it`, `de`, `fr`, `es`, `pt` e `ru`; un'altra lingua viene letta come è scritta, e una
   lingua la cui voce legge male le cifre senza una tabella se le tiene così.
-- **La voce parte a risposta completa**, non con la prima frase: la sintesi in streaming non è
+- **La voce parte con la prima frase della risposta**, appena la risposta esiste, e legge il
+  resto una frase alla volta; una nuova risposta o *Stop* abbandonano il resto fra due frasi. La
+  sintesi in streaming, con la prima frase detta prima che la risposta sia completa, non è
   ancora implementata.
 - **Nessuna funzione richiede una hotkey**: la hotkey è un acceleratore opzionale e può essere
-  scollegata.
-- La **modalità continua si limita a richiedere di nuovo.** Non gioca, non decide un input ed è
-  disattivata per default sui profili `online`.
+  scollegata. Su Wayland esiste solo tramite il portale `GlobalShortcuts` del desktop: un desktop
+  senza quel portale non ha acceleratori globali, l'app dice quale pacchetto lo fornisce, e una
+  presa su XWayland non viene mai presentata come tale.
+- La **modalità continua si limita a richiedere di nuovo.** Non gioca e non decide un input; è
+  armata per default anche sui profili `online`, che mostrano un avviso una volta sola e sono
+  esclusi da ogni validazione automatica.
 
 ## Ricerca, memoria e MCP
 

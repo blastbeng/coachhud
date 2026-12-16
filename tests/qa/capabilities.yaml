@@ -608,6 +608,24 @@
     - tests/test_pipeline.py::test_history_block_drops_a_coaching_tick_but_keeps_its_advice
     - scripts/qa-walk.py#shell.triggers
 
+- id: triggers.hotkey_linux
+  name: The accelerator exists on Linux too — XGrabKey on X11, the GlobalShortcuts portal on Wayland — and never lies about it
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_triggers_linux.py::test_binding_grabs_the_combination_on_the_root_window_and_releases_it_on_unbind
+    - tests/test_triggers_linux.py::test_the_grab_covers_caps_lock_and_num_lock_too
+    - tests/test_triggers_linux.py::test_a_press_of_the_grabbed_key_runs_the_callback
+    - tests/test_triggers_linux.py::test_a_combination_another_program_owns_is_a_message_not_a_crash
+    - tests/test_triggers_linux.py::test_a_wayland_session_uses_the_portal_and_never_xwayland
+    - tests/test_triggers_linux.py::test_the_portal_creates_a_session_and_binds_the_shortcut
+    - tests/test_triggers_linux.py::test_a_desktop_without_the_portal_names_the_package_that_provides_it
+    - tests/test_triggers_linux.py::test_a_cancelled_permission_dialog_refuses_the_binding_with_words
+    - tests/test_triggers_linux.py::test_ask_now_works_when_the_desktop_refuses_the_shortcut
+    - tests/test_triggers_x11_live.py::test_a_real_x_server_accepts_the_grab
+    - tests/test_triggers_x11_live.py::test_a_second_client_is_refused_as_a_message_not_an_abort
+    - tests/test_triggers_x11_live.py::test_the_key_is_free_again_after_a_release
+
 - id: tts.stop_control
   name: A stop-speaking button and a speaking indicator in the window
   milestone: M9

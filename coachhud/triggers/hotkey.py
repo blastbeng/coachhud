@@ -2,9 +2,10 @@
 
 A hotkey is an accelerator, never a requirement: *Ask now* is a button, and it
 works with no hotkey configured. CoachHUD binds the combination with the
-documented ``RegisterHotKey`` call, the same user-mode mechanism any overlay
-uses. Nothing else: no keyboard hook, no observation of what you type, and no
-synthesised key press — see ``docs/fair-play.md``.
+documented call of each platform — ``RegisterHotKey`` on Windows, ``XGrabKey``
+on X11, the ``GlobalShortcuts`` portal on Wayland — the same user-mode mechanism
+any overlay uses. Nothing else: no keyboard hook, no observation of what you
+type, and no synthesised key press — see ``docs/fair-play.md``.
 """
 
 from __future__ import annotations
@@ -77,6 +78,11 @@ NAMED_KEYS: dict[str, tuple[str, int]] = {
 }
 
 FUNCTION_KEY = re.compile(r"f([1-9]|1[0-9]|2[0-4])")
+
+#: The label the desktop shows for the two accelerators where the *system* owns the binding
+#: (the GlobalShortcuts portal lists them in the desktop's own shortcut settings).
+ASK_LABEL = "CoachHUD: Ask now"
+STOP_LABEL = "CoachHUD: stop speaking"
 
 KEY_HINT = "A-Z, 0-9, F1-F24 or one of: " + ", ".join(
     sorted({canonical for canonical, _ in NAMED_KEYS.values()})
@@ -339,18 +345,31 @@ class Win32HotkeyBackend:
         self.unbind()
 
 
-def create_hotkey_backend() -> HotkeyBackend:
-    """Return the best backend this platform offers, or a backend that explains why not."""
+def create_hotkey_backend(label: str = ASK_LABEL) -> HotkeyBackend:
+    """Return the best backend this platform offers, or a backend that explains why not.
+
+    ``label`` is what a desktop that owns the binding shows the user: it only matters for the
+    Wayland portal, where the shortcut appears in the desktop's own settings list.
+    """
     if sys.platform == "win32":
         return Win32HotkeyBackend()
+    if sys.platform.startswith("linux"):
+        # Imported here so libX11 and dbus-next stay off the import path until a backend is
+        # actually chosen: --doctor, --self-test and every test that never binds a hotkey must
+        # not load a system library.
+        from coachhud.triggers.linux_hotkey import create_linux_backend
+
+        return create_linux_backend(label)
     return NullHotkeyBackend(
-        "system-wide hotkeys need Windows in this build; on Linux Ask now is the trigger, "
-        "and a global shortcut needs the desktop's GlobalShortcuts portal"
+        f"this platform has no system-wide accelerator in this build ({sys.platform}): "
+        "Ask now is the trigger, and a hotkey is never required"
     )
 
 
 __all__ = [
+    "ASK_LABEL",
     "HOTKEY_ID",
+    "STOP_LABEL",
     "Hotkey",
     "HotkeyBackend",
     "HotkeyError",

@@ -57,6 +57,8 @@ def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
     # The X11 path must not rot while the developer machine runs Wayland.
     assert "test-x11 (Xvfb, mss backend)" in text
     assert "tests/test_capture_x11_live.py" in text
+    # The accelerator's real grab is proved on a real server too, not only against a fake lib.
+    assert "tests/test_triggers_x11_live.py" in text
     assert 'xvfb-run -a -s "-screen 0 1280x800x24"' in text
     # One manifest, installed by the same script a developer runs, then re-checked.
     assert "deps-drift (system packages)" in text

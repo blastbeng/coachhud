@@ -48,20 +48,34 @@ what `--triggers` prints. Two limits exist on purpose:
 - an unknown modifier, an unknown key, a repeated modifier or an empty part around `+` is a
   configuration error, reported with the fix.
 
-Binding is per platform:
+Binding is per platform, and each platform uses the documented user-mode call for it:
 
-| Platform | How | State |
+| Platform | How | Notes |
 | --- | --- | --- |
-| Windows | `RegisterHotKey`, the documented, non-elevated call every overlay uses | Works today |
-| Linux (X11 and Wayland) | No system-wide accelerator in this build | *Ask now* is the trigger; the GlobalShortcuts portal is tracked |
+| Windows | `RegisterHotKey`, the non-elevated call every overlay uses | Works today |
+| Linux, X11 | `XGrabKey` on the root window of the display | Grabbed with the CapsLock and NumLock variants too, so a lock key does not disarm it |
+| Linux, Wayland | `org.freedesktop.portal.GlobalShortcuts` | The desktop owns the combination and asks once; without that portal the app says which package provides it |
 
-On Windows the accelerator is captured while the app runs and is bound: while it is active the
+On Windows and on X11 the accelerator is captured while the app runs: while it is active the
 game will not receive that combination. Choose one the game does not use, and leave
 `ask_hotkey` empty when in doubt. There is no keyboard hook and no typing observation behind
-this — CoachHUD registers one combination and receives only that.
+this — CoachHUD registers one combination and receives only that one.
 
-If Windows refuses the combination because another program already owns it, the app says so and
-keeps working through the button; a hotkey is never required.
+On a Wayland desktop the app never falls back to the X11 grab: a grab on XWayland only sees keys
+while an X11 client has focus, so it would not be a system-wide accelerator. The shortcut lands
+in the desktop's own settings list under the label *CoachHUD: Ask now*, the desktop asks for
+confirmation once, and a desktop that exposes no `GlobalShortcuts` portal is reported in the
+*Triggers* page and in `--triggers` with the package that provides it.
+
+If the system refuses the combination — another program already owns it on Windows or X11, or the
+permission dialog is cancelled on Wayland — the app says so and keeps working through the button;
+a hotkey is never required.
+
+The Linux paths are proved without a keyboard: `tests/test_triggers_linux.py` drives a stand-in
+libX11 and an injected session bus, and `tests/test_triggers_x11_live.py` takes a real `XGrabKey`
+grab on a real server (the `test-x11` job, under Xvfb) — including the `BadAccess` case, which
+without an error trap would abort the process. Nothing synthesises a keystroke, in the tests or in
+the app.
 
 ### What the app really did
 
@@ -73,7 +87,7 @@ registered accelerator are not the same fact:
 | *Hotkey … is bound through …* | The combination is registered in this process right now. |
 | *Hotkey … is configured for …; it is bound when the window opens* | The platform can bind it, the window is not open yet (`--triggers` prints this). |
 | *Hotkey … was refused: …* | The system refused it — usually another program owns the combination. |
-| *Hotkey … is configured but unavailable here: …* | This platform has no system-wide accelerator; *Ask now* still works. |
+| *Hotkey … is configured but unavailable here: …* | Nothing on this session can bind it (no graphical session, or a Wayland desktop without the GlobalShortcuts portal); *Ask now* still works. |
 
 Saving the settings re-registers the accelerator immediately: the old combination is released
 and the new one bound, so the page never describes a process that no longer exists. Closing the
@@ -198,7 +212,7 @@ coachhud --triggers
 
 ```
 ask         Ask now button (always available)
-hotkey      Ctrl+Alt+H configured, unavailable on this platform
+hotkey      Ctrl+Alt+H configured, unavailable: no graphical session
 continuous  observing every 4s, 0 advice given, no ask cap, profile singleplayer
 profile     default (singleplayer)
 interval    4s, no ask cap

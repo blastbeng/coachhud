@@ -1,8 +1,9 @@
 """Triggers: when the model is asked, never what it does.
 
 *Ask now* is a click and always available; the hotkey is an optional accelerator
-bound with the documented Win32 ``RegisterHotKey`` call — no keyboard hook, no
-input synthesis; the continuous coaching loop watches the attached window on its
+bound with the documented call of each platform — ``RegisterHotKey`` on Windows,
+``XGrabKey`` on X11, the desktop's ``GlobalShortcuts`` portal on Wayland — with no
+keyboard hook and no input synthesis; the continuous coaching loop watches the attached window on its
 own cadence and speaks only when the screen changed, the cooldown expired and the
 advice is not a repeat. It is armed by default, it is stopped only by the player or
 by a typed automatic pause (target lost, exclusive fullscreen, provider unreachable,
@@ -37,6 +38,8 @@ from coachhud.triggers.controller import (
     describe_triggers,
 )
 from coachhud.triggers.hotkey import (
+    ASK_LABEL,
+    STOP_LABEL,
     Hotkey,
     HotkeyBackend,
     HotkeyError,
@@ -46,6 +49,14 @@ from coachhud.triggers.hotkey import (
     parse,
     virtual_key,
     windows_binding,
+)
+from coachhud.triggers.linux_hotkey import (
+    PortalHotkeyBackend,
+    X11HotkeyBackend,
+    create_linux_backend,
+    is_wayland_session,
+    portal_trigger,
+    x11_grab_masks,
 )
 from coachhud.triggers.policy import (
     ADVISE,
@@ -84,6 +95,7 @@ __all__ = [
     "ASK_ACCEPTED",
     "ASK_BUSY",
     "ASK_DEBOUNCED",
+    "ASK_LABEL",
     "ASK_NO_TARGET",
     "ASK_REFUSED",
     "COACH_PAUSED",
@@ -108,6 +120,7 @@ __all__ = [
     "SOURCE_CONTINUOUS",
     "SOURCE_HOTKEY",
     "STOPPED",
+    "STOP_LABEL",
     "THINKING",
     "WAIT",
     "AdviceRecord",
@@ -123,17 +136,23 @@ __all__ = [
     "NullHotkeyBackend",
     "Observation",
     "PolicyStatus",
+    "PortalHotkeyBackend",
     "TriggerController",
     "Win32HotkeyBackend",
+    "X11HotkeyBackend",
     "change_ratio",
     "create_hotkey_backend",
+    "create_linux_backend",
     "describe_triggers",
     "difference_ratio",
     "fingerprint",
+    "is_wayland_session",
     "parse",
     "pause_reason_for_error",
     "pause_reason_for_exception",
+    "portal_trigger",
     "thumbnail",
     "virtual_key",
     "windows_binding",
+    "x11_grab_masks",
 ]

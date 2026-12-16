@@ -50,20 +50,35 @@ canonica. Due limiti esistono di proposito:
 - un modificatore o un tasto sconosciuto, un modificatore ripetuto o una parte vuota attorno a
   `+` sono errori di configurazione, riportati con la correzione.
 
-Il binding dipende dalla piattaforma:
+Il binding dipende dalla piattaforma, e ogni piattaforma usa la chiamata documentata in
+user-mode che le compete:
 
-| Piattaforma | Come | Stato |
+| Piattaforma | Come | Note |
 | --- | --- | --- |
-| Windows | `RegisterHotKey`, la chiamata documentata e non elevata che usano tutti gli overlay | Funziona oggi |
-| Linux (X11 e Wayland) | Nessuna scorciatoia globale in questa build | Il trigger è *Chiedi ora*; il portale GlobalShortcuts è tracciato |
+| Windows | `RegisterHotKey`, la chiamata non elevata che usano tutti gli overlay | Funziona oggi |
+| Linux, X11 | `XGrabKey` sulla finestra root del display | Preso anche nelle varianti con Bloc Maiusc e Bloc Num, così un tasto di blocco non lo disarma |
+| Linux, Wayland | `org.freedesktop.portal.GlobalShortcuts` | La combinazione è del desktop, che chiede una volta sola; senza quel portale l'app dice quale pacchetto lo fornisce |
 
-Su Windows l'acceleratore è catturato mentre l'app gira ed è registrato: finché è attivo il
-gioco non riceve quella combinazione. Scegline una che il gioco non usa e lascia `ask_hotkey`
-vuoto nel dubbio. Dietro non c'è nessun hook della tastiera e nessuna osservazione di ciò che
-digitì: CoachHUD registra una combinazione e riceve solo quella.
+Su Windows e su X11 l'acceleratore è catturato mentre l'app gira: finché è attivo il gioco non
+riceve quella combinazione. Scegline una che il gioco non usa e lascia `ask_hotkey` vuoto nel
+dubbio. Dietro non c'è nessun hook della tastiera e nessuna osservazione di ciò che digiti:
+CoachHUD registra una combinazione e riceve solo quella.
 
-Se Windows rifiuta la combinazione perché un altro programma la possiede, l'app lo dice e
-continua a funzionare con il pulsante: la hotkey non è mai obbligatoria.
+Su un desktop Wayland l'app non ripiega mai sulla presa X11: una presa su XWayland vede i tasti
+solo mentre un client X11 ha il focus, quindi non sarebbe una scorciatoia globale. La
+scorciatoia compare nelle impostazioni del desktop con l'etichetta *CoachHUD: Ask now*, il
+desktop chiede conferma una volta, e un desktop che non espone il portale `GlobalShortcuts` è
+riportato nella pagina *Trigger* e in `--triggers` con il pacchetto che lo fornisce.
+
+Se il sistema rifiuta la combinazione — un altro programma la possiede su Windows o X11, o la
+finestra di permesso viene annullata su Wayland — l'app lo dice e continua a funzionare con il
+pulsante: la hotkey non è mai obbligatoria.
+
+I percorsi Linux sono provati senza tastiera: `tests/test_triggers_linux.py` guida una libX11
+sostituta e un bus di sessione iniettato, e `tests/test_triggers_x11_live.py` prende una presa
+`XGrabKey` vera su un server vero (job `test-x11`, sotto Xvfb) — compreso il caso `BadAccess`, che
+senza la trappola sugli errori abortirebbe il processo. Niente sintetizza una pressione di tasto,
+né nei test né nell'app.
 
 ### Cosa ha davvero fatto l'app
 
@@ -75,7 +90,7 @@ acceleratore registrato non sono lo stesso fatto:
 | *La scorciatoia … è registrata tramite …* | La combinazione è registrata in questo processo, adesso. |
 | *La scorciatoia … è configurata per …; viene registrata all'apertura della finestra* | La piattaforma sa registrarla, la finestra non è ancora aperta (`--triggers` stampa questo). |
 | *La scorciatoia … è stata rifiutata: …* | Il sistema l'ha rifiutata — di solito perché un altro programma possiede la combinazione. |
-| *La scorciatoia … è configurata ma qui non è disponibile: …* | Questa piattaforma non ha acceleratori globali; *Chiedi ora* funziona lo stesso. |
+| *La scorciatoia … è configurata ma qui non è disponibile: …* | In questa sessione niente può registrarla (nessuna sessione grafica, o un desktop Wayland senza il portale GlobalShortcuts); *Chiedi ora* funziona lo stesso. |
 
 Salvare le impostazioni registra subito l'acceleratore: la vecchia combinazione viene rilasciata e
 la nuova registrata, così la pagina non descrive un processo che non esiste più. Chiudere la
@@ -200,7 +215,7 @@ coachhud --triggers
 
 ```
 ask         Ask now button (always available)
-hotkey      Ctrl+Alt+H configured, unavailable on this platform
+hotkey      Ctrl+Alt+H configured, unavailable: no graphical session
 continuous  observing every 4s, 0 advice given, no ask cap, profile singleplayer
 profile     default (singleplayer)
 interval    4s, no ask cap
