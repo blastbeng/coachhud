@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from coachhud.ui.provider_info import TIER_LABELS, vision_blocked
+from coachhud.ui.provider_info import vision_blocked
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.ui.app import LaunchResult as LaunchResult
@@ -36,7 +36,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 __all__ = [
     "TAB_KEYS",
-    "TIER_LABELS",
     "ChannelList",
     "LaunchResult",
     "MCPSettings",

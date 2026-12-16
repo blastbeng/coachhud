@@ -2387,12 +2387,40 @@
         <translation>Поставляемая версия по умолчанию изменилась после того, как вы сохранили эту замену; ваш текст сохранён.</translation>
     </message>
     <message>
+        <source>provider.auth.api_key</source>
+        <translation>ключ API</translation>
+    </message>
+    <message>
+        <source>provider.auth.aws_sigv4</source>
+        <translation>подпись AWS + регион</translation>
+    </message>
+    <message>
+        <source>provider.auth.azure_api_key</source>
+        <translation>ключ Azure + версия API</translation>
+    </message>
+    <message>
+        <source>provider.auth.gcp_service_account</source>
+        <translation>сервисный аккаунт Google</translation>
+    </message>
+    <message>
+        <source>provider.auth.managed_loopback</source>
+        <translation>без ключа — сервер запускает CoachHUD</translation>
+    </message>
+    <message>
+        <source>provider.auth.none</source>
+        <translation>без ключа</translation>
+    </message>
+    <message>
+        <source>provider.auth.oauth_documented</source>
+        <translation>документированный вход OAuth</translation>
+    </message>
+    <message>
         <source>provider.auth_none</source>
         <translation>Этому провайдеру ключ не нужен</translation>
     </message>
     <message>
-        <source>provider.badge</source>
-        <translation>Уровень {tier} · {family}</translation>
+        <source>provider.connection</source>
+        <translation>Уровень {tier} · {family} · {auth}</translation>
     </message>
     <message>
         <source>provider.endpoint</source>
@@ -2425,6 +2453,22 @@
     <message>
         <source>provider.error_url</source>
         <translation>Конечная точка должна начинаться с http:// или https://</translation>
+    </message>
+    <message>
+        <source>provider.family.anthropic</source>
+        <translation>API Anthropic</translation>
+    </message>
+    <message>
+        <source>provider.family.bedrock</source>
+        <translation>AWS Bedrock</translation>
+    </message>
+    <message>
+        <source>provider.family.gemini</source>
+        <translation>API Google Gemini</translation>
+    </message>
+    <message>
+        <source>provider.family.openai_compatible</source>
+        <translation>API, совместимый с OpenAI</translation>
     </message>
     <message>
         <source>provider.key</source>

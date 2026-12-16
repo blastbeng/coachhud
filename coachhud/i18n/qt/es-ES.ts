@@ -2315,12 +2315,40 @@ Estado de las herramientas: {notes}</translation>
         <translation>La versión por defecto que se distribuye cambió después de guardar esta sustitución; tu texto se conserva.</translation>
     </message>
     <message>
+        <source>provider.auth.api_key</source>
+        <translation>clave API</translation>
+    </message>
+    <message>
+        <source>provider.auth.aws_sigv4</source>
+        <translation>firma de AWS + región</translation>
+    </message>
+    <message>
+        <source>provider.auth.azure_api_key</source>
+        <translation>clave de Azure + versión de API</translation>
+    </message>
+    <message>
+        <source>provider.auth.gcp_service_account</source>
+        <translation>cuenta de servicio de Google</translation>
+    </message>
+    <message>
+        <source>provider.auth.managed_loopback</source>
+        <translation>sin clave — CoachHUD arranca el servidor</translation>
+    </message>
+    <message>
+        <source>provider.auth.none</source>
+        <translation>sin clave</translation>
+    </message>
+    <message>
+        <source>provider.auth.oauth_documented</source>
+        <translation>inicio de sesión OAuth documentado</translation>
+    </message>
+    <message>
         <source>provider.auth_none</source>
         <translation>Este proveedor no necesita clave</translation>
     </message>
     <message>
-        <source>provider.badge</source>
-        <translation>Nivel {tier} · {family}</translation>
+        <source>provider.connection</source>
+        <translation>Nivel {tier} · {family} · {auth}</translation>
     </message>
     <message>
         <source>provider.endpoint</source>
@@ -2353,6 +2381,22 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>provider.error_url</source>
         <translation>El punto de acceso debe empezar por http:// o https://</translation>
+    </message>
+    <message>
+        <source>provider.family.anthropic</source>
+        <translation>API de Anthropic</translation>
+    </message>
+    <message>
+        <source>provider.family.bedrock</source>
+        <translation>AWS Bedrock</translation>
+    </message>
+    <message>
+        <source>provider.family.gemini</source>
+        <translation>API de Google Gemini</translation>
+    </message>
+    <message>
+        <source>provider.family.openai_compatible</source>
+        <translation>API compatible con OpenAI</translation>
     </message>
     <message>
         <source>provider.key</source>

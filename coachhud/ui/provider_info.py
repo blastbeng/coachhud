@@ -8,45 +8,37 @@ key: the sentence itself lives in the translations, never in this file.
 
 from __future__ import annotations
 
+from coachhud import i18n
 from coachhud.catalog import ProviderSpec
-
-TIER_LABELS = {
-    "A": "A — official APIs",
-    "B": "B — gateways and self-hosted",
-    "C": "C — best-effort, off by default",
-}
-
-FAMILY_LABELS = {
-    "openai_compatible": "OpenAI-compatible API",
-    "anthropic": "Anthropic API",
-    "gemini": "Google Gemini API",
-    "bedrock": "AWS Bedrock",
-}
-
-AUTH_LABELS = {
-    "none": "no key",
-    "managed_loopback": "no key — CoachHUD runs the server",
-    "api_key": "API key",
-    "azure_api_key": "Azure key + API version",
-    "aws_sigv4": "AWS signature + region",
-    "gcp_service_account": "Google service account",
-    "oauth_documented": "documented OAuth login",
-}
 
 
 def family_label(family: str) -> str:
-    """Return the human name of a provider family, or the raw id if unknown."""
-    return FAMILY_LABELS.get(family, family.replace("_", " "))
+    """Return the human name of a provider family, or the raw id if unknown.
+
+    The words come from the catalogue — a German window reads "OpenAI-kompatible API" —
+    and an entry the catalogue does not know yet falls back to its id, so a new family in a
+    provider file is a readable line instead of a crash or a raw key.
+    """
+    key = f"provider.family.{family}"
+    found = i18n.tr(key)
+    return found if found != key else family.replace("_", " ")
 
 
 def auth_label(auth: str) -> str:
-    """Return the human name of an authentication method."""
-    return AUTH_LABELS.get(auth, auth.replace("_", " "))
+    """Return the human name of an authentication method, translated."""
+    key = f"provider.auth.{auth}"
+    found = i18n.tr(key)
+    return found if found != key else auth.replace("_", " ")
 
 
 def connection_label(spec: ProviderSpec) -> str:
     """Return the one-line summary shown under the provider name."""
-    return f"Tier {spec.tier} · {family_label(spec.family)} · {auth_label(spec.auth)}"
+    return i18n.tr(
+        "provider.connection",
+        tier=spec.tier,
+        family=family_label(spec.family),
+        auth=auth_label(spec.auth),
+    )
 
 
 #: The catalog keys that state why a text-only entry cannot be activated.
@@ -63,9 +55,6 @@ def vision_blocked(spec: ProviderSpec) -> bool:
 
 
 __all__ = [
-    "AUTH_LABELS",
-    "FAMILY_LABELS",
-    "TIER_LABELS",
     "VISION_BLOCKED_KEY",
     "auth_label",
     "connection_label",

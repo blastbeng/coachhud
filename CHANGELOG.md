@@ -26,7 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   line stayed English in every locale. Every word now comes from the catalogue (`answer.*` and
   `budget.*`, with explicit plural forms for Russian), and only the data stays as it is: the model
   name, the frame size, the counters, the channel statuses. The onboarding provider combo, the search
-  test line and the per-request toggle tooltip had the same hole and are translated too. Two
+  test line, the per-request toggle tooltip and the provider badge (`Tier A · OpenAI-compatible API ·
+  API key`, which came from three English dicts in `provider_info`) had the same hole and are
+  translated too; a family or auth id the catalogue does not know yet falls back to its words instead
+  of a raw key, and a test walks every provider file so a new one cannot ship an untranslated badge.
+  The dead `provider.badge` key went with it. Two
   consequences worth naming: the budget-exhausted sentence is now translated, so the typed pause is
   recognised by the `BudgetExceeded`/`PipelineBudgetSpent` class and by a wrapper's cause, never by
   the English word `budget` it used to contain — a text match would have turned a spent budget into
