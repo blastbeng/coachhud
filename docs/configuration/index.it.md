@@ -47,7 +47,7 @@ max_tokens = 700
 
 [capture]
 backend = "auto"         # auto | windows_capture | mss | wayland_portal | fake
-max_width = 1280
+max_width = 1920
 
 [delivery]
 channels = ["panel"]

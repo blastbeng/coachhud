@@ -21,6 +21,7 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from coachhud.capture.base import CaptureError, Frame
+from coachhud.capture.grabbers import DEFAULT_MAX_WIDTH
 
 #: What a recorded frame realistically is. Anything Pillow can decode is accepted; the list
 #: exists so the error names what the user probably meant.
@@ -89,7 +90,7 @@ class ReplayGrabber:
         directory: str | Path,
         *,
         fps: float = 1.0,
-        max_width: int = 1280,
+        max_width: int = DEFAULT_MAX_WIDTH,
         loop: bool = False,
     ) -> None:
         self.directory = frames_directory(directory)

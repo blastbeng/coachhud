@@ -15,7 +15,12 @@ from coachhud.capture import (
     TargetNotAttached,
     WindowsCaptureGrabber,
 )
-from coachhud.capture.grabbers import bgra_to_image, display_available, downscale
+from coachhud.capture.grabbers import (
+    DEFAULT_MAX_WIDTH,
+    bgra_to_image,
+    display_available,
+    downscale,
+)
 from coachhud.capture.targets import Target
 
 TARGET = Target(
@@ -93,6 +98,24 @@ def test_downscale_keeps_the_aspect_ratio() -> None:
     image = Image.new("RGB", (1920, 1080))
     scaled = downscale(image, 960)
     assert scaled.size == (960, 540)
+
+
+def test_the_default_frame_keeps_a_1440p_window_readable() -> None:
+    """The frame is the evidence the coach reasons about, so its default is not cosmetic.
+
+    A 1280-wide cap turned a 2560x1440 quest tracker into shapes and the model answered
+    "check the screen for the current objective"; 1920 gives a full 1080p frame instead.
+    The schema default and the constant are the same decision, so they are asserted together.
+    """
+    from coachhud.config.schema import SECTIONS
+
+    field = next(
+        f for s in SECTIONS if s.name == "capture" for f in s.fields if f.name == "max_width"
+    )
+    assert DEFAULT_MAX_WIDTH == 1920
+    assert field.default == DEFAULT_MAX_WIDTH
+    frame = downscale(Image.new("RGB", (2560, 1440)), DEFAULT_MAX_WIDTH)
+    assert frame.size == (1920, 1080)
 
 
 def test_bgra_conversion_produces_the_expected_pixel() -> None:

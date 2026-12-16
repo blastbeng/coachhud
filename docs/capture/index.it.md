@@ -31,10 +31,27 @@ backend userebbe e perché, e `--capture` cattura esattamente un frame con quell
   spalle.
 - Viene catturata **solo l'area client** della finestra allegata, mai la barra del titolo o i
   bordi.
-- Il frame viene ridotto a `capture.max_width` (1280 per default) e codificato in JPEG alla
+- Il frame viene ridotto a `capture.max_width` (1920 per default) e codificato in JPEG alla
   qualità `capture.jpeg_quality` — mai ingrandito.
 - Nulla viene scritto su disco. Nessuna immagine viene salvata se non passi `--capture-save`,
   oppure `--debug-capture` con la prova dal vivo; su Wayland il file che il portale ha creato
   per la richiesta viene rimosso appena letto.
 - Un frame lascia la macchina solo come immagine di una richiesta al provider che hai scelto.
   Non viene mai inviato a un motore di ricerca o a un tool MCP.
+
+## Risoluzione, e quanto costa
+
+`capture.max_width` è l'unica impostazione che cambia quanto il coach riesce davvero a leggere.
+È un compromesso fra token dell'immagine e leggibilità, e al default vince la leggibilità: 1920
+dà un frame 1080p pieno, sufficiente per un quest tracker, una riga di sottotitoli o il nome di
+un oggetto.
+
+La misura dietro quel default, su una sessione 2560x1440 con il modello incluso: con
+`max_width = 1280` (frame 1280x720) la stessa domanda riceveva "controlla lo schermo per
+l'obiettivo attuale", mentre a 1920 il modello leggeva i cinque nomi delle quest e i loro
+passaggi. Sotto circa 1600 un HUD denso smette di essere testo e diventa forme.
+
+Abbassalo quando alleni una scena scarna e vuoi spendere meno token, o su una connessione a
+consumo; alzalo a 2560 per il testo delle interfacce in 4K. Nulla viene mai ingrandito, quindi un
+frame più largo della finestra non cambia niente, e su una finestra 1080p il default è già tutta
+la finestra.

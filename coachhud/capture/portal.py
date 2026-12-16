@@ -32,6 +32,7 @@ from urllib.parse import unquote, urlparse
 from PIL import Image
 
 from coachhud.capture.base import CaptureError, CaptureUnavailable, Frame, now
+from coachhud.capture.grabbers import DEFAULT_MAX_WIDTH
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.capture.targets import Target
@@ -45,8 +46,7 @@ REQUEST_INTERFACE = "org.freedesktop.portal.Request"
 RESPONSE_SUCCESS = 0
 RESPONSE_CANCELLED = 1
 
-#: Longest edge requested from the model, never upscaled.
-DEFAULT_MAX_WIDTH = 1280
+#: Longest edge requested from the model, never upscaled; the same cap as every backend.
 DEFAULT_TIMEOUT_S = 20.0
 
 

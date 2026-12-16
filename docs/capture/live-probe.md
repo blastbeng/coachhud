@@ -119,7 +119,9 @@ Set `COACHHUD_BUILD_ENV` to point the scripts at one specific dotenv instead of 
 locations, or to the empty string to read none: an automated run uses that to keep a developer's
 local `.build.env` from changing its result.
 
-The last run on a real Windows 11 desktop, verbatim:
+The last run on a real Windows 11 desktop, verbatim — that machine still had the old
+`capture.max_width = 1280` (today's default is 1920, which keeps small HUD text
+readable):
 
 ```
   frame: 1280x682 from windows_capture

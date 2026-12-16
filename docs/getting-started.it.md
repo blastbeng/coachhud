@@ -130,7 +130,7 @@ PASS config dir: ~/.config/coachhud
 PASS data dir: ~/.local/share/coachhud
 WARN keyring: no OS keyring backend available; keys fall back to the environment variable
 PASS provider: echo/echo-1 — offline, no key required
-SKIP capture: mss region, no window attached, downscaled to 1280px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
+SKIP capture: mss region, no window attached, downscaled to 1920px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, profile singleplayer)
 PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24

@@ -29,10 +29,25 @@ would use and why, and `--capture` grabs exactly one frame with it.
   class, a title pattern when neither exists, and the native handle as a cache. Nothing is
   guessed and nothing falls back to "the whole screen" behind your back.
 - Only the client area of the attached window is captured, never the title bar or borders.
-- The frame is downscaled to `capture.max_width` (1280 by default) and encoded as JPEG at
+- The frame is downscaled to `capture.max_width` (1920 by default) and encoded as JPEG at
   `capture.jpeg_quality` — never upscaled.
 - Nothing is written to disk. No image is saved unless you pass `--capture-save`, or
   `--debug-capture` with the live probe; on Wayland the file the portal created for the request
   is removed as soon as it has been read.
 - A frame leaves the machine only as the image of a request to the provider you selected.
   It is never sent to a search engine or to an MCP tool.
+
+## Resolution, and what it costs
+
+`capture.max_width` is the one setting that changes how much the coach can actually read. It is
+a trade between image tokens and legibility, and legibility wins at the default: 1920 gives a
+full 1080p frame, which is enough for a quest tracker, a subtitle line or an item name.
+
+The measurement behind that default, on a 2560x1440 session with the bundled model: at
+`max_width = 1280` (a 1280x720 frame) the same question got "check the screen for the current
+objective", while at 1920 the model read the five quest names and their steps. Below roughly
+1600 a dense HUD stops being text and becomes shapes.
+
+Lower it when you coach a sparse scene and want to pay fewer tokens, or on a metered
+connection; raise it to 2560 for 4K UI text. Nothing is ever upscaled, so a frame wider than
+the window changes nothing, and on a 1080p window the default is already the whole window.

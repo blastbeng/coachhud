@@ -22,7 +22,12 @@ from coachhud.capture.base import (
     TargetNotAttached,
 )
 from coachhud.capture.fake import FakeGrabber
-from coachhud.capture.grabbers import RegionGrabber, WindowsCaptureGrabber, display_available
+from coachhud.capture.grabbers import (
+    DEFAULT_MAX_WIDTH,
+    RegionGrabber,
+    WindowsCaptureGrabber,
+    display_available,
+)
 from coachhud.capture.portal import PortalError, Region, WaylandPortalGrabber
 from coachhud.capture.replay import ReplayGrabber, frames_directory
 from coachhud.capture.targets import (
@@ -74,7 +79,7 @@ def _settings(config: Config | None, backend: str | None) -> tuple[str, int, int
     config = config or Config.defaults()
     requested = backend or str(config.get("capture.backend", "auto"))
     chosen = resolve_backend(requested)
-    max_width = int(config.get("capture.max_width", 1280))
+    max_width = int(config.get("capture.max_width", DEFAULT_MAX_WIDTH))
     quality = int(config.get("capture.jpeg_quality", 80))
     return chosen, max_width, quality
 
@@ -140,7 +145,7 @@ def create_replay_grabber(
     return ReplayGrabber(
         frames_directory(directory),
         fps=fps,
-        max_width=int(config.get("capture.max_width", 1280) or 0),
+        max_width=int(config.get("capture.max_width", DEFAULT_MAX_WIDTH) or 0),
     )
 
 

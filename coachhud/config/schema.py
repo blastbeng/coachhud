@@ -206,7 +206,16 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=120,
             ),
             Field("client_area_only", "bool", True, "Never capture window borders and title bar."),
-            Field("max_width", "int", 1280, "Downscale to this width.", minimum=320, maximum=7680),
+            Field(
+                "max_width",
+                "int",
+                1920,
+                "Downscale the frame to this width; 1920 keeps HUD and quest text readable "
+                "on a 1440p window, and a lower value buys tokens by blurring small text. "
+                "Never upscales.",
+                minimum=320,
+                maximum=7680,
+            ),
             Field(
                 "jpeg_quality",
                 "int",

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A frozen-defaults gate.** `tests/fixtures/config-defaults.toml` is the factory tree byte for
+  byte, and `tests/test_config.py` compares against it, so changing a default is now a deliberate
+  line in a reviewed diff instead of a side effect. The defaults the contract names by hand —
+  coaching armed on every profile, web search and memory on, `autocapture` on, MCP off, learning
+  on with `session_persist = false`, `coachhud-dark` — are asserted directly as well, so the
+  snapshot cannot bless a wrong value on its own.
+
+### Fixed
+
+- **The default frame is 1920 wide, because the frame is the evidence.** `capture.max_width`
+  shipped at 1280: on a 2560x1440 session the quest tracker arrived as shapes and the bundled
+  model answered "check the screen for the current objective", while the same question at 1920
+  read the five quest names and their steps. The cap is now one constant
+  (`capture.grabbers.DEFAULT_MAX_WIDTH`) that the schema, the portal, the replay backend, the
+  factory and the probe all share instead of five literals, it never upscales, and
+  docs/capture/index states the token-versus-legibility trade with the measurement behind it.
+
 ## [1.23.0] - 2026-12-16
 
 ### Added

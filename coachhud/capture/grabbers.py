@@ -28,8 +28,11 @@ from coachhud.capture.base import (
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.capture.targets import Target
 
-#: Longest edge requested from the model, never upscaled.
-DEFAULT_MAX_WIDTH = 1280
+#: Longest edge requested from the model, never upscaled. 1920 because the frame is
+#: evidence: at 1280 the quest tracker and the item names of a 1440p window blur into
+#: shapes and the model answers "check the screen for the objective". Anything wider than
+#: this is a token bill with no readability left to buy, and nothing is ever upscaled.
+DEFAULT_MAX_WIDTH = 1920
 
 
 def display_available() -> tuple[bool, str]:

@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from PIL import ImageStat
 
 from coachhud.capture.base import CaptureError, Frame, Grabber, now
+from coachhud.capture.grabbers import DEFAULT_MAX_WIDTH
 from coachhud.capture.identity import _normalise_process
 from coachhud.capture.targets import Target, filter_targets, is_portal_target
 
@@ -434,7 +435,7 @@ def run_probe(
             notes=tuple(notes),
         )
 
-    max_width = int(config.get("capture.max_width", 1280) or 1280)
+    max_width = int(config.get("capture.max_width", DEFAULT_MAX_WIDTH) or DEFAULT_MAX_WIDTH)
     try:
         checks = _checks_for(target, frame, max_width)
     except ProbeError as exc:

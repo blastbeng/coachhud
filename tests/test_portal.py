@@ -17,6 +17,7 @@ from PIL import Image
 
 from coachhud.capture import factory
 from coachhud.capture.base import CaptureUnavailable
+from coachhud.capture.grabbers import DEFAULT_MAX_WIDTH
 from coachhud.capture.portal import (
     FakeScreenshotClient,
     PortalDenied,
@@ -113,7 +114,7 @@ def test_the_grabber_description_names_the_region_and_the_portal() -> None:
     described = WaylandPortalGrabber(client=client, region=Region(0, 0, 640, 360)).describe()
     assert "fake portal" in described
     assert "640x360+0+0" in described
-    assert "1280px" in described
+    assert f"{DEFAULT_MAX_WIDTH}px" in described
 
 
 def test_the_portal_copy_is_deleted_wherever_the_desktop_put_it(tmp_path) -> None:

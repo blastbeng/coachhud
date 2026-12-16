@@ -8,7 +8,7 @@ capture library cannot be loaded.
 
 ```console
 > CoachHUD.exe --doctor
-PASS capture: windows-capture (Windows Graphics Capture), Fake Game — Practice Arena, downscaled to 1280px wide at most
+PASS capture: windows-capture (Windows Graphics Capture), Fake Game — Practice Arena, downscaled to 1920px wide at most
 PASS windows: 3 attachable window(s) via win32
 ```
 

@@ -71,7 +71,7 @@ Which backend reads the attached window and how much it downsizes.
 | `capture.region` | string | `""` | Crop of the output on a full-screen capture: 'x,y,width,height'; empty is the whole output. |
 | `capture.portal_timeout` | integer — min 1, max 120 | `20` | Seconds to wait for the desktop portal to answer one screenshot request. |
 | `capture.client_area_only` | boolean | `true` | Never capture window borders and title bar. |
-| `capture.max_width` | integer — min 320, max 7680 | `1280` | Downscale to this width. |
+| `capture.max_width` | integer — min 320, max 7680 | `1920` | Downscale the frame to this width; 1920 keeps HUD and quest text readable on a 1440p window, and a lower value buys tokens by blurring small text. Never upscales. |
 | `capture.jpeg_quality` | integer — min 30, max 100 | `80` | JPEG quality for images sent to the model. |
 | `capture.probe_allowlist` | list of strings | `[]` | Process names or title substrings the live capture probe may offer; empty offers every ordinary application window. |
 | `capture.probe_consent` | boolean | `false` | A live capture probe was confirmed on this machine; each run still asks. |
