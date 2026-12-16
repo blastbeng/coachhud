@@ -461,8 +461,20 @@
     - tests/test_learning.py::test_an_advice_that_contradicts_the_fact_is_suppressed
     - tests/test_learning.py::test_advice_about_another_subject_is_not_suppressed
     - tests/test_learning.py::test_a_neutral_fact_is_not_enemy_and_an_unknown_one_never_triggers_it
+    - tests/test_learning.py::test_a_multi_word_subject_is_matched_against_prose
     - tests/test_learning.py::test_ownership_labels_are_closed_and_unknown_is_a_value
     - tests/test_learning.py::test_evidence_is_redacted_before_it_is_written
+
+- id: learning.correction_from_ask
+  name: The ask box corrects the last pushed advisory without opening the history
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_ask_box_binds_a_correction_to_the_last_advice
+    - tests/test_ui_main.py::test_a_correction_without_a_name_asks_which_entities
+    - tests/test_ui_main.py::test_the_ignore_button_marks_the_advice_wrong_for_the_next_tick
+    - tests/test_ui_main.py::test_the_ask_box_says_so_when_the_coach_has_not_spoken
+    - tests/test_ui_main.py::test_the_ask_box_uses_the_tracked_entities_when_the_field_is_empty
 
 - id: learning.advice_id
   name: Every advisory carries its short id in the history row, the log and the correction evidence

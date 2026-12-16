@@ -27,7 +27,12 @@ from coachhud.delivery import DeliveryRouter
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
-from coachhud.memory import MemoryStore
+from coachhud.memory import FactError, MemoryStore
+from coachhud.memory.correction import (
+    CorrectionError,
+    correct_advice,
+    reject_advice,
+)
 from coachhud.picker.dialog import PreviewView, WindowPicker
 from coachhud.pipeline.availability import (
     MCP,
@@ -37,6 +42,7 @@ from coachhud.pipeline.availability import (
     ToolState,
     resolve_tools,
 )
+from coachhud.prompts import MODE_COACH
 from coachhud.triggers import (
     OFF,
     PAUSE_BUDGET,
@@ -155,6 +161,8 @@ class MainWindow(QWidget):
         frame_provider: FrameProvider | None = None,
         picker_factory: PickerFactory | None = None,
         memory_store_factory: Callable[[], MemoryStore] | None = None,
+        history_store_factory: Callable[[], HistoryStore] | None = None,
+        fact_store_factory: Callable[[], Any] | None = None,
         model_manager_factory: Callable[[], Any] | None = None,
         binary_manager_factory: Callable[[], Any] | None = None,
         server_manager_factory: Callable[[], Any] | None = None,
@@ -177,6 +185,8 @@ class MainWindow(QWidget):
         self._frame_provider = frame_provider
         self._picker_factory = picker_factory
         self._memory_store_factory = memory_store_factory
+        self._history_store_factory = history_store_factory
+        self._fact_store_factory = fact_store_factory
         self._model_manager_factory = model_manager_factory
         self._binary_manager_factory = binary_manager_factory
         self._server_manager_factory = server_manager_factory
@@ -587,11 +597,50 @@ class MainWindow(QWidget):
         row.addWidget(self.question, 1)
         row.addWidget(self.ask_button)
 
+        # Correcting what the coach just said is the player's other input, and it happens
+        # here because the overlay never takes a click: "those minions are mine" plus one
+        # button, bound to the newest advisory, is the whole flow. Anything older is in the
+        # history panel, which asks the same question and writes the same fact.
+        self.correction_label = QLabel(self.translator.text("ask.correction_label"), composer)
+        self.correction_label.setProperty("role", "muted")
+        self.correction_subject = QLineEdit(composer)
+        self.correction_subject.setObjectName("correctionSubject")
+        self.correction_subject.setPlaceholderText(self.translator.text("ask.correction_subject"))
+        self.correction_subject.setClearButtonEnabled(True)
+        self.correction_subject.setAccessibleName(self.translator.text("ask.correction_label"))
+        self.correction_subject.setToolTip(self.translator.text("ask.correction_hint"))
+        self.correction_buttons: dict[str, QPushButton] = {}
+        correction_row = QHBoxLayout()
+        correction_row.setSpacing(8)
+        correction_row.addWidget(self.correction_label)
+        correction_row.addWidget(self.correction_subject, 1)
+        for ownership, key in (
+            ("mine", "history.correct_mine"),
+            ("enemy", "history.correct_enemy"),
+            ("neutral", "history.correct_neutral"),
+            ("ignore", "history.correct_ignore"),
+        ):
+            button = QPushButton(self.translator.text(key), composer)
+            button.setObjectName(f"correction{ownership.capitalize()}")
+            button.setToolTip(self.translator.text("ask.correction_hint"))
+            button.clicked.connect(
+                lambda _checked=False, label=ownership: self.correct_last_advice(label)
+            )
+            self.correction_buttons[ownership] = button
+            correction_row.addWidget(button)
+
+        self.correction_status = QLabel(composer)
+        self.correction_status.setObjectName("correctionStatus")
+        self.correction_status.setProperty("role", "muted")
+        self.correction_status.setWordWrap(True)
+
         composer_body = QVBoxLayout(composer)
         composer_body.setContentsMargins(14, 10, 14, 10)
         composer_body.setSpacing(6)
         composer_body.addLayout(row)
         composer_body.addLayout(toggles)
+        composer_body.addLayout(correction_row)
+        composer_body.addWidget(self.correction_status)
 
         layout.addWidget(answer_card, 1)
         layout.addWidget(coach_bar)
@@ -737,6 +786,8 @@ class MainWindow(QWidget):
 
     def history_store(self) -> HistoryStore:
         """Return the store the history panel reads, capped as the configuration says."""
+        if self._history_store_factory is not None:
+            return self._history_store_factory()
         return HistoryStore(max_entries=int(self.config.get("delivery.history_max_entries", 500)))
 
     def fact_store(self) -> Any:
@@ -749,7 +800,11 @@ class MainWindow(QWidget):
         from coachhud.memory import FactStore
 
         if self._fact_store is None:
-            self._fact_store = FactStore(self.config)
+            self._fact_store = (
+                self._fact_store_factory()
+                if self._fact_store_factory is not None
+                else FactStore(self.config)
+            )
         return self._fact_store
 
     def toggle_history(self, visible: bool | None = None) -> bool:
@@ -1299,6 +1354,75 @@ class MainWindow(QWidget):
             self.memory_browser.refresh()
         elif key == "triggers":
             self.learned_panel.refresh()
+
+    def last_advice_record(self) -> dict[str, Any] | None:
+        """Return the newest advisory the coach pushed, or None when it has not spoken.
+
+        The ask box corrects what is on screen now — the advice the player is reacting to —
+        so it binds to the newest ``coach`` record and never to an answer the player asked
+        for. Everything older stays in the history panel, where a row can be chosen.
+        """
+        try:
+            records = self.history_store().entries()
+        except (OSError, ValueError) as exc:
+            self._log.warning("the history could not be read for a correction: %s", exc)
+            return None
+        for record in records:
+            if str(record.get("mode") or "") != MODE_COACH:
+                continue
+            if str(record.get("answer") or "").strip():
+                return record
+        return None
+
+    def correct_last_advice(self, ownership: str) -> str:
+        """Store the player's sentence as a fact about the newest advisory.
+
+        The subject is what the player typed; ``ignore`` marks the advisory itself wrong
+        instead of labelling its entities. Returns the sentence shown, so a walkthrough can
+        assert on what the player reads.
+        """
+        text = self.translator.text
+        record = self.last_advice_record()
+        if record is None:
+            message = text("ask.correction_none")
+            self.correction_status.setText(message)
+            return ""
+        try:
+            store = self.fact_store()
+            if ownership == "ignore":
+                reject_advice(store, record)
+                message = text("history.correct_rejected", game=store.game_name())
+            else:
+                fact, subject = correct_advice(
+                    store,
+                    record,
+                    ownership,
+                    subject=self.correction_subject.text(),
+                )
+                message = text(
+                    "history.correct_stored",
+                    game=store.game_name(),
+                    subject=subject,
+                    ownership=fact.value,
+                )
+        except CorrectionError as exc:
+            if exc.reason == "no_subject":
+                message = text("history.correct_need_subject")
+                self.correction_subject.setFocus()
+            elif exc.reason == "no_advice":
+                message = text("ask.correction_none")
+            else:
+                message = text("history.correct_failed", detail=str(exc))
+            self.correction_status.setText(message)
+            return ""
+        except (FactError, OSError) as exc:
+            message = text("history.correct_failed", detail=str(exc))
+            self.correction_status.setText(message)
+            return ""
+        self.correction_status.setText(message)
+        self.correction_subject.clear()
+        self._on_correction(message)
+        return message
 
     def _on_correction(self, message: str) -> None:
         """Repaint the learned list after a correction, and say what was stored."""

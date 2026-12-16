@@ -83,13 +83,18 @@ l'input è permesso:
    *questa sessione* e premi `Miei`, `Nemici` o `Neutri`. `Ignora questo consiglio` registra che il
    consiglio stesso era sbagliato: non è un'etichetta di proprietà — `unknown` significa che il
    tracker non ha potuto capire, `Ignora` significa che il coach ha sbagliato.
-2. **Insegna al coach**, sotto la risposta: scrivi la frase e premi il pulsante. Diventa un fatto
+2. **Correggi l'ultimo consiglio dalla finestra principale.** La riga sotto il campo della domanda
+   lo fa senza aprire nulla: nomina le entità e premi `Miei`, `Nemici`, `Neutri` o `Ignora questo
+   consiglio`. Si lega all'ultimo consiglio del coach — mai a una risposta che hai chiesto tu — e
+   salva il fatto nell'ambito di questo gioco. I consigli più vecchi sono a un click nel pannello
+   Cronologia.
+3. **Insegna al coach**, sotto la risposta: scrivi la frase e premi il pulsante. Diventa un fatto
    `user-corrected` di gioco e, con la memoria attiva, anche una nota, così è trovabile per
    similarità. Con la memoria spenta il fatto viene comunque salvato e l'app lo dice.
-3. **Cosa ha imparato il coach**, sotto gli interruttori di Apprendimento nella schermata Coaching,
+4. **Cosa ha imparato il coach**, sotto gli interruttori di Apprendimento nella schermata Coaching,
    elenca ogni fatto con sorgente ed età: modifica il valore, dimentica un fatto, dimentica questa
    sessione, dimentica questo gioco, esporta o importa JSON.
-4. `coachhud --learned` stampa la stessa lista, con ambito, sorgente ed età.
+5. `coachhud --learned` stampa la stessa lista, con ambito, sorgente ed età.
 
 Ogni consiglio porta un id breve: è l'impronta che il loop usa già per sopprimere le ripetizioni,
 lo stesso `#<id>` che il prompt mostra in `{{advice_history}}`. La riga della cronologia lo stampa,
@@ -104,7 +109,9 @@ e un consiglio contraddetto viene soppresso dal tick successivo.
 `Ignora questo consiglio` è un fatto appreso, non un semplice raffreddamento. La riga che hai
 giudicato mostra `corretto`, e la pipeline legge quel fatto prima di consegnare: la stessa frase
 viene soppressa in questo gioco anche dopo la scadenza dell'impronta di deduplica, così il coach
-smette di insistere invece di aspettare un timer. Dimenticare il fatto nel pannello Appreso riporta
+smette di insistere invece di aspettare un timer. Il soggetto viene confrontato a prescindere da
+cosa separa le sue parole, quindi un fatto su `i quattro servitori` si ritrova in un consiglio che
+dice esattamente quello: il coach non può discutere con una correzione che non ha riconosciuto. Dimenticare il fatto nel pannello Appreso riporta
 il consiglio; con l'apprendimento spento il rifiuto viene salvato ma nessuno lo consulta, e il
 pannello lo dice.
 
