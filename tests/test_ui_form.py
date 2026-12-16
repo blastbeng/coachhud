@@ -220,6 +220,17 @@ def test_labels_drop_the_surface_prefix_and_capitalise(app) -> None:
     assert label_for(fields["channels"]) == "Channels"
 
 
+def test_an_acronym_in_a_key_reads_as_an_acronym_not_a_capitalised_word() -> None:
+    every = {field.name: field for section in SECTIONS_BY_NAME.values() for field in section.fields}
+    assert label_for(every["api_key"]) == "API key"
+    assert label_for(every["db_path"]) == "DB path"
+    assert label_for(every["tts_enabled"]) == "TTS enabled"
+    assert label_for(every["vram_headroom_mb"]) == "VRAM headroom MB"
+    # A unit is not an acronym: the seconds suffix and the milliseconds suffix stay lower case.
+    assert label_for(every["panel_auto_hide_s"], "panel_") == "Auto hide s"
+    assert label_for(every["panel_fade_in_ms"], "panel_") == "Fade in ms"
+
+
 def test_the_channel_list_loads_and_writes_the_configuration(app, tmp_path) -> None:
     config = make_config(tmp_path, delivery__channels=["panel", "clipboard"])
     widget = ChannelList(config, translator=make_translator("en"))

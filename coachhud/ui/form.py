@@ -78,11 +78,69 @@ def theme_choices(translator: Translator) -> list[tuple[str, str]]:
     return choices
 
 
+#: Name fragments that are acronyms, not words, and are therefore upper-cased in a label.
+#: The schema spells them in lower case (``api_key``, ``vram_headroom_mb``, ``db_path``) and
+#: capitalising only the first letter of the name gives "Api key" and "Vram headroom mb" on
+#: every one of the seven shipped languages. Deliberately not in the set: ``s`` and ``ms``
+#: (seconds and milliseconds are units, not acronyms), ``k`` (``top_k`` is read as "top k"
+#: everywhere the retrieval literature does), and ``x``/``y`` (coordinates).
+ACRONYMS = frozenset(
+    {
+        "api",
+        "cpu",
+        "cse",
+        "cuda",
+        "db",
+        "dpi",
+        "fps",
+        "gguf",
+        "gpu",
+        "hdr",
+        "hf",
+        "http",
+        "https",
+        "hwnd",
+        "id",
+        "jpeg",
+        "json",
+        "kv",
+        "llm",
+        "mb",
+        "mcp",
+        "ocr",
+        "png",
+        "px",
+        "ram",
+        "rocm",
+        "sse",
+        "toml",
+        "tts",
+        "ui",
+        "uri",
+        "url",
+        "vram",
+        "vulkan",
+    }
+)
+
+
 def label_for(field: Field, prefix: str = "") -> str:
-    """Return the row label: the field name, without a surface prefix, capitalised."""
+    """Return the row label: the field name, without a surface prefix, capitalised.
+
+    A fragment that names an acronym is upper-cased, so the row reads ``API key``, ``DB
+    path``, ``TTS enabled`` and ``VRAM headroom MB``; every other fragment is a word and
+    only the first one is capitalised. The text stays English because the schema is, and
+    the catalogue lookup that will translate it falls back to exactly this string, so a new
+    schema key is readable before it is translated.
+    """
     name = field.name[len(prefix) :] if prefix and field.name.startswith(prefix) else field.name
-    text = name.replace("_", " ").strip()
-    return text[:1].upper() + text[1:]
+    words = [word for word in name.split("_") if word]
+    if not words:
+        return ""
+    text = " ".join(word.upper() if word in ACRONYMS else word for word in words)
+    if words[0] not in ACRONYMS:
+        text = text[:1].upper() + text[1:]
+    return text
 
 
 def fields_for(
