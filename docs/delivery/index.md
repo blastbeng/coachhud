@@ -135,6 +135,14 @@ Two backends, both fire-and-forget so the app never stalls:
   id and the fix before any request is made, instead of failing HTTP 404 in the middle of a
   sentence.
 
+The speech request itself is not delivery's: it is `speak(text, voice, locale)` on the
+provider contract, next to `complete()` and `embed()`, and the OpenAI-compatible family owns
+the wire — URL, auth header, payload and the actionable failure text. The endpoint comes from
+the catalog entry (`speech_path`, `/audio/speech` when the TOML says nothing), so a gateway
+that serves speech elsewhere is one data file and no code change, and the key story is the same
+one a chat request follows. A local server without a key may still speak: a missing key on that
+endpoint is the server's decision, not a configuration error.
+
 `tts_rate` and `tts_volume` map onto each backend's scale. Muting is instant: it drops the
 queue and stops the current sentence. If no voice or no audio player is available, the channel
 says exactly what to install instead of failing silently.

@@ -136,6 +136,15 @@ Due backend, entrambi fire-and-forget: l'app non si blocca mai.
   `no` viene rifiutato con il suo id e la correzione prima di qualsiasi richiesta, invece di
   fallire con un HTTP 404 a metà frase.
 
+La richiesta di sintesi non è di delivery: è `speak(text, voice, locale)` nel contratto dei
+provider, accanto a `complete()` e `embed()`, e la famiglia OpenAI-compatible possiede il filo
+— URL, header di autenticazione, payload e il testo d'errore con la correzione. L'endpoint
+viene dalla voce di catalogo (`speech_path`, `/audio/speech` quando il TOML non dice altro),
+quindi un gateway che serve la voce altrove è un file di dati e nessuna modifica al codice, e la
+storia della chiave è la stessa di una richiesta di chat. Un server locale senza chiave può
+comunque parlare: una chiave assente su quell'endpoint è una decisione del server, non un errore
+di configurazione.
+
 `tts_rate` e `tts_volume` vengono mappati sulla scala di ogni backend. Il mute è immediato:
 svuota la coda e ferma la frase in corso. Se non c'è una voce o un lettore audio disponibile, il
 canale dice esattamente cosa installare invece di fallire in silenzio.

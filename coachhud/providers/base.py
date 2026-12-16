@@ -68,6 +68,7 @@ class BaseProvider:
         *,
         api_key: str | None = None,
         transport: HttpTransport | None = None,
+        model: str | None = None,
     ) -> None:
         self.config = config
         self.spec = spec
@@ -79,7 +80,9 @@ class BaseProvider:
             self.api_key = api_key or ""
         else:
             self.api_key = api_key if api_key is not None else resolve_api_key(config, spec)
-        model = selected_model(config, spec)
+        # A speech-only client has no chat model to resolve, so the caller may name one;
+        # every chat path leaves this empty and resolves it from the configuration.
+        model = model or selected_model(config, spec)
         if not model:
             raise ProviderConfigError(
                 f"{spec.label} ({spec.id}): no model configured; set provider.model"
@@ -175,6 +178,20 @@ class BaseProvider:
     def list_models(self) -> list[str]:
         """Return model ids; adapters with a models endpoint override this."""
         return self.spec.model_ids()
+
+    def speak(self, text: str, voice: str | None = None, locale: str | None = None) -> bytes:
+        """Return the audio for ``text`` (implemented by families that have speech).
+
+        The family adapters own their wire format, so speech follows the same rule as
+        :meth:`complete` and :meth:`embed`: the contract is here and the transport is
+        the adapter's. ``voice`` is the id the delivery layer resolved through its
+        per-language chain; ``locale`` is there for a server that needs the language and
+        is unused by the OpenAI-compatible one.
+        """
+        raise ProviderConfigError(
+            f"{self.label} ({self.id}): this family has no speech endpoint; "
+            "choose a provider that declares tts, or set delivery.tts_backend = system"
+        )
 
     def embed(self, texts: Sequence[str], model: str | None = None) -> list[list[float]]:
         """Return one embedding per text (implemented by families that have one)."""

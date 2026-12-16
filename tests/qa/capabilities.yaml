@@ -430,6 +430,18 @@
     - tests/test_delivery.py::test_tts_channel_respects_off_and_mute
     - tests/test_delivery_tts.py::test_create_speaker_follows_the_configuration
 
+- id: tts.provider_speech
+  name: Speech is a provider-contract call, with the endpoint taken from the catalog
+  milestone: M9
+  state: works
+  tests:
+    - tests/test_provider_speech.py::test_the_contract_names_speak
+    - tests/test_provider_speech.py::test_the_openai_family_posts_the_wav_the_delivery_layer_asked_for
+    - tests/test_provider_speech.py::test_the_catalog_decides_the_speech_path
+    - tests/test_provider_speech.py::test_the_shipped_openai_entry_declares_the_documented_path
+    - tests/test_provider_speech.py::test_a_local_server_without_a_key_can_still_speak
+    - tests/test_delivery_tts.py::test_openai_speech_posts_wav_and_plays_it
+
 - id: tts.spoken_form
   name: The voice reads a spoken form — no markdown, no URL, no emoji, first sentences
   milestone: M9

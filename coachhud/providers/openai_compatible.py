@@ -23,6 +23,10 @@ from coachhud.providers import (
 from coachhud.providers.base import BaseProvider, encode_images, tool_parameters
 
 DEFAULT_CHAT_PATH = "/chat/completions"
+DEFAULT_SPEECH_PATH = "/audio/speech"
+#: Speech synthesis is slower than a chat hop and answers one blob, so it gets its own
+#: ceiling instead of the request timeout a coaching tick uses.
+SPEECH_TIMEOUT_S = 30.0
 
 
 class OpenAICompatibleProvider(BaseProvider):
@@ -31,15 +35,25 @@ class OpenAICompatibleProvider(BaseProvider):
     family = "openai_compatible"
 
     # ------------------------------------------------------------------ request
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, *, key_required: bool = True) -> dict[str, str]:
+        """Return the request headers, or raise when a required key is missing.
+
+        ``key_required`` is False for the endpoints a local server may serve without
+        authentication (speech): a missing key there is the server's decision, not a
+        configuration error, and the header is simply left out.
+        """
         headers = {"content-type": "application/json"}
         headers.update(self.spec.headers)
         if self.spec.auth == "none":
             pass  # a local server with no authentication
         elif self.spec.auth == "azure_api_key":
-            headers["api-key"] = self._require_key()
+            key = self._require_key() if key_required else self.api_key
+            if key:
+                headers["api-key"] = key
         else:
-            headers["authorization"] = f"Bearer {self._require_key()}"
+            key = self._require_key() if key_required else self.api_key
+            if key:
+                headers["authorization"] = f"Bearer {key}"
         return headers
 
     def _query(self) -> dict[str, str] | None:
@@ -174,6 +188,47 @@ class OpenAICompatibleProvider(BaseProvider):
                 f"{self.label}: {len(vectors)} embeddings for {len(texts)} texts"
             )
         return vectors
+
+    # --------------------------------------------------------------------- speech
+    def speak(self, text: str, voice: str | None = None, locale: str | None = None) -> bytes:
+        """Return the WAV for ``text`` from the provider's ``/audio/speech`` endpoint.
+
+        ``voice`` is the id the delivery layer resolved through its per-language chain;
+        ``locale`` is part of the contract for the servers that need the language and is
+        unused here, because an OpenAI-compatible server takes a voice and not a locale.
+        The speech model and rate come from ``delivery.tts_model`` / ``delivery.tts_rate``:
+        speech is a delivery setting, and this is the one place that reads it, so the two
+        halves cannot disagree about which model was asked to talk.
+        """
+        spoken = " ".join(text.split())
+        if not spoken:
+            raise ProviderConfigError(f"{self.label} ({self.id}): there is nothing to speak")
+        if self.spec.tts == "no":
+            raise ProviderConfigError(
+                f"{self.label} ({self.id}) does not serve /audio/speech: choose a provider "
+                "that does, or set delivery.tts_backend = system"
+            )
+        payload = {
+            "model": str(self.config.get("delivery.tts_model", "tts-1")),
+            "voice": voice or "alloy",
+            "input": spoken,
+            "speed": float(self.config.get("delivery.tts_rate", 1.0)),
+            "response_format": "wav",
+        }
+        audio = self.transport.post_bytes(
+            self.base_url + (self.spec.speech_path or DEFAULT_SPEECH_PATH),
+            provider=f"{self.label} ({self.id})",
+            headers=self._headers(key_required=False),
+            payload=payload,
+            params=self._query(),
+            timeout=SPEECH_TIMEOUT_S,
+            retries=int(self.config.get("provider.retries", 1)),
+        )
+        if not audio:
+            raise ProviderRequestError(
+                f"{self.label} ({self.id}): the speech endpoint returned an empty body"
+            )
+        return audio
 
     # ----------------------------------------------------------------- response
     def _parse(self, data: dict[str, Any], latency_ms: int) -> Completion:

@@ -59,6 +59,7 @@ class ProviderSpec:
     chat_path: str = ""
     models_path: str = ""
     embeddings_path: str = "/embeddings"
+    speech_path: str = "/audio/speech"
     api_key_env: str = ""
     api_version: str = ""
     region: str = ""

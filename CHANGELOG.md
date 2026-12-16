@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Speech is a provider-contract call again.** The brief lists `speak(text, voice, locale)` in
+  the provider contract next to `describe()`, `list_models()`, `embed()` and `complete()`; the
+  code had it only in `coachhud/delivery/tts.py`, which built the `/audio/speech` URL, resolved
+  the key and posted the request itself — two places that had to agree about auth, and the wrong
+  one was invisible. `BaseProvider.speak()` now names the method (and refuses with an actionable
+  sentence for a family that has no speech), `openai_compatible` owns the wire through the new
+  `HttpTransport.post_bytes()`, and the endpoint is catalog data (`speech_path`, `/audio/speech`
+  by default, so a gateway that serves speech elsewhere is one TOML line). `OpenAISpeaker` keeps
+  the voice chain, the spoken form and the player, and turns a provider failure into the same
+  actionable `DeliveryError` the channel already showed. A local server with no key may still
+  speak, while the chat path still refuses without one.
+
 ### Added
 
 - **Wayland gets its live capture path.** Capture on Wayland had only the `Screenshot` portal:

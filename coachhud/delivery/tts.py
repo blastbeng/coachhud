@@ -23,10 +23,10 @@ from coachhud.config import Config
 from coachhud.delivery.base import DeliveryError
 from coachhud.delivery.spoken import split_locale
 from coachhud.delivery.templates import brief
-from coachhud.providers.keys import resolve_api_key
+from coachhud.providers import ProviderError, ProviderRequestError
+from coachhud.providers.openai_compatible import OpenAICompatibleProvider
+from coachhud.providers.transport import HttpTransport
 from coachhud.security import spawn
-
-SPEECH_TIMEOUT_S = 30.0
 
 #: The voice ids speech-dispatcher understands as a voice type (`spd-say -y`). Anything else
 #: is not passed, and the speaker says so: a `ru-RU` key maps to a language there, not to a
@@ -358,6 +358,7 @@ class OpenAISpeaker:
         self.voice = self.choice.voice or "alloy"
         self.rate = float(config.get("delivery.tts_rate", 1.0))
         self.max_chars = int(config.get("delivery.tts_max_chars", 600))
+        self.locale = locale or self.choice.locale
         self._client = client
         self._player = player
         self._last_file: Path | None = None
@@ -376,27 +377,31 @@ class OpenAISpeaker:
         except CatalogError:
             return None
 
-    def endpoint(self) -> tuple[str, dict[str, str]]:
-        """Return the speech URL and headers, or explain what is missing."""
-        spec = self._spec()
-        if spec is not None and spec.tts == "no":
-            raise DeliveryError(
-                f"provider {spec.id!r} does not serve /audio/speech: choose a provider "
-                "that does, or set delivery.tts_backend = system"
-            )
+    def _provider(self) -> OpenAICompatibleProvider:
+        """Return the family adapter that owns speech for this configuration.
+
+        Speech is part of the provider contract — ``speak(text, voice, locale)`` — so the
+        URL, the key, the auth header and the failure text come from the same adapter a
+        chat request uses instead of a second HTTP client living in delivery. A provider
+        id that no catalog entry names still has a documented endpoint in
+        ``provider.base_url``, so it is described as the custom OpenAI-compatible one
+        rather than refused: the catalog decides the path, the configuration decides
+        where it points.
+        """
         base = str(self.config.get("provider.base_url", "") or "").strip()
-        if not base and spec is not None:
-            base = spec.base_url.strip()
-        if not base:
-            raise DeliveryError(
-                "the openai speech backend needs provider.base_url: point it at an "
-                "OpenAI-compatible endpoint that serves /audio/speech"
-            )
-        headers = {"Content-Type": "application/json"}
-        key = resolve_api_key(self.config, spec)
-        if key:
-            headers["Authorization"] = f"Bearer {key}"
-        return f"{base.rstrip('/')}/audio/speech", headers
+        spec = self._spec() or ProviderSpec(
+            id=str(self.config.get("provider.id", "openai-compatible") or "openai-compatible"),
+            label="OpenAI-compatible",
+            family="openai_compatible",
+            tier="B",
+            base_url=base,
+        )
+        return OpenAICompatibleProvider(
+            self.config,
+            spec,
+            transport=HttpTransport(self._client),
+            model=self.model,
+        )
 
     def _write_temp(self, payload: bytes) -> Path:
         if self._last_file is not None:
@@ -408,32 +413,19 @@ class OpenAISpeaker:
         return self._last_file
 
     def speak(self, text: str) -> None:
-        """Fetch the audio and hand it to the player without blocking."""
+        """Ask the provider for the audio, then hand it to the player without blocking."""
         spoken = brief(" ".join(text.split()), None, max_chars=self.max_chars)
         if not spoken:
             raise DeliveryError("there is nothing to speak")
-        url, headers = self.endpoint()
-        payload = {
-            "model": self.model,
-            "voice": self.voice,
-            "input": spoken,
-            "speed": self.rate,
-            "response_format": "wav",
-        }
-        client = self._client or httpx.Client(timeout=SPEECH_TIMEOUT_S)
         try:
-            response = client.post(url, headers=headers, json=payload)
-        except httpx.HTTPError as exc:
-            raise DeliveryError(f"speech request failed: {exc}") from exc
-        if response.status_code != 200:
-            detail = response.text.strip()[:200] or "no detail"
+            audio = self._provider().speak(spoken, voice=self.voice, locale=self.locale)
+        except ProviderRequestError as exc:
             raise DeliveryError(
-                f"speech endpoint returned HTTP {response.status_code}: {detail}. "
-                "Check delivery.tts_model, delivery.tts_voice and the provider key."
-            )
-        if not response.content:
-            raise DeliveryError("the speech endpoint returned an empty body")
-        self._player(self._write_temp(response.content))
+                f"{exc} Check delivery.tts_model, delivery.tts_voice and the provider key."
+            ) from exc
+        except ProviderError as exc:
+            raise DeliveryError(str(exc)) from exc
+        self._player(self._write_temp(audio))
 
     def stop(self) -> None:
         """Stop a running player and drop the temporary file."""

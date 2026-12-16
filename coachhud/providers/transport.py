@@ -193,6 +193,66 @@ class HttpTransport:
             raise ProviderRequestError(f"{provider}: the response is not JSON") from exc
         return decoded if isinstance(decoded, dict) else {"data": decoded}
 
+    def post_bytes(
+        self,
+        url: str,
+        *,
+        provider: str,
+        headers: dict[str, str] | None = None,
+        payload: dict[str, Any],
+        params: dict[str, str] | None = None,
+        timeout: float = 60.0,
+        retries: int = 1,
+    ) -> bytes:
+        """POST JSON and return the raw body, for the endpoints that do not answer JSON.
+
+        Speech is the one: ``/audio/speech`` answers a WAV, so the response is never
+        decoded. Everything else — retry on 5xx and on timeouts, no retry on a 4xx, the
+        same actionable sentence — is exactly what :meth:`post_json` does, so a speech
+        failure reads like any other provider failure.
+        """
+        last_error: Exception | None = None
+
+        for attempt in range(retries + 1):
+            if self.cancel is not None:
+                self.cancel.raise_if_cancelled()
+            try:
+                if self._client is not None:
+                    response = self._client.post(
+                        url, headers=headers, json=payload, params=params, timeout=timeout
+                    )
+                else:
+                    with httpx.Client() as client:
+                        response = client.post(
+                            url, headers=headers, json=payload, params=params, timeout=timeout
+                        )
+            except httpx.TimeoutException as exc:
+                last_error = exc
+                if attempt >= retries:
+                    raise ProviderRequestError(
+                        f"{provider}: the request timed out after {timeout:g}s; "
+                        "raise provider.timeout_s or try again"
+                    ) from exc
+                self._sleep()
+                continue
+            except httpx.HTTPError as exc:
+                raise ProviderRequestError(f"{provider}: network error: {exc}") from exc
+
+            if response.status_code >= 500 and attempt < retries:
+                last_error = ProviderRequestError(str(response.status_code))
+                self._sleep()
+                continue
+
+            if response.status_code >= 400:
+                raise ProviderRequestError(
+                    _actionable(response.status_code, provider, _detail(response))
+                )
+            return response.content
+
+        raise ProviderRequestError(  # pragma: no cover - loop always returns or raises
+            f"{provider}: request failed after {retries + 1} attempts: {last_error}"
+        )
+
     def _sleep(self) -> None:
         import time
 
