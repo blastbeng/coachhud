@@ -317,7 +317,14 @@ class Walk:
             raise WalkError(f"the keyboard selection left {combo.currentData()!r}, not {value!r}")
 
     def wait_for(self, condition: Any, description: str, timeout_ms: int = TIMEOUT_MS) -> None:
-        """Spin the event loop until ``condition`` is true, or fail with the reason."""
+        """Spin the event loop until ``condition`` is true, or fail with the reason.
+
+        One drain after the condition holds is part of the wait, not an extra: the state a
+        worker leaves behind arrives as a queued signal, so "the thread has stopped" can be
+        true while the slot that paints the consequence has not run yet. A caller that
+        asserted straight after the thread died read an empty label that was about to be
+        filled, and called a working refusal a broken one.
+        """
         waited = 0
         while not condition():
             if waited >= timeout_ms:
@@ -325,6 +332,7 @@ class Walk:
             self.app.processEvents()
             self.qtest.qWait(25)
             waited += 25
+        self.app.processEvents()
 
     def record(self, name: str, driver: str, detail: str, widget: Any) -> None:
         """Write the screenshot and the record of one step that just passed."""
@@ -920,8 +928,10 @@ class Walk:
         thread = window._thread
         if thread is None:
             raise WalkError("the Ask button started no request for the tool step")
+        # The busy state is released by the last signal of the chain, so waiting for it
+        # guarantees the answer and its status line were painted before they are read.
         self.wait_for(
-            lambda: not thread.isRunning(),
+            lambda: not thread.isRunning() and window.ask_button.isEnabled(),
             "the answer to the tool question",
             TOOL_STEP_TIMEOUT_MS,
         )

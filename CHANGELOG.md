@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The walkthrough waits for the consequence of a request, not for its thread.** `Walk.wait_for()`
+  returned the instant its condition turned true, and the condition every step used was "the ask
+  thread has stopped" — which is true *before* the queued `answered` slot has painted the answer, the
+  status line and the notes. A refusal that was named correctly was therefore read as "the refusal is
+  not named in the notes: ''" and the `test-x11` walk went red on a step that worked. The wait now
+  drains the loop once after the condition holds, and the tool step waits on the observable end of
+  the chain as well (the busy state released by the last signal), so the assertion always sees the
+  painted state. One test joins the worker from the test thread, where no event loop runs, so the
+  queued slot is provably still pending when the condition becomes true: it fails with the drain
+  removed and passes with it.
+
 - **GPU enumeration on Windows can no longer take the process down.** `read_dxgi_adapters()` read
   the factory's and the adapter's vtables by materialising them as a list, and a COM vtable has no
   terminator: `ctypes` stops iterating a `POINTER` only at a NULL slot, the walk ran past the table
