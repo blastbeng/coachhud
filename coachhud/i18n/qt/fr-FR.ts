@@ -527,6 +527,10 @@
         <translation>Appris pour {game} : le coach ne le répétera plus.</translation>
     </message>
     <message>
+        <source>learning.title</source>
+        <translation>Apprentissage</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Version</translation>
     </message>

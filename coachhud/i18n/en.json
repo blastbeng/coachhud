@@ -129,6 +129,7 @@
   "home.toggles": "For this ask",
   "home.window": "Attached window",
   "learning.teach_stored": "Learned for {game}: the coach will not repeat that.",
+  "learning.title": "Learning",
   "local.backend": "Build",
   "local.backend.auto": "Automatic (CUDA on NVIDIA, Vulkan on AMD)",
   "local.backend.cpu": "CPU only (slow)",

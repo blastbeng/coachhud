@@ -64,6 +64,7 @@ def test_every_section_and_prefix_is_covered(app) -> None:
         ("delivery", "tts_"),
         ("delivery", "clipboard_"),
         ("triggers", ""),
+        ("learning", ""),
         ("pipeline", ""),
         ("app", ""),
     ]

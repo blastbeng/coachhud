@@ -527,6 +527,10 @@
         <translation>Выучено для {game}: тренер больше не повторит это.</translation>
     </message>
     <message>
+        <source>learning.title</source>
+        <translation>Обучение</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Сборка</translation>
     </message>

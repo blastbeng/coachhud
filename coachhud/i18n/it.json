@@ -129,6 +129,7 @@
   "home.toggles": "Per questa richiesta",
   "home.window": "Finestra agganciata",
   "learning.teach_stored": "Imparato per {game}: il coach non lo ripeterà.",
+  "learning.title": "Apprendimento",
   "local.backend": "Versione",
   "local.backend.auto": "Automatico (CUDA su NVIDIA, Vulkan su AMD)",
   "local.backend.cpu": "Solo CPU (lento)",

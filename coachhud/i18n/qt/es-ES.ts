@@ -527,6 +527,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Aprendido para {game}: el coach no volverá a repetirlo.</translation>
     </message>
     <message>
+        <source>learning.title</source>
+        <translation>Aprendizaje</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versión</translation>
     </message>

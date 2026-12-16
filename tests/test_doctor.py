@@ -222,8 +222,7 @@ def test_learning_off_is_skipped_and_says_why(tmp_path) -> None:
     code, output = _lines(config)
     assert code == 0
     assert any(
-        line.startswith("SKIP learning: disabled") and "learning.enabled" in line
-        for line in output
+        line.startswith("SKIP learning: disabled") and "learning.enabled" in line for line in output
     )
 
 

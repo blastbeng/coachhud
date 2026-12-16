@@ -527,6 +527,10 @@ Tool state: {notes}</translation>
         <translation>Learned for {game}: the coach will not repeat that.</translation>
     </message>
     <message>
+        <source>learning.title</source>
+        <translation>Learning</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>

@@ -527,6 +527,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Imparato per {game}: il coach non lo ripeterà.</translation>
     </message>
     <message>
+        <source>learning.title</source>
+        <translation>Apprendimento</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versione</translation>
     </message>

@@ -527,6 +527,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Für {game} gelernt: der Coach wiederholt das nicht.</translation>
     </message>
     <message>
+        <source>learning.title</source>
+        <translation>Lernen</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>

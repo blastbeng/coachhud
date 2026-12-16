@@ -919,6 +919,11 @@ class MainWindow(QWidget):
         self.triggers_form = SettingsForm(
             self.config, section="triggers", translator=self.translator, parent=self
         )
+        # What the coach learns belongs to the coaching screen: it is part of how the coach
+        # works, not a separate subsystem the player has to go looking for.
+        self.learning_form = SettingsForm(
+            self.config, section="learning", translator=self.translator, parent=self
+        )
         triggers_page = QWidget(self)
         triggers_layout = QVBoxLayout(triggers_page)
         triggers_layout.setContentsMargins(14, 14, 14, 14)
@@ -944,6 +949,11 @@ class MainWindow(QWidget):
         self.online_warning_page.setWordWrap(True)
         self.online_warning_page.setProperty("role", "warning")
         triggers_layout.addWidget(self.online_warning_page)
+        learning_title = QLabel(self.translator.text("learning.title"), triggers_page)
+        learning_title.setObjectName("cardTitle")
+        triggers_layout.addWidget(learning_title)
+        self.learning_form.setMaximumWidth(640)
+        triggers_layout.addWidget(self.learning_form)
         triggers_layout.addStretch(1)
 
         self.theme_editor = ThemeEditor(self.config, translator=self.translator, parent=self)
@@ -1017,6 +1027,7 @@ class MainWindow(QWidget):
             self.search_settings,
             self.memory_settings,
             self.triggers_form,
+            self.learning_form,
             self.theme_editor,
             self.channel_list,
             self.history_form,
