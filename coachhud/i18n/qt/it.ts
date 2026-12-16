@@ -784,7 +784,11 @@ Stato degli strumenti: {notes}</translation>
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>Una sola GPU: l'inferenza compete con il gioco per VRAM e calcolo. Aspettati cali di frame mentre l'ascia viene generata. Meno layer sulla GPU, un contesto più piccolo e lo scaricamento per inattività sono la mitigazione.</translation>
+        <translation>Una sola GPU: l'inferenza compete con il gioco per VRAM e calcolo. Aspettati cali di frame mentre un'ascia viene generata. Si applica il preset di convivenza: {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Applica il preset di convivenza</translation>
     </message>
     <message>
         <source>local.column_model</source>

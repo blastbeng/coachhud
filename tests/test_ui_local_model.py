@@ -615,3 +615,20 @@ def test_the_download_button_uses_the_resolved_build(app, tmp_path) -> None:
 
     assert page.resolved_backend()[0] == "cuda"
     assert binary.calls[-1]["backend"] == "cuda"
+
+
+def test_the_coexistence_preset_is_offered_only_with_one_gpu(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    page, config, _binary, _models, _server = make_page(tmp_path, devices_count=1)
+    assert page.coexistence_box.isHidden() is False
+    assert page.coexistence_box.isChecked() is True
+    assert "300" in page.coexistence_note.text(), page.coexistence_note.text()
+
+    QTest.mouseClick(page.coexistence_box, Qt.MouseButton.LeftButton)
+    assert page.coexistence_box.isChecked() is False
+    assert config.get("llamacpp.coexistence") is False
+
+    other, _config2, _b, _m, _s = make_page(tmp_path, devices_count=2)
+    assert other.coexistence_box.isHidden() is True

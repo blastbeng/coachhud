@@ -915,6 +915,8 @@ def _llamacpp_action(config: Config, args: Any) -> int:
     if action == "status":
         report = enumerate_devices()
         print(f"devices: {report.describe()}")
+        manager = ServerManager(config, binary=binaries)
+        preset = None
         try:
             choice = choose_device(
                 report,
@@ -925,8 +927,11 @@ def _llamacpp_action(config: Config, args: Any) -> int:
                 ],
             )
             print(f"selected: {choice.describe()}")
+            preset = manager.coexistence(choice)
         except Exception as exc:  # a policy that cannot be satisfied is reported, not fatal
             print(f"selected: none ({exc})")
+        if preset is not None:
+            print(f"preset: {preset.describe()}")
         status = binaries.status()
         print(
             f"binary: mode {status['mode']}, update {status['update']}, "
@@ -946,7 +951,6 @@ def _llamacpp_action(config: Config, args: Any) -> int:
                 print(f"binary: not installed; the pinned build is {build.describe()}")
             except BinaryError as exc:
                 print(f"binary: not installed; {exc}")
-        manager = ServerManager(config, binary=binaries)
         state = manager.status()
         print(f"server: {state.describe()}")
         for line in manager.logs(limit=5):

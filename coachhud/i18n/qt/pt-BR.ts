@@ -784,7 +784,11 @@ Estado das ferramentas: {notes}</translation>
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>Uma GPU só: a inferência disputa VRAM e cálculo com o jogo. Espere quedas de quadros enquanto uma resposta é gerada. Menos camadas na GPU, contexto menor e descarga por inatividade são a mitigação.</translation>
+        <translation>Uma GPU só: a inferência disputa VRAM e cálculo com o jogo. Espere quedas de quadros enquanto uma resposta é gerada. O preset de convivência se aplica: {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Aplicar o preset de convivência</translation>
     </message>
     <message>
         <source>local.column_model</source>

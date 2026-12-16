@@ -87,3 +87,26 @@ def test_a_failing_helper_reports_its_stderr() -> None:
 def test_reap_ignores_an_impossible_pid() -> None:
     assert spawn.reap(0) is False
     assert spawn.reap(-1) is False
+
+
+def test_a_low_priority_child_is_niced_before_it_runs() -> None:
+    # The coexistence preset wants the game to keep the scheduler's attention; on POSIX
+    # that is the nice wrapper, applied by the kernel before the child starts.
+    if sys.platform == "win32":  # pragma: no cover - the prefix does not exist there
+        pytest.skip("POSIX spelling of low priority")
+    command = spawn.prioritised(["/bin/true", "--flag"], True)
+    assert command[1:3] == ["-n", str(spawn.LOW_PRIORITY_NICE)]
+    assert command[-2:] == ["/bin/true", "--flag"]
+
+
+def test_a_normal_child_is_left_exactly_as_the_caller_built_it() -> None:
+    assert spawn.prioritised(["/bin/true"], False) == ["/bin/true"]
+
+
+def test_a_machine_without_nice_still_starts_the_server() -> None:
+    # A server at normal priority is a working product; refusing to start because a
+    # coreutils binary is missing is not.
+    from unittest import mock
+
+    with mock.patch.object(spawn.shutil, "which", return_value=None):
+        assert spawn.prioritised(["llama-server"], True) == ["llama-server"]

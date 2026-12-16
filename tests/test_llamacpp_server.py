@@ -19,6 +19,7 @@ from coachhud.config import Config
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
 from coachhud.llamacpp.device import Device, DevicesReport
 from coachhud.llamacpp.server import ServerError, ServerManager, ServerState
+from coachhud.security import spawn
 
 ROOT = Path(__file__).resolve().parents[1]
 FAKE = ROOT / "tests" / "fixtures" / "fake_llama_server.py"
@@ -456,3 +457,89 @@ def test_two_gpus_get_both_names_and_the_split(tmp_path: Path) -> None:
 
     assert argv[argv.index("--device") + 1] == "Vulkan0,Vulkan1"
     assert argv[argv.index("--tensor-split") + 1] == "0.45,0.55"
+
+
+# ------------------------------------------------------- the coexistence preset
+def _single_gpu_choice() -> Any:
+    from coachhud.llamacpp.device import choose_device
+
+    return choose_device(LINUX_X64)
+
+
+def _two_gpu_choice() -> Any:
+    from coachhud.llamacpp.device import choose_device
+
+    both = DevicesReport(
+        devices=(
+            Device(index=0, name="gpu", total_mb=24576, free_mb=20000, primary_display=True),
+            Device(index=1, name="gpu", total_mb=24576, free_mb=24000),
+        )
+    )
+    return choose_device(both)
+
+
+def test_one_gpu_start_reduces_layers_and_context(tmp_path: Path) -> None:
+    from coachhud.llamacpp.device import COEXISTENCE
+    from coachhud.llamacpp.models import ModelEntry
+
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    argv = manager.command(
+        "/models/x.gguf",
+        choice=_single_gpu_choice(),
+        entry=ModelEntry(id="m", context=8192, gpu_layers=-1),
+    )
+    assert argv[argv.index("-c") + 1] == str(COEXISTENCE.context)
+    assert argv[argv.index("-ngl") + 1] == str(COEXISTENCE.gpu_layers)
+    # One -ngl, not two: the preset entry is the only one that speaks about layers.
+    assert argv.count("-ngl") == 1
+
+
+def test_two_gpus_get_no_preset_at_all(tmp_path: Path) -> None:
+    from coachhud.llamacpp.models import ModelEntry
+
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    argv = manager.command(
+        "/models/x.gguf",
+        choice=_two_gpu_choice(),
+        entry=ModelEntry(id="m", context=8192, gpu_layers=-1),
+    )
+    assert argv[argv.index("-c") + 1] == "8192"
+    assert argv[argv.index("-ngl") + 1] == "99"
+
+
+def test_the_preset_can_be_switched_off_by_the_user(tmp_path: Path) -> None:
+    from coachhud.llamacpp.models import ModelEntry
+
+    config = external_config(tmp_path)
+    config.set("llamacpp.coexistence", False)
+    manager = ServerManager(config, root=tmp_path / "llamacpp", probe=lambda url, timeout: True)
+    argv = manager.command(
+        "/models/x.gguf",
+        choice=_single_gpu_choice(),
+        entry=ModelEntry(id="m", context=8192, gpu_layers=-1),
+    )
+    assert argv[argv.index("-c") + 1] == "8192"
+    assert manager.coexistence(_single_gpu_choice()) is None
+
+
+def test_a_single_gpu_start_asks_for_a_low_priority_child(tmp_path: Path) -> None:
+    from unittest import mock
+
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    # ``start`` chooses the device itself, so the choice is injected through the manager.
+    manager.choose_device = _single_gpu_choice  # type: ignore[assignment]
+    process = FakeProcess()
+    with mock.patch.object(spawn, "start_server", return_value=process) as started:
+        manager.start()
+    assert started.call_args.kwargs.get("low_priority") is True
+
+
+def test_two_gpus_start_the_server_at_normal_priority(tmp_path: Path) -> None:
+    from unittest import mock
+
+    manager = make_manager(tmp_path, probe=lambda url, timeout: True)
+    manager.choose_device = _two_gpu_choice  # type: ignore[assignment]
+    process = FakeProcess()
+    with mock.patch.object(spawn, "start_server", return_value=process) as started:
+        manager.start()
+    assert started.call_args.kwargs.get("low_priority") is False

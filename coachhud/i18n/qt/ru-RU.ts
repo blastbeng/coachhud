@@ -792,7 +792,11 @@
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>Одна GPU: вывод конкурирует с игрой за VRAM и вычисления. Ожидайте просадки кадров, пока формируется ответ. Меньше слоёв на GPU, меньший контекст и выгрузка при простое — это смягчение.</translation>
+        <translation>Одна GPU: вывод конкурирует с игрой за VRAM и вычисления. Ожидайте просадки кадров, пока формируется ответ. Применяется профиль сосуществования: {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Применять профиль сосуществования</translation>
     </message>
     <message>
         <source>local.column_model</source>

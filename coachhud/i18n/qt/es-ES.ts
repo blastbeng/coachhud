@@ -784,7 +784,11 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>Una sola GPU: la inferencia compite con el juego por VRAM y cálculo. Espera caídas de fotogramas mientras se genera una respuesta. Menos capas en GPU, un contexto menor y la descarga por inactividad son la mitigación.</translation>
+        <translation>Una sola GPU: la inferencia compite con el juego por VRAM y cálculo. Espera caídas de fotogramas mientras se genera una respuesta. Se aplica el ajuste de convivencia: {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Aplicar el ajuste de convivencia</translation>
     </message>
     <message>
         <source>local.column_model</source>

@@ -15,8 +15,9 @@ import re
 import shutil
 import sys
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 from coachhud.security import spawn
 
@@ -86,6 +87,54 @@ class DevicesReport:
         if not self.devices:
             return "; ".join(self.notes) or "no GPU detected"
         return "; ".join(device.describe() for device in self.devices)
+
+
+@dataclass(frozen=True)
+class Coexistence:
+    """The preset that makes one GPU workable, as concrete values.
+
+    Sharing the only GPU with the game is allowed, and this is what makes it survivable:
+    fewer layers offloaded, a smaller context, an unload after a few idle minutes and a
+    child below normal priority so the renderer wins the scheduler. Every value is a
+    ceiling, never a raise — an entry that already asks for less keeps its own number —
+    so the preset can be applied to whatever the user configured.
+    """
+
+    gpu_layers: int = 20
+    context: int = 4096
+    idle_unload_s: int = 300
+    low_priority: bool = True
+
+    def apply(self, entry: Any) -> Any:
+        """Return ``entry`` with the preset's ceilings applied.
+
+        The entry is a dataclass of the model manager's, and this module deliberately does
+        not import it: ``replace`` keeps the type and only the three values this preset
+        owns are touched.
+        """
+        layers = int(getattr(entry, "gpu_layers", -1))
+        context = int(getattr(entry, "context", 0) or 0)
+        idle = int(getattr(entry, "idle_unload_s", 0) or 0)
+        return replace(
+            entry,
+            gpu_layers=self.gpu_layers if layers < 0 else min(layers, self.gpu_layers),
+            # A context of zero means "the binary's own default", which is the largest
+            # thing here: the preset is exactly the moment to stop trusting it.
+            context=min(context, self.context) if context > 0 else self.context,
+            idle_unload_s=idle if 0 < idle < self.idle_unload_s else self.idle_unload_s,
+        )
+
+    def describe(self) -> str:
+        """Return the preset as the one line the page and the log both show."""
+        unload = f"unload after {self.idle_unload_s} s idle"
+        return f"{self.gpu_layers} GPU layers, {self.context} context, {unload}" + (
+            ", low process priority" if self.low_priority else ""
+        )
+
+
+#: The one preset the product ships; a value the hardware makes worth changing lives here
+#: rather than in a second constant somewhere else.
+COEXISTENCE = Coexistence()
 
 
 @dataclass(frozen=True)

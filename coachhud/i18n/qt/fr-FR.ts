@@ -784,7 +784,11 @@
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>Un seul GPU : l'inférence rivalise avec le jeu pour la VRAM et le calcul. Attendez-vous à des chutes d'images pendant qu'une réponse se produit. Moins de couches GPU, un contexte plus petit et le déchargement au repos sont la parade.</translation>
+        <translation>Un seul GPU : l'inférence rivalise avec le jeu pour la VRAM et le calcul. Attendez-vous à des chutes d'images pendant qu'une réponse se produit. Le préréglage de cohabitation s'applique : {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Appliquer le préréglage de cohabitation</translation>
     </message>
     <message>
         <source>local.column_model</source>

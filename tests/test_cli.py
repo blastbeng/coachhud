@@ -345,6 +345,40 @@ def test_llamacpp_id_is_accepted_when_adding_a_model(
     assert "applies with" not in capsys.readouterr().err
 
 
+def test_llamacpp_status_names_the_coexistence_preset_on_one_gpu(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One GPU prints the preset's real numbers: the sentence used to be all there was."""
+    from coachhud.llamacpp.device import Device, DevicesReport
+
+    single = DevicesReport(
+        devices=(Device(index=0, name="RTX 3060", total_mb=12288, free_mb=9000),)
+    )
+    monkeypatch.setattr("coachhud.llamacpp.enumerate_devices", lambda: single)
+
+    assert main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "status"]) == EXIT_OK
+    output = capsys.readouterr().out
+    assert "preset: 20 GPU layers" in output
+    assert "4096 context" in output
+
+
+def test_llamacpp_status_names_no_preset_on_two_gpus(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.llamacpp.device import Device, DevicesReport
+
+    two = DevicesReport(
+        devices=(
+            Device(index=0, name="RTX 4090", total_mb=24564, free_mb=23456),
+            Device(index=1, name="RTX 3060", total_mb=12288, free_mb=11000),
+        )
+    )
+    monkeypatch.setattr("coachhud.llamacpp.enumerate_devices", lambda: two)
+
+    assert main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "status"]) == EXIT_OK
+    assert "preset:" not in capsys.readouterr().out
+
+
 class _SearchHit:
     """Just enough of ``HfModel`` for the search branch."""
 

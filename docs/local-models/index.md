@@ -103,8 +103,20 @@ other, and neither waits for the other. `auto` proposes exactly that.
 
 One GPU is supported and the manager says what it costs: inference competes with
 rendering for VRAM and compute, so expect fewer frames and some stutter while the model
-answers. The choice is marked `coexistence` in `--llamacpp status`, and
-`llamacpp.idle_unload_s` is the lever that keeps the card free while you play.
+answers. `--llamacpp status` names the choice `coexistence` and prints the numbers it will
+use on a `preset:` line, because the **coexistence preset** (`llamacpp.coexistence`, on by
+default) applies to every start on that machine:
+
+- at most **20 GPU layers** offloaded, instead of every layer;
+- a context of at most **4096 tokens**, instead of 8192;
+- an unload after **300 s** of idleness;
+- `llama-server` started **below normal priority** (`nice -n 10` on Linux, the
+  below-normal priority class on Windows) so the game keeps the scheduler's attention.
+
+Each value is a ceiling: a model entry that already asks for fewer layers, a smaller
+context or a shorter idle time keeps its own number. The preset is shown with those
+values on the Local model page, a checkbox switches it off, and nothing is applied when
+two GPUs are detected — there is no contention to mitigate there.
 
 No GPU works end to end on the CPU build. It is slower, it is documented, and it is
 never silently throttled.

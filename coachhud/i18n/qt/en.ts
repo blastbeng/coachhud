@@ -784,7 +784,11 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>One GPU: inference competes with the game for VRAM and compute. Expect frame drops while an answer is produced. Fewer GPU layers, a smaller context and idle unload are the mitigation.</translation>
+        <translation>One GPU: inference competes with the game for VRAM and compute. Expect frame drops while an answer is produced. The coexistence preset applies: {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Apply the coexistence preset</translation>
     </message>
     <message>
         <source>local.column_model</source>

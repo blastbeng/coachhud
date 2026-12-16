@@ -19,6 +19,7 @@ from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
 from coachhud.llamacpp.device import (
+    COEXISTENCE,
     Device,
     DevicesReport,
     enumerate_devices,
@@ -435,15 +436,24 @@ class LocalModelPage(QWidget):
         form.addRow(self.translator.text("local.headroom"), self.headroom)
         form.addRow(self.translator.text("local.backend"), self.backend)
 
-        self.coexistence_note = QLabel(self.translator.text("local.coexistence"), card)
+        self.coexistence_note = QLabel(
+            self.translator.text("local.coexistence", values=COEXISTENCE.describe()), card
+        )
         self.coexistence_note.setWordWrap(True)
         self.coexistence_note.setProperty("role", "warning")
         self.coexistence_note.setVisible(False)
+        # The preset is a decision, not a warning: it is switchable, and what it writes is
+        # on the same line so nobody has to guess what "coexistence" changed.
+        self.coexistence_box = QCheckBox(self.translator.text("local.coexistence_apply"), card)
+        self.coexistence_box.setChecked(bool(self.config.get("llamacpp.coexistence", True)))
+        self.coexistence_box.setVisible(False)
+        self.coexistence_box.toggled.connect(self._on_coexistence_toggled)
 
         layout.addWidget(self.devices_label)
         layout.addLayout(form)
         layout.addWidget(self.backend_note)
         layout.addWidget(self.coexistence_note)
+        layout.addWidget(self.coexistence_box)
         return card
 
     def _build_process_card(self) -> QWidget:
@@ -580,13 +590,23 @@ class LocalModelPage(QWidget):
         if not report.known:
             self.devices_label.setText(self.translator.text("local.devices_unknown"))
             self.coexistence_note.setVisible(False)
+            self.coexistence_box.setVisible(False)
             return
         lines = [device.describe() for device in report.devices]
         self.devices_label.setText("\n".join(lines) or self.translator.text("local.devices_none"))
         single = len(report.devices) == 1
         self.coexistence_note.setVisible(single)
+        self.coexistence_box.setVisible(single)
         if single:
-            self.coexistence_note.setText(self.translator.text("local.coexistence"))
+            self.coexistence_note.setText(
+                self.translator.text("local.coexistence", values=COEXISTENCE.describe())
+            )
+
+    def _on_coexistence_toggled(self, state: bool) -> None:
+        """Store the preset switch and repaint the note that explains it."""
+        self.config.set("llamacpp.coexistence", bool(state))
+        self.coexistence_note.setEnabled(bool(state))
+        self.changed.emit()
 
     def backend_options(self, report: DevicesReport | None = None) -> tuple[str, ...]:
         """Return the builds the picker offers: ``auto`` first, then what these cards run.

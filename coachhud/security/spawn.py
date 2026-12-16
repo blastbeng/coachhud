@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -109,20 +110,50 @@ def _no_window() -> int:
     return int(getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def start_server(argv: Sequence[str]) -> Process:
+#: How far below normal the coexistence preset drops the server on POSIX. ``nice`` values
+#: are a hint to the scheduler, which is exactly the intent: the game keeps its frames,
+#: the server keeps working.
+LOW_PRIORITY_NICE = 10
+
+#: Windows spells the same intent as a creation flag instead of an argv prefix.
+_LOW_PRIORITY_CLASS = int(getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x00004000))
+
+
+def prioritised(argv: Sequence[str], low_priority: bool) -> list[str]:
+    """Return ``argv`` arranged to run below normal priority.
+
+    On POSIX that is the ``nice`` wrapper, so the child is lowered by the kernel before it
+    runs; when ``nice`` is not on the machine the argv comes back untouched, because a
+    server that will not start is a worse outcome than one at normal priority. On Windows
+    nothing is prefixed: :func:`start_server` passes the priority class instead.
+    """
+    command = [str(part) for part in argv]
+    if not low_priority or sys.platform == "win32":
+        return command
+    wrapper = shutil.which("nice")
+    if not wrapper:
+        return command
+    return [wrapper, "-n", str(LOW_PRIORITY_NICE), *command]
+
+
+def start_server(argv: Sequence[str], *, low_priority: bool = False) -> Process:
     """Start the managed ``llama-server`` with its log merged into one pipe.
 
     The caller reads the pipe line by line into the ring buffer; ``text`` and ``bufsize``
-    make that a line at a time instead of a block.
+    make that a line at a time instead of a block. ``low_priority`` is the coexistence
+    preset's request that the game keep the scheduler's attention.
     """
+    flags = _no_window()
+    if low_priority and sys.platform == "win32":  # pragma: no cover - platform specific
+        flags |= _LOW_PRIORITY_CLASS
     return subprocess.Popen(
-        [str(part) for part in argv],
+        prioritised(argv, low_priority),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
-        creationflags=_no_window(),
+        creationflags=flags,
     )
 
 

@@ -741,6 +741,27 @@
     - tests/test_cli.py::test_llamacpp_search_offers_only_models_that_see_and_fit
     - tests/test_llamacpp_policy.py::test_a_repository_the_manager_refuses_gets_an_honest_no_gguf_verdict
 
+- id: local.single_gpu_coexistence
+  name: One GPU applies the coexistence preset's real values, and a switch turns it off
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_llamacpp_device.py::test_the_coexistence_preset_is_a_set_of_numbers_not_a_sentence
+    - tests/test_llamacpp_device.py::test_the_preset_caps_an_entry_and_keeps_a_value_the_user_lowered
+    - tests/test_llamacpp_device.py::test_a_context_of_zero_means_the_binary_default_and_is_capped
+    - tests/test_llamacpp_device.py::test_the_preset_never_shortens_a_name_the_entry_asked_for_itself
+    - tests/test_llamacpp_server.py::test_one_gpu_start_reduces_layers_and_context
+    - tests/test_llamacpp_server.py::test_two_gpus_get_no_preset_at_all
+    - tests/test_llamacpp_server.py::test_the_preset_can_be_switched_off_by_the_user
+    - tests/test_llamacpp_server.py::test_a_single_gpu_start_asks_for_a_low_priority_child
+    - tests/test_llamacpp_server.py::test_two_gpus_start_the_server_at_normal_priority
+    - tests/test_spawn.py::test_a_low_priority_child_is_niced_before_it_runs
+    - tests/test_spawn.py::test_a_normal_child_is_left_exactly_as_the_caller_built_it
+    - tests/test_spawn.py::test_a_machine_without_nice_still_starts_the_server
+    - tests/test_ui_local_model.py::test_the_coexistence_preset_is_offered_only_with_one_gpu
+    - tests/test_cli.py::test_llamacpp_status_names_the_coexistence_preset_on_one_gpu
+    - tests/test_cli.py::test_llamacpp_status_names_no_preset_on_two_gpus
+
 - id: profiles.screen
   name: Game profiles can be created, renamed, removed, marked online and switched from the window
   milestone: M13

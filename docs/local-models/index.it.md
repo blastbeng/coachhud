@@ -104,8 +104,20 @@ sull'altra, e nessuna delle due aspetta l'altra. `auto` propone esattamente ques
 
 Una GPU è supportata e il gestore dice quanto costa: l'inferenza compete con il
 rendering per VRAM e compute, quindi aspettati meno frame e qualche scatto mentre il
-modello risponde. La scelta è marcata `coexistence` in `--llamacpp status`, e
-`llamacpp.idle_unload_s` è la leva che tiene la scheda libera mentre giochi.
+modello risponde. `--llamacpp status` chiama la scelta `coexistence` e stampa i numeri che
+userà su una riga `preset:`, perché il **preset di convivenza** (`llamacpp.coexistence`,
+attivo di default) si applica a ogni avvio su quella macchina:
+
+- al massimo **20 layer sulla GPU**, invece di tutti;
+- un contesto di al massimo **4096 token**, invece di 8192;
+- uno scaricamento dopo **300 s** di inattività;
+- `llama-server` avviato **sotto la priorità normale** (`nice -n 10` su Linux, la classe
+  below-normal su Windows), così il gioco resta avanti allo scheduler.
+
+Ogni valore è un tetto: una voce del modello che chiede già meno layer, un contesto più
+piccolo o un tempo di inattività più breve tiene il proprio numero. Il preset è mostrato
+con quei valori nella pagina Local model, una casella lo disattiva, e non viene applicato
+quando sono rilevate due GPU — lì non c'è contesa da mitigare.
 
 Nessuna GPU funziona dall'inizio alla fine con il build CPU. È più lento, è documentato e
 non viene mai rallentato di nascosto.

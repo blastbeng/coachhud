@@ -1107,6 +1107,14 @@ SECTIONS: tuple[Section, ...] = (
                 minimum=0,
             ),
             Field(
+                "coexistence",
+                "bool",
+                True,
+                "With one usable GPU, apply the coexistence preset: fewer GPU layers, a "
+                "smaller context, an unload after five idle minutes and a server below "
+                "normal priority. Never applied when two GPUs are detected.",
+            ),
+            Field(
                 "port",
                 "int",
                 0,

@@ -784,7 +784,11 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>local.coexistence</source>
-        <translation>Eine GPU: Inferenz konkurriert mit dem Spiel um VRAM und Rechenzeit. Rechne mit Bildraten-Einbrüchen, während eine Antwort entsteht. Weniger GPU-Layer, kleinerer Kontext und Entladen bei Leerlauf sind die Gegenmaßnahme.</translation>
+        <translation>Eine GPU: Inferenz konkurriert mit dem Spiel um VRAM und Rechenzeit. Rechne mit Bildraten-Einbrüchen, während eine Antwort entsteht. Das Koexistenz-Preset greift: {values}.</translation>
+    </message>
+    <message>
+        <source>local.coexistence_apply</source>
+        <translation>Koexistenz-Preset anwenden</translation>
     </message>
     <message>
         <source>local.column_model</source>

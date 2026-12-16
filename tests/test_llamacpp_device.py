@@ -231,3 +231,46 @@ def test_an_unnamed_accelerator_gets_the_cpu_build_not_a_guess() -> None:
     # swallow a real GPU.
     nvidia = (Device(index=0, name="RTX 3060", total_mb=12288, free_mb=11000, backend="nvidia"),)
     assert recommended_backend(nvidia, system="linux") == "cuda"
+
+
+def test_the_coexistence_preset_is_a_set_of_numbers_not_a_sentence() -> None:
+    """The brief asks for a preset; a warning line is not one."""
+    from coachhud.llamacpp.device import COEXISTENCE
+
+    assert COEXISTENCE.gpu_layers > 0
+    assert 0 < COEXISTENCE.context <= 4096
+    assert COEXISTENCE.idle_unload_s > 0
+    assert COEXISTENCE.low_priority is True
+    wording = COEXISTENCE.describe()
+    assert f"{COEXISTENCE.gpu_layers} GPU layers" in wording
+    assert "low process priority" in wording
+
+
+def test_the_preset_caps_an_entry_and_keeps_a_value_the_user_lowered() -> None:
+    from coachhud.llamacpp.device import COEXISTENCE
+    from coachhud.llamacpp.models import ModelEntry
+
+    greedy = COEXISTENCE.apply(ModelEntry(id="m", context=8192, gpu_layers=-1, idle_unload_s=0))
+    assert greedy.context == COEXISTENCE.context
+    assert greedy.gpu_layers == COEXISTENCE.gpu_layers
+    assert greedy.idle_unload_s == COEXISTENCE.idle_unload_s
+
+    modest = COEXISTENCE.apply(ModelEntry(id="m", context=2048, gpu_layers=8, idle_unload_s=60))
+    assert (modest.context, modest.gpu_layers, modest.idle_unload_s) == (2048, 8, 60)
+
+
+def test_a_context_of_zero_means_the_binary_default_and_is_capped() -> None:
+    # ``0`` is "whatever llama-server decides", which is the most expensive answer there
+    # is: the preset replaces it instead of trusting it.
+    from coachhud.llamacpp.device import COEXISTENCE
+    from coachhud.llamacpp.models import ModelEntry
+
+    assert COEXISTENCE.apply(ModelEntry(id="m", context=0)).context == COEXISTENCE.context
+
+
+def test_the_preset_never_shortens_a_name_the_entry_asked_for_itself() -> None:
+    from coachhud.llamacpp.device import COEXISTENCE
+    from coachhud.llamacpp.models import ModelEntry
+
+    entry = ModelEntry(id="mine")
+    assert COEXISTENCE.apply(entry).id == "mine"

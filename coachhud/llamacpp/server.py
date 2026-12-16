@@ -37,7 +37,13 @@ from coachhud import applog
 from coachhud.config import Config
 from coachhud.config.paths import data_dir
 from coachhud.llamacpp.binary import BinaryError, BinaryManager
-from coachhud.llamacpp.device import Choice, choose_device, enumerate_devices
+from coachhud.llamacpp.device import (
+    COEXISTENCE,
+    Choice,
+    Coexistence,
+    choose_device,
+    enumerate_devices,
+)
 from coachhud.llamacpp.models import ModelEntry
 from coachhud.security import spawn
 
@@ -254,12 +260,38 @@ class ServerManager:
         ]
         if model:
             argv += ["-m", model]
-        if entry is not None:
-            argv += entry.server_args(projector)
+        effective, _preset = self.effective(entry, chosen)
+        if effective is not None:
+            argv += effective.server_args(projector)
         argv += self._reasoning_flags()
-        argv += self._device_flags(chosen, entry)
+        argv += self._device_flags(chosen, effective)
         argv += [str(arg) for arg in (self.config.get("llamacpp.extra_args") or [])]
         return argv
+
+    def coexistence(self, choice: Choice) -> Coexistence | None:
+        """Return the preset this start has to apply, or None when it does not apply.
+
+        Sharing the only GPU is the case the preset exists for; two cards, a CPU-only
+        machine or a user who switched it off each answer None, and nothing is rewritten.
+        """
+        if not choice.coexistence:
+            return None
+        if not bool(self.config.get("llamacpp.coexistence", True)):
+            return None
+        return COEXISTENCE
+
+    def effective(
+        self, entry: ModelEntry | None, choice: Choice
+    ) -> tuple[ModelEntry | None, Coexistence | None]:
+        """Return the entry the server will really launch and the preset behind it.
+
+        One place decides it, so the argv, the log line and the status cannot disagree
+        about which context or layer count a start used.
+        """
+        preset = self.coexistence(choice)
+        if entry is None or preset is None:
+            return entry, preset
+        return preset.apply(entry), preset
 
     def list_devices(self) -> tuple[ServerDevice, ...]:
         """Return the device names this ``llama-server`` reports, in its own order.
@@ -360,13 +392,17 @@ class ServerManager:
         try:
             choice = self.choose_device()
             argv = self.command(model, choice=choice, entry=entry, projector=projector)
+            _effective, preset = self.effective(entry, choice)
         except BaseException:
             self._unlock()
             raise
+        low = bool(preset is not None and preset.low_priority)
+        if preset is not None:
+            self._log(f"coexistence preset: {preset.describe()}")
         port = int(argv[argv.index("--port") + 1])
         key = argv[argv.index("--api-key") + 1]
         try:
-            self._process = self._launch(argv)
+            self._process = self._launch(argv, low_priority=low)
         except (BinaryError, OSError) as exc:
             self._unlock()
             raise ServerError(f"llama-server could not start: {exc}") from exc
@@ -390,10 +426,14 @@ class ServerManager:
             self._log("health check did not answer in time")
         return self._state
 
-    def _launch(self, argv: Sequence[str]) -> Any:
+    def _launch(self, argv: Sequence[str], *, low_priority: bool = False) -> Any:
+        """Start the child; an injected spawner keeps the priority decision out of a test.
+
+        The flag is only ever about the child's scheduling class, never about what runs.
+        """
         if self._spawner is not None:
             return self._spawner(argv)
-        return spawn.start_server(argv)
+        return spawn.start_server(argv, low_priority=low_priority)
 
     def _watch(self) -> None:
         """Copy the child's output into the ring buffer without blocking the caller."""
