@@ -539,3 +539,77 @@ def test_tts_channel_refuses_to_say_anything_while_off_or_muted() -> None:
         assert channel.say("sample", config).status == SKIPPED
     finally:
         channel.close()
+
+
+# --------------------------------------------------- the interface thread boundary
+def _interface_application() -> object:
+    """Return the process-wide application, building one that never runs a loop."""
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication([])
+
+
+def test_a_delivery_with_no_interface_loop_runs_instead_of_waiting_for_one() -> None:
+    """An application that never ran ``exec()`` must not stall a request for the timeout.
+
+    The suite builds a ``QApplication`` and keeps it alive, so the pipeline's worker sees
+    one. Posting the delivery into a queue nobody drains made every answer wait the whole
+    ``GUI_TIMEOUT_S`` and lose the advice — a coaching tick reported as a ten-second hang.
+    The call has to run instead, and the shortness of the timeout here is what proves it:
+    a marshalled call would raise ``TimeoutError`` after those tenths of a second.
+    """
+    from PySide6.QtCore import QThread
+
+    from coachhud.delivery.qtutil import interface_loop_is_running, run_in_gui_thread
+
+    application = _interface_application()
+    assert QThread.currentThread().loopLevel() == 0, "this test needs a thread with no loop"
+    assert interface_loop_is_running(application) is False
+
+    outcome: list[int] = []
+    failure: list[BaseException] = []
+
+    def deliver() -> None:
+        try:
+            outcome.append(run_in_gui_thread(lambda: 7, timeout=0.2))
+        except BaseException as exc:  # handed back here to assert on it
+            failure.append(exc)
+
+    thread = threading.Thread(target=deliver)
+    thread.start()
+    thread.join(5.0)
+    assert not thread.is_alive(), "the delivery never returned"
+    assert failure == []
+    assert outcome == [7]
+
+
+def test_a_delivery_with_a_running_loop_still_lands_on_the_interface_thread() -> None:
+    """The affinity guarantee survives the loop check: a live loop keeps the marshalling.
+
+    Channels own widgets, and a widget belongs to the thread that built it, so the fix for
+    the dead-loop case must not turn the interface thread into a pass-through.
+    """
+    from PySide6.QtCore import QEventLoop, QTimer
+
+    from coachhud.delivery.qtutil import run_in_gui_thread
+
+    _interface_application()
+    outcome: list[str] = []
+    loop = QEventLoop()
+
+    def worker() -> None:
+        try:
+            outcome.append(run_in_gui_thread(lambda: threading.current_thread().name))
+        finally:
+            loop.quit()  # thread-safe by contract: it posts to the running loop
+
+    thread = threading.Thread(target=worker)
+    # The worker starts from inside the loop: starting it first would let it post before
+    # any loop exists, which is the other case, and the test would prove nothing.
+    QTimer.singleShot(0, thread.start)
+    QTimer.singleShot(5000, loop.quit)  # a dead worker ends the test, it cannot hang it
+    loop.exec()
+    thread.join(5.0)
+
+    assert not thread.is_alive()
+    assert outcome == [threading.main_thread().name]

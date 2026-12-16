@@ -31,6 +31,31 @@ _HEX_DIGITS = 2
 #: has no event loop left, and a request must end instead of hanging for ever.
 GUI_TIMEOUT_S = 10.0
 
+#: How long a worker waits when no loop is entered on the interface thread. A caller that
+#: pumps with ``QApplication.processEvents`` drains the queue within milliseconds without
+#: ever raising the loop level, so the grace has to exist; a thread that pumps nothing must
+#: not cost a request the whole timeout, so it stays short.
+GRACE_WITHOUT_LOOP_S = 0.5
+
+
+def interface_loop_is_running(application: Any) -> bool:
+    """Return True when the thread that owns ``application`` has an event loop running.
+
+    ``QThread.loopLevel`` counts the loops *entered* on a thread: it is above zero inside
+    ``QApplication.exec()``, and zero before that call, after it returns, and in a process
+    that built an application but never ran it — a test, ``--self-test``, a headless ask.
+    A delivery posted towards a thread at level zero would never run, so the caller must
+    not wait for it: waiting burns the whole timeout and throws the advice away, which is
+    exactly the failure that made a coaching tick look like a ten-second hang.
+    """
+    loop_level = getattr(application.thread(), "loopLevel", None)
+    if loop_level is None:  # pragma: no cover - PySide6 older than the Qt that added it
+        return True
+    try:
+        return bool(loop_level())
+    except RuntimeError:  # pragma: no cover - the C++ object vanished mid-check
+        return False
+
 
 def qcolor(value: str, opacity: float = 1.0) -> QColor:
     """Return a QColor from a theme token, applying an extra opacity if asked."""
@@ -101,6 +126,14 @@ def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIME
     On the interface thread, or with no Qt application at all, the call is direct. From a
     worker it is posted to the application's thread and waited for, so the caller still
     gets the report and the widgets are touched by the thread that owns them.
+
+    A posted call runs only when that thread drains its queue, and a queue nobody drains
+    would otherwise swallow the advice after the whole timeout. The wait therefore has two
+    lengths: the full one when an event loop is running there, and a short grace when none
+    is — long enough for a caller pumping with ``processEvents`` to pick the call up, short
+    enough that a dead interface thread costs a request a fraction of a second. If even
+    the grace expires the call runs here: a channel built from the wrong thread is a Qt
+    warning, an advice that never arrives is the product failing at its only job.
     """
     from PySide6.QtCore import QCoreApplication, QThread, QTimer
 
@@ -110,9 +143,15 @@ def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIME
 
     outcome: list[T] = []
     failure: list[BaseException] = []
+    claimed = threading.Lock()
+    started = threading.Event()
     finished = threading.Event()
 
     def run() -> None:
+        with claimed:
+            if started.is_set():
+                return  # the other side delivered it: one call, never two
+            started.set()
         try:
             outcome.append(function())
         except BaseException as exc:  # handed back to the thread that is waiting
@@ -121,7 +160,11 @@ def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIME
             finished.set()
 
     QTimer.singleShot(0, application, run)
-    if not finished.wait(timeout):
+    grace = timeout if interface_loop_is_running(application) else GRACE_WITHOUT_LOOP_S
+    if not finished.wait(min(timeout, grace)):
+        run()
+        finished.wait(timeout)
+    if not finished.is_set():
         raise TimeoutError(f"the interface thread did not run the delivery within {timeout:g} s")
     if failure:
         raise failure[0]
@@ -129,7 +172,9 @@ def run_in_gui_thread[T](function: Callable[[], T], *, timeout: float = GUI_TIME
 
 
 __all__ = [
+    "GRACE_WITHOUT_LOOP_S",
     "GUI_TIMEOUT_S",
+    "interface_loop_is_running",
     "paint_styled_background",
     "paint_surface",
     "qcolor",
