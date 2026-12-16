@@ -375,6 +375,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Die Fensterliste braucht eine Anzeige: {detail}</translation>
     </message>
     <message>
+        <source>channels.coach_muted_title</source>
+        <translation>Coach: diese Kanäle still halten</translation>
+    </message>
+    <message>
         <source>channels.none</source>
         <translation>Wähle mindestens einen Kanal.</translation>
     </message>

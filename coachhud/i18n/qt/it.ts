@@ -375,6 +375,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>L'elenco delle finestre richiede un display: {detail}</translation>
     </message>
     <message>
+        <source>channels.coach_muted_title</source>
+        <translation>Coach: tieni zitti questi canali</translation>
+    </message>
+    <message>
         <source>channels.none</source>
         <translation>Scegli almeno un canale.</translation>
     </message>

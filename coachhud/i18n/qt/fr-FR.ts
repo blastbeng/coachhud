@@ -375,6 +375,10 @@
         <translation>La liste des fenêtres nécessite un affichage : {detail}</translation>
     </message>
     <message>
+        <source>channels.coach_muted_title</source>
+        <translation>Coach : garder ces canaux silencieux</translation>
+    </message>
+    <message>
         <source>channels.none</source>
         <translation>Choisissez au moins un canal.</translation>
     </message>

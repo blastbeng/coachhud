@@ -375,6 +375,10 @@
         <translation>Списку окон нужен дисплей: {detail}</translation>
     </message>
     <message>
+        <source>channels.coach_muted_title</source>
+        <translation>Тренер: не говорить через эти каналы</translation>
+    </message>
+    <message>
         <source>channels.none</source>
         <translation>Выберите хотя бы один канал.</translation>
     </message>

@@ -375,6 +375,10 @@ Tool state: {notes}</translation>
         <translation>The window list needs a display: {detail}</translation>
     </message>
     <message>
+        <source>channels.coach_muted_title</source>
+        <translation>Coach: keep these channels quiet</translation>
+    </message>
+    <message>
         <source>channels.none</source>
         <translation>Pick at least one channel.</translation>
     </message>

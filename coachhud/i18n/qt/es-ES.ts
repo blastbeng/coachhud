@@ -375,6 +375,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>La lista de ventanas necesita una pantalla: {detail}</translation>
     </message>
     <message>
+        <source>channels.coach_muted_title</source>
+        <translation>Coach: mantener estos canales en silencio</translation>
+    </message>
+    <message>
         <source>channels.none</source>
         <translation>Elige al menos un canal.</translation>
     </message>
