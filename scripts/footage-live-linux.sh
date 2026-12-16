@@ -20,9 +20,15 @@
 # `no interactive session`), 1 setup error (no player installed, unreadable file, a URL that
 # is not http/https). `no footage available` and `no interactive session` are the brief's
 # own vocabulary for this mechanism, printed verbatim.
+#
+# Over SSH there is no display, so `--session` re-launches this same script inside the
+# logged-in desktop through `systemd-run --user --scope` and reads the verdict from
+# `<out>/session.rc` and `<out>/session.log`. That is what makes the pass startable without
+# a person typing in the desktop session; a caller that is already inside one runs directly.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+SELF=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/${0##*/}
 PY=${COACHHUD_PY:-$ROOT/.venv/bin/python}
 
 #: The declared player binaries, and nothing else. The harness starts one of these three
@@ -37,6 +43,7 @@ TITLE="CoachHUD footage"
 LAUNCH_APP=1
 OUT=
 DRY_RUN=0
+SESSION=0
 ENUMERATE_TIMEOUT=15
 
 usage() {
@@ -50,6 +57,8 @@ usage: scripts/footage-live-linux.sh --file PATH | --url URL [options]
   --title TEXT       window title, so the picker list is unambiguous (default "CoachHUD footage")
   --no-app           do not start CoachHUD; only put the footage on screen
   --out DIR          write footage.json (player, source, seconds, window state) into DIR
+  --session          re-launch inside the logged-in desktop, then read its verdict into
+                     DIR (session.log, session.rc); a no-op when a display is already there
   --dry-run          print what would run and exit 0
 USAGE
     exit 1
@@ -90,6 +99,10 @@ while [ "$#" -gt 0 ]; do
             [ "$#" -ge 2 ] || usage
             OUT=$2
             shift 2
+            ;;
+        --session)
+            SESSION=1
+            shift
             ;;
         --dry-run)
             DRY_RUN=1
@@ -170,8 +183,167 @@ if ! command -v "$PLAYER" >/dev/null 2>&1; then
     exit 1
 fi
 
+if [ "$DRY_RUN" = 1 ]; then
+    echo "footage-live: would start $PLAYER on $SOURCE_KIND '$SOURCE'"
+    echo "footage-live: window title: $TITLE"
+    echo "footage-live: seconds on screen: $SECONDS_ON_SCREEN"
+    echo "footage-live: coach: $([ "$LAUNCH_APP" = 1 ] && echo "start CoachHUD" || echo "not started")"
+    if [ "$SESSION" = 1 ] && [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        echo "footage-live: no display here, so it would re-launch inside the logged-in desktop"
+    fi
+    exit 0
+fi
+
+# --- --session: hand the pass to the logged-in desktop, then read its verdict ---------
+#
+# An SSH login has no DISPLAY and no session bus, so the window cannot exist there and
+# `no interactive session` was, until now, the end of the road: this was the one harness
+# pair no session-less caller could start. logind knows where the desktop is even when SSH
+# does not, so its variables are read for the logged-in user and handed to
+# `systemd-run --user --scope` — the same mechanism probe-remote-linux.sh and
+# visual-remote-linux.sh already use. The verdict comes back as `<out>/session.rc` plus
+# `<out>/session.log`, so a caller reads a file and an exit code, not a terminal.
+enter_session() {
+    verdict_dir=$OUT
+    if [ -n "$verdict_dir" ]; then
+        if ! mkdir -p "$verdict_dir" 2>/dev/null; then
+            echo "footage-live: cannot create $verdict_dir" >&2
+            exit 1
+        fi
+    else
+        verdict_dir=$(mktemp -d "${TMPDIR:-/tmp}/coachhud-footage-session.XXXXXX") || exit 1
+    fi
+
+    # A PENDING from here still leaves its code on disk: the caller reads the folder, and a
+    # missing file would look like a crash rather than a reasoned skip.
+    session_pending() {
+        printf '3\n' >"$verdict_dir/session.rc"
+        pending "$1"
+    }
+
+    # The guard is an environment variable, so the re-launched pass never re-launches again:
+    # two scopes would mean two windows, and this harness opens exactly one.
+    if [ "${COACHHUD_FOOTAGE_IN_SESSION:-}" = 1 ]; then
+        session_pending "no interactive session"
+    fi
+    command -v systemd-run >/dev/null 2>&1 || session_pending "no interactive session"
+    command -v loginctl >/dev/null 2>&1 || session_pending "no interactive session"
+
+    runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+    # logind lists several sessions for one user: the manager session systemd --user creates
+    # has no seat and no display, so picking the first one by number found the wrong one and
+    # reported "no interactive session" on a machine with a live desktop. The graphical
+    # session is the one with a seat.
+    sessions=$(loginctl list-sessions --no-legend 2>/dev/null |
+        awk -v u="$(id -un)" '$3 == u { print $1 }')
+    session=
+    for candidate in $sessions; do
+        if [ "$(loginctl show-session "$candidate" -p Class --value 2>/dev/null)" = user ] &&
+            [ -n "$(loginctl show-session "$candidate" -p Seat --value 2>/dev/null)" ]; then
+            session=$candidate
+            break
+        fi
+    done
+    [ -n "$session" ] || session_pending "no interactive session"
+    active=$(loginctl show-session "$session" -p Active --value 2>/dev/null || echo no)
+    session_type=$(loginctl show-session "$session" -p Type --value 2>/dev/null || echo unknown)
+    # logind reports `Display` as a bare number; DISPLAY needs the colon. GNOME on Wayland
+    # leaves it empty on the session object and only the user object carries it.
+    display=$(loginctl show-session "$session" -p Display --value 2>/dev/null || echo '')
+    [ -n "$display" ] || display=$(loginctl show-user "$(id -un)" -p Display --value 2>/dev/null || echo '')
+    case "$display" in
+        '' | *:*) ;;
+        *) display=":$display" ;;
+    esac
+    wayland=$(loginctl show-session "$session" -p WaylandDisplay --value 2>/dev/null || echo '')
+    if [ -z "$wayland" ] && [ -S "$runtime/wayland-0" ]; then
+        wayland=wayland-0
+    fi
+    if [ "$active" != yes ] || { [ -z "$display" ] && [ -z "$wayland" ]; }; then
+        session_pending "no interactive session"
+    fi
+
+    # The payload interpolates nothing: every value arrives in the environment, so a path
+    # with spaces or a quote in a title can never become shell code on the other side.
+    payload=${TMPDIR:-/tmp}/coachhud-footage-session-$$.sh
+    rm -f "$payload"
+    cat >"$payload" <<'PAYLOAD'
+#!/bin/sh
+# generated by scripts/footage-live-linux.sh -- removed after the run
+set -eu
+helper=${COACH_FOOTAGE_HELPER:?}
+set -- --seconds "${COACH_FOOTAGE_SECONDS:?}" --player "${COACH_FOOTAGE_PLAYER:?}" \
+    --title "${COACH_FOOTAGE_TITLE:?}" --out "${COACH_FOOTAGE_OUT:?}"
+if [ -n "${COACH_FOOTAGE_FILE:-}" ]; then
+    set -- --file "$COACH_FOOTAGE_FILE" "$@"
+fi
+if [ -n "${COACH_FOOTAGE_URL:-}" ]; then
+    set -- --url "$COACH_FOOTAGE_URL" "$@"
+fi
+if [ "${COACH_FOOTAGE_APP:-1}" != 1 ]; then
+    set -- "$@" --no-app
+fi
+COACHHUD_FOOTAGE_IN_SESSION=1
+export COACHHUD_FOOTAGE_IN_SESSION
+# Run through `sh`, not through the file's mode: a checkout can lose the executable bit and
+# a session pass must not fail on that.
+exec sh "$helper" "$@"
+PAYLOAD
+
+    # The session's own variables go on the command line: `systemd-run --scope` execs the
+    # command itself, so what it inherits is what the player sees, and the user manager's
+    # environment is not guaranteed to carry a display on a graphical login.
+    session_env="XDG_RUNTIME_DIR=$runtime DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime/bus"
+    if [ -n "$display" ]; then
+        session_env="$session_env DISPLAY=$display"
+    fi
+    if [ -n "$wayland" ]; then
+        session_env="$session_env WAYLAND_DISPLAY=$wayland"
+    fi
+    if [ -n "$session_type" ]; then
+        session_env="$session_env XDG_SESSION_TYPE=$session_type"
+    fi
+
+    timeout_s=$((SECONDS_ON_SCREEN + 180))
+    echo "footage-live: re-launching inside the desktop (session $session, $session_type)"
+    rc=0
+    # shellcheck disable=SC2086
+    env $session_env \
+        COACH_FOOTAGE_HELPER="$SELF" \
+        COACH_FOOTAGE_FILE="$FILE" \
+        COACH_FOOTAGE_URL="$URL" \
+        COACH_FOOTAGE_SECONDS="$SECONDS_ON_SCREEN" \
+        COACH_FOOTAGE_PLAYER="$PLAYER" \
+        COACH_FOOTAGE_TITLE="$TITLE" \
+        COACH_FOOTAGE_APP="$LAUNCH_APP" \
+        COACH_FOOTAGE_OUT="$verdict_dir" \
+        timeout "$timeout_s" systemd-run --user --scope --quiet --collect sh "$payload" \
+        >"$verdict_dir/session.log" 2>&1 || rc=$?
+    rm -f "$payload"
+    printf '%s\n' "$rc" >"$verdict_dir/session.rc"
+
+    if [ "$rc" = 0 ]; then
+        echo "footage-live: session PASS (log: $verdict_dir/session.log)"
+        exit 0
+    fi
+    if [ "$rc" = 3 ]; then
+        reason=$(sed -n 's/^footage-live: PENDING (\(.*\))$/\1/p' "$verdict_dir/session.log" | tail -n 1)
+        [ -n "$reason" ] || reason="no interactive session"
+        pending "$reason"
+    fi
+    if [ "$rc" = 124 ]; then
+        echo "footage-live: the session pass did not finish in ${timeout_s}s" >&2
+    fi
+    tail -n 20 "$verdict_dir/session.log" >&2 2>/dev/null || true
+    echo "footage-live: the session pass failed (exit $rc); see $verdict_dir/session.log" >&2
+    exit 1
+}
+
 # --- the session: no display means no window, and that is PENDING, not a failure ----
 if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    if [ "$SESSION" = 1 ]; then
+        enter_session
+    fi
     pending "no interactive session"
 fi
 
@@ -183,14 +355,6 @@ case "$PLAYER" in
     vlc) set -- "--loop" "--quiet" "--no-video-title-show" ;;
     ffplay) set -- "-loop" "0" "-autoexit" "-loglevel" "error" "-window_title" "$TITLE" ;;
 esac
-
-if [ "$DRY_RUN" = 1 ]; then
-    echo "footage-live: would start $PLAYER on $SOURCE_KIND '$SOURCE'"
-    echo "footage-live: window title: $TITLE"
-    echo "footage-live: seconds on screen: $SECONDS_ON_SCREEN"
-    echo "footage-live: coach: $([ "$LAUNCH_APP" = 1 ] && echo "start CoachHUD" || echo "not started")"
-    exit 0
-fi
 
 if [ -n "$OUT" ]; then
     if ! mkdir -p "$OUT" 2>/dev/null; then

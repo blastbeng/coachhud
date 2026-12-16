@@ -149,6 +149,32 @@ file illeggibile, URL non `http(s)`, o un player che termina prima della session
 scrive `footage.json` con player, sorgente, titolo, secondi, se la finestra è stata enumerata e
 se l'app è stata avviata.
 
+### Avviare la run da una shell senza sessione
+
+Lanciati via SSH, entrambi gli helper dicono `no interactive session` ed è corretto: su Linux il
+login non ha `DISPLAY` né bus di sessione, su Windows `sshd` parte nella sessione 0, che non ha
+window station. Per rendere la run avviabile **senza che qualcuno digiti nella sessione grafica**,
+ogni helper può passarsi al desktop dell'utente connesso e rileggere il verdetto:
+
+```console
+scripts/footage-live-linux.sh --file ./replay-corpus/racing/<slug>/source.webm --seconds 600 --session
+scripts/footage-live-win.ps1  -File .\replay-corpus\racing\<slug>\source.webm -Seconds 600 -Session
+```
+
+Il meccanismo è quello che gli script visual e probe usano già: `loginctl` dice dov'è il desktop e
+la run passa per `systemd-run --user --scope` su Linux, mentre su Windows fa lo stesso un
+`scheduled task` one-shot creato con `/it`. Due proprietà contano:
+
+- `<out>/session.rc` e `<out>/session.log` sono il contratto, non il terminale: chi chiama legge un
+  file e un exit code, e i codici sono gli stessi `0` / `3` / `1` di sopra. Un PENDING lascia il suo
+  `3` su disco, così uno skip non sembra mai un crash.
+- viene aperta una sola finestra. La run rilanciata porta `COACHHUD_FOOTAGE_IN_SESSION=1`
+  nell'ambiente, quindi non si passa al desktop una seconda volta; su Windows il task e il suo
+  payload vengono cancellati su ogni percorso.
+
+Chi è già dentro il desktop esegue direttamente: `--session` / `-Session` ha effetto solo quando
+manca il display. `--dry-run` descrive il passaggio e non avvia nulla.
+
 La sessione valutata poi gira esattamente come con un titolo reale: l'operatore guarda il
 coach, corregge un errore di ownership, e il report porta le righe della rubrica qui sotto.
 L'unica differenza è la sorgente dei pixel, e la riga del report lo dice.

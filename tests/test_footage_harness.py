@@ -272,3 +272,150 @@ def test_the_page_names_both_halves_of_the_pair() -> None:
     page = PAGE.read_text(encoding="utf-8")
     assert "scripts/footage-live-linux.sh" in page
     assert "scripts/footage-live-win.ps1" in page
+
+
+#: A `loginctl` that answers the way a graphical X11 login does, so the session branch is
+#: exercised without a desktop. Every property the helper asks for is answered explicitly:
+#: a stub that silently says nothing would make the test pass over a broken query.
+LOGINCTL_STUB = """\
+prop=
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        list-sessions) echo "  1 1000 $(id -un) seat0 tty7"; exit 0 ;;
+        show-session) shift; shift ;;
+        show-user) shift; shift ;;
+        -p) prop=$2; shift 2 ;;
+        --value) shift ;;
+        *) shift ;;
+    esac
+done
+case "$prop" in
+    Class) echo user ;;
+    Seat) echo seat0 ;;
+    Active) echo yes ;;
+    Type) echo x11 ;;
+    Display) echo 0 ;;
+    WaylandDisplay) echo '' ;;
+esac
+"""
+
+#: A `systemd-run` that runs the payload here instead of asking the user manager: the scope
+#: is a mechanism, and what the test asserts is the handoff across it.
+SYSTEMD_RUN_STUB = """\
+last=
+for argument in "$@"; do last=$argument; done
+exec sh "$last"
+"""
+
+
+#: A machine where nobody is logged in: no session to enter, which is the real PENDING.
+NO_SESSION_STUB = "exit 0\n"
+
+
+def _session_environment(tmp_path: Path, *, session: bool = True) -> dict[str, str]:
+    """A PATH with a display-less shell and a stub logind, so `--session` is exercised."""
+    env, _argv_log, _pid_log = _fake_environment(tmp_path)
+    env.pop("DISPLAY")
+    binary = Path(env["PATH"].split(":")[0])
+    # The real logind of the development machine must never answer this test: a live desktop
+    # would launch a real scope and the run would hang instead of asserting.
+    _stub(binary, "loginctl", LOGINCTL_STUB if session else NO_SESSION_STUB)
+    _stub(binary, "systemd-run", SYSTEMD_RUN_STUB)
+    return env
+
+
+def test_session_mode_hands_the_pass_to_the_desktop_and_reads_its_verdict(tmp_path: Path) -> None:
+    env = _session_environment(tmp_path)
+    clip = _footage(tmp_path)
+    out = tmp_path / "out"
+
+    result = _run(
+        env, "--file", str(clip), "--seconds", "1", "--no-app", "--session", "--out", str(out)
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "re-launching inside the desktop" in result.stdout
+    assert "footage-live: session PASS" in result.stdout
+    # The verdict is on disk, which is what a session-less caller reads.
+    assert (out / "session.rc").read_text(encoding="utf-8").strip() == "0"
+    assert "footage-live: PASS" in (out / "session.log").read_text(encoding="utf-8")
+    # The pass really ran inside: the report the inner run writes is the same folder's.
+    assert '"player": "mpv"' in (out / "footage.json").read_text(encoding="utf-8")
+    assert not (tmp_path / "fetch.txt").exists(), "the harness downloaded something"
+
+
+def test_session_mode_without_a_desktop_is_pending_and_leaves_its_code(tmp_path: Path) -> None:
+    env = _session_environment(tmp_path, session=False)
+    clip = _footage(tmp_path)
+    out = tmp_path / "out"
+
+    result = _run(
+        env, "--file", str(clip), "--seconds", "1", "--no-app", "--session", "--out", str(out)
+    )
+
+    assert result.returncode == 3
+    assert "footage-live: PENDING (no interactive session)" in result.stderr
+    assert (out / "session.rc").read_text(encoding="utf-8").strip() == "3"
+
+
+def test_a_re_launched_pass_never_re_launches_itself(tmp_path: Path) -> None:
+    env = _session_environment(tmp_path)
+    env["COACHHUD_FOOTAGE_IN_SESSION"] = "1"
+    clip = _footage(tmp_path)
+
+    result = _run(env, "--file", str(clip), "--seconds", "1", "--no-app", "--session")
+
+    assert result.returncode == 3
+    assert "PENDING (no interactive session)" in result.stderr
+    # No scope was created: exactly one window is the contract, and a second scope is two.
+    assert "re-launching inside the desktop" not in result.stdout
+
+
+def test_the_session_payload_interpolates_nothing(tmp_path: Path) -> None:
+    text = LINUX.read_text(encoding="utf-8")
+    # The generated payload is a quoted heredoc, so every value crosses as environment.
+    assert "cat >\"$payload\" <<'PAYLOAD'" in text
+    for name in (
+        "COACH_FOOTAGE_HELPER",
+        "COACH_FOOTAGE_FILE",
+        "COACH_FOOTAGE_URL",
+        "COACH_FOOTAGE_SECONDS",
+        "COACH_FOOTAGE_PLAYER",
+        "COACH_FOOTAGE_TITLE",
+        "COACH_FOOTAGE_OUT",
+    ):
+        assert name in text, name
+    assert "COACHHUD_FOOTAGE_IN_SESSION" in text
+    # The scope is the mechanism, and the verdict files are the contract.
+    assert "systemd-run --user --scope" in text
+    assert "session.rc" in text
+    assert "session.log" in text
+    # `--session` is a documented flag of this helper, not a hidden mode.
+    assert "--session" in text.split("USAGE")[0]
+
+
+def test_the_windows_helper_can_enter_the_session_too() -> None:
+    """The pair answers the same question on Windows: a one-shot task, then a verdict file."""
+    text = WINDOWS.read_text(encoding="utf-8")
+    assert "[switch]$Session" in text
+    # The task runs inside the logged-in session, and it is deleted on every path.
+    assert "schtasks /create" in text
+    assert "/it /f" in text
+    assert "schtasks /run" in text
+    assert "schtasks /delete" in text
+    assert "$env:COACHHUD_FOOTAGE_IN_SESSION" in text
+    # The verdict is the contract, not the console.
+    assert "'session.rc'" in text or "session.rc" in text
+    assert "session.log" in text
+    # Same PENDING vocabulary as the Linux half, and the same codes.
+    assert "Write-Pending $reason" in text
+    assert "Write-Pending 'no interactive session'" in text
+
+
+def test_both_halves_document_the_session_flag() -> None:
+    linux = LINUX.read_text(encoding="utf-8")
+    windows = WINDOWS.read_text(encoding="utf-8")
+    assert "--session" in linux.split("USAGE")[0], "the Linux usage must list --session"
+    assert "-Session" in windows.split("[CmdletBinding()]")[0], (
+        "the Windows help must list -Session"
+    )

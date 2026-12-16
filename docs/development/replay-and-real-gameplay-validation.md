@@ -146,6 +146,32 @@ unreadable file, a URL that is not `http(s)`, or a player that exits before the 
 `--out DIR` writes `footage.json` with the player, the source, the title, the seconds, whether
 the window was enumerated and whether the app was started.
 
+### Starting the pass from a session-less shell
+
+Started over SSH, both helpers say `no interactive session` and that is correct: on Linux the
+login has no `DISPLAY` and no session bus, on Windows `sshd` spawns in session 0, which has no
+window station. To make the pass startable **without a person typing in the desktop session**,
+each helper can hand itself over to the logged-in desktop and read the verdict back:
+
+```console
+scripts/footage-live-linux.sh --file ./replay-corpus/racing/<slug>/source.webm --seconds 600 --session
+scripts/footage-live-win.ps1  -File .\replay-corpus\racing\<slug>\source.webm -Seconds 600 -Session
+```
+
+The mechanism is the one the visual and probe scripts already use: `loginctl` reports where the
+desktop is and the pass runs through `systemd-run --user --scope` on Linux, while a one-shot
+`scheduled task` created with `/it` does the same on Windows. Two properties matter:
+
+- `<out>/session.rc` and `<out>/session.log` are the contract, not the terminal: the caller reads
+  a file and an exit code, and the codes are the same `0` / `3` / `1` as above. A PENDING leaves
+  its `3` on disk, so a skip never looks like a crash.
+- exactly one window is opened. The re-launched pass carries
+  `COACHHUD_FOOTAGE_IN_SESSION=1` in its environment, so it never hands itself over a second
+  time; on Windows the task and its payload are deleted on every path.
+
+A caller that already sits inside the desktop runs directly: `--session` / `-Session` only takes
+effect when there is no display. `--dry-run` describes the handoff and starts nothing.
+
 The scored session then runs exactly as it does with a real title: the operator watches the
 coach, corrects one ownership mistake, and the report carries the rubric lines below. The one
 difference is the source of the pixels, and that is stated in the report line.
