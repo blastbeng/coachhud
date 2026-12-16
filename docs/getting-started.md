@@ -30,7 +30,9 @@ The first start is a short walkthrough on big cards, and it writes nothing until
 6. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard.
 7. **Built-in tools** — web search and memory, both **on** by default, with what each one does and
    what leaves the machine, one click to switch either off; MCP tools stay off until you add a
-   server, because they run third-party code.
+   server, because they run third-party code. The step also says what *on* means right now: a fresh
+   install has no search backend and reads `needs setup`, and **Configure SearXNG** opens one URL
+   field plus a **Test** button in place, so the first ask can already search.
 
 The window opens on the daily surface: a top bar with what is attached and what answers, the
 attached window with its live preview and state, the last answer with **Copy**, one question box
