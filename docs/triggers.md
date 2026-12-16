@@ -79,6 +79,24 @@ Saving the settings re-registers the accelerator immediately: the old combinatio
 and the new one bound, so the page never describes a process that no longer exists. Closing the
 window releases it, so the game gets the combination back.
 
+### Silencing the voice without alt-tabbing
+
+```toml
+[triggers]
+stop_hotkey = "Ctrl+Alt+S"   # empty means no hotkey; the Stop control always works
+```
+
+The voice is a delivery channel, and a player whose window sits behind the game cannot reach the
+*Stop* control. `triggers.stop_hotkey` is a second accelerator, registered on its own, that cuts
+the answer being spoken and nothing else: it opens no request, it spends no tokens and it never
+touches the game. The same rules apply as for `ask_hotkey` — one modifier plus one key, canonical
+form printed by `--triggers`, refused combinations reported and non-fatal — and the *Triggers*
+page shows both registrations separately, so a stop hotkey that Windows refused is visible instead
+of silently missing.
+
+A *Stop the voice* line with no accelerator (`triggers.stop_hotkey` empty) is the normal case:
+the button in the answer header is the control, the hotkey is an accelerator on top of it.
+
 ## The coach loop
 
 The coach is what CoachHUD is for. While a window is attached it observes the screen on its

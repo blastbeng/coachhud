@@ -622,6 +622,7 @@
   "triggers.hotkey_refused": "Сочетание {combo} отклонено: {reason}",
   "triggers.hotkey_unavailable": "Сочетание {combo} настроено, но здесь недоступно: {reason}",
   "triggers.online": "Этот профиль помечен как онлайн: тренер продолжает читать экран во время живого матча. Приложение не играет за вас, а условия игры остаются вашей ответственностью.",
+  "triggers.stop_hotkey_label": "Остановить голос: {state}",
   "unit.chars": "символов",
   "unit.megabytes": "МБ",
   "unit.seconds": "с",

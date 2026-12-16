@@ -610,6 +610,7 @@
   "triggers.hotkey_refused": "Die Tastenkombination {combo} wurde abgelehnt: {reason}",
   "triggers.hotkey_unavailable": "Die Tastenkombination {combo} ist konfiguriert, hier aber nicht verfügbar: {reason}",
   "triggers.online": "Dieses Profil ist als online markiert: Der Coach liest den Bildschirm während eines Live-Matches weiter. Die App spielt nicht für dich, und die Bedingungen des Spiels bleiben deine Verantwortung.",
+  "triggers.stop_hotkey_label": "Stimme stoppen: {state}",
   "unit.chars": "Zeichen",
   "unit.megabytes": "MB",
   "unit.seconds": "s",

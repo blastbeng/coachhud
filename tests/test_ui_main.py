@@ -641,8 +641,10 @@ def attached_config(tmp_path, **values) -> Config:
     return config
 
 
-def trigger_window(tmp_path, config=None, *, asker=None, backend=None, clock=None) -> MainWindow:
-    """Build the window with a recording backend and a hand-advanced clock."""
+def trigger_window(
+    tmp_path, config=None, *, asker=None, backend=None, clock=None, stop_backend=None
+) -> MainWindow:
+    """Build the window with recording backends and a hand-advanced clock."""
     asked: list[str] = []
 
     def recording(question: str, **toggles: bool) -> Outcome:
@@ -658,6 +660,7 @@ def trigger_window(tmp_path, config=None, *, asker=None, backend=None, clock=Non
         window_state=lambda: GAME,
         path=tmp_path / "config.toml",
         hotkey_backend=backend if backend is not None else RecordingHotkey(),
+        stop_hotkey_backend=stop_backend if stop_backend is not None else RecordingHotkey(),
         trigger_threaded=False,
         trigger_clock=clock if clock is not None else ManualClock(),
         coach_probe=probe.peek,
@@ -694,6 +697,38 @@ def test_the_accelerator_asks_through_the_same_path_as_the_button(app, tmp_path)
     assert window.asked == [""]
     assert "Left, past the arch" in window.answer.toPlainText()
     assert window.ask_status.text()
+
+
+def test_the_stop_accelerator_is_registered_and_silences_the_voice(app, tmp_path) -> None:
+    config = attached_config(tmp_path, **{"triggers.stop_hotkey": "Ctrl+Alt+S"})
+    stop_backend = RecordingHotkey()
+    window = trigger_window(tmp_path, config, stop_backend=stop_backend)
+
+    # The stop accelerator has its own registration: pressing it must never open a
+    # request, only cut the voice the player is hearing.
+    assert stop_backend.bound is not None
+    assert stop_backend.bound.text == "Ctrl+Alt+S"
+    assert window.trigger.stop_hotkey_state()["state"] == "bound"
+    assert window.trigger_stop_hotkey_state.text() == (
+        "Stop the voice: Hotkey Ctrl+Alt+S is bound through recording."
+    )
+
+    stop_backend.callback()
+    QApplication.processEvents()
+    assert window.asked == []
+    assert window.status.text() == window.translator.text("voice.stopped")
+
+
+def test_the_stop_accelerator_is_typed_into_the_triggers_form(app, tmp_path) -> None:
+    from PySide6.QtTest import QTest
+
+    window = trigger_window(tmp_path)
+    field = window.triggers_form.widgets["stop_hotkey"]
+    field.clear()
+    QTest.keyClicks(field, "Ctrl+Alt+S")
+    window.save()
+
+    assert window.config.get("triggers.stop_hotkey") == "Ctrl+Alt+S"
 
 
 def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> None:

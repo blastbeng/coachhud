@@ -610,6 +610,7 @@
   "triggers.hotkey_refused": "El atajo {combo} fue rechazado: {reason}",
   "triggers.hotkey_unavailable": "El atajo {combo} está configurado pero no está disponible aquí: {reason}",
   "triggers.online": "Este perfil está marcado como en línea: el entrenador sigue leyendo la pantalla durante una partida en línea. La aplicación no juega por ti y las condiciones del juego siguen siendo tu responsabilidad.",
+  "triggers.stop_hotkey_label": "Detener la voz: {state}",
   "unit.chars": "caracteres",
   "unit.megabytes": "MB",
   "unit.seconds": "s",

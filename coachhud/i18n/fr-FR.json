@@ -610,6 +610,7 @@
   "triggers.hotkey_refused": "Le raccourci {combo} a été refusé : {reason}",
   "triggers.hotkey_unavailable": "Le raccourci {combo} est configuré mais indisponible ici : {reason}",
   "triggers.online": "Ce profil est marqué en ligne : le coach continue de lire l'écran pendant une partie en ligne. L'application ne joue pas à votre place et les conditions du jeu restent votre responsabilité.",
+  "triggers.stop_hotkey_label": "Couper la voix : {state}",
   "unit.chars": "caractères",
   "unit.megabytes": "MB",
   "unit.seconds": "s",

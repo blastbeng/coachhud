@@ -136,6 +136,7 @@ Ask now is always a click; the hotkey and continuous mode are optional.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `triggers.ask_hotkey` | accelerator | `""` | Optional accelerator for Ask now, e.g. Ctrl+Alt+H; empty means no hotkey. |
+| `triggers.stop_hotkey` | accelerator | `""` | Optional accelerator that silences the voice, e.g. Ctrl+Alt+S; empty means no hotkey, and the Stop control in the window always works. |
 | `triggers.ask_min_interval_s` | number — min 0, max 120 | `2.0` | Minimum seconds between two asks; extra clicks and key presses are ignored. |
 | `triggers.continuous_enabled` | boolean | `true` | Coach the player on a timer: look at the window again and say what to do next. On by default, on every profile, and switched off from the main window. |
 | `triggers.paused_profiles` | list of strings | `[]` | Profiles whose coach the player paused. A pause is remembered across restarts and is per profile, so resuming one game never resumes another. |

@@ -140,6 +140,9 @@ class MainWindow(QWidget):
     #: the answer widgets belong to the interface thread and nowhere else.
     triggered_answered = Signal(object)
     triggered_failed = Signal(str)
+    #: The stop accelerator fires on the hotkey pump thread; the voice belongs to the
+    #: interface thread, so the click is posted here instead of cutting audio in place.
+    stop_voice_requested = Signal()
 
     def __init__(
         self,
@@ -156,6 +159,7 @@ class MainWindow(QWidget):
         server_manager_factory: Callable[[], Any] | None = None,
         delivery: Any = None,
         hotkey_backend: Any = None,
+        stop_hotkey_backend: Any = None,
         trigger_threaded: bool = True,
         trigger_clock: Callable[[], float] | None = None,
         coach_probe: Callable[[], Any] | None = None,
@@ -182,6 +186,7 @@ class MainWindow(QWidget):
         # bound accelerator.
         self.trigger: TriggerController | None = None
         self._trigger_backend = hotkey_backend
+        self._stop_trigger_backend = stop_hotkey_backend
         self._trigger_threaded = trigger_threaded
         self._trigger_clock = trigger_clock or time.monotonic
         self._trigger_toggles: dict[str, bool] = {}
@@ -263,6 +268,7 @@ class MainWindow(QWidget):
             box.toggled.connect(self._remember_toggles)
         self.triggered_answered.connect(self._on_answered)
         self.triggered_failed.connect(self._on_failed)
+        self.stop_voice_requested.connect(self.stop_speaking)
         self._build_triggers()
 
         self._timer = QTimer(self)
@@ -982,6 +988,10 @@ class MainWindow(QWidget):
         self.trigger_hotkey_state = QLabel(triggers_page)
         self.trigger_hotkey_state.setWordWrap(True)
         self.trigger_hotkey_state.setProperty("role", "muted")
+        self.trigger_stop_hotkey_state = QLabel(triggers_page)
+        self.trigger_stop_hotkey_state.setObjectName("stopHotkeyState")
+        self.trigger_stop_hotkey_state.setWordWrap(True)
+        self.trigger_stop_hotkey_state.setProperty("role", "muted")
         self.trigger_continuous_state = QLabel(triggers_page)
         self.trigger_continuous_state.setWordWrap(True)
         self.trigger_continuous_state.setProperty("role", "muted")
@@ -991,6 +1001,7 @@ class MainWindow(QWidget):
         self.trigger_continuous_button.setProperty("variant", "primary")
         self.trigger_continuous_button.clicked.connect(self.toggle_continuous)
         triggers_layout.addWidget(self.trigger_hotkey_state)
+        triggers_layout.addWidget(self.trigger_stop_hotkey_state)
         triggers_layout.addWidget(self.trigger_continuous_state)
         triggers_layout.addWidget(self.trigger_continuous_button)
         self.online_warning_page = QLabel(triggers_page)
@@ -1905,6 +1916,9 @@ class MainWindow(QWidget):
             self.config,
             self._triggered_ask,
             hotkey_backend=self._trigger_backend,
+            stop_hotkey_backend=self._stop_trigger_backend,
+            # Emitted, never called: the pump thread does not own the audio channel.
+            stop_voice=lambda: self.stop_voice_requested.emit(),
             clock=self._trigger_clock,
             threaded=self._trigger_threaded,
             probe=self.coach_probe,
@@ -2090,6 +2104,24 @@ class MainWindow(QWidget):
         hotkey_text = self.translator.text(
             key, combo=state["combo"], reason=state["reason"], backend=state["reason"]
         )
+        stop_state = trigger.stop_hotkey_state()
+        stop_key = {
+            "none": "triggers.hotkey_none",
+            "invalid": "triggers.hotkey_invalid",
+            "unavailable": "triggers.hotkey_unavailable",
+            "refused": "triggers.hotkey_refused",
+            "bound": "triggers.hotkey_bound",
+            "configured": "triggers.hotkey_configured",
+        }[stop_state["state"]]
+        stop_hotkey_text = self.translator.text(
+            "triggers.stop_hotkey_label",
+            state=self.translator.text(
+                stop_key,
+                combo=stop_state["combo"],
+                reason=stop_state["reason"],
+                backend=stop_state["reason"],
+            ),
+        )
         status = trigger.continuous.status()
         if status.state == RUNNING:
             key = {
@@ -2120,12 +2152,17 @@ class MainWindow(QWidget):
         else:
             continuous_text = self.translator.text("triggers.continuous_off")
         self.trigger_hotkey_state.setText(hotkey_text)
+        self.trigger_stop_hotkey_state.setText(stop_hotkey_text)
         self.trigger_continuous_state.setText(continuous_text)
         self.trigger_continuous_button.setText(
             self.translator.text("coach.stop" if status.state == RUNNING else "coach.start")
         )
         self._paint_coach(status)
-        return {"hotkey": hotkey_text, "continuous": continuous_text}
+        return {
+            "hotkey": hotkey_text,
+            "stop_hotkey": stop_hotkey_text,
+            "continuous": continuous_text,
+        }
 
     def local_runtime(self) -> Any:
         """Return the one local runtime of the window, building it on first use.

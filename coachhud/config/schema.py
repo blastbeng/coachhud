@@ -557,6 +557,13 @@ SECTIONS: tuple[Section, ...] = (
                 "Optional accelerator for Ask now, e.g. Ctrl+Alt+H; empty means no hotkey.",
             ),
             Field(
+                "stop_hotkey",
+                "hotkey",
+                "",
+                "Optional accelerator that silences the voice, e.g. Ctrl+Alt+S; empty means no "
+                "hotkey, and the Stop control in the window always works.",
+            ),
+            Field(
                 "ask_min_interval_s",
                 "float",
                 2.0,
