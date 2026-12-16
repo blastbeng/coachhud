@@ -6,6 +6,7 @@ Implements the three endpoints the app talks to — ``/health``, ``/v1/models`` 
 manager passes, so the real argv path is exercised without a model or a GPU.
 
     fake_llama_server.py --host 127.0.0.1 --port 9000 --api-key k [--fail] [--slow N]
+                         [--record <path>]
 
 ``--fail`` exits with code 3 instead of serving, which is how a crash is simulated;
 ``--slow N`` answers the first N health checks with 503, so readiness is observable.
@@ -20,7 +21,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-STATE = {"slow": 0, "key": ""}
+STATE = {"slow": 0, "key": "", "record": ""}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -73,6 +74,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/chat/completions" or not self._authorised():
             self._send(404, {"error": "not found"})
             return
+        if STATE["record"]:
+            # ``--record`` keeps the last request on disk so a test can assert on what really
+            # went over the wire (the image block the adapter built), not on what it assumes.
+            with open(STATE["record"], "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
         if payload.get("stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -118,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tensor-split", default="")
     parser.add_argument("--fail", action="store_true", help="exit 3 instead of serving")
     parser.add_argument("--slow", type=int, default=0, help="answer N health checks with 503")
+    parser.add_argument("--record", default="", help="write the last chat request to this path")
     args, _unknown = parser.parse_known_args(argv)
 
     if args.fail:
@@ -126,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
 
     STATE["slow"] = int(args.slow)
     STATE["key"] = args.api_key
+    STATE["record"] = args.record
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"[fake] listening on {args.host}:{server.server_address[1]}", flush=True)
     thread = threading.Thread(target=server.serve_forever, daemon=True)

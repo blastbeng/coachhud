@@ -7,7 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The tracker the learning clause promises: a region keeps its identity across ticks.** The
+  brief says objects detected in the frame get a stable id across ticks, and that `observed-by-app`
+  means identity and geometry established by the tracker — but nothing in the product produced such
+  a fact, so every learned fact was a correction and the page that documents the tracker described
+  code that did not exist. `coachhud/triggers/tracker.py` reduces each frame to a 24×24 grid of mean
+  colours, marks the cells that moved, clusters them into regions and matches a region to the
+  previous tick by centroid distance; a track survives 20 s without a match, earns a learned fact
+  only after three matched ticks, and at most three of them ride in `{{observation}}` as identity and
+  geometry, never as a name. The policy carries them into the observation block and the controller
+  turns a persistent one into a session fact whose source is `observed-by-app`. Proven by
+  `tests/test_coach_tracker.py` (15 tests) and inventoried as `learning.tracker_identity`.
+
 ### Fixed
+
+- **Offline parity was asserted, never proved: no test ran the loop on the bundled engine.**
+  The brief asks for *offline parity PASS* and for "the offline script runs against the fake
+  llama-server with zero network calls", but every loop test replaced the provider with an
+  in-process object, so the wire, the image block and the "nothing leaves the machine" promise
+  were untested — a cloud fallback would have passed every gate. `tests/test_coach_offline.py`
+  now spawns `tests/fixtures/fake_llama_server.py` on a loopback port, points the real
+  `openai_compatible` adapter at it and proves on the server's own copy of the payload that a
+  coaching tick sends the frame as a JPEG image block and carries the observation, the rolling
+  window and the earlier advice in the same fenced blocks the cloud path uses; that the ask box
+  answers the same engine; that every socket the tick opens is loopback; and that a server that
+  is not listening is a typed `PipelineError` with a silent channel instead of a traceback. The
+  fixture gained `--record <path>` for the wire assertion. Inventoried as
+  `coaching.offline_parity`.
 
 - **`--help` and the package description presented a question box, not the coach.** The first
   sentence a stranger reads was "Pick a window, ask a vision model, get advice without leaving the
