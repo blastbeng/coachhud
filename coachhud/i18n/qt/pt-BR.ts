@@ -600,7 +600,11 @@ Estado das ferramentas: {notes}</translation>
     </message>
     <message>
         <source>learning.forgotten</source>
-        <translation>Esquecidos: {count} fato(s).</translation>
+        <translation>Esquecidos: {count} fatos.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten_one</source>
+        <translation>Esquecidos: {count} fato.</translation>
     </message>
     <message>
         <source>learning.no_selection</source>
@@ -636,7 +640,7 @@ Estado das ferramentas: {notes}</translation>
     </message>
     <message>
         <source>learning.shown</source>
-        <translation>{shown} fato(s); {stats}</translation>
+        <translation>{shown} exibidos; {stats}</translation>
     </message>
     <message>
         <source>learning.teach_stored</source>

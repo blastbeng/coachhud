@@ -600,7 +600,11 @@
     </message>
     <message>
         <source>learning.forgotten</source>
-        <translation>Oubliés : {count} fait(s).</translation>
+        <translation>Oubliés : {count} faits.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten_one</source>
+        <translation>Oubliés : {count} fait.</translation>
     </message>
     <message>
         <source>learning.no_selection</source>
@@ -636,7 +640,7 @@
     </message>
     <message>
         <source>learning.shown</source>
-        <translation>{shown} fait(s) ; {stats}</translation>
+        <translation>{shown} affichés ; {stats}</translation>
     </message>
     <message>
         <source>learning.teach_stored</source>

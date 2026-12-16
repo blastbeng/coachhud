@@ -600,7 +600,19 @@
     </message>
     <message>
         <source>learning.forgotten</source>
-        <translation>Забыто: {count} факт(ов).</translation>
+        <translation>Забыто: {count} фактов.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten_few</source>
+        <translation>Забыто: {count} факта.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten_many</source>
+        <translation>Забыто: {count} фактов.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten_one</source>
+        <translation>Забыто: {count} факт.</translation>
     </message>
     <message>
         <source>learning.no_selection</source>
@@ -636,7 +648,7 @@
     </message>
     <message>
         <source>learning.shown</source>
-        <translation>{shown} факт(ов); {stats}</translation>
+        <translation>показано {shown}; {stats}</translation>
     </message>
     <message>
         <source>learning.teach_stored</source>

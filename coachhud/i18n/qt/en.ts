@@ -600,7 +600,11 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>learning.forgotten</source>
-        <translation>Forgotten: {count} fact(s).</translation>
+        <translation>Forgotten: {count} facts.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten_one</source>
+        <translation>Forgotten: {count} fact.</translation>
     </message>
     <message>
         <source>learning.no_selection</source>
@@ -636,7 +640,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>learning.shown</source>
-        <translation>{shown} fact(s); {stats}</translation>
+        <translation>{shown} shown; {stats}</translation>
     </message>
     <message>
         <source>learning.teach_stored</source>
