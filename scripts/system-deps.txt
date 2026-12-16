@@ -25,12 +25,12 @@ libxcb-render-util0    # render utilities used by the xcb plugin, >=0.3.9
 libxcb-shape0          # click-through and shaped overlay windows, >=1.13
 libxcb-xinerama0       # multi-monitor geometry for panel placement, >=1.13
 libxcb-xkb1            # XKB support in the xcb plugin, >=1.13
-libx11-6               # XGetImage through mss, the X11 capture path, >=1.6
+libx11-6               # XGetImage through mss and XGrabKey for the optional hotkey, >=1.6
 libx11-xcb1            # Xlib/XCB bridge used by Qt, >=1.6
 libxext6               # X extensions mss relies on, >=1.3
 
 # --- Wayland: the desktop portals the capture path talks to ---
-xdg-desktop-portal     # org.freedesktop.portal.Screenshot over D-Bus, >=1.16
+xdg-desktop-portal     # portal.Screenshot (capture) and portal.GlobalShortcuts (hotkey), >=1.16
 
 # --- Gates and tests ---
 xvfb                   # headless X11 server for the capture end-to-end check, >=21.1

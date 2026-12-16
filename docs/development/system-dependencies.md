@@ -40,8 +40,8 @@ libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links ag
 | `libxcb-icccm4`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-render-util0`, `libxcb-xkb1` | The rest of the `xcb` plugin's link-time dependencies. |
 | `libxcb-randr0`, `libxcb-xinerama0` | Monitor geometry, used to place the panel on the right screen. |
 | `libxcb-shape0` | Shaped and click-through overlay windows. |
-| `libx11-6`, `libx11-xcb1`, `libxext6` | `XGetImage` through `mss`, the X11 capture path, and the Xlib/XCB bridge. |
-| `xdg-desktop-portal` | `org.freedesktop.portal.Screenshot` over D-Bus, the Wayland capture path. |
+| `libx11-6`, `libx11-xcb1`, `libxext6` | `XGetImage` through `mss` and `XGrabKey` for the optional hotkey (the X11 capture path), and the Xlib/XCB bridge. |
+| `xdg-desktop-portal` | `org.freedesktop.portal.Screenshot` over D-Bus (the Wayland capture path) and `org.freedesktop.portal.GlobalShortcuts` (the Wayland hotkey, when your desktop backend implements it). |
 | `xvfb`, `x11-utils` | Gates only: a headless X server and `xmessage`, a real client the capture check attaches to. |
 
 The desktop's own portal *backend* (`xdg-desktop-portal-gnome`,
