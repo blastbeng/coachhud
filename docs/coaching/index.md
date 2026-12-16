@@ -214,7 +214,7 @@ The pause reasons are fixed, because a pause must never look like a crash:
 | `exclusive fullscreen` | The grabber produced no frame and the window covers its whole monitor, read from the window geometry. | Switch the game to borderless: the coach retries alone. |
 | `provider unreachable (retrying in Ns)` | A typed provider failure. | The loop retries alone after the delay. |
 | `budget exhausted` | The session spend ceiling was reached. | Raise the ceiling or start a new session. |
-| `safe-mode` | Safe mode forces every optional subsystem off. | Leave safe mode. |
+| `safe-mode` | Safe mode forces every optional subsystem off. The loop enters this pause before its first tick, so nothing is captured, and the switch cannot lift it. | Leave safe mode. |
 | `model unloaded` | The server manager unloaded the bundled model to free memory, and the loop is told at once instead of waiting for a request to fail. | The retry returns to observing and the next ask starts the server again. |
 | `needs setup` | No usable model is configured. | Finish the model setup. |
 

@@ -1082,6 +1082,10 @@
     - tests/test_coach_policy.py::test_the_fullscreen_condition_is_a_typed_pause_not_a_matched_message
     - tests/test_coach_policy.py::test_a_fullscreen_grab_pauses_the_coach_with_its_own_reason
     - tests/test_capture.py::test_a_minimized_or_full_monitor_window_is_classified_from_geometry
+    - tests/test_triggers.py::test_safe_mode_holds_the_coach_paused_with_its_reason_instead_of_starting_it
+    - tests/test_ui_main.py::test_safe_mode_shows_the_coach_paused_with_its_reason
+    - scripts/qa-walk.py#shell.safe_mode
+    - scripts/qa-walk.py#shell.safe_mode_release
     - tests/test_capture.py::test_a_failed_grab_returns_the_error_the_window_state_explains
     - tests/test_capture.py::test_the_fullscreen_error_asks_for_borderless_instead_of_a_generic_failure
     - tests/test_ui_main.py::test_unloading_the_bundled_model_pauses_the_coach_before_any_request

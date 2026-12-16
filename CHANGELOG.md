@@ -24,6 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Safe mode started the coach anyway, so the `safe-mode` pause the brief lists did not exist.** The
+  clause names `safe-mode` among the typed automatic pauses with a visible reason, and the coaching
+  page says the only way out is leaving safe mode — but the window showed `armed` and the timer ran:
+  `TriggerController` asked for `pause_for(PAUSE_SAFE_MODE)` before the loop existed, which was a
+  no-op on a timer in the `off` state, and then started the loop unconditionally. The pause is now the
+  starting state: `ContinuousMode` carries `safe_mode`, `start()` holds the loop in `paused
+  (safe-mode)` instead of running it, `resume()` declines while the cause is safe mode, and the
+  indicator says *Paused: safe-mode* with the control that cannot lift it. Leaving safe mode builds a
+  new controller and arms the coach again with no extra click. Proved by
+  `tests/test_triggers.py::test_safe_mode_holds_the_coach_paused_with_its_reason_instead_of_starting_it`,
+  `tests/test_ui_main.py::test_safe_mode_shows_the_coach_paused_with_its_reason` and the two new walk
+  steps `shell.safe_mode` / `shell.safe_mode_release` (the walk is now 46 steps), and inventoried
+  under `coaching.typed_pause`.
+
 - **The vision verdict died with the process, so "asked once" was once per run.** The clause says an
   `unknown` capability is probed once with a tiny generated image and the verdict is remembered per
   provider and model in `provider.vision_probed`; `ensure_vision` did store it in the tree, but

@@ -73,6 +73,9 @@ STOPPED = "stopped"
 MIN_INTERVAL_S = 1
 MAX_INTERVAL_S = 600
 
+#: What the guard, the refusal and the log say when safe mode holds the coach.
+SAFE_MODE_HELD = "safe-mode: the coach is paused until safe mode is off"
+
 #: The online-profile warning: continuous coaching stays available there, but the
 #: player is told what it costs them in a live match, once, and owns the decision.
 ONLINE_WARNING = (
@@ -320,11 +323,16 @@ class ContinuousMode:
         policy: CoachingPolicy | None = None,
         backoff_s: float = 2.0,
         armed: bool = True,
+        safe_mode: bool = False,
     ) -> None:
         self.coordinator = coordinator
         # Armed is the configuration, running is the loop: the coach is armed on every
         # profile by default, so "not started yet" must never read as "off".
         self.armed = bool(armed)
+        # Safe mode is a typed pause with a visible reason, not a loop that starts and
+        # refuses later: it holds the coach from the first tick and only leaving safe mode
+        # can release it (docs/coaching: "how it ends — leave safe mode").
+        self.safe_mode = bool(safe_mode)
         self.interval_s = max(MIN_INTERVAL_S, min(MAX_INTERVAL_S, int(interval_s)))
         # 0 means "never stop on its own": the loop is the product, and only the player (or
         # a typed automatic pause) may end it. A positive value is the player's explicit cap.
@@ -361,6 +369,8 @@ class ContinuousMode:
 
     def refusal(self) -> str:
         """Return the reason continuous mode cannot start here, or an empty string."""
+        if self.safe_mode:
+            return SAFE_MODE_HELD
         if not self.coordinator.attached():
             return "no window attached: pick one first"
         return ""
@@ -382,6 +392,11 @@ class ContinuousMode:
 
     def start(self, question: str = "") -> AskResult:
         """Arm the timer; the first ask happens on the next tick."""
+        if self.safe_mode:
+            # The loop exists and is paused with its reason, so the indicator says
+            # "paused (safe-mode)" instead of pretending the coach was never wanted.
+            self.hold(PAUSE_SAFE_MODE)
+            return AskResult(False, ASK_REFUSED, SAFE_MODE_HELD, SOURCE_CONTINUOUS)
         reason = self.refusal()
         if reason:
             with self._lock:
@@ -420,8 +435,38 @@ class ContinuousMode:
         self._pause(reason)
         return self.status()
 
+    def hold(self, reason: str) -> ContinuousStatus:
+        """Start the timer in a typed pause: armed, visible, silent until its cause ends.
+
+        Safe mode is the case this exists for. Starting the loop and pausing it later
+        would be the same thing with a window in which the coach runs, so the pause is
+        the starting state: the timer owns its thread (a later resume must find one),
+        nothing is captured and the reason is on the indicator from the first frame.
+        """
+        with self._lock:
+            if self._state in {RUNNING, PAUSED}:
+                return self.status()
+            self._state = PAUSED
+            self._reason = reason
+            self._next_at = self._clock()
+            self._stop.clear()
+            if self.policy is not None:
+                self._reason = self.policy.pause(reason)
+            if self.threaded and self._thread is None:
+                self._thread = threading.Thread(
+                    target=self._loop, name="coachhud-continuous", daemon=True
+                )
+                self._thread.start()
+        return self.status()
+
     def resume(self) -> ContinuousStatus:
-        """Continue a paused run, keeping the ask count and the observation window."""
+        """Continue a paused run, keeping the ask count and the observation window.
+
+        A pause whose cause is safe mode is not the player's to lift here: it ends when
+        safe mode is left, which is what the indicator and the docs say.
+        """
+        if self.safe_mode:
+            return self.status()
         with self._lock:
             if self._state == PAUSED:
                 self._state = RUNNING
@@ -463,6 +508,10 @@ class ContinuousMode:
 
     def describe(self) -> str:
         """Return a one-line, printable description of the continuous trigger."""
+        if self._state == PAUSED and not self._asks:
+            # Never started: "advising every 4s, 0 advice given" would be a lie about a
+            # loop that safe mode or a typed pause is holding before the first tick.
+            return f"paused: {self._reason} (profile {self.context})"
         if self._state in {RUNNING, PAUSED}:
             status = self.status()
             suffix = f", {status.suppressed} duplicate(s) suppressed" if status.suppressed else ""
@@ -712,10 +761,8 @@ class TriggerController:
             probe=probe,
             policy=self.policy,
             armed=bool(config.get("coach.enabled", True)),
+            safe_mode=bool(config.get("app.safe_mode", False)),
         )
-        # Safe mode is a typed pause, not a silent no-op: the indicator says why.
-        if bool(config.get("app.safe_mode", False)):
-            self.continuous.pause_for(PAUSE_SAFE_MODE)
         self.hotkey_backend = hotkey_backend or create_hotkey_backend()
         self.hotkey: Hotkey | None = None
         self.hotkey_error = ""
@@ -871,7 +918,10 @@ class TriggerController:
     def start(self) -> str:
         """Bind both accelerators and arm continuous mode when the config asks for it."""
         notes = [self.bind_hotkey(), self.bind_stop_hotkey()]
-        if self.config.get("coach.enabled") and self.continuous.state == OFF:
+        # Safe mode holds the coach visibly even when the file still says
+        # ``coach.enabled = true``: "paused (safe-mode)" is the state, "off" would be a lie.
+        wanted = bool(self.config.get("coach.enabled")) or self.continuous.safe_mode
+        if wanted and self.continuous.state == OFF:
             result = self.continuous.start("")
             notes.append(
                 "continuous mode started"

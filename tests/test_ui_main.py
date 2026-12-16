@@ -887,6 +887,51 @@ def test_the_stop_accelerator_is_typed_into_the_triggers_form(app, tmp_path) -> 
     assert window.config.get("coach.stop_hotkey") == "Ctrl+Alt+S"
 
 
+def test_safe_mode_shows_the_coach_paused_with_its_reason(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.triggers import PAUSED, RUNNING
+
+    clock = ManualClock()
+    window = trigger_window(
+        tmp_path, attached_config(tmp_path, **{"app.safe_mode": True}), clock=clock
+    )
+
+    # The contract lists `safe-mode` among the typed pauses with a visible reason, and the
+    # docs say it ends by leaving safe mode. A window that shows "off" instead, or that lets
+    # the timer run, would be the bug this test exists for.
+    assert window.trigger.continuous.state == PAUSED
+    assert window.trigger.continuous.reason == "safe-mode"
+    assert window.coach_state.text() == "Paused: safe-mode"
+    assert window.coach_button.text() == "Start the coach"
+    assert window.safe_mode_note.isVisible() or window.safe_mode_note.text()
+
+    # Nothing is captured and nothing is asked, however many ticks the timer would fire.
+    for _ in range(4):
+        clock.advance(30)
+        assert not window.trigger.continuous.tick().accepted
+    QApplication.processEvents()
+    assert window.asked == []
+
+    # The switch is one control, and this pause is not the player's to lift: the click keeps
+    # the typed reason on the indicator instead of starting a loop safe mode forbids.
+    QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert window.trigger.continuous.state == PAUSED
+    assert window.coach_state.text() == "Paused: safe-mode"
+    # And the click did not turn it into a user pause the next profile load would honour.
+    assert window.config.active_profile not in window.config.get("coach.paused_profiles", [])
+
+    # Leaving safe mode is what releases it: the same file without the flag starts normally.
+    window.trigger.close()
+    released = trigger_window(
+        tmp_path, attached_config(tmp_path, **{"app.safe_mode": False}), clock=clock
+    )
+    assert released.trigger.continuous.state == RUNNING
+    released.trigger.close()
+
+
 def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest

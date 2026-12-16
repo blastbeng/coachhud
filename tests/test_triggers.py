@@ -296,6 +296,50 @@ def test_continuous_mode_needs_an_attached_window() -> None:
     assert "no window attached" in result.reason
 
 
+def test_safe_mode_holds_the_coach_paused_with_its_reason_instead_of_starting_it() -> None:
+    # ``safe-mode`` is one of the typed pauses the contract lists with a visible reason, and
+    # the only way out is leaving safe mode. Starting the loop and pausing it afterwards
+    # would run the coach for the time it takes to notice, so the pause is the first state.
+    asked: list[str] = []
+    clock = ManualClock()
+    mode = ContinuousMode(
+        coordinator(asked, clock=clock), clock=clock, threaded=False, safe_mode=True
+    )
+
+    result = mode.start()
+
+    assert not result.accepted
+    assert "safe mode" in result.reason
+    assert mode.state == PAUSED
+    assert mode.reason == "safe-mode"
+    assert mode.display == "paused"
+    assert mode.describe().startswith("paused: safe-mode")
+    # Nothing is captured and nothing is asked while it is held.
+    for _ in range(5):
+        clock.advance(30)
+        assert not mode.tick().accepted
+    assert asked == []
+    # The switch cannot lift it: leave safe mode instead.
+    assert mode.resume().state == PAUSED
+    assert mode.reason == "safe-mode"
+    assert not mode.tick().accepted
+    assert asked == []
+
+
+def test_leaving_safe_mode_is_what_releases_the_coach() -> None:
+    asked: list[str] = []
+    clock = ManualClock()
+    # A new controller is built when the configuration is saved, which is what leaving safe
+    # mode does: the same loop starts normally once the flag is off.
+    clock.advance(4)
+    mode = ContinuousMode(coordinator(asked, clock=clock), clock=clock, threaded=False)
+    assert mode.start().accepted
+    assert mode.state == RUNNING
+    assert mode.tick().accepted
+    mode.coordinator.wait_idle(2.0)
+    assert asked == [COACH_QUESTION]
+
+
 def test_continuous_mode_asks_on_the_interval_and_stops_at_the_cap() -> None:
     asked: list[str] = []
     clock = ManualClock()

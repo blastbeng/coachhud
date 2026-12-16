@@ -2350,9 +2350,14 @@ class MainWindow(QWidget):
             self._remember_pause(True)
             self._log.info("coach paused by the player")
         elif trigger.continuous.state == PAUSED:
-            trigger.continuous.resume()
-            self._remember_pause(False)
-            self._log.info("coach resumed by the player")
+            resumed = trigger.continuous.resume()
+            if resumed.state == PAUSED:
+                # The cause is not the player's switch (safe mode): the indicator keeps
+                # its typed reason and the log says why the click did not start anything.
+                self._log.info("coach not resumed: %s", resumed.reason)
+            else:
+                self._remember_pause(False)
+                self._log.info("coach resumed by the player")
         else:
             result = trigger.continuous.start(self.question.text().strip())
             self._coach_stopped = not result.accepted

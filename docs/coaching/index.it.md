@@ -216,7 +216,7 @@ I motivi di pausa sono fissi, perché una pausa non deve mai sembrare un crash:
 | `exclusive fullscreen` | Il grabber non ha prodotto frame e la finestra copre tutto il monitor, letto dalla geometria della finestra. | Metti il gioco senza bordi: il coach riprova da solo. |
 | `provider unreachable (retrying in Ns)` | Un errore tipizzato del provider. | Il loop riprova da solo dopo l'attesa. |
 | `budget exhausted` | Raggiunto il tetto di spesa della sessione. | Alza il tetto o avvia una nuova sessione. |
-| `safe-mode` | La modalità sicura spegne ogni sottosistema opzionale. | Esci dalla modalità sicura. |
+| `safe-mode` | La modalità sicura spegne ogni sottosistema opzionale. Il loop entra in questa pausa prima del primo tick, quindi non cattura nulla, e l'interruttore non può toglierla. | Esci dalla modalità sicura. |
 | `model unloaded` | Il gestore del server ha scaricato il modello incluso per liberare memoria, e il loop lo sa subito invece di aspettare una richiesta fallita. | Il retry torna in osservazione e la richiesta successiva riavvia il server. |
 | `needs setup` | Nessun modello utilizzabile è configurato. | Completa la configurazione del modello. |
 

@@ -888,6 +888,7 @@ class Walk:
         self.choose_surface_theme(window)
         self.switch_profile(window)
         self.switch_language(window)
+        self.hold_the_coach_with_safe_mode(window)
         self.click(window.settings_dialog.close_button)
 
         # Last, because a reset really does go back to the shipped defaults: the walk
@@ -1597,6 +1598,65 @@ class Walk:
             "keyboard",
             "the overlay page gives the panel a theme of its own, and clearing it follows the app",
             window.settings_dialog,
+        )
+
+    def hold_the_coach_with_safe_mode(self, window: Any) -> None:
+        """Safe mode is a typed pause the player sees, not a coach that starts anyway.
+
+        The contract lists `safe-mode` among the pause reasons with a visible cause, and the
+        coaching page says the only way out is leaving safe mode: the walk proves both halves
+        through the Advanced page, and proves that the one control cannot lift it.
+        """
+        from coachhud.triggers import PAUSED, RUNNING
+
+        self.open_section(window, "advanced")
+        box = window.app_form.widgets["safe_mode"]
+        if box.isChecked():
+            raise WalkError("the walk starts with safe mode already on")
+        self.click_checkbox(box)
+        self.click(window.settings_dialog.save_button)
+        self.settle(120)
+
+        if not window.config.get("app.safe_mode"):
+            raise WalkError("saving the advanced page did not switch safe mode on")
+        if not window.safe_mode_note.text():
+            raise WalkError("safe mode is on and the window does not say what it holds off")
+        coach = window.trigger.continuous
+        if coach.state != PAUSED or coach.reason != "safe-mode":
+            raise WalkError(f"safe mode left the coach in {coach.state} ({coach.reason!r})")
+        expected = window.translator.text(
+            "coach.state.paused", reason=window.pause_text("safe-mode")
+        )
+        if window.coach_state.text() != expected:
+            raise WalkError(f"the indicator says {window.coach_state.text()!r}, not {expected!r}")
+        self.record(
+            "shell.safe_mode",
+            "mouse",
+            "safe mode pauses the coach with its reason on the indicator",
+            box,
+        )
+
+        # Nothing is captured and nothing is asked, and the switch is not the way out.
+        self.click(window.coach_button)
+        self.settle(120)
+        if window.trigger.continuous.state != PAUSED:
+            raise WalkError("the coach started while safe mode was on")
+        if window.coach_state.text() != expected:
+            raise WalkError("clicking Start lost safe mode's reason from the indicator")
+
+        # Leaving safe mode is the one way out, and the coach comes back armed by itself.
+        self.click_checkbox(window.app_form.widgets["safe_mode"])
+        self.click(window.settings_dialog.save_button)
+        self.settle(120)
+        if window.config.get("app.safe_mode"):
+            raise WalkError("saving the advanced page did not switch safe mode off")
+        if window.trigger.continuous.state != RUNNING:
+            raise WalkError("leaving safe mode did not arm the coach again")
+        self.record(
+            "shell.safe_mode_release",
+            "mouse",
+            "leaving safe mode arms the coach again without another click",
+            window.app_form.widgets["safe_mode"],
         )
 
     def switch_language(self, window: Any) -> None:
