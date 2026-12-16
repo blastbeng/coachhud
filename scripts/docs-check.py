@@ -261,6 +261,26 @@ def _catalog_keys() -> set[str]:
     return set(load_catalog("en"))
 
 
+def _capability_ids() -> set[str]:
+    """Every capability id from the QA inventory, so a page may quote one.
+
+    ``delivery.overlay_anchoring`` starts with a real configuration section and is not a
+    setting: the inventory in ``tests/qa/capabilities.yaml`` is the vocabulary the report
+    and the changelog quote, and it is one more namespace overlapping the settings.
+    """
+    import yaml
+
+    inventory = ROOT / "tests" / "qa" / "capabilities.yaml"
+    if not inventory.is_file():
+        return set()
+    payload = yaml.safe_load(inventory.read_text(encoding="utf-8")) or []
+    if not isinstance(payload, list):
+        return set()
+    return {
+        str(entry["id"]).strip() for entry in payload if isinstance(entry, dict) and entry.get("id")
+    }
+
+
 def _cli_flags() -> set[str]:
     from coachhud.cli import build_parser
 
@@ -373,6 +393,7 @@ def check_prose_references() -> list[Problem]:
     config_paths = _config_paths()
     sections = {path.split(".", 1)[0] for path in config_paths}
     catalog_keys = _catalog_keys()
+    capability_ids = _capability_ids()
     cli_flags = _cli_flags()
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     make_targets = set(re.findall(r"^([a-zA-Z][a-zA-Z0-9_-]*):", makefile, re.MULTILINE))
@@ -385,7 +406,7 @@ def check_prose_references() -> list[Problem]:
         for number, token in _documented_config_keys(text):
             if token.split(".", 1)[0] not in sections:
                 continue
-            if token in catalog_keys:
+            if token in catalog_keys or token in capability_ids:
                 continue
             if not _config_key_exists(token, config_paths):
                 problems.append(

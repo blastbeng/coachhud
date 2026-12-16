@@ -25,6 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at issue #87, so the walkthrough report counts it instead of claiming 94 perfect
   capabilities.
 
+- **`scripts/coach-replay.py --corpus` replays a whole corpus, and counts what it covered.** The
+  review line of a session quotes "n entries, g of 6 genres", and until now that number came from
+  a shell loop somebody retyped: an entry added to `replay-corpus/` but forgotten on the command
+  line was silently never replayed, which is exactly the regression the corpus exists to catch.
+  `--corpus <root>` discovers every `<genre>/<slug>/` folder that holds frames (a root that is
+  itself a recording behaves like `--frames`), plays each into its own log so a repeat in the
+  second clip cannot be read as a repeat in the first, and prints
+  `replay: corpus <root> — n entr(ies), g genre(s) covered (…), k advisor(ies) total`. A corpus
+  root with no frames is the report's PENDING vocabulary verbatim
+  (`no footage available`) with exit code `3`; naming both `--frames` and `--corpus` is a usage
+  error. Documented in `docs/development/replay-and-real-gameplay-validation.md` and its Italian
+  page, asserted by five cases in `tests/test_replay.py` (discovery order, a one-recording root,
+  the per-entry logs and the summary line, the PENDING root, and the usage error).
+
 ### Fixed
 
 - **The online-profile copy no longer promises that the coach switches itself off.** The contract
@@ -44,6 +58,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/test_profiles.py::test_an_online_profile_keeps_the_coach_armed_instead_of_switching_it_off`
   (the flag and `effective()` keep `coach.enabled` true) and by
   `tests/test_profiles.py::test_the_schema_description_of_the_context_says_the_coach_stays_armed`.
+
+- **`docs-check` no longer rejects a capability id quoted in prose.** The gate checks every
+  backticked dotted token against the configuration schema, and `delivery.overlay_anchoring` —
+  the id the changelog and the report quote from `tests/qa/capabilities.yaml` — begins with a
+  real section, so the honest sentence about the overlay was reported as
+  `configuration key does not exist`. The inventory ids are now a fourth nameable namespace
+  beside the schema, the catalogue keys and the CLI flags: a page may quote one, and a setting
+  nobody declared in that section is still refused. Proved by
+  `tests/test_docs_check.py::test_a_capability_id_quoted_in_prose_is_not_a_configuration_key`.
+
+### Changed
+
+- **`--ask-no-frame` is gone: there is no text-only mode to opt into.** The contract is explicit —
+  a model that cannot see the screen has nothing to coach from, so vision is required in every
+  entry point and there is no "degraded vision" fallback — but the ask command still shipped a
+  switch that sent the question without the screenshot. It never belonged there: an ask on an
+  attached window sends the frame, and with nothing attached the request says `no frame` and the
+  answer is honestly narrower. `--ask`, its context/clipboard/tool switches and its docs keep
+  working exactly as before; only the flag that contradicted the product is removed, and
+  `--ask-no-frame` is now an unknown option rather than a silent text-only path. Asserted by
+  `tests/test_cli.py::test_the_ask_command_offers_no_text_only_switch` and by the reworded
+  `tests/test_cli.py::test_ask_options_without_ask_are_a_usage_error`, with the same statement in
+  `docs/pipeline.md` and `docs/pipeline.it.md`.
 
 ## [1.33.0] - 2026-12-16
 

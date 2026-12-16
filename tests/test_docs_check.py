@@ -174,6 +174,32 @@ def test_a_catalogue_key_quoted_in_prose_is_not_a_configuration_key(
     assert any("mcp.not_a_setting" in reason for reason in reasons)
 
 
+def test_a_capability_id_quoted_in_prose_is_not_a_configuration_key(
+    docs_check, monkeypatch, tree
+) -> None:
+    """`delivery.overlay_anchoring` starts with a real section and is a capability, not a setting."""
+    inventory = tree / "tests" / "qa" / "capabilities.yaml"
+    inventory.parent.mkdir(parents=True)
+    inventory.write_text("- id: delivery.overlay_anchoring\n  state: partial\n", encoding="utf-8")
+    page = tree / "docs" / "page.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# Page",
+                "The inventory calls it `delivery.overlay_anchoring` and tracks it in an issue.",
+                "A setting that does not exist: `delivery.not_a_setting`",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page])
+
+    reasons = [problem.reason for problem in docs_check.check_prose_references()]
+
+    assert not any("delivery.overlay_anchoring" in reason for reason in reasons)
+    assert any("delivery.not_a_setting" in reason for reason in reasons)
+
+
 def test_changelog_archive_is_not_held_to_the_current_schema(docs_check, tree) -> None:
     changelog = tree / "CHANGELOG.md"
     changelog.write_text(
