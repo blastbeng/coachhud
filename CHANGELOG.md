@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A toast shows one or two lines, which is the brevity its channel was always meant to have.**
+  `delivery.toast_max_lines` shipped with a default of `4`, so a popup that disappears on its own
+  could carry as much text as a two-thirds of the panel, and the channel contract ("toast 1-2
+  lines, panel max N lines") was documented beside an example that contradicted it. The factory
+  default is now `2`, the three hardcoded fallbacks in `coachhud/config/schema.py`,
+  `coachhud/delivery/router.py` and `coachhud/pipeline/runner.py` agree with it, and
+  `docs/delivery/index.md` (EN+IT) and the generated reference say the same thing. An existing
+  configuration that set the key keeps its value. Asserted by
+  `tests/test_config.py::test_defaults_that_the_contract_names_are_the_declared_ones`, which now
+  pins `1 <= delivery.toast_max_lines <= 2` and that the panel keeps the larger budget.
+
+### Fixed
+
+- **A second ask is refused, never queued, and the limitations page now says so.** The page
+  claimed a question asked while an answer was being generated was "queued or refused, depending
+  on the trigger", which contradicts both the coaching page and the code: `AskCoordinator`
+  returns `busy` with the reason, and a coaching tick that fires while a request is in flight is
+  dropped and counted (`coachhud/triggers/controller.py`). Nothing waits in a backlog, which is
+  the whole point of the guard. `docs/limitations.md` and its Italian page now state that, and
+  `tests/test_triggers.py::test_a_second_ask_while_one_is_in_flight_is_refused` is the proof
+  behind the sentence.
+
 ### Added
 
 - **`--doctor` names the overlay path a session really uses.** The `delivery` line ends with

@@ -41,8 +41,10 @@ mai il processo di un gioco.
   provider e modello, così la domanda si fa una volta sola.
 - **Nessun OCR.** Il testo nello screenshot è letto dalla visione del modello, se ne ha una; l'app
   non esegue un motore OCR e non estrae testo di gioco.
-- **Una richiesta per volta.** Una nuova domanda mentre una risposta è in generazione viene messa
-  in coda o rifiutata, a seconda del trigger; non c'è fan-out parallelo.
+- **Una richiesta per volta, e niente va mai in coda.** Una nuova domanda mentre una risposta è in
+  generazione viene rifiutata con il motivo, e un tick di coaching che scatta nel frattempo viene
+  scartato e contato; nulla attende in una coda, così un modello lento non può consegnare consigli
+  vecchi. Non c'è fan-out parallelo.
 - **Il modello può sbagliare.** Un consiglio è un'opinione su uno screenshot. Il prompt predefinito
   gli dice di rispondere "non visibile" invece di indovinare, ma un modello può comunque indovinare.
 - **Nessuna informazione nascosta.** Il modello vede ciò che vedi tu sullo schermo in quel momento:

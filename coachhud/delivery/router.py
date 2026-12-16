@@ -558,7 +558,7 @@ class DeliveryRouter:
         if name == "panel":
             return int(self.config.get("delivery.panel_max_lines", 6))
         if name == "toast":
-            return int(self.config.get("delivery.toast_max_lines", 4))
+            return int(self.config.get("delivery.toast_max_lines", 2))
         return None
 
     def _max_chars(self, name: str) -> int | None:

@@ -40,8 +40,10 @@ process.
   remembered per provider and model in `provider.vision_probed`, so the question is asked once.
 - **No OCR.** Text in the screenshot is read by the model's own vision, if it has any; the app
   does not run an OCR engine and does not extract game text.
-- **One request in flight.** Asking again while an answer is being generated is queued or
-  refused, depending on the trigger; there is no parallel fan-out.
+- **One request in flight, and nothing is ever queued.** Asking again while an answer is being
+  generated is refused with the reason, and a coaching tick that fires meanwhile is dropped and
+  counted; nothing waits in a backlog, so a slow model cannot deliver stale advice. There is no
+  parallel fan-out.
 - **The model can be wrong.** Advice is an opinion on one screenshot. The shipped prompt tells it
   to say "not visible" rather than guess, but a model can still guess.
 - **No hidden information.** The model sees what you see on screen at that moment: no fog of war,

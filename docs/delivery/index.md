@@ -50,14 +50,14 @@ later is never silently left out.
 ## Templates and brevity
 
 Each channel has its own template and its own limit, so a panel can show six lines while a toast
-shows four and the voice reads a few hundred characters:
+shows one or two and the voice reads a few hundred characters:
 
 ```toml
 [delivery]
 panel_template = "{{game}} — {{answer}}"
 toast_template = "{{answer}}"
 panel_max_lines = 6
-toast_max_lines = 4
+toast_max_lines = 2
 tts_max_chars = 600
 ```
 

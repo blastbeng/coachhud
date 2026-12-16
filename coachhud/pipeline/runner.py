@@ -233,7 +233,7 @@ def channel_line_limit(config: Config) -> tuple[str, int]:
     name = names[0] if names else "panel"
     limits = {
         "panel": int(config.get("delivery.panel_max_lines", 6) or 0),
-        "toast": int(config.get("delivery.toast_max_lines", 4) or 0),
+        "toast": int(config.get("delivery.toast_max_lines", 2) or 0),
         "tts": max(2, int(config.get("delivery.tts_max_chars", 600) or 0) // CHARS_PER_LINE),
     }
     return name, max(1, limits.get(name, DEFAULT_LINE_LIMIT))

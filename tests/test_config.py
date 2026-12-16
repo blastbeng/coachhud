@@ -46,6 +46,10 @@ def test_defaults_that_the_contract_names_are_the_declared_ones() -> None:
     # Learning is on, but a session leaves no trace unless asked.
     assert config.get("coach.learning.enabled") is True
     assert config.get("coach.session_persist") is False
+    # Brevity belongs to the channel: a toast that vanishes on its own carries one or two
+    # lines, so the factory default can never inherit the panel's six-line budget.
+    assert 1 <= config.get("delivery.toast_max_lines") <= 2
+    assert config.get("delivery.panel_max_lines") > config.get("delivery.toast_max_lines")
     # The dark Visual Studio palette is the only factory theme.
     assert config.get("app.theme") == "coachhud-dark"
 

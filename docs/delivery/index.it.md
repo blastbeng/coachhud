@@ -50,14 +50,14 @@ attivi dopo non resta mai fuori per sbaglio.
 ## Template e brevità
 
 Ogni canale ha il proprio template e il proprio limite: il pannello può mostrare sei righe, un
-toast quattro e la voce legge qualche centinaio di caratteri.
+toast una o due e la voce legge qualche centinaio di caratteri.
 
 ```toml
 [delivery]
 panel_template = "{{game}} — {{answer}}"
 toast_template = "{{answer}}"
 panel_max_lines = 6
-toast_max_lines = 4
+toast_max_lines = 2
 tts_max_chars = 600
 ```
 

@@ -496,7 +496,9 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=10,
             ),
             Field("toast_stack", "bool", True, "Stack queued toasts instead of replacing them."),
-            Field("toast_max_lines", "int", 4, "Line cap for one toast.", minimum=1, maximum=20),
+            # A popup that vanishes on its own carries one or two lines; a longer advice
+            # belongs to the panel, which is why the toast default is not the panel's six.
+            Field("toast_max_lines", "int", 2, "Line cap for one toast.", minimum=1, maximum=20),
             Field(
                 "toast_margin",
                 "int",
