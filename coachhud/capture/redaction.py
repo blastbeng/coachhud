@@ -136,10 +136,21 @@ class RedactingGrabber:
         count = len(self.masks)
         return f"{self.inner.describe()}; {count} redaction region(s) masked"
 
+    @property
+    def streaming(self) -> bool:
+        """Report whether the inner backend feeds a live stream, so the preview can tell."""
+        return bool(getattr(self.inner, "streaming", False))
+
     def grab(self) -> Frame:
         """Capture one frame from the inner backend and mask it before returning it."""
         frame = self.inner.grab()
         return Frame(apply_masks(frame.image, self.masks), frame.captured_at, self.name)
+
+    def close(self) -> None:
+        """Release whatever the inner backend holds, such as a portal stream session."""
+        close = getattr(self.inner, "close", None)
+        if callable(close):
+            close()
 
 
 __all__ = [

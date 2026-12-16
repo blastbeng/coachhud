@@ -1,16 +1,20 @@
-"""Wayland capture through the desktop portals: one screenshot per request.
+"""Wayland capture through the desktop portals.
 
 A Wayland compositor does not let an ordinary client read another window, so there is
-nothing to point ``mss`` at. The documented, user-mode way in is
-``org.freedesktop.portal.Screenshot``: the desktop asks the user for permission once, hands
-back a file URI, and the app reads those pixels. That is the same permission model a
+nothing to point ``mss`` at. The documented, user-mode way in is the desktop portal: it asks
+the user for permission once and then hands over pixels. That is the same permission model a
 recorder has, it needs no elevation and it touches no compositor internals.
 
-The portal is slow by design — a request may raise a consent dialog — so it is used for
-"Ask now" (one frame per request), never for a live stream. ``ScreenCast`` would allow a
-stream and is the preferred path when the optional GStreamer extra is installed; this
-module implements the fallback the product guarantees: a single screenshot that always
-works with nothing but ``dbus-next``.
+There are two transports, both implemented here or next to it:
+
+* ``org.freedesktop.portal.Screenshot`` — this module. One image per request, no extra
+  dependency, and the fallback the product guarantees. A request may raise a consent
+  dialog, so it is ticked slowly and used for "Ask now" and for every grab when no stream
+  is available.
+* ``org.freedesktop.portal.ScreenCast`` — :mod:`coachhud.capture.portal_stream`. A live
+  PipeWire stream, decoded with the optional ``[fast-capture]`` extra. It is what the
+  preview and a fast coaching tick use when the extra is installed, and it degrades to a
+  reported single-shot path when it is not.
 
 The D-Bus calls are sent as raw ``Message`` objects on purpose. Introspecting
 xdg-desktop-portal means parsing its XML, and current releases expose property names such
@@ -35,6 +39,7 @@ from coachhud.capture.base import CaptureError, CaptureUnavailable, Frame, now
 from coachhud.capture.grabbers import DEFAULT_MAX_WIDTH
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from coachhud.capture.portal_stream import StreamClient
     from coachhud.capture.targets import Target
 
 PORTAL_BUS = "org.freedesktop.portal.Desktop"
@@ -170,6 +175,81 @@ def _bus_address() -> str | None:
     return address or None
 
 
+async def _portal_call(
+    bus: Any,
+    *,
+    interface: str,
+    member: str,
+    signature: str,
+    body: list[Any],
+    timeout: float,
+    token: str = "",
+) -> tuple[int, dict[str, Any]]:
+    """Call a portal method that answers through the ``Response`` signal of its request.
+
+    Every portal method that may prompt the user returns a request handle immediately and
+    answers later on the request's own path, so this helper watches those paths, maps the
+    error names to the typed exceptions the app reports, and returns the response code with
+    its results. Sharing it keeps the screenshot and the ScreenCast paths identical in how
+    they wait, time out and report a refusal.
+    """
+    from dbus_next import Message, MessageType
+
+    loop = asyncio.get_running_loop()
+    answered: asyncio.Future[tuple[int, dict[str, Any]]] = loop.create_future()
+    watched: set[str] = set()
+    if token:
+        # The request path is derived from the caller's unique name and the handle token, so
+        # it can be watched before the reply arrives: a desktop may answer very fast.
+        sender = (getattr(bus, "unique_name", "") or "").lstrip(":").replace(".", "_") or "0"
+        watched.add(f"{PORTAL_PATH}/request/{sender}/{token}")
+
+    def on_response(message: Any) -> bool:
+        if (
+            message.message_type == MessageType.SIGNAL
+            and message.interface == REQUEST_INTERFACE
+            and message.member == "Response"
+            and message.path in watched
+            and not answered.done()
+        ):
+            payload = message.body or []
+            response = int(payload[0]) if payload else -1
+            results = payload[1] if len(payload) > 1 else {}
+            answered.set_result((response, results))
+        return False
+
+    bus.add_message_handler(on_response)
+    reply = await bus.call(
+        Message(
+            destination=PORTAL_BUS,
+            path=PORTAL_PATH,
+            interface=interface,
+            member=member,
+            signature=signature,
+            body=body,
+        )
+    )
+    if reply.message_type == MessageType.ERROR:
+        name = getattr(reply, "error_name", "") or "unknown error"
+        if name.endswith("UnknownMethod") or name.endswith("UnknownInterface"):
+            raise PortalUnavailable(
+                f"this desktop does not implement {interface}: install the portal backend "
+                "of your desktop (for example xdg-desktop-portal-gnome)"
+            )
+        detail = reply.body[0] if reply.body else ""
+        raise PortalError(f"the portal refused the request: {name} {detail}".strip())
+    if reply.body and isinstance(reply.body[0], str):
+        watched.add(reply.body[0])
+
+    try:
+        return await asyncio.wait_for(answered, timeout)
+    except TimeoutError as exc:
+        raise PortalTimeout(
+            f"the portal did not answer within {timeout:.0f}s: a permission "
+            "dialog may be waiting for you on the desktop"
+        ) from exc
+
+
 class PortalScreenshotClient:
     """The real client: ``dbus-next``, the session bus and ``org.freedesktop.portal``."""
 
@@ -273,67 +353,26 @@ class PortalScreenshotClient:
             ) from exc
 
     async def _request(self) -> Path:
-        from dbus_next import Message, MessageType, Variant
+        from dbus_next import Variant
 
         bus = await self._new_bus()
         token = f"coachhud_{int(time.time() * 1000)}"
-        sender = bus.unique_name[1:].replace(".", "_") if bus.unique_name else "0"
-        request_path = f"{PORTAL_PATH}/request/{sender}/{token}"
-        loop = asyncio.get_running_loop()
-        answered: asyncio.Future[tuple[int, dict[str, Any]]] = loop.create_future()
-        watched = {request_path}
-
-        def on_response(message: Any) -> bool:
-            if (
-                message.message_type == MessageType.SIGNAL
-                and message.interface == REQUEST_INTERFACE
-                and message.member == "Response"
-                and message.path in watched
-                and not answered.done()
-            ):
-                body = message.body or []
-                response = int(body[0]) if body else -1
-                results = body[1] if len(body) > 1 else {}
-                answered.set_result((response, results))
-            return False
-
-        bus.add_message_handler(on_response)
         try:
-            reply = await bus.call(
-                Message(
-                    destination=PORTAL_BUS,
-                    path=PORTAL_PATH,
-                    interface=SCREENSHOT_INTERFACE,
-                    member="Screenshot",
-                    signature="sa{sv}",
-                    body=[
-                        "",
-                        {
-                            "interactive": Variant("b", False),
-                            "handle_token": Variant("s", token),
-                        },
-                    ],
-                )
+            response, results = await _portal_call(
+                bus,
+                interface=SCREENSHOT_INTERFACE,
+                member="Screenshot",
+                signature="sa{sv}",
+                body=[
+                    "",
+                    {
+                        "interactive": Variant("b", False),
+                        "handle_token": Variant("s", token),
+                    },
+                ],
+                timeout=self.timeout,
+                token=token,
             )
-            if reply.message_type == MessageType.ERROR:
-                name = getattr(reply, "error_name", "") or "unknown error"
-                if name.endswith("UnknownMethod") or name.endswith("UnknownInterface"):
-                    raise PortalUnavailable(
-                        f"this desktop does not implement {SCREENSHOT_INTERFACE}: install the "
-                        "portal backend of your desktop (for example xdg-desktop-portal-gnome)"
-                    )
-                detail = reply.body[0] if reply.body else ""
-                raise PortalError(f"the portal refused the request: {name} {detail}".strip())
-            if reply.body and isinstance(reply.body[0], str):
-                watched.add(reply.body[0])
-
-            try:
-                response, results = await asyncio.wait_for(answered, self.timeout)
-            except TimeoutError as exc:
-                raise PortalTimeout(
-                    f"the portal did not answer within {self.timeout:.0f}s: a permission "
-                    "dialog may be waiting for you on the desktop"
-                ) from exc
         finally:
             bus.disconnect()
 
@@ -380,7 +419,13 @@ def discard_screenshot(path: Path) -> bool:
 
 
 class WaylandPortalGrabber:
-    """Grab one screenshot of the output through the portal and crop the chosen region."""
+    """Grab frames of the output through the portal and crop the chosen region.
+
+    Two transports, one contract: a live ``ScreenCast`` stream when this session can open
+    one, and one screenshot per grab otherwise. The stream is preferred because a preview
+    and a fast tick need more than one image per request; the screenshot portal is the
+    fallback the product guarantees, and :meth:`describe` says which one is in use and why.
+    """
 
     name = "wayland_portal"
 
@@ -392,20 +437,35 @@ class WaylandPortalGrabber:
         region: Region | None = None,
         client: ScreenshotClient | None = None,
         timeout: float = DEFAULT_TIMEOUT_S,
+        stream: StreamClient | None = None,
     ) -> None:
         self.target = target
         self.max_width = int(max_width)
         self.region = region if region is not None else Region.from_target(target)
         self.client = client or PortalScreenshotClient(timeout=timeout)
+        self.stream = stream
         self.timeout = float(timeout)
 
+    @property
+    def streaming(self) -> bool:
+        """Return True when frames come from a live stream rather than per-request shots."""
+        return self.stream is not None and bool(self.stream.available())
+
     def available(self) -> bool:
-        """Return True when a screenshot portal answers on this session."""
+        """Return True when a stream or a screenshot portal answers on this session."""
+        if self.streaming:
+            return True
         return bool(self.client.available())
 
     def describe(self) -> str:
-        """Describe the portal, the region and the downscale rule."""
-        detail = self.client.describe()
+        """Describe the transport in use, the region and the downscale rule."""
+        if self.streaming and self.stream is not None:
+            detail = f"{self.stream.describe()}; live stream"
+        else:
+            detail = f"{self.client.describe()}"
+            if self.stream is not None:
+                reason = getattr(self.stream, "unavailable_reason", "") or "unavailable"
+                detail += f"; single-shot because {reason}"
         if self.region is not None:
             detail += f"; region {self.region.describe()}"
         elif self.target is not None:
@@ -415,20 +475,12 @@ class WaylandPortalGrabber:
         return f"{detail}, downscaled to {self.max_width}px wide at most"
 
     def grab(self) -> Frame:
-        """Ask the portal for one frame of the chosen region."""
+        """Return one frame of the chosen region, from the stream when it runs."""
         if not self.available():
-            raise PortalUnavailable(self.client.describe())
-        path = self.client.request_screenshot()
-        try:
-            try:
-                with Image.open(path) as handle:
-                    image = handle.convert("RGB")
-            except OSError as exc:
-                raise PortalError(
-                    f"the portal wrote {path.name}, which cannot be read: {exc}"
-                ) from exc
-        finally:
-            discard_screenshot(path)
+            raise PortalUnavailable(self.describe())
+        image = self._stream_image() if self.streaming else None
+        if image is None:
+            image = self._screenshot_image()
 
         if self.region is not None:
             image = self.region.crop(image)
@@ -436,6 +488,34 @@ class WaylandPortalGrabber:
             height = max(1, round(image.height * self.max_width / image.width))
             image = image.resize((self.max_width, height), Image.Resampling.LANCZOS)
         return Frame(image=image, captured_at=now(), source=self.name)
+
+    def _stream_image(self) -> Image.Image | None:
+        """Pull the newest live frame; a stream that stalls is a typed error, not silence."""
+        if self.stream is None:
+            return None
+        image = self.stream.next_image(max(1.0, min(self.timeout, 5.0)))
+        if image is None:
+            raise PortalTimeout(
+                "the portal stream produced no frame: the source was closed, minimised or the "
+                "desktop paused the capture; re-attach it in the window picker"
+            )
+        return image
+
+    def _screenshot_image(self) -> Image.Image:
+        """Ask the portal for one screenshot and read it, deleting the copy afterwards."""
+        path = self.client.request_screenshot()
+        try:
+            with Image.open(path) as handle:
+                return handle.convert("RGB")
+        except OSError as exc:
+            raise PortalError(f"the portal wrote {path.name}, which cannot be read: {exc}") from exc
+        finally:
+            discard_screenshot(path)
+
+    def close(self) -> None:
+        """Release the live stream and its portal session, if one was opened."""
+        if self.stream is not None:
+            self.stream.close()
 
 
 class FakeScreenshotClient:

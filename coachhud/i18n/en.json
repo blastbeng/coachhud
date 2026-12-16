@@ -77,7 +77,7 @@
   "capture.identity": "Window identity",
   "capture.identity_hint": "Written by the picker and used to find the same window again. Edit only if the title changes between launches.",
   "capture.none": "Nothing is attached.",
-  "capture.portal_preview": "The desktop portal hands one screenshot per request, so there is no live preview here: ask and the model receives a fresh frame.",
+  "capture.portal_preview": "The desktop portal hands one screenshot per request unless the [fast-capture] extra is installed, so there may be no live preview here: ask and the model receives a fresh frame.",
   "capture.portal_region": "Wayland: the list shows the screen source. The region the coach should see is in the frame settings above.",
   "capture.probe": "Probe capture…",
   "capture.probe_allowlist": "Probe allowlist",

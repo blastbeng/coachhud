@@ -77,7 +77,7 @@
   "capture.identity": "Identidad de la ventana",
   "capture.identity_hint": "La escribe el selector y sirve para volver a encontrar la misma ventana. Edítala solo si el título cambia entre un inicio y otro.",
   "capture.none": "No hay nada vinculado.",
-  "capture.portal_preview": "El portal del escritorio entrega una captura por solicitud, así que aquí no hay vista previa en vivo: pregunta y el modelo recibe una imagen nueva.",
+  "capture.portal_preview": "El portal del escritorio entrega una captura por solicitud salvo que esté instalado el extra [fast-capture], así que puede que aquí no haya vista previa en vivo: pregunta y el modelo recibe una imagen nueva.",
   "capture.portal_region": "Wayland: la lista muestra la fuente de pantalla. La región que debe ver el entrenador está arriba, en los ajustes de la imagen.",
   "capture.probe": "Probar la captura…",
   "capture.probe_allowlist": "Lista del probe",

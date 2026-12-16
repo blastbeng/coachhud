@@ -10,12 +10,21 @@ provarci significherebbe forzare il compositor. Quindi il percorso è diverso, n
 
 1. `capture.backend = "auto"` diventa `wayland_portal` quando la sessione ha un display
    Wayland (`WAYLAND_DISPLAY`, oppure `XDG_SESSION_TYPE=wayland`).
-2. Su "Ask now" l'app chiama `org.freedesktop.portal.Screenshot` sul bus di sessione con
-   `interactive = false` e un `handle_token`, attende il segnale `Response` del portale (fino
-   a `capture.portal_timeout`, 20 secondi per default) e legge il file che indica.
-3. Il desktop può mostrare una **finestra di permesso**. CoachHUD la spiega nella UI e non la
-   aggira mai: un rifiuto è un errore tipizzato e leggibile, non un crash. Una volta
-   consentito, il desktop ricorda il permesso per l'app.
+2. Dietro quell'unico backend ci sono due trasporti, e l'app dice quale ottieni:
+
+   - **Flusso dal vivo — `org.freedesktop.portal.ScreenCast`.** Quando è installato l'extra
+     opzionale `[fast-capture]`, l'app apre una sessione del portale (`CreateSession` →
+     `SelectSources` → `Start`), prende il socket PipeWire da `OpenPipeWireRemote` e decodifica
+     i frame con GStreamer (`pipewiresrc`). Una finestra di permesso, poi anteprima dal vivo e
+     tick di coaching alla cadenza configurata. La pipeline scarta i buffer vecchi, quindi un
+     modello lento non riproduce mai un frame superato.
+   - **Uno screenshot per richiesta — `org.freedesktop.portal.Screenshot`.** Senza l'extra
+     l'app chiama il portale screenshot con `interactive = false` e un `handle_token`, attende
+     il segnale `Response` del portale (fino a `capture.portal_timeout`, 20 secondi per
+     default) e legge il file che indica.
+3. Entrambi i trasporti possono mostrare una **finestra di permesso**. CoachHUD la spiega
+   nella UI e non la aggira mai: un rifiuto è un errore tipizzato e leggibile, non un crash.
+   Una volta consentito, il desktop ricorda il permesso per l'app.
 4. Il file viene letto, la regione configurata viene ritagliata, il frame ridotto, e il file
    che il portale ha restituito per quella richiesta viene cancellato. GNOME lo scrive nella
    cartella Immagini; lasciarlo lì vorrebbe dire uno screenshot salvato a ogni domanda,
@@ -33,6 +42,7 @@ ritaglio:
 backend = "wayland_portal"
 region = "640,360,1280,720"   # x,y,larghezza,altezza in pixel dell'uscita; vuoto = tutta l'uscita
 portal_timeout = 20
+stream = true                 # usa il flusso ScreenCast quando esiste l'extra [fast-capture]
 ```
 
 La pagina Window ha lo stesso campo accanto alle impostazioni del frame, con il suggerimento
@@ -43,14 +53,19 @@ esplicitamente.
 
 ## Cosa cambia rispetto a X11, e perché
 
-- **Nessuna anteprima dal vivo.** Ogni frame di anteprima sarebbe una nuova richiesta al
-  portale — un prompt di permesso e un round trip ogni due secondi. La pagina Ask lo dice
-  invece di mostrare un'immagine ferma o vuota; il modello riceve comunque un frame nuovo a
-  ogni domanda.
-- **Un frame per richiesta.** Questo è il portale `Screenshot`, non uno stream. Il percorso
-  preferito `ScreenCast` richiede un decoder PipeWire (`[fast-capture]`,
-  GStreamer/PyGObject) e viene usato solo quando quell'extra opzionale è importabile; il
-  percorso screenshot in puro Python è il fallback che il prodotto garantisce.
+- **L'anteprima dipende dal trasporto.** Con l'extra `[fast-capture]` l'anteprima è dal vivo,
+  perché il flusso è già aperto; senza, ogni frame di anteprima sarebbe una nuova richiesta al
+  portale, quindi il selettore e la pagina Ask lo dicono esplicitamente invece di mostrare
+  un'immagine ferma o vuota. Il modello riceve comunque un frame nuovo a ogni domanda.
+- **Un frame per richiesta senza l'extra.** Quello è il portale `Screenshot`, non uno stream.
+  `--doctor` dice quale trasporto hai: la riga `portal` riporta il flusso ScreenCast oppure il
+  portale screenshot con il motivo per cui il flusso non gira (manca l'extra, manca il plugin
+  PipeWire, oppure il desktop non espone `ScreenCast`). Il percorso screenshot in puro Python è
+  il fallback garantito e non dipende mai da un binding Python di sistema.
+- **Installare l'extra.** `pip install -e ".[fast-capture]"` dentro il venv del progetto porta
+  PyGObject; il runtime GStreamer e il suo plugin PipeWire arrivano dalla distribuzione
+  (`gstreamer1.0-pipewire` su Debian/Ubuntu). Nulla è obbligatorio: senza entrambi l'app
+  funziona, uno screenshot alla volta.
 - **La posizione dell'overlay dipende dal compositor.** Senza `wlr-layer-shell` il pannello è
   una normale finestra senza bordi, no-activate e click-through, e il compositor decide dove
   finisce. Vedi [delivery](../delivery/index.md) e [limitations](../limitations.md).
@@ -86,8 +101,13 @@ riconoscimento non è quello che vuoi.
 
 ## Test
 
-L'intero percorso è testato offline: `tests/test_portal.py` copre il percorso della
-richiesta, l'`handle_token`, la mappatura di `Response`, gli errori di rifiuto e timeout, il
-ritaglio della regione e la pulizia del file temporaneo contro un bus sostitutivo iniettato,
-e un client portale finto restituisce un frame fisso così il grabber gira anche su una
-macchina senza bus di sessione. Il job CI `xvfb` tiene intanto vivo il percorso X11.
+L'intero percorso è testato offline, senza compositor, senza PipeWire e senza GStreamer:
+`tests/test_portal.py` copre il percorso della richiesta screenshot, l'`handle_token`, la
+mappatura di `Response`, gli errori di rifiuto e timeout, il ritaglio della regione e la
+pulizia del file temporaneo contro un bus sostitutivo iniettato; `tests/test_portal_stream.py`
+copre la negoziazione ScreenCast (`CreateSession` → `SelectSources` → `Start` →
+`OpenPipeWireRemote`), la geometria della sorgente, la finestra annullata, il desktop senza
+l'interfaccia, il flusso fermo, il fallback quando manca il decoder, e il grabber che preferisce
+il flusso senza mai toccare il portale screenshot mentre gira. Un client portale finto e un
+flusso finto restituiscono frame fissi, così il grabber gira anche su una macchina senza bus di
+sessione. Il job CI `xvfb` tiene intanto vivo il percorso X11.

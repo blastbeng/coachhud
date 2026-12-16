@@ -193,19 +193,31 @@ def _check_capture(config: Config) -> Result:
 
 
 def _check_portal(config: Config) -> Result:
-    """Report the Wayland screenshot portal: present, or why not, without asking for a frame."""
+    """Report which Wayland transport capture will use, without asking for a frame.
+
+    The live ``ScreenCast`` stream is named when it is available, because that is the path
+    the preview and a fast tick need; the single-shot screenshot portal is named with the
+    reason the stream is not running, so the doctor never says "portal" without saying
+    which transport the user will actually get.
+    """
     if sys.platform != "linux":
         return Result(SKIP, "portal", "not a Linux session")
     from coachhud.capture.portal import PortalScreenshotClient
+    from coachhud.capture.portal_stream import ScreenCastStream
 
-    client = PortalScreenshotClient(timeout=float(config.get("capture.portal_timeout", 20) or 20))
+    timeout = float(config.get("capture.portal_timeout", 20) or 20)
+    stream = ScreenCastStream(timeout=timeout) if bool(config.get("capture.stream", True)) else None
+    if stream is not None and stream.available():
+        return Result(PASS, "portal", stream.describe())
+    client = PortalScreenshotClient(timeout=timeout)
+    reason = "" if stream is None else f"; live stream unavailable: {stream.unavailable_reason}"
     if client.available():
-        return Result(PASS, "portal", client.describe())
+        return Result(PASS, "portal", f"{client.describe()}{reason}")
     return Result(
         WARN,
         "portal",
-        f"{client.describe()} — Wayland capture uses this portal; on a session without it "
-        "use the X11 backend or the fake backend",
+        f"{client.describe()}{reason} — Wayland capture uses this portal; on a session "
+        "without it use the X11 backend or the fake backend",
     )
 
 

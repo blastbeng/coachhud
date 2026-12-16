@@ -44,6 +44,15 @@ libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links ag
 | `xdg-desktop-portal` | `org.freedesktop.portal.Screenshot` over D-Bus (the Wayland capture path) and `org.freedesktop.portal.GlobalShortcuts` (the Wayland hotkey, when your desktop backend implements it). |
 | `xvfb`, `x11-utils` | Gates only: a headless X server and `xmessage`, a real client the capture check attaches to. |
 
+The Wayland **live** capture path (the `ScreenCast` portal, decoded with the optional
+`[fast-capture]` extra) additionally needs the GStreamer runtime and its PipeWire plugin, which
+every GNOME, KDE and wlroots desktop already ships: `gstreamer1.0-plugins-base`,
+`gstreamer1.0-plugins-good` and `gstreamer1.0-pipewire` on Debian/Ubuntu
+(`gstreamer1-plugins-base`, `gstreamer1-plugins-good`, `gstreamer1-plugin-libav` and
+`pipewire-gstreamer` on Fedora, `gst-plugins-base`, `gst-plugins-good`, `gst-plugin-pipewire`
+on Arch). They are **not** in the manifest, because they are optional: without them the app
+falls back to one screenshot per request and says so in `--doctor`, and no gate needs them.
+
 The desktop's own portal *backend* (`xdg-desktop-portal-gnome`,
 `xdg-desktop-portal-kde`, `xdg-desktop-portal-wlr`, …) is installed by your desktop and
 is deliberately not in the manifest: naming one backend would be wrong on every other

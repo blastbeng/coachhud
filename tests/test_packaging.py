@@ -189,3 +189,39 @@ def test_the_source_filter_keeps_the_compiled_catalogue() -> None:
     assert keep(("coachhud/i18n/qt/de-DE.qm", "coachhud/i18n/qt")) is True  # type: ignore[operator]
     assert keep(("coachhud/i18n/qt/de-DE.ts", "coachhud/i18n/qt")) is False  # type: ignore[operator]
     assert keep(("coachhud/i18n/de-DE.json", "coachhud/i18n")) is True  # type: ignore[operator]
+
+
+PYPROJECT = ROOT / "pyproject.toml"
+REQUIREMENTS_DEV = ROOT / "requirements-dev.txt"
+
+
+def test_the_optional_extras_hold_the_harness_and_live_capture_tools() -> None:
+    """`media` and `fast-capture` are extras, never runtime dependencies of the app."""
+    import tomllib
+
+    project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
+    extras = project["optional-dependencies"]
+    assert any("yt-dlp" in item for item in extras["media"]), (
+        "the replay corpus is acquired with yt-dlp, declared once as an extra"
+    )
+    assert any("PyGObject" in item for item in extras["fast-capture"]), (
+        "the Wayland ScreenCast decoder is an optional extra, money-free for everyone else"
+    )
+    runtime = " ".join(project["dependencies"]).lower()
+    assert "yt-dlp" not in runtime, "the app never downloads anything"
+    assert "pygobject" not in runtime, "live capture stays optional"
+
+
+def test_the_dev_requirements_install_the_declared_extras() -> None:
+    """One install line for the single venv: dev, packaging and the media tooling."""
+    assert REQUIREMENTS_DEV.read_text(encoding="utf-8").strip() == "-e .[dev,packaging,media]"
+
+
+def test_the_media_extra_is_never_imported_by_the_app() -> None:
+    """`media` is harness-only: a single import in coachhud/** would ship a downloader."""
+    offenders = [
+        path.relative_to(ROOT)
+        for path in (ROOT / "coachhud").rglob("*.py")
+        if "yt_dlp" in path.read_text(encoding="utf-8")
+    ]
+    assert offenders == []

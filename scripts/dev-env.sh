@@ -18,7 +18,7 @@ if [ ! -x "$VENV/bin/python" ]; then
     "$PYTHON_BIN" -m venv "$VENV"
 fi
 
-echo "dev-env: installing project plus dev and packaging extras into $VENV"
+echo "dev-env: installing project plus dev, packaging and media extras into $VENV"
 "$VENV/bin/python" -m pip install --quiet --upgrade pip
 "$VENV/bin/python" -m pip install --quiet -r "$ROOT/requirements-dev.txt"
 

@@ -15,10 +15,12 @@ process.
 - **Exclusive fullscreen** is not supported: capture and overlay need a borderless-window or
   windowed game. The app says so instead of pretending it worked.
 - **Wayland capture goes through the desktop portal.** The compositor does not let an
-  ordinary client read another application's window, so a frame is one `Screenshot` portal
-  request — with the desktop's permission dialog — and the target is a region of the output.
-  There is no live preview on that session, and overlay placement is up to the compositor.
-  See [Wayland](capture/wayland.md).
+  ordinary client read another application's window, so the target is a region of the output
+  and the desktop asks for permission once. Frames come from the `ScreenCast` portal as a
+  live PipeWire stream when the optional `[fast-capture]` extra is installed; without it the
+  portal hands one `Screenshot` per request, which means slower ticks and no live preview,
+  and the app says which of the two you have. Overlay placement is up to the compositor. See
+  [Wayland](capture/wayland.md).
 - **Only the client area** of the attached window is captured. Launchers, title bars and other
   windows are not part of the screenshot.
 - **One target at a time.** There is no multi-window, multi-monitor mosaic: you attach one window

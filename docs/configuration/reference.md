@@ -71,6 +71,7 @@ Which backend reads the attached window and how much it downsizes.
 | `capture.target_handle` | string | `""` | Native handle of the attached window or screen source, as a cache. |
 | `capture.region` | string | `""` | Crop of the output on a full-screen capture: 'x,y,width,height'; empty is the whole output. |
 | `capture.portal_timeout` | integer — min 1, max 120 | `20` | Seconds to wait for the desktop portal to answer one screenshot request. |
+| `capture.stream` | boolean | `true` | On Wayland, open the ScreenCast portal stream when the optional [fast-capture] extra is importable, so the preview and a fast tick get live frames; without it the portal hands one screenshot per request. |
 | `capture.client_area_only` | boolean | `true` | Never capture window borders and title bar. |
 | `capture.max_width` | integer — min 320, max 7680 | `1920` | Downscale the frame to this width; 1920 keeps HUD and quest text readable on a 1440p window, and a lower value buys tokens by blurring small text. Never upscales. |
 | `capture.jpeg_quality` | integer — min 30, max 100 | `80` | JPEG quality for images sent to the model. |

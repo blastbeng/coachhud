@@ -77,7 +77,7 @@
   "capture.identity": "Identità della finestra",
   "capture.identity_hint": "Scritta dal selettore e usata per ritrovare la stessa finestra. Modificala solo se il titolo cambia tra un avvio e l'altro.",
   "capture.none": "Non c'è nulla di agganciato.",
-  "capture.portal_preview": "Il portale del desktop fornisce uno screenshot per richiesta, quindi qui non c'è anteprima dal vivo: chiedi e il modello riceve un frame nuovo.",
+  "capture.portal_preview": "Il portale del desktop fornisce uno screenshot per richiesta se l'extra [fast-capture] non è installato, quindi qui potrebbe non esserci anteprima dal vivo: chiedi e il modello riceve un frame nuovo.",
   "capture.portal_region": "Wayland: l'elenco mostra la sorgente schermo. La regione che il coach deve vedere è nelle impostazioni del frame qui sopra.",
   "capture.probe": "Prova la cattura…",
   "capture.probe_allowlist": "Lista del probe",

@@ -49,6 +49,13 @@ dev = [
   "mkdocs-static-i18n>=1.2",
 ]
 packaging = ["pyinstaller>=6.11"]
+# Harness-only media tooling: acquiring footage for the replay corpus. Never imported by
+# coachhud/**; the app never downloads anything.
+media = ["yt-dlp>=2024.10"]
+# Optional live capture on Wayland: decode the ScreenCast portal's PipeWire stream with
+# GStreamer. Imported only when present — the screenshot portal stays the fallback — and it
+# never brings a system Python binding: the GStreamer runtime comes from the distribution.
+fast-capture = ["PyGObject>=3.46"]
 
 [project.scripts]
 coachhud = "coachhud.__main__:main"

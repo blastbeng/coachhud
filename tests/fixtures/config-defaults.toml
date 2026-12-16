@@ -36,6 +36,7 @@ target_hwnd = 0
 target_handle = ""
 region = ""
 portal_timeout = 20
+stream = true
 client_area_only = true
 max_width = 1920
 jpeg_quality = 80

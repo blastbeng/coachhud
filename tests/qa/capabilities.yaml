@@ -339,6 +339,16 @@
     - tests/test_portal.py::test_the_grabber_reads_one_frame_and_deletes_the_portal_file
     - tests/test_portal.py::test_auto_picks_the_portal_on_a_wayland_session
 
+- id: capture.wayland_screencast
+  name: Wayland live capture through the ScreenCast portal, with a reported single-shot fallback when the [fast-capture] extra is absent
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_portal_stream.py::test_the_session_negotiation_follows_the_documented_call_order
+    - tests/test_portal_stream.py::test_the_grabber_prefers_the_live_stream_and_asks_for_no_screenshot
+    - tests/test_portal_stream.py::test_without_a_stream_the_grabber_falls_back_and_says_why
+    - tests/test_portal_stream.py::test_a_stream_that_stalls_is_a_typed_pause_not_silence
+
 - id: capture.detach
   name: Clearing the attachment stops every capture
   milestone: M5

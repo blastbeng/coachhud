@@ -154,7 +154,10 @@ make check                    # lint, tests, self-test, doctor, config round-tri
 
 Capture uses Windows Graphics Capture on Windows, `mss` on X11 and the desktop portal on
 **Wayland** (GNOME, KDE and wlroots), where the target is the region of the output you crop.
-The portal asks for the desktop's permission once, and the app never bypasses it.
+The portal asks for the desktop's permission once, and the app never bypasses it. Frames come
+from the `ScreenCast` stream as a live PipeWire feed when the optional `[fast-capture]` extra
+is installed, and from one `Screenshot` per request when it is not: `--doctor` names the one
+you get.
 
 ## Quickstart
 

@@ -213,6 +213,14 @@ SECTIONS: tuple[Section, ...] = (
                 minimum=1,
                 maximum=120,
             ),
+            Field(
+                "stream",
+                "bool",
+                True,
+                "On Wayland, open the ScreenCast portal stream when the optional "
+                "[fast-capture] extra is importable, so the preview and a fast tick get live "
+                "frames; without it the portal hands one screenshot per request.",
+            ),
             Field("client_area_only", "bool", True, "Never capture window borders and title bar."),
             Field(
                 "max_width",

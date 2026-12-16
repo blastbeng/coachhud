@@ -77,7 +77,7 @@
   "capture.identity": "Identité de la fenêtre",
   "capture.identity_hint": "Écrite par le sélecteur et utilisée pour retrouver la même fenêtre. Ne la modifiez que si le titre change d'un lancement à l'autre.",
   "capture.none": "Rien n'est attaché.",
-  "capture.portal_preview": "Le portail du bureau fournit une capture par demande, il n'y a donc pas d'aperçu en direct ici : demandez, et le modèle reçoit une image fraîche.",
+  "capture.portal_preview": "Le portail du bureau fournit une capture par demande sauf si l'extra [fast-capture] est installé, il n'y a donc peut-être pas d'aperçu en direct ici : demandez, et le modèle reçoit une image fraîche.",
   "capture.portal_region": "Wayland : la liste montre la source d'écran. La zone que le coach doit voir se règle plus haut, dans les réglages de l'image.",
   "capture.probe": "Tester la capture…",
   "capture.probe_allowlist": "Liste du probe",

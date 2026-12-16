@@ -17,8 +17,10 @@ subsystem, and most entries below are that line explained.
 - **Exclusive fullscreen** hides the window from capture and from the overlay. Switch the game
   to borderless window or windowed; the app detects the case and says so instead of pretending.
 - On Linux, **X11 uses `mss`** and **Wayland uses the desktop portal**: under Wayland the
-  portal's permission dialog must be accepted, and there is no live preview. `coachhud --doctor`
-  has a `portal` line with the exact reason when it is unavailable.
+  portal's permission dialog must be accepted. The live preview and the fast tick come from the
+  `ScreenCast` stream, which needs the optional `[fast-capture]` extra; without it you get one
+  screenshot per request and no live preview. `coachhud --doctor` has a `portal` line that names
+  the transport in use, or the exact reason the stream is not running.
 - Windows 10 1903 or newer is required for Windows Graphics Capture. `--doctor` reports the
   backend and the reason when capture is unavailable.
 

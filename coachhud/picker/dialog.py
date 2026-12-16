@@ -40,6 +40,8 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 TARGET_ROLE = Qt.ItemDataRole.UserRole
 PREVIEW_INTERVAL_MS = 600
+#: A live portal stream is cheap to read, so the preview follows it at a real rate.
+PREVIEW_INTERVAL_LIVE_MS = 200
 
 
 class PreviewView(QLabel):
@@ -260,6 +262,11 @@ class WindowPicker(QDialog):
         self._grabber_factory = lambda target: create_grabber(
             self._config, backend=self._preview_backend, target=target
         )
+        # One grabber per listed window, kept for as long as the selection stays on it: a
+        # live portal stream is opened once (one consent dialog, one PipeWire session) and
+        # reused for every preview frame, never reopened per tick.
+        self._preview_grabber: Any = None
+        self._preview_handle = ""
         self._filled = False
 
     # -- public API -------------------------------------------------------
@@ -382,19 +389,51 @@ class WindowPicker(QDialog):
             return
         self._highlighter.highlight(target)
         self._tick_preview()
-        if self._preview_backend != "wayland_portal":
+        if self._preview_runs(target):
             self._timer.start()
+
+    def _preview_runs(self, target: Any) -> bool:
+        """Return True when the preview ticks for this target.
+
+        Every non-portal backend can be read at will. A Wayland screen source can only be
+        previewed when the live stream is running: without it every frame would be a new
+        permission request, so the preview states the reason and stays still.
+        """
+        if self._preview_backend != "wayland_portal":
+            return True
+        return bool(getattr(self._grabber_for(target), "streaming", False))
+
+    def _grabber_for(self, target: Any) -> Any:
+        """Return the grabber of this target, opening a new one only when the choice moves."""
+        handle = str(getattr(target, "handle", "") or "")
+        if self._preview_grabber is None or self._preview_handle != handle:
+            self._release_grabber()
+            self._preview_grabber = self._grabber_factory(target)
+            self._preview_handle = handle
+            live = bool(getattr(self._preview_grabber, "streaming", False))
+            self._timer.setInterval(PREVIEW_INTERVAL_LIVE_MS if live else PREVIEW_INTERVAL_MS)
+        return self._preview_grabber
+
+    def _release_grabber(self) -> None:
+        """Close the preview grabber: a live stream holds a portal session and a socket."""
+        grabber = self._preview_grabber
+        self._preview_grabber = None
+        self._preview_handle = ""
+        self._timer.setInterval(PREVIEW_INTERVAL_MS)
+        close = getattr(grabber, "close", None)
+        if callable(close):
+            close()
 
     def _tick_preview(self) -> None:
         target = self._model.selected()
         if target is None:
             return
-        if self._preview_backend == "wayland_portal":
+        if not self._preview_runs(target):
             self.preview.show_message(self._portal_hint())
             self._timer.stop()
             return
         try:
-            frame = self._grabber_factory(target).grab()
+            frame = self._grabber_for(target).grab()
         except Exception as exc:  # any backend failure must not crash the dialog
             self.preview.show_message(self.translator.text("picker.preview_failed", detail=exc))
             self._timer.stop()
@@ -414,16 +453,19 @@ class WindowPicker(QDialog):
             return
         self._timer.stop()
         self._highlighter.clear()
+        self._release_grabber()
         self.accept()
 
     def done(self, result: int) -> None:
         self._timer.stop()
         self._highlighter.clear()
+        self._release_grabber()
         super().done(result)
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()
         self._highlighter.clear()
+        self._release_grabber()
         super().closeEvent(event)
 
 

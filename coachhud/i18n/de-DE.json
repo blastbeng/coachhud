@@ -77,7 +77,7 @@
   "capture.identity": "Identität des Fensters",
   "capture.identity_hint": "Wird von der Fensterauswahl geschrieben und genutzt, um dasselbe Fenster wiederzufinden. Ändere sie nur, wenn sich der Titel zwischen zwei Starts ändert.",
   "capture.none": "Es ist nichts angehängt.",
-  "capture.portal_preview": "Das Desktop-Portal liefert einen Screenshot pro Anfrage, deshalb gibt es hier keine Live-Vorschau: Frage, und das Modell erhält ein neues Bild.",
+  "capture.portal_preview": "Das Desktop-Portal liefert einen Screenshot pro Anfrage, sofern das Extra [fast-capture] nicht installiert ist; deshalb gibt es hier eventuell keine Live-Vorschau: Frage, und das Modell erhält ein neues Bild.",
   "capture.portal_region": "Wayland: Die Liste zeigt die Bildschirmquelle. Der Bereich, den der Coach sehen soll, steht oben in den Bild-Einstellungen.",
   "capture.probe": "Aufnahme testen…",
   "capture.probe_allowlist": "Probe-Allowlist",

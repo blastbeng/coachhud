@@ -29,6 +29,7 @@ from coachhud.capture.grabbers import (
     display_available,
 )
 from coachhud.capture.portal import PortalError, Region, WaylandPortalGrabber
+from coachhud.capture.portal_stream import ScreenCastStream, StreamClient
 from coachhud.capture.redaction import RedactingGrabber, parse_masks
 from coachhud.capture.replay import ReplayGrabber, frames_directory
 from coachhud.capture.targets import (
@@ -94,6 +95,19 @@ def _portal_timeout(config: Config) -> float:
     return float(config.get("capture.portal_timeout", 20) or 20)
 
 
+def _live_stream(config: Config) -> StreamClient | None:
+    """Return the ScreenCast stream to prefer on Wayland, or None when it is switched off.
+
+    The client is built lazily: nothing touches the session bus, and nothing imports
+    GStreamer, until the first frame is requested. A machine without the optional extra
+    therefore pays nothing and falls back to one screenshot per request, with the reason
+    reported by :meth:`WaylandPortalGrabber.describe`.
+    """
+    if not bool(config.get("capture.stream", True)):
+        return None
+    return ScreenCastStream(timeout=_portal_timeout(config))
+
+
 def _redacting(config: Config | None, grabber: Grabber) -> Grabber:
     """Wrap ``grabber`` in the redaction masks of the configuration, when there are any.
 
@@ -130,13 +144,15 @@ def create_grabber(
         )
 
     if chosen == "wayland_portal":
+        settings = config or Config.defaults()
         return _redacting(
             config,
             WaylandPortalGrabber(
                 target,
                 max_width=max_width,
-                region=_region(config or Config.defaults()),
-                timeout=_portal_timeout(config or Config.defaults()),
+                region=_region(settings),
+                timeout=_portal_timeout(settings),
+                stream=_live_stream(settings),
             ),
         )
 

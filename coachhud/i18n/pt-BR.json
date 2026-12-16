@@ -77,7 +77,7 @@
   "capture.identity": "Identidade da janela",
   "capture.identity_hint": "Gravada pelo seletor e usada para encontrar a mesma janela de novo. Edite apenas se o título mudar entre um início e outro.",
   "capture.none": "Nada está anexado.",
-  "capture.portal_preview": "O portal da área de trabalho entrega uma captura por solicitação, então não há prévia ao vivo aqui: pergunte e o modelo recebe uma imagem nova.",
+  "capture.portal_preview": "O portal da área de trabalho entrega uma captura por solicitação a menos que o extra [fast-capture] esteja instalado, então pode não haver prévia ao vivo aqui: pergunte e o modelo recebe uma imagem nova.",
   "capture.portal_region": "Wayland: a lista mostra a fonte de tela. A região que o treinador deve ver fica acima, nas configurações da imagem.",
   "capture.probe": "Testar a captura…",
   "capture.probe_allowlist": "Lista do probe",
