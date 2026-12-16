@@ -613,3 +613,32 @@ def test_a_delivery_with_a_running_loop_still_lands_on_the_interface_thread() ->
 
     assert not thread.is_alive()
     assert outcome == [threading.main_thread().name]
+
+
+def test_the_overlay_transport_names_the_compositor_fallback_on_wayland() -> None:
+    """The panel is a frameless window, and on Wayland that is the whole answer."""
+    from coachhud.delivery.transport import overlay_transport, wayland_session
+
+    assert wayland_session("wayland")
+    assert not wayland_session("x11")
+
+    described = overlay_transport("wayland")
+    assert "frameless click-through window" in described
+    if not overlay_transport("wayland").startswith("frameless click-through window, anchored"):
+        assert "placement decided by the compositor" in described
+        assert "layer-shell" in described
+
+
+def test_the_overlay_transport_says_nothing_about_a_compositor_off_wayland() -> None:
+    from coachhud.delivery.transport import overlay_transport
+
+    assert overlay_transport("x11") == "frameless click-through window"
+
+
+def test_the_layer_shell_probe_answers_a_boolean_and_never_raises() -> None:
+    """A half-installed optional extra is a fallback, not a crash on start-up."""
+    from coachhud.delivery.transport import layer_shell_available, overlay_transport
+
+    assert isinstance(layer_shell_available(), bool)
+    if not layer_shell_available():
+        assert "no [layer-shell] binding installed" in overlay_transport("wayland")

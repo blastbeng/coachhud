@@ -67,7 +67,11 @@ target a game on Wayland, and `--doctor` says exactly that.
   works without both, one screenshot at a time.
 - **Overlay placement is up to the compositor.** Without `wlr-layer-shell` the panel is a
   normal frameless, no-activate, click-through window, and the compositor decides where it
-  lands. See [delivery](../delivery/index.md) and [limitations](../limitations.md).
+  lands. The `delivery` line of `--doctor` names the path in use, so the limitation is a
+  printed answer and not something you have to infer from a misplaced panel:
+  `overlay: frameless click-through window, placement decided by the compositor (no
+  [layer-shell] binding installed)`. See [delivery](../delivery/index.md) and
+  [limitations](../limitations.md).
 - **Global hotkeys** exist only through the GlobalShortcuts portal. The GUI and continuous
   mode are always available, so no feature needs a hotkey.
 

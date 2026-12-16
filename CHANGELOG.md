@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`--doctor` names the overlay path a session really uses.** The `delivery` line ends with
+  `overlay: frameless click-through window` on Windows and X11, and on Wayland with
+  `placement decided by the compositor (no [layer-shell] binding installed)`. Qt's Wayland
+  plugin exposes no `zwlr_layer_shell_v1` surface and the optional client binding is not a
+  dependency, so every session lands on the frameless window — that is a documented
+  limitation, and a printed answer beats a panel that quietly lands somewhere. The probe
+  lives in `coachhud/delivery/transport.py`, imports no Qt (the doctor reads it headless)
+  and is deliberately strict: the client binding *and* its protocol package must resolve
+  before anchoring is claimed. Asserted by
+  `tests/test_delivery.py::test_the_overlay_transport_names_the_compositor_fallback_on_wayland`,
+  `tests/test_delivery.py::test_the_layer_shell_probe_answers_a_boolean_and_never_raises`
+  and `tests/test_doctor.py::test_the_delivery_line_names_the_overlay_path_it_really_uses`.
+  The inventory now says the truth too: `delivery.overlay_anchoring` is `partial` and points
+  at issue #87, so the walkthrough report counts it instead of claiming 94 perfect
+  capabilities.
+
 ### Fixed
 
 - **The online-profile copy no longer promises that the coach switches itself off.** The contract

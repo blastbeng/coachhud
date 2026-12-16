@@ -68,7 +68,11 @@ esplicitamente.
   funziona, uno screenshot alla volta.
 - **La posizione dell'overlay dipende dal compositor.** Senza `wlr-layer-shell` il pannello è
   una normale finestra senza bordi, no-activate e click-through, e il compositor decide dove
-  finisce. Vedi [delivery](../delivery/index.md) e [limitations](../limitations.md).
+  finisce. La riga `delivery` di `--doctor` dice quale percorso è in uso, così il limite è una
+  risposta stampata e non qualcosa da dedurre da un pannello fuori posto:
+  `overlay: frameless click-through window, placement decided by the compositor (no
+  [layer-shell] binding installed)`. Vedi [delivery](../delivery/index.md) e
+  [limitations](../limitations.md).
 - **Le hotkey globali** esistono solo tramite il portale GlobalShortcuts. La GUI e la
   modalità continua sono sempre disponibili, quindi nessuna funzione richiede una hotkey.
 

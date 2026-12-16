@@ -481,3 +481,16 @@ def test_an_empty_identity_still_reports_the_window_count_as_a_pass() -> None:
 
     assert result.status == doctor.PASS
     assert "attached" not in result.detail
+
+
+def test_the_delivery_line_names_the_overlay_path_it_really_uses() -> None:
+    """A frameless window is a promise; the doctor says so instead of implying anchoring."""
+    from coachhud.delivery.transport import overlay_transport
+
+    config = Config.defaults()
+    config.set("delivery.channels", ["panel"])
+
+    _, output = _lines(config)
+
+    delivery = next(line for line in output if "channels:" in line)
+    assert f"overlay: {overlay_transport()}" in delivery

@@ -321,6 +321,12 @@ def _check_delivery(config: Config) -> Result:
             detail += "; tts channel needs delivery.tts_enabled=true"
     if "clipboard" in channels and not config.get("delivery.clipboard_copy"):
         detail += "; clipboard channel needs delivery.clipboard_copy=true"
+    # The overlay path is a promise the user can check: a frameless click-through window,
+    # and on Wayland the compositor decides placement because no layer-shell binding is
+    # installed. Naming it here is what keeps the limitation visible instead of implied.
+    from coachhud.delivery.transport import overlay_transport
+
+    detail += f"; overlay: {overlay_transport()}"
     return Result(PASS, "delivery", detail)
 
 
