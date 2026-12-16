@@ -139,6 +139,9 @@ carries fewer facts, and the answer is produced anyway. With the memory backend 
 ```sh
 coachhud --learned                 # every fact of this game and this sitting
 coachhud --learned --game <name>   # the facts of another game profile
+coachhud --profiles                # every profile and the namespace it owns
+coachhud --profiles rename <old> <new>
+                                   # rename a profile and move its facts with it
 ```
 
 Learning off is a skip with the reason (`exit 3`), never an error. The offline gates cover the

@@ -544,6 +544,17 @@
     - tests/test_ui_voice.py::test_the_preview_follows_the_fallback_chain
     - tests/test_ui_voice.py::test_a_base_language_row_is_used_for_a_regional_answer
 
+- id: tts.audition
+  name: The Voice tab reads one sample sentence through the channel the answers use
+  milestone: M9
+  state: works
+  tests:
+    - tests/test_ui_voice.py::test_the_audition_button_reads_the_sample_through_the_given_channel
+    - tests/test_ui_voice.py::test_the_sample_is_in_the_language_the_voice_reads
+    - tests/test_ui_voice.py::test_a_channel_that_refuses_says_why_instead_of_pretending
+    - tests/test_delivery.py::test_tts_channel_says_one_sentence_that_is_not_an_answer
+    - tests/test_delivery.py::test_tts_channel_refuses_to_say_anything_while_off_or_muted
+
 - id: memory.recording_indicator
   name: A visible recording indicator while memory is being written
   milestone: M11
@@ -662,6 +673,19 @@
     - tests/test_ui_main.py::test_a_profile_created_on_its_page_lands_in_the_file_after_a_save
     - tests/test_profiles.py::test_the_fallback_profile_cannot_be_renamed_or_removed
     - scripts/qa-walk.py#shell.profiles
+
+- id: profiles.rename_cli
+  name: A profile can be renamed from the terminal, and the rename carries its knowledge
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_cli_profiles.py::test_profiles_lists_every_profile_and_the_namespace_it_owns
+    - tests/test_cli_profiles.py::test_a_rename_carries_the_memory_and_the_learned_facts
+    - tests/test_cli_profiles.py::test_a_rename_with_nothing_stored_says_so_instead_of_failing
+    - tests/test_cli_profiles.py::test_the_fallback_profile_cannot_be_renamed
+    - tests/test_cli_profiles.py::test_a_rename_onto_a_taken_name_changes_nothing
+    - tests/test_cli_profiles.py::test_a_malformed_profiles_action_is_a_usage_error
+    - tests/test_cli_profiles.py::test_the_window_and_the_command_share_one_move
 
 - id: coaching.continuity
   name: A coaching tick sees this frame, the earlier observations and the advice it already gave

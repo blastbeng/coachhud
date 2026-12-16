@@ -144,6 +144,7 @@ def test_the_sample_is_in_the_language_the_voice_reads(app) -> None:
 
 def test_a_channel_that_refuses_says_why_instead_of_pretending(app) -> None:
     """TTS off or a muted channel is a visible reason, never a button that does nothing."""
+
     def speaker(text: str):
         return ChannelResult("tts", "skipped", "delivery.tts_enabled is off")
 

@@ -36,6 +36,19 @@ coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "what now?"
 ```
 
+`coachhud --profiles` lists them with the game, the play context and the knowledge namespace each
+one owns (`game:<id>`), and marks the active one. `coachhud --profiles rename <old> <new>` is the
+supported way to rename one from a terminal:
+
+```sh
+coachhud --profiles rename arpg arpg-season-2
+```
+
+It writes the new key to the file and moves the profile's memory and learned facts to the new id in
+the same step, because the namespace *is* the profile id. Hand-editing `[profiles.*]` or using
+`--set` renames the key and strands the knowledge under an id nothing reads again, which is why the
+command exists; the Profiles screen runs the same move.
+
 ## The Profiles screen
 
 Settings → Profiles is the same thin layer, with widgets instead of a text editor. It lists every

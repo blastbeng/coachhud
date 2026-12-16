@@ -36,6 +36,19 @@ coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "cosa faccio?"
 ```
 
+`coachhud --profiles` li elenca con il gioco, il contesto di gioco e il namespace di conoscenza che
+ognuno possiede (`game:<id>`), e segna quello attivo. `coachhud --profiles rename <vecchio> <nuovo>`
+è il modo supportato per rinominarne uno da terminale:
+
+```sh
+coachhud --profiles rename arpg arpg-season-2
+```
+
+Scrive la nuova chiave nel file e sposta memoria e fatti imparati del profilo sul nuovo id nello
+stesso passaggio, perché il namespace *è* l'id del profilo. Modificare `[profiles.*]` a mano o usare
+`--set` rinomina la chiave e lascia la conoscenza su un id che nessuno legge più: è per questo che il
+comando esiste, e la schermata Profili fa lo stesso spostamento.
+
 ## La schermata Profili
 
 Impostazioni → Profili è lo stesso strato sottile, con i widget al posto dell'editor di testo.

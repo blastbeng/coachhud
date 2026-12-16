@@ -51,6 +51,8 @@ examples:
   coachhud                             open the window: window state, Ask now, settings
   coachhud --gui                       open the window explicitly
   coachhud --learned [--game <id>]     print what the coach learned for this game
+  coachhud --profiles                  list the game profiles and their knowledge
+  coachhud --profiles rename old new   rename a profile and carry its memory and facts
   coachhud --dump-theme                print the tokens every surface is painted with
   coachhud --providers                 list providers with their capabilities
   coachhud --list-windows              list attachable windows
@@ -136,6 +138,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--game",
         metavar="ID",
         help="with --learned: read the facts of that profile id instead of the active one",
+    )
+    parser.add_argument(
+        "--profiles",
+        nargs="*",
+        default=None,
+        metavar="ACTION",
+        help=(
+            "Game profiles: list shows every profile with its game, play context and the "
+            "knowledge namespace it owns; rename <old> <new> renames one and moves its "
+            "memory and learned facts to the new id"
+        ),
     )
     parser.add_argument(
         "--dump-theme",
@@ -545,6 +558,74 @@ def _print_triggers(config: Config) -> int:
     refusal = controller.continuous.refusal()
     if refusal:
         print(f"note: {refusal}")
+    return EXIT_OK
+
+
+#: The one-word actions ``--profiles`` accepts, next to the two-word ``rename <old> <new>``.
+PROFILE_ACTIONS = ("list", "rename")
+
+
+def _profiles_action(config: Config, words: list[str] | None) -> int:
+    """Run one ``--profiles`` action: the list, or a rename that carries the knowledge.
+
+    The flag exists because the knowledge namespace is the profile id: renaming a profile
+    by hand — editing ``[profiles.*]`` or ``--set`` — leaves its memory and its learned
+    facts under a key nothing reads again. This is the supported route, and it is the same
+    move the Profiles page makes.
+    """
+    from coachhud import profiles as profile_rules
+
+    rest = [] if words is None else list(words)
+    if not rest or rest[0] == "list":
+        if len(rest) > 1:
+            print(
+                f"--profiles list takes no value, not {' '.join(rest[1:])}",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
+        rows = profile_rules.summaries(config)
+        width = max((len(row.name) for row in rows), default=0)
+        for row in rows:
+            print(
+                f"{row.name.ljust(width)}  {row.label:<28}  {row.context:<12}  "
+                f"game:{row.name}{'  (active)' if row.active else ''}"
+            )
+        print(f"\n{len(rows)} profile(s); the knowledge of each lives under its own id")
+        return EXIT_OK
+    if rest[0] != "rename":
+        forms = " or ".join(PROFILE_ACTIONS)
+        print(
+            f"unknown --profiles action: {' '.join(rest)}; the actions are {forms}",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE
+    if len(rest) != 3:
+        print("--profiles rename takes two names: --profiles rename <old> <new>", file=sys.stderr)
+        return EXIT_USAGE
+    return _rename_profile(config, rest[1], rest[2])
+
+
+def _rename_profile(config: Config, old: str, new: str) -> int:
+    """Rename a profile, persist it, and move the memory and the facts to the new id."""
+    from coachhud import profiles as profile_rules
+    from coachhud.memory.knowledge import move_game
+
+    try:
+        profile = profile_rules.rename(config, old, new)
+    except profile_rules.ProfileError as exc:
+        print(f"--profiles rename: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    try:
+        written = config.save()
+    except OSError as exc:
+        print(f"--profiles rename: {old!r} was not renamed: {exc}", file=sys.stderr)
+        return EXIT_GATE_FAILED
+    moved = move_game(config, old, profile.name)
+    print(f"renamed {old!r} to {profile.name!r} in {written}")
+    if moved:
+        print(f"{moved} entry/entries of knowledge now live under game:{profile.name}")
+    else:
+        print(f"nothing was stored under game:{old}, so there was nothing to move")
     return EXIT_OK
 
 
@@ -1560,6 +1641,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.triggers:
         return _print_triggers(effective)
+
+    if args.profiles is not None:
+        return _profiles_action(effective, args.profiles)
 
     if args.learned:
         return _print_learned(effective, args.game)

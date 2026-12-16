@@ -642,31 +642,13 @@ class MainWindow(QWidget):
 
         The game namespace is the profile id, so a rename is a new namespace: without
         this move the lessons the player taught would stay under the old key and never
-        be read again. Both stores are opened on their own, so a backend that is off or
-        unavailable leaves the rename intact and only the log line behind.
+        be read again. The move itself lives in :mod:`coachhud.memory.knowledge`, which
+        the ``--profiles rename`` command calls too, so a rename has one route.
         """
-        from coachhud.memory import FactStore, MemoryError
+        from coachhud.memory.knowledge import move_game
 
-        moved = 0
-        try:
-            store = (self._memory_store_factory or (lambda: MemoryStore(self.config)))()
-            try:
-                moved += store.move_game(old, new)
-            finally:
-                store.close()
-        except (MemoryError, OSError) as exc:
-            self._log.info("the memory of %r was not moved to %r: %s", old, new, exc)
-        try:
-            facts = FactStore(self.config)
-            try:
-                moved += facts.move_game(old, new)
-            finally:
-                facts.close()
-        except (OSError, ValueError) as exc:
-            self._log.info("the facts of %r were not moved to %r: %s", old, new, exc)
-        if moved:
-            self._log.info("%d entries of %r now live under %r", moved, old, new)
-        return moved
+        factory = self._memory_store_factory
+        return move_game(self.config, old, new, store_factory=factory)
 
     def switch_profile(self, name: str) -> str:
         """Make a profile active, persist it and re-apply the configuration to the window.

@@ -140,6 +140,9 @@ coach porta meno fatti e la risposta arriva lo stesso. Con il backend di memoria
 ```sh
 coachhud --learned                 # ogni fatto di questo gioco e di questa sessione
 coachhud --learned --game <nome>   # i fatti di un altro profilo di gioco
+coachhud --profiles                # ogni profilo e il namespace che possiede
+coachhud --profiles rename <vecchio> <nuovo>
+                                   # rinomina un profilo e sposta i suoi fatti con lui
 ```
 
 Apprendimento spento è uno skip con il motivo (`exit 3`), mai un errore. I gate offline coprono
