@@ -257,6 +257,32 @@ def test_the_headless_loop_ticks_against_the_synthetic_grabber(tmp_path) -> None
     assert (tmp_path / "out" / ADVICE_LOG).is_file()
 
 
+def test_the_headless_loop_line_says_ticks_and_never_zero_frames(tmp_path) -> None:
+    """``--coach`` has no recording, so "0 frame(s) at 1 fps (0.0s of footage)" is a lie."""
+    config = make_config(triggers__continuous_interval_s=5, triggers__warmup_frames=0)
+    scripted = ScriptedProvider(["Turn left at the arch."])
+    report = run_coach(config, ticks=1, out=tmp_path / "out", provider=scripted)
+
+    text = report.summary()
+    assert text.startswith("coach: ")
+    assert "on the synthetic grabber" in text
+    assert "frame(s)" not in text
+    assert "of footage" not in text
+
+
+def test_a_recording_still_reports_its_frames(tmp_path) -> None:
+    config = make_config(triggers__continuous_interval_s=5, triggers__warmup_frames=0)
+    frames = _write_frames(tmp_path / "frames", 3)
+    scripted = ScriptedProvider(["Turn left at the arch."])
+    report = run_replay(
+        config, frames, fps=2.0, offline=True, out=tmp_path / "out", provider=scripted
+    )
+
+    text = report.summary()
+    assert text.startswith("replay: 3 frame(s) at 2 fps")
+    assert "1.5s of footage" in text
+
+
 def test_the_replay_never_reaches_the_network_or_the_memory_store(tmp_path, monkeypatch) -> None:
     """A replay is reproducible: search, memory and MCP are off for every ask."""
     import coachhud.pipeline.runner as runner

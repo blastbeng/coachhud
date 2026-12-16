@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Footage on a real desktop: one video window, and the coach watching it.** The live pass
+  needed a real title installed and a person at the machine; the replay proved the loop but never
+  touched a capture path. `scripts/footage-live-linux.sh` and `scripts/footage-live-win.ps1` close
+  that gap: they start one declared player (`mpv`, `vlc` or `ffplay`) on a file or an `http(s)`
+  URL the operator provides, loop it so the screen keeps moving, ask the product's own enumeration
+  whether the window is attachable, and start CoachHUD so the operator attaches it from the
+  picker. They are the last pair of the harness carve-out, so they open one window and nothing
+  else: no game, no store or launcher URI, no browser, no download — and the window is stopped on
+  every exit path, a signal included, so the desktop is left as it was found. The Linux pair is
+  proved against a stub player (started once, with the file, gone afterwards, nothing fetched), the
+  PowerShell pair on its contract, and the capability inventory carries both.
+
 - **Every advisory now carries a short id.** A stored advice had none, so a correction could only
   name it by a timestamp and a truncated sentence. The id is the fingerprint the coaching loop
   already computes for dedupe — the same `#<id>` the prompt prints in `{{advice_history}}` — so one
@@ -17,6 +29,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   history file written before the id existed still corrects normally, on the timestamp and text.
 
 ### Fixed
+
+- **A package that cannot be installed without a password is PENDING, not an error.**
+  `scripts/system-deps.sh --install` printed `PENDING` and exited 1, which reads as a broken
+  machine instead of an action deferred; it now exits 3, the project-wide "skipped, reason on
+  stderr" code the brief names for exactly this path. The page says so in both languages.
+- **The harness carve-out is a closed list, not a side effect.** `check-hygiene.py` allowed the
+  PowerShell launcher cmdlet in two build scripts and flagged it in the probe and visual helpers the brief
+  explicitly permits, so the rule described a different project than the tree. It now scopes the
+  window-opening primitives to the six harness prefixes and flags them everywhere else — the app
+  included — while a store or launcher URI is a violation even inside the carve-out, and
+  cmd.exe's `start` with an empty title is recognised at all.
+
+- **`--coach` no longer reports footage it never had.** The headless run is fed by the synthetic
+  grabber, but its summary reused the replay line and printed "0 frame(s) at 1 fps (0.0s of
+  footage)" next to the real tick count — which reads as a grabber that returned nothing. The
+  report carries the kind of source it ran from, so `--coach` says `coach: N tick(s) on the
+  synthetic grabber` and the recording path keeps its frames, fps and footage duration.
 
 - **The window picker no longer offers CoachHUD its own windows.** Attaching the app to itself
   fed the overlay back into the model and produced advice about advice. The rule now has one home

@@ -110,6 +110,10 @@ class ReplayReport:
     elapsed_s: float = 0.0
     suppressed: int = 0
     silent: int = 0
+    #: What fed the loop: ``replay`` for a recorded frame directory, ``coach`` for the
+    #: synthetic grabber. It decides the first summary line, because "0 frames at 1 fps
+    #: (0.0s of footage)" is a lie when there is no footage: ``--coach`` has a tick count.
+    source_kind: str = "replay"
 
     @property
     def repeats(self) -> int:
@@ -133,10 +137,19 @@ class ReplayReport:
 
     def summary(self) -> str:
         """Return the multi-line summary the CLI prints after a run."""
+        prefix = self.source_kind
+        if self.source_kind == "coach":
+            # The synthetic run has no recording behind it: a frame count of zero would read
+            # as "the grabber returned nothing", which is the opposite of what happened.
+            head = f"{prefix}: {self.ticks} tick(s) on the synthetic grabber"
+        else:
+            head = (
+                f"{prefix}: {self.frames} frame(s) at {self.fps:g} fps "
+                f"({self.duration_s:.1f}s of footage), {self.ticks} tick(s)"
+            )
         lines = [
-            f"replay: {self.frames} frame(s) at {self.fps:g} fps "
-            f"({self.duration_s:.1f}s of footage), {self.ticks} tick(s)",
-            f"replay: provider {self.provider}"
+            head,
+            f"{prefix}: provider {self.provider}"
             + (f"/{self.model}" if self.model else "")
             + f", {len(self.advisories)} advisory(ies), {self.continuity} referencing an "
             "earlier one, "
@@ -145,10 +158,10 @@ class ReplayReport:
         ]
         if self.state:
             lines.append(
-                f"replay: loop state {self.state}" + (f" ({self.reason})" if self.reason else "")
+                f"{prefix}: loop state {self.state}" + (f" ({self.reason})" if self.reason else "")
             )
         if self.out is not None:
-            lines.append(f"replay: log written to {self.out}")
+            lines.append(f"{prefix}: log written to {self.out}")
         return "\n".join(lines)
 
 
@@ -177,6 +190,7 @@ def _drive(
     out: Path | None,
     limit: int = 0,
     step_s: float | None = None,
+    source_kind: str = "replay",
 ) -> ReplayReport:
     """Run the coaching loop over ``grabber`` with a fake clock; return what it advised."""
     clock_now = [0.0]
@@ -288,6 +302,7 @@ def _drive(
         elapsed_s=elapsed,
         suppressed=suppressed,
         silent=silent,
+        source_kind=source_kind,
     )
     _write(work, report)
     return report
@@ -458,6 +473,7 @@ def run_coach(
         out=out,
         limit=max(1, int(ticks)),
         step_s=max(interval, gap),
+        source_kind="coach",
     )
     return report
 
