@@ -78,6 +78,21 @@ class TargetNotAttached(CaptureError):
     """Nothing is attached, so nothing may be captured."""
 
 
+class ExclusiveFullscreen(CaptureUnavailable):
+    """The window is drawn by an exclusive-fullscreen swapchain.
+
+    A documented user-mode grabber cannot read it, so the product asks for borderless
+    windowed instead of reporting a capture failure nobody can act on. This is a typed
+    condition, not a message: the coaching loop maps it to the pause the UI promises.
+    """
+
+    def __init__(self, message: str = "") -> None:
+        super().__init__(
+            message
+            or "the window is in exclusive fullscreen: switch the game to borderless windowed"
+        )
+
+
 def now() -> float:
     """Monotonic-ish capture timestamp (wall clock, for logs)."""
     return time.time()

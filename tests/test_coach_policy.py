@@ -27,6 +27,7 @@ from coachhud.triggers import (
     change_ratio,
     difference_ratio,
     pause_reason_for_error,
+    pause_reason_for_exception,
     thumbnail,
 )
 
@@ -361,6 +362,61 @@ def test_a_lost_target_is_a_typed_pause_and_stops_capturing() -> None:
     mode.tick()
     # Nothing is captured while the coach is paused for a lost target.
     assert calls == [1]
+
+
+def test_the_fullscreen_condition_is_a_typed_pause_not_a_matched_message() -> None:
+    """The capture layer knows two pauses; the reason never depends on an error string."""
+    from coachhud.capture import CaptureError, ExclusiveFullscreen, TargetNotAttached
+
+    assert pause_reason_for_exception(ExclusiveFullscreen()) == PAUSE_FULLSCREEN
+    assert pause_reason_for_exception(TargetNotAttached("gone")) == PAUSE_TARGET_LOST
+    # A provider error is only known by what it says, so the message still decides there.
+    assert pause_reason_for_exception(RuntimeError("connection refused")) == PAUSE_PROVIDER
+    # A plain capture failure must never be dressed up as fullscreen.
+    assert pause_reason_for_exception(CaptureError("no frame")) != PAUSE_FULLSCREEN
+
+
+def test_a_fullscreen_grab_pauses_the_coach_with_its_own_reason() -> None:
+    """A typed error from the grabber becomes the pause the UI promises, and it retries."""
+    from coachhud.capture import ExclusiveFullscreen
+    from coachhud.triggers import AskCoordinator, ContinuousMode
+
+    clock = ManualClock()
+    coordinator = AskCoordinator(
+        lambda q, **o: "x", attached=lambda: True, min_interval_s=0.0, clock=clock
+    )
+    probed: list[int] = []
+    # One clock for the policy and the loop, so the backoff is the same second for both.
+    detector, _ = policy(clock=clock, warmup_frames=0, min_gap_s=0)
+
+    def probe() -> object:
+        probed.append(1)
+        raise ExclusiveFullscreen("switch to borderless")
+
+    mode = ContinuousMode(
+        coordinator,
+        interval_s=4,
+        clock=clock,
+        threaded=False,
+        probe=probe,
+        policy=detector,
+        backoff_s=8.0,
+    )
+    mode.start()
+    clock.advance(4)
+    mode.tick()
+    assert mode.state == "paused"
+    assert mode.reason == PAUSE_FULLSCREEN
+
+    # Nothing is captured while the pause holds.
+    clock.advance(4)
+    mode.tick()
+    assert probed == [1]
+
+    # And it comes back by itself: switching the game to borderless needs no click.
+    clock.advance(8)
+    mode.tick()
+    assert probed == [1, 1]
 
 
 def test_the_second_tick_hands_the_first_advice_and_the_observations_to_the_prompt() -> None:

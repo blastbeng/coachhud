@@ -15,6 +15,7 @@ from __future__ import annotations
 from coachhud.capture.base import (
     CaptureError,
     CaptureUnavailable,
+    ExclusiveFullscreen,
     Frame,
     Grabber,
     TargetNotAttached,
@@ -76,6 +77,7 @@ __all__ = [
     "CaptureError",
     "CaptureUnavailable",
     "EnumerationError",
+    "ExclusiveFullscreen",
     "FakeEnumerator",
     "FakeGrabber",
     "FakeScreenshotClient",

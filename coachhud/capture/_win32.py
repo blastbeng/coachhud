@@ -17,6 +17,43 @@ from coachhud.capture.targets import MIN_HEIGHT, MIN_WIDTH, Target
 #: ``PROCESS_QUERY_LIMITED_INFORMATION``: enough to name the executable, nothing more.
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
+#: ``MONITOR_DEFAULTTONEAREST``: the monitor the window is on, without guessing.
+_MONITOR_DEFAULTTONEAREST = 2
+
+
+class _MONITORINFO(ctypes.Structure):
+    """The part of ``MONITORINFO`` this module reads: the monitor rectangle."""
+
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("rcMonitor", wintypes.RECT),
+        ("rcWork", wintypes.RECT),
+        ("dwFlags", wintypes.DWORD),
+    ]
+
+
+def classify_window_state(
+    *,
+    minimized: bool,
+    window: tuple[int, int, int, int],
+    monitor: tuple[int, int, int, int],
+) -> str:
+    """Return ``minimized``, ``fullscreen`` or ``ok`` from geometry alone.
+
+    Pure on purpose: the rule that turns a failed grab into a typed pause is proved on
+    saved rectangles, because a runner has no window station and no GPU session. A window
+    that covers its whole monitor and produced no frame is the exclusive-fullscreen case a
+    user-mode grabber cannot read; a window that does not is a plain capture failure.
+    """
+    if minimized:
+        return "minimized"
+    width, height = window[2], window[3]
+    monitor_width, monitor_height = monitor[2], monitor[3]
+    readable = monitor_width > 0 and monitor_height > 0
+    if readable and width >= monitor_width and height >= monitor_height:
+        return "fullscreen"
+    return "ok"
+
 
 def _api() -> tuple[ctypes.WinDLL, ctypes.WinDLL, type]:
     """Load and type the Win32 functions once, with the callback prototype."""
@@ -42,6 +79,12 @@ def _api() -> tuple[ctypes.WinDLL, ctypes.WinDLL, type]:
     user32.GetClientRect.restype = wintypes.BOOL
     user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
     user32.ClientToScreen.restype = wintypes.BOOL
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetWindowRect.restype = wintypes.BOOL
+    user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_MONITORINFO)]
+    user32.GetMonitorInfoW.restype = wintypes.BOOL
 
     kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -101,6 +144,48 @@ def _client_area(user32, hwnd) -> tuple[int, int, int, int]:
     return (0, 0, width, height)
 
 
+def _window_rect(user32, hwnd) -> tuple[int, int, int, int]:
+    """Return ``left, top, width, height`` of the whole window, frame included."""
+    rect = wintypes.RECT()
+    if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return (0, 0, 0, 0)
+    return (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+
+
+def _monitor_rect(user32, hwnd) -> tuple[int, int, int, int]:
+    """Return the rectangle of the monitor the window sits on."""
+    monitor = user32.MonitorFromWindow(hwnd, _MONITOR_DEFAULTTONEAREST)
+    if not monitor:
+        return (0, 0, 0, 0)
+    info = _MONITORINFO()
+    info.cbSize = ctypes.sizeof(_MONITORINFO)
+    if not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+        return (0, 0, 0, 0)
+    rect = info.rcMonitor
+    return (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+
+
+def window_state(handle: str) -> str:
+    """Return the live state of a window handle: ``minimized``, ``fullscreen``, ``ok``/``unknown``.
+
+    Geometry and the iconic flag only, through the same documented user-mode APIs a screen
+    recorder uses: no memory access, no hook, no input. ``unknown`` means the handle is not
+    a Windows one or the query failed, and the caller falls back to its generic message.
+    """
+    if sys.platform != "win32" or not handle.startswith("hwnd:"):
+        return "unknown"
+    try:
+        hwnd = int(handle.split(":", 1)[1])
+    except (IndexError, ValueError):
+        return "unknown"
+    user32, _kernel32, _enum_proc = _api()
+    return classify_window_state(
+        minimized=bool(user32.IsIconic(hwnd)),
+        window=_window_rect(user32, hwnd),
+        monitor=_monitor_rect(user32, hwnd),
+    )
+
+
 class Win32Enumerator:
     """Enumerate top-level Windows windows."""
 
@@ -152,4 +237,4 @@ class Win32Enumerator:
         return results
 
 
-__all__ = ["Win32Enumerator"]
+__all__ = ["Win32Enumerator", "classify_window_state", "window_state"]

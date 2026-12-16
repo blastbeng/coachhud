@@ -634,6 +634,37 @@ def test_the_state_tick_unloads_an_idle_bundled_server(app, tmp_path) -> None:
     assert local.calls == 1
 
 
+def test_unloading_the_bundled_model_pauses_the_coach_before_any_request(app, tmp_path) -> None:
+    # The manager knows the weights are gone, so the indicator says `model unloaded` at
+    # once: the coach must never look like it is thinking while the server is stopped.
+    from coachhud.triggers import PAUSE_MODEL_UNLOADED
+
+    clock = ManualClock()
+
+    class Local:
+        def unload_if_idle(self) -> bool:
+            return True
+
+    window = trigger_window(tmp_path, clock=clock)
+    window.config.set("provider.id", "llamacpp-managed")
+    window.config.set("llamacpp.idle_unload_s", 60)
+    window._local = Local()
+    assert window.trigger.continuous.state == RUNNING
+
+    assert window._unload_idle_local() is True
+
+    assert window.trigger.continuous.state == PAUSED
+    assert window.trigger.continuous.reason == PAUSE_MODEL_UNLOADED
+    shown = window.translator.text("coach.pause.model_unloaded")
+    assert window.pause_text(PAUSE_MODEL_UNLOADED) == shown
+    assert shown in window.coach_state.text()
+
+    # The retry takes the coach back to observing with no click from the player.
+    clock.advance(MainWindow.MODEL_UNLOADED_RETRY_S + 1)
+    window.trigger.continuous.tick()
+    assert window.trigger.continuous.state == RUNNING
+
+
 def attached_config(tmp_path, **values) -> Config:
     """Return a configuration that reports one attached window, for the trigger guards."""
     config = load(tmp_path / "config.toml")

@@ -41,6 +41,7 @@ from coachhud.triggers.policy import (
     PAUSE_USER,
     CoachingPolicy,
     pause_reason_for_error,
+    pause_reason_for_exception,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -534,7 +535,9 @@ class ContinuousMode:
         try:
             frame = self.probe()
         except Exception as exc:  # a capture backend failing is a typed pause, not a crash
-            self._pause(pause_reason_for_error(str(exc)), retry_in_s=self.backoff_s)
+            # The type decides when the capture layer knows the condition (a fullscreen
+            # swapchain, a window that went away); the message only decides the rest.
+            self._pause(pause_reason_for_exception(exc), retry_in_s=self.backoff_s)
             return AskResult(False, ASK_REFUSED, self._reason, SOURCE_CONTINUOUS)
         if frame is None:
             self._pause(PAUSE_TARGET_LOST)

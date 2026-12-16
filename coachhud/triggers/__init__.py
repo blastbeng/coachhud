@@ -72,6 +72,7 @@ from coachhud.triggers.policy import (
     difference_ratio,
     fingerprint,
     pause_reason_for_error,
+    pause_reason_for_exception,
     thumbnail,
 )
 from coachhud.triggers.policy import PAUSED as COACH_PAUSED
@@ -131,6 +132,7 @@ __all__ = [
     "fingerprint",
     "parse",
     "pause_reason_for_error",
+    "pause_reason_for_exception",
     "thumbnail",
     "virtual_key",
     "windows_binding",

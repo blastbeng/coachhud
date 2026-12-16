@@ -853,7 +853,7 @@
     - tests/test_replay.py::test_a_repeated_advice_is_suppressed_instead_of_delivered_twice
 
 - id: coaching.typed_pause
-  name: Every pause is a typed state with a visible reason, and a provider failure resumes alone
+  name: Every pause is a typed state with a visible reason, detected rather than matched from text
   milestone: M7
   state: works
   tests:
@@ -861,6 +861,12 @@
     - tests/test_coach_policy.py::test_a_provider_pause_retries_alone_after_its_delay
     - tests/test_coach_policy.py::test_a_failure_maps_to_the_reason_the_indicator_shows
     - tests/test_triggers.py::test_continuous_mode_keeps_running_after_an_error_when_asked_to
+    - tests/test_coach_policy.py::test_the_fullscreen_condition_is_a_typed_pause_not_a_matched_message
+    - tests/test_coach_policy.py::test_a_fullscreen_grab_pauses_the_coach_with_its_own_reason
+    - tests/test_capture.py::test_a_minimized_or_full_monitor_window_is_classified_from_geometry
+    - tests/test_capture.py::test_a_failed_grab_returns_the_error_the_window_state_explains
+    - tests/test_capture.py::test_the_fullscreen_error_asks_for_borderless_instead_of_a_generic_failure
+    - tests/test_ui_main.py::test_unloading_the_bundled_model_pauses_the_coach_before_any_request
     - scripts/qa-walk.py#shell.triggers
 
 - id: coaching.one_request_in_flight

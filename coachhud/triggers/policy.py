@@ -535,6 +535,24 @@ def pause_reason_for_error(message: str) -> str:
     return PAUSE_PROVIDER
 
 
+def pause_reason_for_exception(error: BaseException) -> str:
+    """Map a raised failure onto the typed pause reason, by type first and text second.
+
+    Two of the pauses the product promises are conditions the capture layer knows, not
+    sentences it prints: a window in exclusive fullscreen and a window that went away. They
+    are matched on the class, so the reason never depends on the wording of an error string,
+    which changes with the platform and the language. Everything else falls back to the
+    message mapping, because a provider error is only known by what it says.
+    """
+    from coachhud.capture.base import ExclusiveFullscreen, TargetNotAttached
+
+    if isinstance(error, ExclusiveFullscreen):
+        return PAUSE_FULLSCREEN
+    if isinstance(error, TargetNotAttached):
+        return PAUSE_TARGET_LOST
+    return pause_reason_for_error(str(error))
+
+
 __all__ = [
     "ADVISE",
     "ADVISING",
@@ -561,5 +579,6 @@ __all__ = [
     "difference_ratio",
     "fingerprint",
     "pause_reason_for_error",
+    "pause_reason_for_exception",
     "thumbnail",
 ]

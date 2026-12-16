@@ -1620,7 +1620,30 @@ class MainWindow(QWidget):
         self._log.info("local model unloaded after idle")
         self.model_summary.setText(self._model_summary())
         self.local_model_page.refresh()
+        self._pause_coach_model_unloaded()
         return True
+
+    #: How long the coach stays visibly paused after the bundled model was unloaded. The next
+    #: tick is what starts the server again, so the pause lasts long enough to be read and no
+    #: longer: the weights go away while the screen is quiet, and the reload happens exactly
+    #: when something changes again.
+    MODEL_UNLOADED_RETRY_S = 5.0
+
+    def _pause_coach_model_unloaded(self) -> None:
+        """Show ``model unloaded`` the moment the weights go away, before any request fails.
+
+        The manager knows the server stopped, so the loop must not wait for a request to
+        time out to say so: the typed pause lands on the indicator immediately and the short
+        retry takes the coach back to observing once the model is warm again.
+        """
+        trigger = self.trigger
+        if trigger is None:
+            return
+        continuous = trigger.continuous
+        if continuous.state != RUNNING:
+            return
+        continuous.pause_for(PAUSE_MODEL_UNLOADED, retry_in_s=self.MODEL_UNLOADED_RETRY_S)
+        self.refresh_triggers()
 
     def _preview_message(self, target: Any) -> str:
         """Explain the empty preview instead of showing a generic one."""

@@ -85,6 +85,44 @@ def test_unknown_backend_is_an_error() -> None:
         resolve_backend("magic")
 
 
+# ------------------------------------------------- a failed grab says why, from geometry
+def test_a_minimized_or_full_monitor_window_is_classified_from_geometry() -> None:
+    from coachhud.capture._win32 import classify_window_state
+
+    monitor = (0, 0, 1920, 1080)
+    assert classify_window_state(minimized=True, window=(0, 0, 800, 600), monitor=monitor) == (
+        "minimized"
+    )
+    assert classify_window_state(minimized=False, window=(0, 0, 1920, 1080), monitor=monitor) == (
+        "fullscreen"
+    )
+    assert classify_window_state(
+        minimized=False, window=(100, 100, 1280, 720), monitor=monitor
+    ) == ("ok")
+    # A monitor the enumeration could not read must never turn into a guess.
+    assert classify_window_state(
+        minimized=False, window=(0, 0, 1920, 1080), monitor=(0, 0, 0, 0)
+    ) == ("ok")
+
+
+def test_a_failed_grab_returns_the_error_the_window_state_explains() -> None:
+    from coachhud.capture.base import ExclusiveFullscreen
+    from coachhud.capture.grabbers import failed_grab_error
+
+    presented = failed_grab_error(Target(handle="fake:1", title="Game"), 3.0)
+    assert isinstance(presented, CaptureError)
+    assert not isinstance(presented, (ExclusiveFullscreen, TargetNotAttached))
+    assert "no frame" in str(presented)
+
+
+def test_the_fullscreen_error_asks_for_borderless_instead_of_a_generic_failure() -> None:
+    from coachhud.capture.base import ExclusiveFullscreen
+
+    message = str(ExclusiveFullscreen())
+    assert "exclusive fullscreen" in message
+    assert "borderless" in message
+
+
 def test_no_frame_is_written_to_disk(tmp_path) -> None:
     frame = create_grabber(Config.defaults(), backend="fake").grab()
     assert frame.captured_at > 0

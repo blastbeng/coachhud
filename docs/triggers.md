@@ -173,11 +173,11 @@ The pause reasons are fixed, because a pause must never look like a crash:
 | --- | --- | --- |
 | `user paused` | The Stop control was clicked. | Start, or the profile is resumed later. |
 | `target lost or minimised` | The attached window vanished or was minimised. | Re-attach the window. |
-| `exclusive fullscreen` | The game switched to exclusive fullscreen. | Switch the game to borderless. |
+| `exclusive fullscreen` | The grabber produced no frame and the window covers its whole monitor, read from the window geometry. | Switch the game to borderless: the coach retries alone. |
 | `provider unreachable (retrying in Ns)` | A typed provider failure. | The loop retries alone after the delay. |
 | `budget exhausted` | The session spend ceiling was reached. | Raise the ceiling or start a new session. |
 | `safe-mode` | Safe mode forces every optional subsystem off. | Leave safe mode. |
-| `model unloaded` | The bundled model was unloaded to free memory. | The next ask starts it again. |
+| `model unloaded` | The server manager unloaded the bundled model to free memory, and the loop is told at once instead of waiting for a request to fail. | The retry returns to observing and the next ask starts the server again. |
 | `needs setup` | No usable model is configured. | Finish the model setup. |
 
 It is never an autopilot: it does not press keys, does not play, and the answer reaches you

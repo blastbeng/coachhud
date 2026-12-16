@@ -20,6 +20,7 @@ from PIL import Image
 from coachhud.capture.base import (
     CaptureError,
     CaptureUnavailable,
+    ExclusiveFullscreen,
     Frame,
     TargetNotAttached,
     now,
@@ -185,6 +186,34 @@ class RegionGrabber:
         return factory()
 
 
+def failed_grab_error(target: Target, timeout_s: float) -> CaptureError:
+    """Return the typed error a grab that produced no frame deserves.
+
+    The backend knows the window's state, so the reason is never guessed from a message:
+    a minimized window is a lost target, a window that covers its whole monitor is the
+    exclusive-fullscreen case a user-mode grabber cannot read, and only the rest is a plain
+    capture failure. On a platform where the state cannot be read, the generic error stands.
+    """
+    state = "unknown"
+    if sys.platform == "win32":
+        from coachhud.capture._win32 import window_state as read_state
+
+        state = read_state(target.handle)
+    if state == "minimized":
+        return TargetNotAttached(
+            f"{target.label!r} is minimized: restore the window and the coach resumes"
+        )
+    if state == "fullscreen":
+        return ExclusiveFullscreen(
+            f"{target.label!r} is in exclusive fullscreen: switch the game to borderless "
+            "windowed and the coach resumes"
+        )
+    return CaptureError(
+        f"no frame from {target.label!r} within {timeout_s:.1f}s: the window may be "
+        "minimized or showing a protected surface"
+    )
+
+
 class WindowsCaptureGrabber:
     """Grab a window with Windows Graphics Capture (``windows-capture``).
 
@@ -256,10 +285,7 @@ class WindowsCaptureGrabber:
         try:
             control = capture.start_free_threaded()
             if not arrived.wait(self.timeout_s):
-                raise CaptureError(
-                    f"no frame from {self.target.label!r} within {self.timeout_s:.1f}s: "
-                    "the window may be minimized or in exclusive fullscreen"
-                )
+                raise failed_grab_error(self.target, self.timeout_s)
         finally:
             _stop_capture(capture, control)
 
