@@ -29,12 +29,17 @@ with `--set app.language=…`) is left alone, and `--locale` wins over all of it
 | `de-DE` | Deutsch | 1 | 100% | shipped |
 | `fr-FR` | Français | 1 | 100% | shipped |
 | `es-ES` | Español | 1 | 100% | shipped |
+| `es-419` | Español (Latinoamérica) | 1 | 100% | shipped, an override layer on `es-ES` |
 | `pt-BR` | Português (Brasil) | 1 | 100% | shipped |
 | `ru-RU` | Русский | 1 | 100% | shipped |
 | `en-XA` | — | — | generated | the pseudo-locale, for layout tests only |
 
 That is the whole Tier 1 set: every locale the brief calls complete before a release is
-complete here. The Tier 2 CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the
+complete here, plus the Latin American Spanish layer. `es-419` is deliberately **not** a
+second translation: its file holds only the keys whose wording differs in Latin America, and
+`load_catalog` merges the Castilian catalogue underneath it, so a key corrected in `es-ES`
+reaches both and the regional file can never go stale. The test that guards it fails if the
+layer turns into a copy. The Tier 2 CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the
 Tier 3 pair (`pl-PL`, `tr-TR`) are **pending**: `--i18n-status` lists them on every run,
 and `--doctor`/the release notes repeat the exact coverage. They are missing
 translations, not broken ones — the app says so instead of offering a half-translated
@@ -109,8 +114,8 @@ reads the label the field name produces (`max_lines` → "Max lines"), which is 
 new key usable the day it is written.
 
 The English catalogue carries exactly the text that fallback produces, so a row never
-changes between the two paths. A translation is one entry per row, and the seven shipped
-locales carry all of them. `tests/qa/test_qa_labels.py` is the gate: it builds the real
+changes between the two paths. A translation is one entry per row, and the eight shipped
+catalogues carry all of them. `tests/qa/test_qa_labels.py` is the gate: it builds the real
 window and the real settings dialog, collects every row they draw, and fails when a row has
 no catalogue entry in a shipped locale, when an entry names a key the schema does not
 declare, or when the English entry drifts from the derived label.

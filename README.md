@@ -5,7 +5,7 @@
 [![release](https://img.shields.io/github/v/release/blastbeng/coachhud?logo=github)](https://github.com/blastbeng/coachhud/releases)
 [![license](https://img.shields.io/github/license/blastbeng/coachhud)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![languages](https://img.shields.io/badge/interface-7%20languages-007ACC)](https://blastbeng.github.io/coachhud/i18n/)
+[![languages](https://img.shields.io/badge/interface-8%20languages-007ACC)](https://blastbeng.github.io/coachhud/i18n/)
 
 **[Documentation](https://blastbeng.github.io/coachhud/)** ·
 **[Getting started](https://blastbeng.github.io/coachhud/getting-started/)** ·
@@ -87,9 +87,9 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
 - **A theme system that is real.** Seventeen colour tokens, `coachhud-dark` (the dark Visual
   Studio blue set) by default and `high-contrast` alongside, a token editor with live preview, and
   an overlay that can be themed apart from the window.
-- **Seven interface languages**, all complete: English, Italian, German, French, Spanish,
-  Portuguese (Brazil) and Russian. The answer language is chosen independently, so a German
-  interface can answer in Italian.
+- **Eight interface catalogues**, all complete: English, Italian, German, French, Spanish
+  (Spain and a Latin American layer), Portuguese (Brazil) and Russian. The answer language is
+  chosen independently, so a German interface can answer in Italian.
 - **Offline-first gates.** The whole surface is tested headless: fake capture backend, fake search
   fixtures, deterministic embeddings, an in-repo fake MCP server, and `--doctor --live` as the only
   network check.
@@ -259,8 +259,13 @@ below on every run and is a gate in CI.
 | `de-DE` | Deutsch | 100% | 1 |
 | `fr-FR` | Français | 100% | 1 |
 | `es-ES` | Español | 100% | 1 |
+| `es-419` | Español (Latinoamérica) | 100% | 1 |
 | `pt-BR` | Português (Brasil) | 100% | 1 |
 | `ru-RU` | Русский | 100% | 1 |
+
+`es-419` is not a second translation: it is an override layer on `es-ES` that carries only the
+keys whose wording differs in Latin America (peninsular vocabulary, the imperative form), and the
+loader merges the Castilian catalogue underneath it, so a correction in `es-ES` reaches both.
 
 The CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the pair `pl-PL`, `tr-TR` are planned
 and reported as `PENDING` until they ship; a locale is offered in the picker only when its

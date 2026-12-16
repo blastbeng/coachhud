@@ -97,8 +97,9 @@ mai il processo di un gioco.
   il binario.
 - **Nessuna telemetria e nessun crash reporting.** La diagnostica è ciò che contengono `--doctor`,
   i log e una segnalazione di issue.
-- L'**interfaccia esce in sette lingue, e tutto il Tier 1 è completo**: `en`, `it`,
-  `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`. Il blocco Tier 2 CJK/Thai (`ja-JP`,
+- L'**interfaccia esce in sette lingue — otto cataloghi — e tutto il Tier 1 è completo**:
+  `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, più `es-419`, che è lo stesso
+  catalogo castigliano con sopra la dizione latinoamericana. Il blocco Tier 2 CJK/Thai (`ja-JP`,
   `ko-KR`, `th-TH`, `zh-CN`) e la coppia Tier 3 (`pl-PL`, `tr-TR`) non escono ancora:
   `--i18n-status` li elenca come pending a ogni esecuzione e le note di rilascio ripetono
   la copertura esatta. Le traduzioni sono scritte e controllate a mano per completezza e

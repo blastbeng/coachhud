@@ -29,12 +29,16 @@ con `--set app.language=…`) resta com'è, e `--locale` vince su tutto.
 | `de-DE` | Deutsch | 1 | 100% | spedita |
 | `fr-FR` | Français | 1 | 100% | spedita |
 | `es-ES` | Español | 1 | 100% | spedita |
+| `es-419` | Español (Latinoamérica) | 1 | 100% | spedita, strato di override su `es-ES` |
 | `pt-BR` | Português (Brasil) | 1 | 100% | spedita |
 | `ru-RU` | Русский | 1 | 100% | spedita |
 | `en-XA` | — | — | generata | pseudo-locale, solo per i test di impaginazione |
 
 Questo è l'intero Tier 1: ogni locale che il brief vuole completa prima di un rilascio
-qui è completa. Il blocco Tier 2 CJK/Thai (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) e la
+qui è completa, più lo strato spagnolo latinoamericano. `es-419` non è di proposito una
+seconda traduzione: il suo file contiene solo le chiavi che in America Latina si scrivono
+diversamente, e `load_catalog` fonde sotto il catalogo castigliano, così una correzione in
+`es-ES` arriva a entrambi e il file regionale non può invecchiare. Il blocco Tier 2 CJK/Thai (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) e la
 coppia Tier 3 (`pl-PL`, `tr-TR`) sono **pending**: `--i18n-status` li elenca a ogni
 esecuzione e `--doctor`/le note di rilascio ripetono la copertura esatta. Sono
 traduzioni mancanti, non cose rotte — l'app lo dice invece di proporre una finestra
@@ -114,8 +118,8 @@ tradotta, la riga mostra l'etichetta che il nome del campo produce (`max_lines` 
 scritta.
 
 Il catalogo inglese contiene esattamente il testo che quel ripiego produce, così una riga
-non cambia mai fra i due percorsi. Una traduzione è una voce per riga, e le sette lingue
-distribuite le hanno tutte. `tests/qa/test_qa_labels.py` è il cancello: costruisce la
+non cambia mai fra i due percorsi. Una traduzione è una voce per riga, e gli otto cataloghi
+distribuiti le hanno tutte. `tests/qa/test_qa_labels.py` è il cancello: costruisce la
 finestra vera e il dialogo delle impostazioni vero, raccoglie ogni riga che disegnano e
 fallisce quando una riga non ha una voce in una lingua distribuita, quando una voce nomina
 una chiave che lo schema non dichiara, o quando la voce inglese si allontana

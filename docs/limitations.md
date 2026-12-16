@@ -92,8 +92,9 @@ process.
 - **No installer and no auto-update.** You download an archive, extract it and run the binary.
 - **No telemetry and no crash reporting.** Diagnostics are what `--doctor`, the logs and an issue
   report contain.
-- **The interface ships in seven languages, and the whole Tier 1 set is complete**: `en`,
-  `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`. The Tier 2 CJK/Thai batch
+- **The interface ships in seven languages — eight catalogues — and the whole Tier 1 set is
+  complete**: `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, plus `es-419`, which is
+  the same Castilian catalogue with the Latin American wording layered on top. The Tier 2 CJK/Thai batch
   (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the Tier 3 pair (`pl-PL`, `tr-TR`) do not ship
   yet: `--i18n-status` lists them as pending on every run and the release notes repeat the
   exact coverage. Translations are human-written and reviewed for completeness and

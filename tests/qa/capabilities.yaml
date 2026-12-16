@@ -312,6 +312,15 @@
     - tests/test_ui_app.py::test_a_stored_language_survives_the_next_start
     - tests/test_ui_app.py::test_an_explicit_locale_flag_is_not_replaced_by_the_desktop_one
 
+- id: i18n.spanish_regional_layer
+  name: Latin American Spanish is an override layer on Castilian, loads as a complete
+    catalogue and is held to the tier of the base it leans on
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_i18n.py::test_a_regional_layer_is_an_override_and_not_a_copy
+    - tests/test_i18n.py::test_a_regional_layer_loads_the_whole_language
+    - tests/test_i18n.py::test_the_spanish_regional_locale_is_selectable
 - id: i18n.answer_language_hint
   name: The Language screen warns that a small local model answers a Tier 2/3 language less
     reliably, and stays quiet for a cloud model or a Tier 1 language

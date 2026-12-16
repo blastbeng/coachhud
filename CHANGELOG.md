@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Latin American Spanish ships as an override layer on Castilian, not a second translation.**
+  The brief lists `es-419` as "an override layer on `es-ES` (only the differing keys), never a
+  duplicate", and nothing shipped: a player in Latin America read peninsular wording — `pulsa`,
+  `borrar`, `el ratón` — in every sentence. `coachhud/i18n/__init__.py` now carries
+  `OVERRIDE_LAYERS`, and `load_catalog` merges the base catalogue underneath a layer, so the
+  regional file holds the differences and every other string comes from `es-ES`: a key corrected
+  there can never go stale in the copy. `es-419` is held to the tier of the catalogue it leans
+  on (Tier 1, 100% of the strings), it appears in the picker as *Español (Latinoamérica)*, and
+  `normalize_locale` keeps a UN M.49 region (`es_419` is `es-419`, not `es`) — a defect a Latin
+  American desktop would have hit on the first run. Proven by
+  `tests/test_i18n.py::test_a_regional_layer_is_an_override_and_not_a_copy`,
+  `…::test_a_regional_layer_loads_the_whole_language` and
+  `…::test_the_spanish_regional_locale_is_selectable`, and documented in `docs/i18n/` and
+  `docs/limitations.md` (EN + IT).
+
 ## [1.34.0] - 2026-12-16
 
 ### Security

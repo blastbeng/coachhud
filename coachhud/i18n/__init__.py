@@ -40,12 +40,20 @@ QT_DIR_NAME = "qt"
 QT_CONTEXT = "coachhud"
 #: The pseudo-locale: not a language, a layout test.
 PSEUDO_LOCALE = "en-XA"
+#: A locale whose catalogue is an override layer on another shipped one. The file carries only
+#: the keys that differ — Latin American Spanish is Castilian Spanish with the peninsular
+#: vocabulary and the ``vosotros`` forms replaced, not a second translation of every string —
+#: and the loader merges the base underneath it. A full copy is what drifts: a key fixed in
+#: ``es-ES`` would stay stale in ``es-419``, and the test that reads this mapping fails if a
+#: layer ever grows into one.
+OVERRIDE_LAYERS: dict[str, str] = {"es-419": "es-ES"}
 LANGUAGE_LABELS: dict[str, str] = {
     "en": "English",
     "it": "Italiano",
     "de-DE": "Deutsch",
     "fr-FR": "Français",
     "es-ES": "Español",
+    "es-419": "Español (Latinoamérica)",
     "pt-BR": "Português (Brasil)",
     "ru-RU": "Русский",
     "ja-JP": "日本語",
@@ -83,7 +91,14 @@ PLURAL_FORMS: dict[str, tuple[str, ...]] = {
 
 
 def tier_of(code: str) -> int:
-    """Return the release tier a locale belongs to (3 for anything unlisted)."""
+    """Return the release tier a locale belongs to (3 for anything unlisted).
+
+    A regional override layer is held to the tier of the catalogue it leans on: ``es-419``
+    ships 100% of its strings because ``es-ES`` does, and reporting it as "best effort" would
+    misstate the coverage the release notes have to carry.
+    """
+    if code in OVERRIDE_LAYERS:
+        return tier_of(OVERRIDE_LAYERS[code])
     if code in TIER_1:
         return 1
     if code in TIER_2:
@@ -317,7 +332,13 @@ def normalize_locale(raw: str) -> str:
     if len(parts) == 1:
         return language
     region = parts[1]
-    return f"{language}-{region.upper()}" if len(region) == 2 else language
+    if len(region) == 2:
+        return f"{language}-{region.upper()}"
+    # A UN M.49 region is three digits and keeps them: Latin American Spanish is ``es-419``
+    # on every desktop that reports it, and dropping the region would open it in Castilian.
+    if len(region) == 3 and region.isdigit():
+        return f"{language}-{region}"
+    return language
 
 
 def system_language(directory: Path | None = None, *, raw: str = "") -> str:
@@ -438,7 +459,23 @@ def coverage(code: str, directory: Path | None = None) -> Coverage:
 
 
 def load_catalog(code: str, directory: Path | None = None) -> dict[str, str]:
-    """Load one catalog, rejecting anything that is not a flat object of strings."""
+    """Load one catalog, rejecting anything that is not a flat object of strings.
+
+    A locale listed in :data:`OVERRIDE_LAYERS` is merged over its base catalogue: the regional
+    file holds the differences and the base fills in every other key, so the result is a full
+    language and never a half-translated one.
+    """
+    strings = _read_catalog(code, directory)
+    base = OVERRIDE_LAYERS.get(code)
+    if base is None:
+        return strings
+    merged = _read_catalog(base, directory)
+    merged.update(strings)
+    return merged
+
+
+def _read_catalog(code: str, directory: Path | None = None) -> dict[str, str]:
+    """Read one JSON file as a flat object of strings, or raise :class:`I18nError`."""
     path = catalog_path(code, directory)
     try:
         payload: Any = json.loads(path.read_text(encoding="utf-8"))

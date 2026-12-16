@@ -242,6 +242,47 @@ def test_the_tiers_are_the_ones_the_brief_asks_for() -> None:
     assert tier_of("pl-PL") == 3
 
 
+# ------------------------------------------- regional override layers (es-419 over es-ES)
+def test_a_regional_layer_is_an_override_and_not_a_copy() -> None:
+    from coachhud.i18n import OVERRIDE_LAYERS, catalog_path
+
+    assert OVERRIDE_LAYERS == {"es-419": "es-ES"}
+    regional = json.loads(catalog_path("es-419").read_text(encoding="utf-8"))
+    castilian = json.loads(catalog_path("es-ES").read_text(encoding="utf-8"))
+    # A regional file carries the differences: every key it names exists in the base, the layer
+    # stays a small share of it, and nothing in it repeats a string unchanged. A copy of the
+    # whole catalogue is what goes stale the first time the base is corrected.
+    assert set(regional) <= set(castilian)
+    assert 0 < len(regional) < len(castilian) // 10
+    assert [key for key, value in regional.items() if value == castilian[key]] == []
+
+
+def test_a_regional_layer_loads_the_whole_language() -> None:
+    from coachhud.i18n import coverage, tier_of
+
+    english = load_catalog(DEFAULT_LANGUAGE)
+    regional = load_catalog("es-419")
+    castilian = load_catalog("es-ES")
+
+    assert set(regional) == set(english)
+    # The keys the layer rewrites come from the layer, everything else from the base beneath it.
+    assert regional["history.delete_armed"] == "Presiona otra vez en Eliminar todo"
+    assert regional["app.title"] == castilian["app.title"]
+    assert coverage("es-419").passes
+    # A layer is held to the tier of the catalogue it leans on, not to "best effort".
+    assert tier_of("es-419") == tier_of("es-ES") == 1
+
+
+def test_the_spanish_regional_locale_is_selectable() -> None:
+    assert normalize_locale("es_419.UTF-8") == "es-419"
+
+    vocabulary = translator("es-419")
+
+    assert vocabulary.code == "es-419"
+    assert vocabulary.label == "Español (Latinoamérica)"
+    assert vocabulary.text("local.remove") == "Eliminar los archivos"
+
+
 def test_the_compiled_catalogue_is_what_the_interface_reads() -> None:
     pytest.importorskip("PySide6.QtCore")
     from coachhud.i18n import qt_catalog_path

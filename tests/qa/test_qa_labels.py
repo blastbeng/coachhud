@@ -18,9 +18,7 @@ Three directions, all asserted here:
 
 from __future__ import annotations
 
-import json
 import os
-from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -32,13 +30,11 @@ except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
 from coachhud.config import Config, load, schema
-from coachhud.i18n import DEFAULT_LANGUAGE, available_languages
+from coachhud.i18n import DEFAULT_LANGUAGE, available_languages, load_catalog
 from coachhud.i18n import translator as make_translator
 from coachhud.ui.form import SettingsForm
 from coachhud.ui.labels import field_key, field_label, humanised
 from coachhud.ui.main_window import MainWindow
-
-CATALOGUES = Path(schema.__file__).parent.parent / "i18n"
 
 
 @pytest.fixture(scope="module")
@@ -59,8 +55,12 @@ def window(app, tmp_path_factory):
 
 
 def catalogue(locale: str) -> dict[str, str]:
-    """Return one shipped catalogue, read the way the app reads it."""
-    return json.loads((CATALOGUES / f"{locale}.json").read_text(encoding="utf-8"))
+    """Return one shipped catalogue, read the way the app reads it.
+
+    ``load_catalog`` is what the window itself calls, and it merges a regional override layer
+    over its base, so this gate judges the text a player really sees and not one raw file.
+    """
+    return load_catalog(locale)
 
 
 def drawn_rows(window: MainWindow) -> list[tuple[str, object, str]]:
