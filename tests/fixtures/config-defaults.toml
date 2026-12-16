@@ -195,6 +195,7 @@ extra_args = []
 [prompt]
 override = ""
 override_version = ""
+override_default_sha = ""
 
 [profiles]
 
@@ -203,4 +204,5 @@ game = ""
 context = "singleplayer"
 prompt_override = ""
 prompt_override_version = ""
+prompt_override_default_sha = ""
 search = "inherit"

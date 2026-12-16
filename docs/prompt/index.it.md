@@ -90,11 +90,13 @@ può riscriverle, ma allora la responsabilità è tua.
 
 ## Quando il predefinito cambia
 
-La tua personalizzazione registra la versione dell'app che l'ha salvata. Quando una nuova
-versione distribuisce un predefinito diverso, CoachHUD scrive *default aggiornato* e offre
-`--prompt-diff` (e la vista del diff nell'app). Non sovrascrive mai il tuo testo: la decisione di
-adottare il nuovo predefinito è tua, con `--prompt-reset` seguito da una nuova personalizzazione
-se la vuoi.
+La tua personalizzazione registra la versione dell'app che l'ha salvata e un'impronta del testo
+predefinito contro cui è stata salvata. Quando una build successiva distribuisce un predefinito il
+cui testo è davvero diverso, CoachHUD scrive *default aggiornato* e offre `--prompt-diff` (e la
+vista del diff nell'app); una release che cambia solo il numero di versione non dice nulla, perché
+nulla è cambiato. Una personalizzazione scritta prima dell'impronta ricade sulla versione che ha
+registrato. CoachHUD non sovrascrive mai il tuo testo: la decisione di adottare il nuovo
+predefinito è tua, con `--prompt-reset` seguito da una nuova personalizzazione se la vuoi.
 
 ## Esempi completi
 

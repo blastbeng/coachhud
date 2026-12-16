@@ -86,10 +86,13 @@ rewrite them, but it is your responsibility then.
 
 ## When the default changes
 
-Your override records the app version that saved it. When a new version ships a different
-default, CoachHUD says *default updated* and offers `--prompt-diff` (and the diff view in the
-app). It never overwrites your text: the decision to adopt the new default is yours, through
-`--prompt-reset` followed by a new override if you want it.
+Your override records the app version that saved it and a fingerprint of the default text it was
+saved against. When a later build ships a default whose text really differs, CoachHUD says
+*default updated* and offers `--prompt-diff` (and the diff view in the app); a release that only
+bumps the version number says nothing, because nothing changed. An override written before the
+fingerprint existed falls back to the version it recorded. CoachHUD never overwrites your text:
+the decision to adopt the new default is yours, through `--prompt-reset` followed by a new
+override if you want it.
 
 ## Worked examples
 

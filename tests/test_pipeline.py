@@ -317,16 +317,61 @@ def test_prompt_layers_prefer_the_profile_then_the_global_override(tmp_path) -> 
     assert effective_prompt(config).origin == "profile override"
 
 
-def test_override_saved_by_an_older_version_reports_the_default_moved(tmp_path) -> None:
-    from coachhud import __version__
+def test_override_saved_by_an_older_default_reports_the_default_moved(tmp_path) -> None:
+    config = Config.defaults()
+    set_prompt(config, "Mine {{question}}", path=tmp_path / "config.toml")
+    config.data["prompt"]["override_version"] = "0.0.1"
+    config.data["prompt"]["override_default_sha"] = "0000000000000000"
+    state = effective_prompt(config)
+    assert state.updated
+    assert "default changed" in state.describe()
+    assert "0.0.1" in state.describe()
 
+
+def test_a_release_that_leaves_the_default_alone_never_claims_it_changed(tmp_path) -> None:
+    # The notice says "the default changed". Answering with the version number that
+    # stamped the override made every release tell every user with a custom prompt
+    # something false; the fingerprint answers for the default's text.
     config = Config.defaults()
     set_prompt(config, "Mine {{question}}", path=tmp_path / "config.toml")
     config.data["prompt"]["override_version"] = "0.0.1"
     state = effective_prompt(config)
+    assert not state.updated
+    assert "the default changed" not in state.describe()
+    assert prompt_diff(config)  # the diff is still there when the user wants it
+
+
+def test_an_override_recorded_against_a_different_default_is_reported_as_updated(
+    tmp_path,
+) -> None:
+    from coachhud.pipeline.store import default_fingerprint
+
+    config = Config.defaults()
+    set_prompt(config, "Mine {{question}}", path=tmp_path / "config.toml")
+    assert config.data["prompt"]["override_default_sha"] == default_fingerprint()
+
+    # The default as the user saw it was a different text: one line moved.
+    config.data["prompt"]["override_default_sha"] = "0000000000000000"
+    state = effective_prompt(config)
     assert state.updated
-    assert "default changed" in state.describe()
-    assert __version__ in state.describe()
+    assert "the default changed" in state.describe()
+
+
+def test_an_override_saved_before_fingerprints_falls_back_to_its_version(tmp_path) -> None:
+    # 1.34.0 and earlier stamped the version only: losing the notice for them would be
+    # worse than a version comparison, so the fallback stays for the configs without it.
+    config = Config.defaults()
+    set_prompt(config, "Mine {{question}}", path=tmp_path / "config.toml")
+    config.data["prompt"]["override_version"] = "0.0.1"
+    config.data["prompt"]["override_default_sha"] = ""
+    assert effective_prompt(config).updated
+
+    config.activate_profile("default")
+    set_prompt(config, "Profile {{question}}", target="profile", path=tmp_path / "config.toml")
+    profile = config.profile()
+    assert profile["prompt_override_default_sha"]
+    profile["prompt_override_default_sha"] = "0000000000000000"
+    assert effective_prompt(config).updated
 
 
 def test_diff_shows_the_override_and_reset_clears_every_layer(tmp_path) -> None:

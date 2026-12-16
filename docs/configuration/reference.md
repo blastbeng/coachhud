@@ -271,7 +271,8 @@ System prompt override; empty means the shipped default.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `prompt.override` | string | `""` | Full system prompt replaced by this text when set. |
-| `prompt.override_version` | string | `""` | App version that saved the override; a different version reports 'default updated' with a diff and never overwrites it. |
+| `prompt.override_version` | string | `""` | App version that saved the override, reported next to it and never overwritten by a new default. |
+| `prompt.override_default_sha` | string | `""` | Fingerprint of the shipped default when the override was saved: the window reports 'default updated' only when the default's text really differs. |
 
 ## `profiles` — Game profiles
 
@@ -284,6 +285,7 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | `profiles.<name>.context` | enum (`singleplayer`, `online`) | `"singleplayer"` | Play context; online keeps the coach armed, shows a one-time warning about the game's terms and is excluded from every automated validation. |
 | `profiles.<name>.prompt_override` | string | `""` | System prompt for this profile; empty inherits the global override or the default. |
 | `profiles.<name>.prompt_override_version` | string | `""` | App version that saved the profile override. |
+| `profiles.<name>.prompt_override_default_sha` | string | `""` | Fingerprint of the shipped default when the profile override was saved. |
 | `profiles.<name>.search` | enum (`inherit`, `on`, `off`) | `"inherit"` | Web search for this profile: follow the global switch, force it on, or force it off. |
 
 ## Where the file lives

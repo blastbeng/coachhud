@@ -1206,8 +1206,15 @@ SECTIONS: tuple[Section, ...] = (
                 "override_version",
                 "str",
                 "",
-                "App version that saved the override; a different version reports "
-                "'default updated' with a diff and never overwrites it.",
+                "App version that saved the override, reported next to it and never "
+                "overwritten by a new default.",
+            ),
+            Field(
+                "override_default_sha",
+                "str",
+                "",
+                "Fingerprint of the shipped default when the override was saved: the window "
+                "reports 'default updated' only when the default's text really differs.",
             ),
         ),
     ),
@@ -1234,6 +1241,12 @@ PROFILE_FIELDS: tuple[Field, ...] = (
         "str",
         "",
         "App version that saved the profile override.",
+    ),
+    Field(
+        "prompt_override_default_sha",
+        "str",
+        "",
+        "Fingerprint of the shipped default when the profile override was saved.",
     ),
     Field(
         "search",
