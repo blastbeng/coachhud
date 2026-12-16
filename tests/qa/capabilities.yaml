@@ -551,6 +551,18 @@
     - scripts/qa-walk.py#shell.voice
     - scripts/qa-walk.py#shell.voice_enable
 
+- id: tts.stop_hotkey
+  name: An optional accelerator silences the voice without alt-tabbing, and the button keeps working
+  milestone: M9
+  state: works
+  tests:
+    - tests/test_triggers.py::test_the_stop_accelerator_silences_the_voice_on_its_own_backend
+    - tests/test_triggers.py::test_no_stop_hotkey_means_the_stop_control_only
+    - tests/test_triggers.py::test_an_invalid_stop_hotkey_is_reported_and_ask_now_still_works
+    - tests/test_triggers.py::test_a_stop_hotkey_without_a_voice_channel_binds_nothing
+    - tests/test_ui_main.py::test_the_stop_accelerator_is_registered_and_silences_the_voice
+    - tests/test_ui_main.py::test_the_stop_accelerator_is_typed_into_the_triggers_form
+
 - id: tts.voice_map
   name: A per-locale voice map with a documented fallback chain
   milestone: M9

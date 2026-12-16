@@ -610,6 +610,7 @@
   "triggers.hotkey_refused": "Hotkey {combo} was refused: {reason}",
   "triggers.hotkey_unavailable": "Hotkey {combo} is configured but unavailable here: {reason}",
   "triggers.online": "This profile is marked online: the coach keeps reading the screen during a live match. The app never plays for you, and the game's terms remain your responsibility.",
+  "triggers.stop_hotkey_label": "Stop the voice: {state}",
   "unit.chars": "chars",
   "unit.megabytes": "MB",
   "unit.seconds": "s",

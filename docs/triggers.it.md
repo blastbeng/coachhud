@@ -81,6 +81,24 @@ Salvare le impostazioni registra subito l'acceleratore: la vecchia combinazione 
 la nuova registrata, così la pagina non descrive un processo che non esiste più. Chiudere la
 finestra la rilascia, e il gioco riottiene la combinazione.
 
+### Zittire la voce senza cambiare finestra
+
+```toml
+[triggers]
+stop_hotkey = "Ctrl+Alt+S"   # vuoto significa nessuna hotkey; il controllo Stop funziona sempre
+```
+
+La voce è un canale di consegna, e chi tiene la finestra dietro al gioco non arriva al controllo
+*Stop*. `triggers.stop_hotkey` è un secondo acceleratore, registrato per conto suo, che taglia la
+risposta in corso di lettura e nient'altro: non apre richieste, non consuma token e non tocca il
+gioco. Valgono le stesse regole di `ask_hotkey` — un modificatore più un tasto, forma canonica
+stampata da `--triggers`, combinazioni rifiutate riportate e non fatali — e la pagina *Trigger*
+mostra le due registrazioni separatamente, così una hotkey di stop rifiutata da Windows si vede
+invece di mancare in silenzio.
+
+Una riga *Ferma la voce* senza acceleratore (`triggers.stop_hotkey` vuoto) è il caso normale: il
+pulsante nell'intestazione della risposta è il controllo, la hotkey è un acceleratore in più.
+
 ## Il loop del coach
 
 Il coach è il motivo per cui esiste CoachHUD. Finché una finestra è allegata osserva lo schermo

@@ -554,6 +554,98 @@ def test_controller_status_and_description_are_printable() -> None:
     assert "singleplayer" in line
 
 
+# -------------------------------------------------------------- stop hotkey
+
+
+def test_the_stop_accelerator_silences_the_voice_on_its_own_backend() -> None:
+    config = make_config(triggers__stop_hotkey="Ctrl+Alt+S")
+    ask_backend = RecordingHotkey()
+    stop_backend = RecordingHotkey()
+    stopped: list[int] = []
+    controller = TriggerController(
+        config,
+        lambda question: None,
+        attached=lambda: True,
+        hotkey_backend=ask_backend,
+        stop_hotkey_backend=stop_backend,
+        stop_voice=lambda: stopped.append(1),
+    )
+
+    message = controller.start()
+    assert "stop hotkey bound" in message
+    # Two accelerators, two registrations: the ask one is empty here, so only the stop
+    # one is registered, and pressing it cuts the voice without opening a request.
+    assert ask_backend.bound is None
+    assert stop_backend.bound is not None
+    assert stop_backend.bound.text == "Ctrl+Alt+S"
+    stop_backend.callback()
+    assert stopped == [1]
+    assert controller.stop_hotkey_state()["state"] == "bound"
+
+    controller.close()
+    assert stop_backend.bound is None
+    assert stop_backend.unbound >= 1
+
+
+def test_no_stop_hotkey_means_the_stop_control_only() -> None:
+    config = make_config(triggers__ask_hotkey="Ctrl+Alt+H")
+    stop_backend = RecordingHotkey()
+    controller = TriggerController(
+        config,
+        lambda question: None,
+        attached=lambda: True,
+        hotkey_backend=RecordingHotkey(),
+        stop_hotkey_backend=stop_backend,
+        stop_voice=lambda: None,
+    )
+    assert "no stop hotkey configured" in controller.start()
+    assert stop_backend.bound is None
+    assert controller.stop_hotkey_state()["state"] == "none"
+    assert "none configured" in controller.status()["stop_hotkey"]
+    controller.close()
+
+
+def test_an_invalid_stop_hotkey_is_reported_and_ask_now_still_works() -> None:
+    config = Config.defaults()
+    config.data["triggers"]["stop_hotkey"] = "Ctrl+Nope"
+    stop_backend = RecordingHotkey()
+    controller = TriggerController(
+        config,
+        lambda question: None,
+        attached=lambda: True,
+        hotkey_backend=RecordingHotkey(),
+        stop_hotkey_backend=stop_backend,
+        stop_voice=lambda: None,
+    )
+    assert controller.stop_hotkey is None
+    assert "unknown key" in controller.stop_hotkey_error
+    assert "refused" in controller.bind_stop_hotkey()
+    assert controller.stop_hotkey_state()["state"] == "invalid"
+    assert controller.ask_now("still here").accepted
+
+
+def test_a_stop_hotkey_without_a_voice_channel_binds_nothing() -> None:
+    config = make_config(triggers__stop_hotkey="F10")
+    stop_backend = RecordingHotkey()
+    controller = TriggerController(
+        config,
+        lambda question: None,
+        attached=lambda: True,
+        hotkey_backend=RecordingHotkey(),
+        stop_hotkey_backend=stop_backend,
+    )
+    assert "no voice channel" in controller.bind_stop_hotkey()
+    assert stop_backend.bound is None
+    assert controller.stop_hotkey_state()["state"] == "unavailable"
+
+
+def test_the_doctor_line_names_the_stop_accelerator() -> None:
+    config = make_config(triggers__stop_hotkey="Ctrl+Alt+S")
+    line = describe_triggers(config)
+    assert "stop hotkey: Ctrl+Alt+S" in line
+    assert "stop hotkey: none configured" in describe_triggers(Config.defaults())
+
+
 # ------------------------------------------------------------------- backends
 
 

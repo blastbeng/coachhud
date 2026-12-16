@@ -91,6 +91,7 @@ clipboard_template = "{{answer}}"
 
 [triggers]
 ask_hotkey = ""
+stop_hotkey = ""
 ask_min_interval_s = 2.0
 continuous_enabled = true
 paused_profiles = []

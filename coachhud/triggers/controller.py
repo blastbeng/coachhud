@@ -19,6 +19,7 @@ The rules this module enforces, in one place:
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from collections.abc import Callable
@@ -624,6 +625,8 @@ class TriggerController:
         clock: Callable[[], float] = time.monotonic,
         threaded: bool = True,
         probe: Callable[[], Frame | None] | None = None,
+        stop_voice: Callable[[], Any] | None = None,
+        stop_hotkey_backend: HotkeyBackend | None = None,
     ) -> None:
         self.config = config
         # Safe by default: with no injected probe, only an explicitly attached
@@ -657,7 +660,15 @@ class TriggerController:
         # Whether the accelerator is really registered in this process, which is a
         # different fact from "this platform could register it".
         self.bound = False
+        # The voice has its own accelerator, on its own backend: a player who keeps the
+        # window behind the game must be able to silence the coach without alt-tabbing.
+        self.stop_voice = stop_voice
+        self.stop_hotkey_backend = stop_hotkey_backend or create_hotkey_backend()
+        self.stop_hotkey: Hotkey | None = None
+        self.stop_hotkey_error = ""
+        self.stop_bound = False
         self._parse_hotkey(str(config.get("triggers.ask_hotkey", "") or ""))
+        self._parse_stop_hotkey(str(config.get("triggers.stop_hotkey", "") or ""))
 
     def _parse_hotkey(self, text: str) -> None:
         try:
@@ -665,6 +676,80 @@ class TriggerController:
         except HotkeyError as exc:
             self.hotkey = None
             self.hotkey_error = str(exc)
+
+    def _parse_stop_hotkey(self, text: str) -> None:
+        try:
+            self.stop_hotkey = parse(text)
+        except HotkeyError as exc:
+            self.stop_hotkey = None
+            self.stop_hotkey_error = str(exc)
+
+    def _silence(self) -> None:
+        """The stop accelerator's action: cut the voice, never raise into the pump thread."""
+        if self.stop_voice is None:
+            return
+        # A broken channel must not kill the hotkey pump.
+        with contextlib.suppress(Exception):
+            self.stop_voice()
+
+    def bind_stop_hotkey(self) -> str:
+        """Bind the stop-speaking accelerator and report what happened, never raise."""
+        if self.stop_hotkey is None:
+            if self.stop_hotkey_error:
+                return f"stop hotkey refused: {self.stop_hotkey_error}"
+            return "no stop hotkey configured"
+        if self.stop_voice is None:
+            return "stop hotkey not bound: no voice channel"
+        try:
+            self.stop_hotkey_backend.bind(self.stop_hotkey, self._silence)
+        except HotkeyError as exc:
+            self.stop_bound = False
+            self.stop_hotkey_error = str(exc)
+            return f"stop hotkey refused: {exc}"
+        self.stop_bound = True
+        self.stop_hotkey_error = ""
+        return f"stop hotkey bound: {self.stop_hotkey_backend.describe()}"
+
+    def unbind_stop_hotkey(self) -> None:
+        """Release the stop accelerator; the Stop control keeps working."""
+        self.stop_bound = False
+        self.stop_hotkey_backend.unbind()
+
+    def stop_hotkey_state(self) -> dict[str, str]:
+        """Return the stop accelerator state with the same vocabulary as the ask one."""
+        if self.stop_hotkey is None:
+            if self.stop_hotkey_error:
+                return {"state": "invalid", "combo": "", "reason": self.stop_hotkey_error}
+            return {"state": "none", "combo": "", "reason": ""}
+        if self.stop_voice is None:
+            return {
+                "state": "unavailable",
+                "combo": self.stop_hotkey.text,
+                "reason": "no voice channel is active",
+            }
+        if not self.stop_hotkey_backend.available():
+            return {
+                "state": "unavailable",
+                "combo": self.stop_hotkey.text,
+                "reason": self.stop_hotkey_backend.describe(),
+            }
+        if self.stop_bound:
+            return {
+                "state": "bound",
+                "combo": self.stop_hotkey.text,
+                "reason": self.stop_hotkey_backend.name,
+            }
+        if self.stop_hotkey_error:
+            return {
+                "state": "refused",
+                "combo": self.stop_hotkey.text,
+                "reason": self.stop_hotkey_error,
+            }
+        return {
+            "state": "configured",
+            "combo": self.stop_hotkey.text,
+            "reason": self.stop_hotkey_backend.name,
+        }
 
     def ask_now(self, question: str = "", source: str = SOURCE_BUTTON) -> AskResult:
         """The Ask now button: one click, one request, no hotkey needed."""
@@ -722,8 +807,8 @@ class TriggerController:
         }
 
     def start(self) -> str:
-        """Bind the hotkey and arm continuous mode when the config asks for it."""
-        notes = [self.bind_hotkey()]
+        """Bind both accelerators and arm continuous mode when the config asks for it."""
+        notes = [self.bind_hotkey(), self.bind_stop_hotkey()]
         if self.config.get("triggers.continuous_enabled") and self.continuous.state == OFF:
             result = self.continuous.start("")
             notes.append(
@@ -734,14 +819,16 @@ class TriggerController:
         return "; ".join(note for note in notes if note)
 
     def stop(self) -> None:
-        """Stop every trigger and release the accelerator."""
+        """Stop every trigger and release both accelerators."""
         self.continuous.stop()
         self.unbind_hotkey()
+        self.unbind_stop_hotkey()
 
     def close(self) -> None:
         """Release everything; safe to call twice."""
         self.stop()
         self.hotkey_backend.close()
+        self.stop_hotkey_backend.close()
 
     def status(self) -> dict[str, str]:
         """Return the trigger state as printable values for the CLI and the UI."""
@@ -761,9 +848,26 @@ class TriggerController:
             hotkey = (
                 f"{state['combo']} configured for {state['reason']}, bound when the window opens"
             )
+        stop_state = self.stop_hotkey_state()
+        if stop_state["state"] == "none":
+            stop_hotkey = "none configured (Stop control only)"
+        elif stop_state["state"] == "invalid":
+            stop_hotkey = f"invalid: {stop_state['reason']}"
+        elif stop_state["state"] == "bound":
+            stop_hotkey = f"{stop_state['combo']} bound via {stop_state['reason']}"
+        elif stop_state["state"] == "refused":
+            stop_hotkey = f"{stop_state['combo']} refused: {stop_state['reason']}"
+        elif stop_state["state"] == "unavailable":
+            stop_hotkey = f"{stop_state['combo']} configured, unavailable: {stop_state['reason']}"
+        else:
+            stop_hotkey = (
+                f"{stop_state['combo']} configured for {stop_state['reason']}, "
+                "bound when the window opens"
+            )
         return {
             "ask": "Ask now button (always available)",
             "hotkey": hotkey,
+            "stop_hotkey": stop_hotkey,
             "continuous": self.continuous.describe(),
             "profile": f"{self.config.active_profile} ({context})",
             "interval": f"{self.continuous.interval_s}s, max {self.continuous.max_asks} asks",
@@ -795,6 +899,21 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
             else:
                 hotkey = f"{parsed.text} configured, unavailable: {backend.describe()}"
 
+    stop_text = str(config.get("triggers.stop_hotkey", "") or "")
+    if not stop_text:
+        stop_hotkey = "none configured (Stop control only)"
+    else:
+        try:
+            stop_parsed = parse(stop_text)
+        except HotkeyError as exc:
+            stop_hotkey = f"invalid: {exc}"
+        else:
+            stop_hotkey = (
+                f"{stop_parsed.text} configured, bound when the window opens"
+                if backend.available()
+                else f"{stop_parsed.text} configured, unavailable: {backend.describe()}"
+            )
+
     enabled = bool(config.get("triggers.continuous_enabled"))
     continuous = "on (coaching loop)" if enabled else "off (switched off by the player)"
     if enabled and attached is not None and not attached():
@@ -804,7 +923,8 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
     cap = int(config.get("triggers.continuous_max_asks", 0) or 0)
     cap_text = f"cap {cap} advice" if cap else "no ask cap"
     return (
-        f"Ask now button; hotkey: {hotkey}; continuous: {continuous} "
+        f"Ask now button; hotkey: {hotkey}; stop hotkey: {stop_hotkey}; "
+        f"continuous: {continuous} "
         f"({config.get('triggers.continuous_interval_s')}s, {cap_text}, "
         f"change threshold {config.get('triggers.change_threshold')}, "
         f"min gap {config.get('triggers.advice_min_gap_s')}s, profile {context})"

@@ -610,6 +610,7 @@
   "triggers.hotkey_refused": "O atalho {combo} foi recusado: {reason}",
   "triggers.hotkey_unavailable": "O atalho {combo} está configurado mas indisponível aqui: {reason}",
   "triggers.online": "Este perfil está marcado como online: o coach continua lendo a tela durante uma partida ao vivo. O aplicativo não joga por você e os termos do jogo continuam sendo sua responsabilidade.",
+  "triggers.stop_hotkey_label": "Silenciar a voz: {state}",
   "unit.chars": "caracteres",
   "unit.megabytes": "MB",
   "unit.seconds": "s",
