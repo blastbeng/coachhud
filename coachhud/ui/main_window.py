@@ -73,7 +73,8 @@ from coachhud.ui.prompt_editor import PromptEditor
 from coachhud.ui.provider_settings import ProviderSettings
 from coachhud.ui.redaction_editor import RedactionEditor
 from coachhud.ui.search_settings import SearchSettings
-from coachhud.ui.settings_dialog import SECTION_KEYS, SettingsDialog
+from coachhud.ui.sections import SECTION_KEYS
+from coachhud.ui.settings_dialog import SettingsDialog
 from coachhud.ui.theme_editor import ThemeEditor
 from coachhud.ui.voice_settings import VoiceSettings
 

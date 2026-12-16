@@ -1,9 +1,9 @@
 """The settings surface: a navigation list on the left, one page on the right.
 
-A window with thirteen tabs at the top is a wall: everything is always there and none of
-it is findable. This dialog is the same thirteen screens, grouped into five readable
-sections and opened from one button, so the daily window stays about the attached window
-and the next question.
+A window with every tab at the top is a wall: everything is always there and none of it
+is findable. This dialog is the same screens, grouped into five readable sections from
+:mod:`coachhud.ui.sections` and opened from one button, so the daily window stays about
+the attached window and the next question.
 
 The dialog owns no state. The pages are the very widgets the window builds, the save goes
 through the window's own ``save()``, and the status line below the list is the same
@@ -16,6 +16,7 @@ from collections.abc import Callable, Mapping
 
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
+from coachhud.ui.sections import SECTION_GROUPS, SECTION_KEYS
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -36,18 +37,6 @@ except ImportError as exc:  # pragma: no cover
     raise ImportError(
         "the settings dialog needs PySide6; install the runtime dependencies"
     ) from exc
-
-#: Group label key, then the section keys it holds, in the order a user thinks about them.
-SECTION_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("settings.group.general", ("profiles", "language", "theme", "capture")),
-    ("settings.group.answer", ("provider", "local_model", "prompt", "triggers")),
-    ("settings.group.look", ("overlay", "popup", "voice")),
-    ("settings.group.tools", ("search", "memory", "mcp")),
-    ("settings.group.advanced", ("advanced",)),
-)
-
-#: Every section key, in navigation order.
-SECTION_KEYS: tuple[str, ...] = tuple(key for _label, keys in SECTION_GROUPS for key in keys)
 
 ROLE = Qt.ItemDataRole.UserRole
 

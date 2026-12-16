@@ -607,7 +607,7 @@ def check_settings_screens() -> list[Problem]:
     problems: list[Problem] = []
     sys.path.insert(0, str(ROOT))
     from coachhud.i18n import load_catalog
-    from coachhud.ui.settings_dialog import SECTION_KEYS
+    from coachhud.ui.sections import SECTION_KEYS
 
     for relative, sentence in SETTINGS_SCREEN_SENTENCE_RE.items():
         page = ROOT / relative

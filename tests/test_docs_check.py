@@ -212,7 +212,7 @@ def test_readme_provider_count_is_checked_against_the_catalog(
 def _walkthrough(docs_check, count: int | None = None, labels: list[str] | None = None) -> str:
     """One getting-started paragraph that introduces the settings screens."""
     from coachhud.i18n import load_catalog
-    from coachhud.ui.settings_dialog import SECTION_KEYS
+    from coachhud.ui.sections import SECTION_KEYS
 
     catalog = load_catalog("en")
     names = labels if labels is not None else [catalog[f"tab.{key}"] for key in SECTION_KEYS]
@@ -223,6 +223,28 @@ def _walkthrough(docs_check, count: int | None = None, labels: list[str] | None 
         + ", ".join(f"**{name}**" for name in names)
         + " — and **Save** writes the configuration.\n"
     )
+
+
+def test_the_section_list_loads_where_qt_has_no_libraries() -> None:
+    """The docs gate runs on the Linux runner, where PySide6 imports and its libraries do not.
+
+    The check imports the section list to compare the walkthrough against it, so a list that
+    lived in the dialog module turned the whole ``docs`` job red at the import, before a
+    single page was read. The subprocess blocks the Qt packages and proves the list is data.
+    """
+    code = (
+        "import sys\n"
+        "for name in ('PySide6', 'PySide6.QtCore', 'PySide6.QtWidgets'):\n"
+        "    sys.modules[name] = None\n"
+        "from coachhud.ui.sections import SECTION_GROUPS, SECTION_KEYS\n"
+        "assert SECTION_KEYS == tuple(key for _label, keys in SECTION_GROUPS for key in keys)\n"
+        "print(len(SECTION_KEYS))\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert int(completed.stdout.strip()) > 0
 
 
 def test_the_walk_names_every_settings_screen(docs_check, tree) -> None:
