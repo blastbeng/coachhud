@@ -71,6 +71,9 @@ is sent.
 - **Coaching**: the coach advises and the player acts; it builds on the advice already given
   instead of repeating it, and on a coaching tick with nothing actionable it replies with the
   single word `SKIP`, which the app turns into silence — nothing is shown, spoken or stored.
+  The default also forbids answering with a description of the screen: the player is looking
+  at it, so the action comes first and the scene is its reason in the same line. A frame the
+  model can only describe is a frame it replies `SKIP` to.
 - **Learning**: a learned fact outranks a fresh guess from the frame, an `unknown` ownership is
   never read as `enemy`, a correction is acknowledged once and never argued again, and a frame
   that genuinely contradicts a fact is stated once with a question instead of a silent flip.

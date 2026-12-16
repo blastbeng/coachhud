@@ -73,7 +73,10 @@ la richiesta si ferma prima di inviare qualsiasi cosa.
   chiedi l'unica cosa che lo renderebbe visibile, invece di indovinare.
 - **Coaching**: il coach consiglia e il giocatore agisce; costruisce sui consigli già dati invece
   di ripeterli, e in un tick senza nulla su cui agire risponde con la sola parola `SKIP`, che
-  l'app trasforma in silenzio: niente viene mostrato, detto o salvato.
+  l'app trasforma in silenzio: niente viene mostrato, detto o salvato. Il predefinito vieta anche
+  di rispondere descrivendo lo schermo: il giocatore lo sta guardando, quindi l'azione viene
+  prima e la scena è la sua ragione nella stessa riga. Un frame che il modello sa solo descrivere
+  è un frame a cui risponde `SKIP`.
 - **Apprendimento**: un fatto imparato batte un'ipotesi nuova presa dal frame, una proprietà
   `unknown` non viene mai letta come `enemy`, una correzione si riconosce una volta e non si
   discute più, e un frame che contraddice davvero un fatto lo dice una volta con una domanda

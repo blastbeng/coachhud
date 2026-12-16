@@ -24,6 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A real vision model answered a changed frame by describing it instead of coaching.** Replaying
+  the corpus with `--provider profile` against `hybrid-model` scored 27 advisories over 7
+  recordings: 26 named a concrete next action, and one over SuperTux answered "The screen shows an
+  ice platformer level. Player character … is at bottom centre on a lower platform" — a description
+  of a picture the player is already looking at, which the advice contract calls a defect rather
+  than a style issue. The shipped default now states it (*never answer with a description of the
+  screen: lead with the action and let the scene be its reason in the same line; a frame you can
+  only describe is a frame you reply SKIP to*) and the prompt gate `coaching_rules_present` rejects a
+  template that drops the rule, so the regression cannot come back through an override. The same
+  recording re-run gives two actionable advisories and no description. Documented in `docs/prompt/`
+  (EN + IT), proved by
+  `tests/test_pipeline.py::test_the_default_prompt_forbids_describing_the_screen_instead_of_advising`.
+
 - **Nothing walked an automatic pause, so "provider unreachable, retrying in Ns" was only a
   sentence.** The walkthrough covered the pause the player clicks but not the one the loop decides,
   and the brief asks for *an automatic pause reason rendered in the indicator*. Two steps now prove

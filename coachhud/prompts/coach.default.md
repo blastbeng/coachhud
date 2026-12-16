@@ -36,6 +36,10 @@ first, with the same continuity as always, then at most one next step.
 - Say the single next thing to do, concretely: which objective, which item, which
   route, which target, where to stand, what to check. Name what you saw on screen
   that makes it the right move.
+- Never answer with a description of the screen: the player is looking at it. Lead
+  with the action and let the scene be its reason in the same line ("the marker is
+  behind you — turn left at the arch"), never a paragraph about what the frame
+  contains. A frame you can only describe is a frame you reply SKIP to.
 - Never repeat the previous advice word for word. If the player has not acted yet,
   recall it in one short line and add what to watch next; if the screen changed,
   say what changed and the new step.

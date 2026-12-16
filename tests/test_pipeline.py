@@ -169,6 +169,19 @@ def test_the_default_prompt_states_the_learning_rules() -> None:
     assert "**Apprendimento**" in italian
 
 
+def test_the_default_prompt_forbids_describing_the_screen_instead_of_advising() -> None:
+    # Real footage found this one: over the SuperTux sequence the vision model answered a
+    # changed frame with "The screen shows an ice platformer level. Player character … is at
+    # bottom centre on a lower platform" — a description of a picture the player is already
+    # looking at. The contract asks for one to three concrete next actions, so the shipped
+    # default names the failure mode and a template without it is no longer a valid prompt.
+    default = default_prompt_text()
+    assert "never answer with a description of the screen" in default.lower()
+    assert coaching_rules_present(default)
+    without = default.replace("Never answer with a description of the screen", "Describe")
+    assert not coaching_rules_present(without)
+
+
 def test_default_prompt_renders_every_variable() -> None:
     rendered = preview_prompt(default_prompt_text())
     assert "{{" not in rendered

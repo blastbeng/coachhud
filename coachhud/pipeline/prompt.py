@@ -48,6 +48,12 @@ COACHING_MARKERS: tuple[str, ...] = (
     "the player acts",
     "build on the advice already given",
     "single word skip",
+    # Observed on real footage: a vision model answered a platformer frame with
+    # "The screen shows an ice platformer level. Player character … is at bottom centre",
+    # which is a description of a picture the player is looking at, not advice. The
+    # contract asks for one to three concrete next actions, so the shipped default has
+    # to name the failure mode and a template that drops the rule stops being valid.
+    "never answer with a description of the screen",
 )
 
 # The learning rules the default prompt has to state: what the player corrected is
