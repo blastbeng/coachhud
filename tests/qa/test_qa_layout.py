@@ -11,7 +11,7 @@ English strings, so every page with a form scrolled sideways at the minimum; and
 or Russian window pushed the requirement past 1200, which no laptop screen has. The
 minimum is now measured from the pages and capped, and this file keeps it that way:
 
-* no page needs a horizontal scroll bar at the minimum size in the reference language;
+* no page needs a horizontal scroll bar at the minimum size, in any shipped locale;
 * no label or button is narrower than the text it wants to draw, in any shipped locale;
 * the minimum width never exceeds a 1024-wide screen in any shipped locale;
 * the check really fails: a control squeezed below its text is reported.
@@ -121,15 +121,23 @@ def below_their_text(page: QScrollArea) -> list[str]:
 
 
 def test_no_page_scrolls_sideways_at_the_minimum_size(windows) -> None:
-    """In the reference language every settings page fits the dialog it lives in."""
-    window = windows["en"]
-    at_minimum(window.settings_dialog)
-    scrolling = {
-        key: open_page(window, key).horizontalScrollBar().maximum() for key in SECTION_KEYS
-    }
-    assert not {key: value for key, value in scrolling.items() if value > 0}, (
-        f"pages that scroll sideways at the minimum size: {scrolling} — the dialog's "
-        "minimum width has to come from the pages, not from a constant"
+    """Every settings page fits the dialog it lives in, in every shipped locale.
+
+    The reference language is not enough: the Russian prompt page wanted 916px of buttons
+    for actions that are one row in English, and the MCP page wanted 151px more than it had
+    in every translation, so the translated app scrolled sideways at its own minimum size
+    while the English one did not.
+    """
+    scrolling: dict[str, dict[str, int]] = {}
+    for locale, window in windows.items():
+        at_minimum(window.settings_dialog)
+        for key in SECTION_KEYS:
+            value = open_page(window, key).horizontalScrollBar().maximum()
+            if value > 0:
+                scrolling[f"{locale}/{key}"] = value
+    assert not scrolling, (
+        f"pages that scroll sideways at the minimum size: {scrolling} — a page's minimum "
+        "width has to come from controls that wrap, not from one row that cannot"
     )
 
 

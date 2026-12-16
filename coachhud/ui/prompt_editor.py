@@ -31,7 +31,7 @@ try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Signal
     from PySide6.QtGui import QFont, QFontDatabase
     from PySide6.QtWidgets import (
-        QHBoxLayout,
+        QGridLayout,
         QLabel,
         QPlainTextEdit,
         QPushButton,
@@ -120,12 +120,17 @@ class PromptEditor(QWidget):
         splitter.addWidget(right)
         splitter.setSizes([520, 420])
 
-        actions = QHBoxLayout()
-        actions.addWidget(self.save_global)
-        actions.addWidget(self.save_profile)
-        actions.addWidget(self.diff_button)
-        actions.addWidget(self.reset_button)
-        actions.addStretch(1)
+        # Two rows of two, not one row of four: the four captions side by side are wider
+        # than the page at the minimum window size in a long locale (Russian needs 880px of
+        # buttons alone), and a row that does not wrap forces a horizontal scroll bar.
+        actions = QGridLayout()
+        actions.setHorizontalSpacing(8)
+        actions.setVerticalSpacing(6)
+        actions.addWidget(self.save_global, 0, 0)
+        actions.addWidget(self.save_profile, 0, 1)
+        actions.addWidget(self.diff_button, 1, 0)
+        actions.addWidget(self.reset_button, 1, 1)
+        actions.setColumnStretch(2, 1)
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.origin)

@@ -108,6 +108,20 @@ def _pairs_text(pairs: object) -> str:
     return ", ".join(f"{key}={value}" for key, value in pairs.items())
 
 
+def caption_row(layout: QFormLayout, text: str, field: QWidget) -> None:
+    """Add a form row whose caption wraps instead of widening the whole page.
+
+    ``QFormLayout.addRow(str, widget)`` builds a label that never wraps, so a translated
+    caption sets a floor on the width of the page: the Russian "rounds of tools per request"
+    is 212px on its own and the page then cannot shrink without a horizontal scroll bar. A
+    wrapping label reports its longest word as its minimum, which is what fits.
+    """
+    label = QLabel(text)
+    label.setWordWrap(True)
+    label.setBuddy(field)
+    layout.addRow(label, field)
+
+
 class MCPSettings(QWidget):
     """Edit ``[mcp]``: global switch, guards, servers and the tool policy matrix."""
 
@@ -185,19 +199,20 @@ class MCPSettings(QWidget):
         self.server_note.setPlaceholderText(text("mcp.note_hint"))
 
         transport_form = QFormLayout()
-        transport_form.addRow(text("mcp.field_id"), self.server_field)
-        transport_form.addRow(text("mcp.field_label"), self.label_field)
-        transport_form.addRow(text("mcp.field_transport"), self.transport)
-        transport_form.addRow(text("mcp.field_command"), self.command)
-        transport_form.addRow(text("mcp.field_args"), self.args)
-        transport_form.addRow(text("mcp.field_cwd"), self.cwd)
-        transport_form.addRow(text("mcp.field_url"), self.url)
-        transport_form.addRow(text("mcp.field_headers"), self.headers)
-        transport_form.addRow(text("mcp.field_env"), self.env)
-        transport_form.addRow(text("mcp.field_startup"), self.startup)
-        transport_form.addRow(text("mcp.field_timeout"), self.timeout)
-        transport_form.addRow(text("mcp.field_output"), self.max_output)
-        transport_form.addRow(text("mcp.field_exclude"), self.exclude)
+        transport_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        caption_row(transport_form, text("mcp.field_id"), self.server_field)
+        caption_row(transport_form, text("mcp.field_label"), self.label_field)
+        caption_row(transport_form, text("mcp.field_transport"), self.transport)
+        caption_row(transport_form, text("mcp.field_command"), self.command)
+        caption_row(transport_form, text("mcp.field_args"), self.args)
+        caption_row(transport_form, text("mcp.field_cwd"), self.cwd)
+        caption_row(transport_form, text("mcp.field_url"), self.url)
+        caption_row(transport_form, text("mcp.field_headers"), self.headers)
+        caption_row(transport_form, text("mcp.field_env"), self.env)
+        caption_row(transport_form, text("mcp.field_startup"), self.startup)
+        caption_row(transport_form, text("mcp.field_timeout"), self.timeout)
+        caption_row(transport_form, text("mcp.field_output"), self.max_output)
+        caption_row(transport_form, text("mcp.field_exclude"), self.exclude)
         transport_form.addRow(self.allowlist)
         transport_form.addRow(self.server_note)
         transport_form.addRow(self.enable_server)
@@ -228,9 +243,10 @@ class MCPSettings(QWidget):
         self.read_only.addItems(["heuristic", "read-only", "mutating"])
 
         tool_form = QFormLayout()
-        tool_form.addRow(text("mcp.description_override"), self.tool_description)
-        tool_form.addRow(text("mcp.prompt_note"), self.tool_note)
-        tool_form.addRow(text("mcp.access_override"), self.read_only)
+        tool_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        caption_row(tool_form, text("mcp.description_override"), self.tool_description)
+        caption_row(tool_form, text("mcp.prompt_note"), self.tool_note)
+        caption_row(tool_form, text("mcp.access_override"), self.read_only)
 
         tools_box = QGroupBox(text("mcp.matrix"))
         tools_layout = QVBoxLayout()
@@ -251,26 +267,35 @@ class MCPSettings(QWidget):
         self.output_cap.setSuffix(f" {text('unit.chars')}")
 
         guards = QFormLayout()
-        guards.addRow(text("mcp.guard_iterations"), self.iterations)
-        guards.addRow(text("mcp.guard_calls"), self.calls_per_hour)
-        guards.addRow(text("mcp.guard_timeout"), self.call_timeout)
-        guards.addRow(text("mcp.guard_output"), self.output_cap)
+        guards.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        caption_row(guards, text("mcp.guard_iterations"), self.iterations)
+        caption_row(guards, text("mcp.guard_calls"), self.calls_per_hour)
+        caption_row(guards, text("mcp.guard_timeout"), self.call_timeout)
+        caption_row(guards, text("mcp.guard_output"), self.output_cap)
         guards_box = QGroupBox(text("mcp.guards"))
         guards_box.setLayout(guards)
 
-        left = QVBoxLayout()
-        left.addWidget(QLabel(text("mcp.servers")))
-        left.addWidget(self.server_list)
-        row = QHBoxLayout()
+        # A column of buttons beside the list, not a row under it: four translated captions
+        # in a row are 447px in Russian against 70px of list, and the row cannot wrap, so it
+        # set the width of the whole page. Beside the list the widest caption is the column.
+        buttons = QVBoxLayout()
+        buttons.setSpacing(6)
         for button in (
             self.add_button,
             self.duplicate_button,
             self.remove_button,
             self.test_button,
         ):
-            row.addWidget(button)
-        row.addStretch(1)
-        left.addLayout(row)
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        row = QHBoxLayout()
+        row.setSpacing(6)
+        row.addWidget(self.server_list, 1)
+        row.addLayout(buttons)
+
+        left = QVBoxLayout()
+        left.addWidget(QLabel(text("mcp.servers")))
+        left.addLayout(row, 1)
         left.addWidget(guards_box)
         left.addStretch(1)
 

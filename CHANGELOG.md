@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The settings pages stop scrolling sideways in every language, not only in English.** The
+  layout gate asserted the reference language, and only the reference language fitted: at the
+  dialog's own minimum size the prompt page scrolled by 159px in German and 204px in Russian, and
+  the MCP page by 31 to 151px in every translation. The cause was four action captions in a single
+  row that cannot wrap (880px of buttons in Russian, against 317px of editor) and a form whose
+  captions never wrapped, adding a translated label to the field's width on every row. The prompt
+  actions and the MCP server buttons are now two rows of two, and the MCP form captions wrap above
+  their field with `WrapLongRows`, and the MCP server buttons sit in a column beside their list.
+  The prompt page now wants 473px in Russian instead of 916, the MCP page 650 instead of 849, both
+  under the 712px a 1000-wide dialog leaves for a page, and the dialog's own minimum fell from 941
+  to 881 in English. `tests/qa/test_qa_layout.py` now asserts the no-sideways-scroll rule in every
+  shipped locale: run against the previous commit it fails on twelve page/locale pairs.
+
 ## [1.30.1] - 2026-12-16
 
 ### Added
