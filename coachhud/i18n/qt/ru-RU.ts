@@ -118,6 +118,22 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.correction_hint</source>
+        <translation>Правка отсюда относится к последнему совету тренера: назовите объекты, один раз скажите, чьи они, и он больше не будет спорить. Более старые советы правятся в истории.</translation>
+    </message>
+    <message>
+        <source>ask.correction_label</source>
+        <translation>Исправить последний совет:</translation>
+    </message>
+    <message>
+        <source>ask.correction_none</source>
+        <translation>Пока нечего исправлять — тренер ещё ничего не сказал в этой сессии.</translation>
+    </message>
+    <message>
+        <source>ask.correction_subject</source>
+        <translation>Какие объекты? (четверо прислужников)</translation>
+    </message>
+    <message>
         <source>ask.done</source>
         <translation>{provider}/{model} за {elapsed} мс, токенов: {tokens}</translation>
     </message>
@@ -253,6 +269,30 @@
     <message>
         <source>capture.quality</source>
         <translation>Как отправляется кадр</translation>
+    </message>
+    <message>
+        <source>capture.redaction_count</source>
+        <translation>Закрашенных областей: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_hint</source>
+        <translation>Протяните прямоугольник по кадру, чтобы закрасить его до того, как он покинет приложение: оверлей чата, имя, угол веб-камеры. Области хранятся в долях окна, поэтому переживают изменение размера, а закрытые пиксели не попадают ни в модель, ни в предпросмотр.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_no_selection</source>
+        <translation>Сначала выберите область в списке.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_none</source>
+        <translation>Области не закрашены: кадр отправляется целиком.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_remove</source>
+        <translation>Удалить выбранную область</translation>
+    </message>
+    <message>
+        <source>capture.redaction_title</source>
+        <translation>Маски приватности</translation>
     </message>
     <message>
         <source>capture.region_hint</source>
@@ -1671,6 +1711,14 @@
         <translation>Два встроенных инструмента включены по умолчанию, и оба можно отключить здесь или позже. Веб-поиск отправляет слова вашего вопроса провайдеру поиска, которого вы настроите, а результаты возвращаются как недоверенный текст; если провайдер не настроен, инструмент сообщает, что требует настройки, и совет создаётся без него. Память остаётся в локальной базе на этой машине. Инструменты MCP выполняют сторонний код, поэтому они выключены, пока вы не добавите сервер.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_search</source>
+        <translation>Настроить SearXNG</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_search_hint</source>
+        <translation>Вставьте адрес экземпляра SearXNG (или ключ провайдера с ключом) и проверьте один запрос сразу, а не позже.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.mcp</source>
         <translation>Инструменты MCP — сторонний код, выключены до настройки</translation>
     </message>
@@ -1681,6 +1729,18 @@
     <message>
         <source>onboarding.optional.search</source>
         <translation>Веб-поиск — отправляет запрос провайдеру поиска</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_needs_backend</source>
+        <translation>Включён — нужна серверная часть: {reason}. Каждый запрос сообщает «needs setup», а совет создаётся без поиска, пока она не настроена.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_off</source>
+        <translation>Выключен — модель отвечает без интернета.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_ready</source>
+        <translation>Включён — серверная часть настроена: {providers}.</translation>
     </message>
     <message>
         <source>onboarding.optional.title</source>
@@ -2497,6 +2557,10 @@
     <message>
         <source>triggers.online</source>
         <translation>Этот профиль помечен как онлайн: тренер продолжает читать экран во время живого матча. Приложение не играет за вас, а условия игры остаются вашей ответственностью.</translation>
+    </message>
+    <message>
+        <source>triggers.stop_hotkey_label</source>
+        <translation>Остановить голос: {state}</translation>
     </message>
     <message>
         <source>unit.chars</source>

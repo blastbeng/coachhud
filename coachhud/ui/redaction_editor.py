@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from coachhud.capture.base import Frame
 from coachhud.capture.redaction import Mask, parse_masks
+from coachhud.theme import Theme, load_theme
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import QPoint, QRect, Qt, Signal
@@ -41,8 +42,16 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 #: A drag smaller than this share of the frame is a click, not a region.
 MIN_FRACTION = 0.01
 
-MASK_FILL = QColor(0, 0, 0, 175)
-MASK_BORDER = QColor(244, 135, 113)
+#: How opaque the mask is over the frame: enough to hide what is under it, not opaque
+#: black, so the player still sees where the region sits on the HUD.
+MASK_ALPHA = 175
+
+
+def mask_fill(theme: Theme) -> QColor:
+    """Return the fill of a mask: the theme background, translucent over the frame."""
+    colour = QColor(theme.color("background"))
+    colour.setAlpha(MASK_ALPHA)
+    return colour
 
 
 def normalise(start: tuple[float, float], end: tuple[float, float]) -> Mask | None:
@@ -70,8 +79,10 @@ class MaskCanvas(QWidget):
         self,
         parent: QWidget | None = None,
         translator: Translator | None = None,
+        theme: Theme | None = None,
     ) -> None:
         super().__init__(parent)
+        self.theme = theme or load_theme()
         self.setMinimumHeight(180)
         self.setMinimumWidth(240)
         self.setAccessibleName(
@@ -144,17 +155,18 @@ class MaskCanvas(QWidget):
                     Qt.TransformationMode.SmoothTransformation,
                 ),
             )
-        painter.setPen(QPen(QColor("#3C3C3C"), 1))
+        fill = mask_fill(self.theme)
+        painter.setPen(QPen(QColor(self.theme.color("border")), 1))
         painter.drawRect(rect.adjusted(0, 0, -1, -1))
         for mask in self._masks:
             box = self._box(mask)
-            painter.fillRect(box, MASK_FILL)
-            painter.setPen(QPen(MASK_BORDER, 1))
+            painter.fillRect(box, fill)
+            painter.setPen(QPen(QColor(self.theme.color("error")), 1))
             painter.drawRect(box.adjusted(0, 0, -1, -1))
         if self._start is not None and self._current is not None:
             pending = normalise(self._start, self._current)
             if pending is not None:
-                painter.fillRect(self._box(pending), MASK_FILL)
+                painter.fillRect(self._box(pending), fill)
 
     def mousePressEvent(self, event: Any) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
@@ -186,11 +198,12 @@ class RedactionEditor(QWidget):
         config: Config | None = None,
         translator: Translator | None = None,
         parent: QWidget | None = None,
+        theme: Theme | None = None,
     ) -> None:
         super().__init__(parent)
         self.translator = translator
         self.config = config
-        self.canvas = MaskCanvas(self, translator=translator)
+        self.canvas = MaskCanvas(self, translator=translator, theme=theme)
         self.canvas.drawn.connect(self.add)
         self.list = QListWidget(self)
         self.list.setObjectName("redactionRegions")
@@ -293,4 +306,4 @@ class RedactionEditor(QWidget):
         self.status.setText(self.translator.text("capture.redaction_count", count=len(masks)))
 
 
-__all__ = ["MIN_FRACTION", "MaskCanvas", "RedactionEditor", "normalise"]
+__all__ = ["MIN_FRACTION", "MaskCanvas", "RedactionEditor", "mask_fill", "normalise"]

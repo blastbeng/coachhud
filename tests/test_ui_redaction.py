@@ -26,7 +26,8 @@ from coachhud.capture import FakeGrabber, create_grabber
 from coachhud.capture.redaction import Mask
 from coachhud.config import Config
 from coachhud.i18n import translator as make_translator
-from coachhud.ui.redaction_editor import MIN_FRACTION, RedactionEditor, normalise
+from coachhud.theme import load_theme
+from coachhud.ui.redaction_editor import MIN_FRACTION, RedactionEditor, mask_fill, normalise
 
 
 @pytest.fixture(scope="module")
@@ -193,3 +194,12 @@ def test_the_editor_lists_masks_it_did_not_draw(app) -> None:
     page = editor(config)
     assert [region.describe() for region in page.regions()] == ["0.100,0.100,0.200,0.200"]
     assert page.list.item(0).text() == "0.100,0.100,0.200,0.200"
+
+
+def test_the_mask_is_painted_from_the_theme_tokens() -> None:
+    """A mask is part of the UI: it follows the theme instead of naming a colour."""
+    theme = load_theme()
+    fill = mask_fill(theme)
+
+    assert fill.name().lower() == theme.color("background").lower()
+    assert 0 < fill.alpha() < 255  # hidden, not an opaque hole in the preview
