@@ -109,6 +109,7 @@ class ReplayReport:
     reason: str = ""
     elapsed_s: float = 0.0
     suppressed: int = 0
+    silent: int = 0
 
     @property
     def repeats(self) -> int:
@@ -139,7 +140,8 @@ class ReplayReport:
             + (f"/{self.model}" if self.model else "")
             + f", {len(self.advisories)} advisory(ies), {self.continuity} referencing an "
             "earlier one, "
-            f"{self.repeats} repeat(s), {self.suppressed} duplicate(s) suppressed",
+            f"{self.repeats} repeat(s), {self.suppressed} duplicate(s) suppressed, "
+            f"{self.silent} silent tick(s)",
         ]
         if self.state:
             lines.append(
@@ -229,6 +231,7 @@ def _drive(
     advisories: list[ReplayAdvice] = []
     fingerprints: dict[str, int] = {}
     suppressed = 0
+    silent = 0
     ticks = 0
     started = time.monotonic()
     steps = _steps(
@@ -253,6 +256,11 @@ def _drive(
         controller.coordinator.wait_idle(timeout=120.0)
         outcome = pipeline.last
         if outcome is None:  # pragma: no cover - accepted asks always leave an outcome
+            continue
+        if getattr(outcome, "silent", False):
+            # The model found nothing to act on and said so: no advice, no channel, no log
+            # entry. It is the quiet the product promises, counted apart from a duplicate.
+            silent += 1
             continue
         if getattr(outcome, "suppressed", False):
             # The advice repeated one already given inside the TTL: the loop said nothing.
@@ -279,6 +287,7 @@ def _drive(
         reason=final_reason,
         elapsed_s=elapsed,
         suppressed=suppressed,
+        silent=silent,
     )
     _write(work, report)
     return report
@@ -370,6 +379,7 @@ def _write(out: Path, report: ReplayReport) -> None:
         "continuity_references": report.continuity,
         "repeats": report.repeats,
         "suppressed": report.suppressed,
+        "silent": report.silent,
         "state": report.state,
         "reason": report.reason,
     }

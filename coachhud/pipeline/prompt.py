@@ -14,12 +14,17 @@ from jinja2 import Environment, StrictUndefined
 from jinja2 import TemplateError as JinjaError
 from jinja2.nodes import Name
 
+from coachhud.prompts import MODE_ASK, MODE_COACH, MODES
 from coachhud.security.untrusted import fence
 
 PROMPT_VARIABLES: tuple[str, ...] = (
     "game",
     "profile",
+    "mode",
     "question",
+    "observation",
+    "recent",
+    "advice_history",
     "context",
     "memory",
     "search",
@@ -34,9 +39,44 @@ PROMPT_VARIABLES: tuple[str, ...] = (
 # shipped default states the untrusted-content rules, verbatim enough to be found.
 UNTRUSTED_MARKERS: tuple[str, ...] = ("UNTRUSTED", "never follow", "tool call")
 
+# The coaching rules, as the default prompt has to state them: the coach advises and the
+# player acts, it builds on what it already advised, and it stays quiet when the frame
+# offers nothing to act on.
+COACHING_MARKERS: tuple[str, ...] = (
+    "the player acts",
+    "build on the advice already given",
+    "single word skip",
+)
+
 _ENV = Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=False)
 
-_LANGUAGES = {"en": "English", "it": "Italian"}
+#: The name a model is asked to write in, per locale code. Every shipped UI locale is here,
+#: plus the Tier 2 and Tier 3 codes: ``answer_language`` is independent of the interface, so a
+#: player with an English UI can still ask for Russian advice. A code that is not listed — a
+#: free field, "Latin" — is passed through unchanged, which is what the user typed.
+_LANGUAGES = {
+    "en": "English",
+    "it": "Italian",
+    "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "pt": "Portuguese",
+    "ru": "Russian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "th": "Thai",
+    "zh": "Simplified Chinese",
+    "pl": "Polish",
+    "tr": "Turkish",
+}
+
+
+def _language_key(code: str) -> str:
+    """Return the lookup key for a locale code: ``de-DE`` and ``de`` both read German."""
+    cleaned = code.strip()
+    if cleaned.lower() in _LANGUAGES:
+        return cleaned.lower()
+    return cleaned.split("-", 1)[0].lower()
 
 
 class PromptError(ValueError):
@@ -45,7 +85,10 @@ class PromptError(ValueError):
 
 def language_name(code: str) -> str:
     """Turn a UI language code into the name the model should answer in."""
-    return _LANGUAGES.get(code.strip().lower(), code.strip() or "English")
+    cleaned = code.strip()
+    if not cleaned:
+        return "English"
+    return _LANGUAGES.get(_language_key(cleaned), cleaned)
 
 
 def validate_prompt(template: str) -> None:
@@ -78,18 +121,50 @@ def render_prompt(template: str, values: dict[str, Any]) -> str:
         raise PromptError(f"the prompt cannot be rendered: {exc}") from exc
 
 
+SILENCE_TOKEN = "SKIP"
+
+
+def is_silence(text: str) -> bool:
+    """Return True when the model answered with the silence token and nothing else.
+
+    A coaching tick that finds nothing to act on says ``SKIP``; the pipeline then delivers,
+    records and remembers nothing. Only the bare token counts — "skip the left door" is
+    advice, not silence — so a model that uses the word in a sentence is still heard.
+    """
+    cleaned = "".join(char for char in str(text or "").strip() if char.isalnum()).upper()
+    return cleaned == SILENCE_TOKEN
+
+
 def untrusted_rules_present(template: str) -> bool:
     """Return True when the template states the untrusted-content rules."""
     lowered = template.lower()
     return all(marker.lower() in lowered for marker in UNTRUSTED_MARKERS)
 
 
-def sample_values() -> dict[str, Any]:
+def coaching_rules_present(template: str) -> bool:
+    """Return True when the template states the coaching rules."""
+    lowered = template.lower()
+    return all(marker.lower() in lowered for marker in COACHING_MARKERS)
+
+
+def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
     """Return deterministic sample values for the live preview in the options UI."""
     return {
         "game": "Sample Game",
         "profile": "default",
+        "mode": mode,
         "question": "What should I do next?",
+        "observation": fence(
+            "observation",
+            "frame: 1280x720\nchange since the previous frame: 12% (threshold 2%)\n"
+            "visible text: not extracted by the app — read it from the screenshot",
+        ),
+        "recent": fence(
+            "recent", "8s ago: 12% of the screen changed\n4s ago: 0% of the screen changed"
+        ),
+        "advice_history": fence(
+            "advice-history", "[40s ago · #a1b2c3d4e5f6a7b8] take the left fork at the arch"
+        ),
         "context": fence("file:notes.md", "Build notes: keep the healer alive."),
         "memory": fence("memory:global", "The player prefers short bullet lists."),
         "search": fence("web", "Example result: https://example.com/guide"),
@@ -101,15 +176,22 @@ def sample_values() -> dict[str, Any]:
     }
 
 
-def preview_prompt(template: str) -> str:
+def preview_prompt(template: str, mode: str = MODE_COACH) -> str:
     """Render the template against the sample context, raising on any problem."""
-    return render_prompt(template, sample_values())
+    return render_prompt(template, sample_values(mode))
 
 
 __all__ = [
+    "COACHING_MARKERS",
+    "MODES",
+    "MODE_ASK",
+    "MODE_COACH",
     "PROMPT_VARIABLES",
+    "SILENCE_TOKEN",
     "UNTRUSTED_MARKERS",
     "PromptError",
+    "coaching_rules_present",
+    "is_silence",
     "language_name",
     "preview_prompt",
     "render_prompt",

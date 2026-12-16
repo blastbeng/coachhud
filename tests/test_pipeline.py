@@ -13,12 +13,15 @@ from coachhud.config import Config, ConfigError
 from coachhud.delivery import SENT, ChannelResult, DeliveryRouter
 from coachhud.delivery.history import HistoryStore
 from coachhud.pipeline import (
+    MODE_ASK,
+    MODE_COACH,
     PROMPT_VARIABLES,
     Pipeline,
     PipelineBusy,
     PipelineError,
     PromptError,
     RequestLog,
+    coaching_rules_present,
     effective_prompt,
     preview_prompt,
     prompt_diff,
@@ -149,6 +152,82 @@ def test_default_prompt_renders_every_variable() -> None:
     assert "{{" not in rendered
     assert "Sample Game" in rendered
     assert "UNTRUSTED source=file:notes.md" in rendered
+
+
+def test_the_default_prompt_states_the_coaching_rules_and_branches_on_the_mode() -> None:
+    default = default_prompt_text()
+    assert coaching_rules_present(default)
+
+    coaching = preview_prompt(default, MODE_COACH)
+    asking = preview_prompt(default, MODE_ASK)
+    assert "nobody typed" in coaching
+    assert "The player interrupted" not in coaching
+    assert "The player interrupted" in asking
+    assert "nobody typed" not in asking
+
+
+def test_a_coaching_tick_renders_the_previous_advice_and_the_observations(tmp_path) -> None:
+    config = make_config(tmp_path)
+    pipeline, provider, _channel = make_pipeline(tmp_path, config)
+
+    outcome = pipeline.ask(
+        "what next?",
+        mode=MODE_COACH,
+        observation="change since the previous frame: 12% (threshold 2%)",
+        recent="8s ago: 12% of the screen changed (changed)",
+        advice_history="[40s ago · #abc123] turn left at the arch",
+    )
+
+    prompt = provider.calls[0]["messages"][0]["content"]
+    # Continuity is asserted on the rendered prompt, not on an internal flag: this frame and
+    # what came before it reach the model, fenced like every other block.
+    assert "UNTRUSTED source=observation" in prompt
+    assert "change since the previous frame: 12%" in prompt
+    assert "UNTRUSTED source=recent" in prompt
+    assert "8s ago: 12% of the screen changed" in prompt
+    assert "UNTRUSTED source=advice-history" in prompt
+    assert "turn left at the arch" in prompt
+    assert outcome.answer.mode == MODE_COACH
+
+
+def test_the_request_log_records_which_entry_point_produced_the_answer(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("pipeline.log_requests", True)
+    pipeline, _provider, _channel = make_pipeline(tmp_path, config)
+
+    pipeline.ask("what now?", mode=MODE_COACH)
+
+    record = pipeline._request_log.entries()[0]
+    assert record["mode"] == MODE_COACH
+
+
+def test_the_silence_token_is_never_delivered_or_remembered(tmp_path) -> None:
+    config = make_config(tmp_path)
+    history = HistoryStore(tmp_path / "history.jsonl")
+    pipeline, _provider, channel = make_pipeline(
+        tmp_path, config, provider=RecordingProvider(text="SKIP"), history=history
+    )
+
+    outcome = pipeline.ask("what now?", mode=MODE_COACH)
+
+    assert outcome.silent is True
+    assert outcome.suppressed is False
+    assert channel.texts == []
+    assert history.entries() == []
+    assert any("stayed silent" in note for note in outcome.notes)
+
+
+def test_an_ask_with_the_word_skip_is_still_an_answer(tmp_path) -> None:
+    config = make_config(tmp_path)
+    # The player's own question is never silenced by a token the loop uses to stay quiet.
+    pipeline, _provider, channel = make_pipeline(
+        tmp_path, config, provider=RecordingProvider(text="Skip the left door.")
+    )
+
+    outcome = pipeline.ask("which door?", mode=MODE_ASK)
+
+    assert outcome.silent is False
+    assert channel.texts == ["Skip the left door."]
 
 
 def test_unknown_variable_is_rejected_and_named() -> None:
@@ -1005,3 +1084,16 @@ def test_a_coaching_tick_uses_the_frame_it_already_judged(tmp_path) -> None:
     outcome = pipeline.ask("what now?", frame=handed, advice_gate=lambda text: True)
     assert outcome.frame_size == (100, 50)
     assert provider.calls[-1]["images"], "the frame must have reached the provider"
+
+
+def test_the_answer_language_is_named_for_every_shipped_locale() -> None:
+    """A German UI asks for German, not for the string "de-DE"."""
+    from coachhud.pipeline.prompt import language_name
+
+    assert language_name("de-DE") == "German"
+    assert language_name("pt-BR") == "Portuguese"
+    assert language_name("ru-RU") == "Russian"
+    assert language_name("ja-JP") == "Japanese"
+    # A free-field value the user typed is passed through, never guessed.
+    assert language_name("Latin") == "Latin"
+    assert language_name("") == "English"

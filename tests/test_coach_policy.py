@@ -361,3 +361,49 @@ def test_a_lost_target_is_a_typed_pause_and_stops_capturing() -> None:
     mode.tick()
     # Nothing is captured while the coach is paused for a lost target.
     assert calls == [1]
+
+
+def test_the_second_tick_hands_the_first_advice_and_the_observations_to_the_prompt() -> None:
+    """Continuity, asserted on what the loop hands the pipeline: now plus before."""
+    from coachhud.capture.base import Frame
+    from coachhud.prompts import MODE_COACH
+    from coachhud.triggers import AskCoordinator, ContinuousMode
+
+    clock = ManualClock()
+    seen: list[dict[str, object]] = []
+    answers = iter(["turn left at the arch", "keep going down the hall"])
+
+    def ask(question: str, **options: object) -> str:
+        seen.append(dict(options))
+        text = next(answers)
+        gate = options.get("advice_gate")
+        if callable(gate):
+            gate(text)
+        return text
+
+    coordinator = AskCoordinator(ask, attached=lambda: True, min_interval_s=0.0, clock=clock)
+    detector, _ = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=600)
+    probed = [0]
+
+    def probe() -> object:
+        probed[0] += 1
+        return Frame(image=frame(1, marker=probed[0]), source="fake")
+
+    mode = ContinuousMode(
+        coordinator, interval_s=4, clock=clock, threaded=False, probe=probe, policy=detector
+    )
+    mode.start()
+    for _ in range(2):
+        clock.advance(4)
+        mode.tick()
+        assert coordinator.wait_idle(2.0)
+
+    assert len(seen) == 2
+    first, second = seen
+    # The first tick has nothing behind it yet; the second one carries the first.
+    assert first["advice_history"] == ""
+    assert second["mode"] == MODE_COACH
+    assert "turn left at the arch" in str(second["advice_history"])
+    assert "#" in str(second["advice_history"])  # the fingerprint rides along
+    assert "frame:" in str(second["observation"])
+    assert "screen changed" in str(second["recent"])

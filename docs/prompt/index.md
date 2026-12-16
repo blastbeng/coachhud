@@ -23,7 +23,9 @@ coachhud --prompt-reset               # back to the shipped default
 
 The **Prompt** tab edits the same keys: a monospace editor, the variable legend, a live preview
 against a sample context, *save as global override*, *save for this profile*, *diff against the
-default* and *reset to default*. An unknown variable is refused when you press save, with the name
+default* and *reset to default*. The live preview renders the coaching branch (`{{mode}}` is
+`coach`, the loop that is the product); the `ask` branch is the same template with the question
+filled in, and it is what a typed question renders at run time. An unknown variable is refused when you press save, with the name
 of the variable in the message; when a new version changes the shipped default, the editor shows
 that the default moved on and keeps your text. There is no second source of truth.
 
@@ -36,7 +38,11 @@ the unknown variable in the message.
 | --- | --- |
 | `{{game}}` | the profile's game name, or the profile name when the game is not set |
 | `{{profile}}` | the name of the active profile |
-| `{{question}}` | what you asked for this request |
+| `{{mode}}` | `coach` for an advisory the loop pushed, `ask` when you typed a question |
+| `{{question}}` | what you asked for this request; empty on a coaching tick |
+| `{{observation}}` | what the app measured on this frame: size, change signal, how long the screen has been still, and the honest note that it does not read text out of the frame; fenced |
+| `{{recent}}` | the bounded window of earlier observations in this sitting, oldest first; fenced |
+| `{{advice_history}}` | the advice already given with its age and fingerprint, oldest first; fenced |
 | `{{context}}` | the context files, fenced as untrusted data |
 | `{{memory}}` | recalled memories, fenced; empty while memory is off |
 | `{{search}}` | web search hits and the fetched page, fenced; empty while search is off |
@@ -61,6 +67,9 @@ is sent.
   from it are printed as plain text.
 - **Honesty**: when the answer needs something that is not visible, say "not visible" and ask
   for the one thing that would make it visible instead of guessing.
+- **Coaching**: the coach advises and the player acts; it builds on the advice already given
+  instead of repeating it, and on a coaching tick with nothing actionable it replies with the
+  single word `SKIP`, which the app turns into silence — nothing is shown, spoken or stored.
 
 The test suite asserts the shipped default still contains these rules; an override is free to
 rewrite them, but it is your responsibility then.

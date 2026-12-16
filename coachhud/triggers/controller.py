@@ -25,6 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from coachhud.prompts import MODE_COACH
 from coachhud.triggers.hotkey import (
     Hotkey,
     HotkeyBackend,
@@ -549,6 +550,13 @@ class ContinuousMode:
             source=SOURCE_CONTINUOUS,
             frame=frame,
             advice_gate=self.policy.allow_advice,
+            # The one pipeline, the coaching entry point: the prompt branches on the mode and
+            # sees this frame and what came before it, so the second advice can build on the
+            # first instead of repeating it.
+            mode=MODE_COACH,
+            observation=self.policy.observation_text(now),
+            recent=self.policy.recent_text(now),
+            advice_history=self.policy.advice_text(now),
         )
         if result.accepted:
             self._asks += 1

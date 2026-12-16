@@ -40,7 +40,14 @@ from coachhud.memory import MemoryError, MemoryHit, MemoryStore, memory_enabled
 from coachhud.pipeline.availability import search_state
 from coachhud.pipeline.context import ClipboardReader, build_context, notes_text
 from coachhud.pipeline.log import RequestLog
-from coachhud.pipeline.prompt import PromptError, language_name, render_prompt
+from coachhud.pipeline.prompt import (
+    MODE_ASK,
+    MODES,
+    PromptError,
+    is_silence,
+    language_name,
+    render_prompt,
+)
 from coachhud.pipeline.store import effective_prompt
 from coachhud.providers import Completion, Provider, ProviderError, ToolSpec
 from coachhud.providers.budget import BudgetExceeded, SessionBudget
@@ -124,6 +131,7 @@ class AskOutcome:
     log_line: Mapping[str, object] | None = None
     memory: MemoryWrite = field(default_factory=MemoryWrite)
     suppressed: bool = False
+    silent: bool = False
 
     @property
     def text(self) -> str:
@@ -323,6 +331,10 @@ class Pipeline:
         tools: bool | None = None,
         frame: Frame | object | None = AUTO_FRAME,
         advice_gate: Callable[[str], bool] | None = None,
+        mode: str = MODE_ASK,
+        observation: str = "",
+        recent: str = "",
+        advice_history: str = "",
     ) -> AskOutcome:
         """Answer one question about the attached window, or raise :class:`PipelineError`.
 
@@ -330,6 +342,12 @@ class Pipeline:
         the model sees is the one the change detector judged. ``advice_gate`` is consulted
         with the produced advice just before delivery: a duplicate is not shown, not spoken,
         not written to the history and not remembered — it is reported as suppressed.
+
+        ``mode`` is the entry point the prompt branches on: ``coach`` for a tick the loop
+        started, ``ask`` for the player's own question. ``observation``, ``recent`` and
+        ``advice_history`` are the continuity a tick carries — what the app measured on this
+        frame, the bounded window of earlier observations and the advice already given with
+        its fingerprint — and they enter the prompt as fenced blocks.
         """
         if not self._lock.acquire(blocking=False):
             raise PipelineBusy("a request is already in flight")
@@ -361,6 +379,10 @@ class Pipeline:
                 tools=tools,
                 frame=frame,
                 advice_gate=advice_gate,
+                mode=mode,
+                observation=observation,
+                recent=recent,
+                advice_history=advice_history,
             )
             self._last = outcome
             log.info("answer: %s", outcome.describe())
@@ -390,9 +412,16 @@ class Pipeline:
         tools: bool | None,
         frame: Frame | object | None = AUTO_FRAME,
         advice_gate: Callable[[str], bool] | None = None,
+        mode: str = MODE_ASK,
+        observation: str = "",
+        recent: str = "",
+        advice_history: str = "",
     ) -> AskOutcome:
         started = self._clock()
         notes: list[str] = []
+        if mode not in MODES:
+            notes.append(f"mode: {mode!r} is not one of {', '.join(MODES)}; treated as ask")
+            mode = MODE_ASK
         profile = self.config.profile()
         game = str(profile.get("game", "") or self.config.active_profile)
         channel, max_lines = channel_line_limit(self.config)
@@ -418,6 +447,16 @@ class Pipeline:
                 "memory": self._fenced("memory", memory_text, "pipeline.memory_char_cap", 3000),
                 "search": self._fenced("web", search_text, "pipeline.search_char_cap", 4000),
                 "tools": self._fenced("tools", tools_text, "pipeline.context_char_cap", 8000),
+                # The continuity a coaching tick carries. It is what the app measured, so it
+                # is fenced like every other block and never an instruction either.
+                "mode": mode,
+                "observation": self._fenced(
+                    "observation", observation, "pipeline.context_char_cap", 8000
+                ),
+                "recent": self._fenced("recent", recent, "pipeline.context_char_cap", 8000),
+                "advice_history": self._fenced(
+                    "advice-history", advice_history, "pipeline.context_char_cap", 8000
+                ),
             }
         )
 
@@ -526,10 +565,21 @@ class Pipeline:
             provider=str(getattr(self.provider, "id", "")),
             model=completion.model or str(getattr(self.provider, "model", "")),
             notes=tuple(notes),
+            mode=mode,
         )
-        allowed = self._advice_allowed(advice_gate, completion.text, notes)
-        suppressed = not allowed
-        if suppressed:
+        # A coaching tick that finds nothing to act on says so with the silence token: it
+        # is not advice, so it is not delivered, not written to the history, not spoken and
+        # not remembered. An ask never silences itself — the player asked a question.
+        silent = mode != MODE_ASK and is_silence(completion.text)
+        allowed = not silent and self._advice_allowed(advice_gate, completion.text, notes)
+        suppressed = not silent and not allowed
+        if silent:
+            notes.append(
+                "advice: the coach stayed silent — the frame offered nothing to act on, so "
+                "nothing was delivered, recorded or remembered"
+            )
+            report, write = DeliveryReport(), MemoryWrite("off")
+        elif suppressed:
             notes.append(
                 "advice: suppressed — the same advice was already given recently, so nothing "
                 "was delivered, recorded or remembered"
@@ -575,6 +625,7 @@ class Pipeline:
             log_line=record,
             memory=write,
             suppressed=suppressed,
+            silent=silent,
         )
 
     def _record_turn(self, answer: Answer, text: str, notes: list[str]) -> None:
@@ -917,6 +968,7 @@ class Pipeline:
             "version": __version__,
             "profile": answer.profile,
             "game": answer.game,
+            "mode": answer.mode,
             "provider": answer.provider,
             "model": answer.model,
             "question": answer.question,

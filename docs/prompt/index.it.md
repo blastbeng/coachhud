@@ -24,7 +24,10 @@ coachhud --prompt-reset               # torna al predefinito distribuito
 
 La scheda **Prompt** modifica le stesse chiavi: editor monospazio, legenda delle variabili,
 anteprima dal vivo su un contesto di esempio, *salva come personalizzazione globale*, *salva per
-questo profilo*, *differenze rispetto al default* e *ripristina il default*. Una variabile
+questo profilo*, *differenze rispetto al default* e *ripristina il default*. L'anteprima dal vivo
+mostra il ramo coaching (`{{mode}}` è `coach`, il loop che è il prodotto); il ramo `ask` è lo
+stesso template con la domanda compilata, ed è quello che una domanda scritta rende a runtime. Una
+variabile
 sconosciuta viene rifiutata al salvataggio, con il nome della variabile nel messaggio; quando una
 nuova versione cambia il predefinito distribuito, l'editor segnala che il default è cambiato e
 conserva il tuo testo. Non esiste una seconda fonte di verità.
@@ -38,7 +41,11 @@ nome della variabile sconosciuta nel messaggio.
 | --- | --- |
 | `{{game}}` | il nome del gioco del profilo, o il nome del profilo se il gioco non è impostato |
 | `{{profile}}` | il nome del profilo attivo |
-| `{{question}}` | cosa hai chiesto per questa richiesta |
+| `{{mode}}` | `coach` per un consiglio spinto dal loop, `ask` quando hai scritto tu una domanda |
+| `{{question}}` | cosa hai chiesto per questa richiesta; vuoto in un tick di coaching |
+| `{{observation}}` | cosa ha misurato l'app su questo frame: dimensioni, segnale di cambiamento, da quanto lo schermo è fermo, e la nota onesta che l'app non legge il testo dal frame; recintato |
+| `{{recent}}` | la finestra limitata delle osservazioni precedenti di questa sessione, dalla più vecchia; recintata |
+| `{{advice_history}}` | i consigli già dati con età e fingerprint, dal più vecchio; recintati |
 | `{{context}}` | i file di contesto, recintati come dati non fidati |
 | `{{memory}}` | i ricordi recuperati, recintati; vuoto mentre la memoria è spenta |
 | `{{search}}` | risultati di ricerca e pagina scaricata, recintati; vuoto mentre la ricerca è spenta |
@@ -63,6 +70,9 @@ la richiesta si ferma prima di inviare qualsiasi cosa.
   Gli URL che contiene vengono stampati come testo semplice.
 - **Onestà**: quando la risposta richiede qualcosa che non si vede, scrivi "non visibile" e
   chiedi l'unica cosa che lo renderebbe visibile, invece di indovinare.
+- **Coaching**: il coach consiglia e il giocatore agisce; costruisce sui consigli già dati invece
+  di ripeterli, e in un tick senza nulla su cui agire risponde con la sola parola `SKIP`, che
+  l'app trasforma in silenzio: niente viene mostrato, detto o salvato.
 
 La suite di test verifica che il predefinito contenga ancora queste regole; una personalizzazione
 può riscriverle, ma allora la responsabilità è tua.

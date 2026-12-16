@@ -116,6 +116,16 @@ Un tick è `osserva → decidi → consiglia → cooldown`:
    messaggio breve raggiunge i canali attivi.
 4. **Cooldown** — la distanza minima fra due consigli parte quando un consiglio viene prodotto.
 
+Il tick che arriva al modello non parte da zero. Il prompt porta tre blocchi che l'app riempie dal
+loop stesso: `{{observation}}` (questo frame — dimensioni, segnale di cambiamento, da quanto lo
+schermo è fermo — più la nota onesta che l'app non legge ancora il testo dal frame), `{{recent}}`
+(la finestra limitata delle osservazioni precedenti di questa sessione) e `{{advice_history}}` (i
+consigli già dati, con età e fingerprint). È questo che rende «riconosce il primo consiglio, non
+ripeterlo» un'asserzione invece di una speranza: `--replay` stampa quanti consigli hanno ripreso
+un consiglio precedente. Quando il modello non trova nulla che valga la pena dire risponde con la
+sola parola `SKIP`, e il tick diventa silenzio: niente viene mostrato, detto, registrato o
+ricordato.
+
 Le guardie sono nel codice, non nella documentazione:
 
 | Guardia | Comportamento |

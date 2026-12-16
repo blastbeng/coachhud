@@ -18,8 +18,14 @@ from coachhud.pipeline.context import (
 )
 from coachhud.pipeline.log import RequestLog, default_request_log_path
 from coachhud.pipeline.prompt import (
+    MODE_ASK,
+    MODE_COACH,
+    MODES,
     PROMPT_VARIABLES,
+    SILENCE_TOKEN,
     PromptError,
+    coaching_rules_present,
+    is_silence,
     preview_prompt,
     render_prompt,
     untrusted_rules_present,
@@ -45,7 +51,11 @@ from coachhud.pipeline.store import (
 
 __all__ = [
     "DEFAULT_QUESTION",
+    "MODES",
+    "MODE_ASK",
+    "MODE_COACH",
     "PROMPT_VARIABLES",
+    "SILENCE_TOKEN",
     "AskOutcome",
     "ClipboardReadError",
     "ClipboardReader",
@@ -59,10 +69,12 @@ __all__ = [
     "answer_language",
     "build_context",
     "channel_line_limit",
+    "coaching_rules_present",
     "create_clipboard_reader",
     "default_request_log_path",
     "effective_prompt",
     "history_block",
+    "is_silence",
     "preview_prompt",
     "prompt_diff",
     "render_prompt",

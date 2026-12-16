@@ -114,6 +114,16 @@ One tick is `observe → decide → advise → cooldown`:
    advice already given; one short message reaches the active channels.
 4. **Cooldown** — the floor between two pieces of advice starts when one is produced.
 
+The tick that reaches the model is not a blank slate. The prompt carries three blocks the app
+fills from the loop itself: `{{observation}}` (this frame — size, change signal, how long the
+screen has been still — plus the honest note that the app does not read text out of the frame
+yet), `{{recent}}` (the bounded window of earlier observations in this sitting) and
+`{{advice_history}}` (the advice already given, with its age and fingerprint). That is what makes
+"acknowledge the first advice, do not repeat it" an assertion instead of a hope: `--replay` prints
+how many advisories referenced an earlier one. When the model finds nothing worth saying it
+answers with the single word `SKIP`, and the tick becomes silence: nothing is shown, spoken,
+recorded or remembered.
+
 The guards are in the code, not in the documentation:
 
 | Guard | Behaviour |

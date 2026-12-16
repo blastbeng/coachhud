@@ -693,16 +693,22 @@ def coach_prompt(config: Config, question: str) -> str:
     override) prompt with the same variables the pipeline uses, so the answer the
     operator reads in ``--doctor --live --vision`` came from the app's own contract.
     """
-    from coachhud.pipeline.prompt import render_prompt
+    from coachhud.pipeline.prompt import MODE_ASK, render_prompt
     from coachhud.pipeline.runner import answer_language, channel_line_limit
     from coachhud.pipeline.store import effective_prompt
 
     channel, max_lines = channel_line_limit(config)
     profile = config.profile()
+    # This check asks a question of one frame: it is the ask entry point, with no continuity
+    # behind it, so the two blocks a coaching tick fills are empty here.
     values = {
         "game": str(profile.get("game", "") or config.active_profile),
         "profile": config.active_profile,
+        "mode": MODE_ASK,
         "question": question,
+        "observation": "",
+        "recent": "",
+        "advice_history": "",
         "context": "",
         "memory": "",
         "search": "",

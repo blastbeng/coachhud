@@ -79,7 +79,20 @@ THUMB_SIZE = (32, 32)
 #: a blinking cursor must not look like a new scene.
 PIXEL_DELTA = 16
 
+#: One advice kept short in the prompt: the continuity is the point, not the full text.
+ADVICE_CHARS = 240
+
 _WORDS = re.compile(r"[^0-9a-z\u00c0-\u024f ]+")
+
+
+def _elapsed(seconds: float) -> str:
+    """Return a compact, clock-free duration: ``0.4s``, ``12s``, ``3min``."""
+    value = max(0.0, float(seconds))
+    if value < 1:
+        return f"{value:.1f}s"
+    if value < 120:
+        return f"{int(value)}s"
+    return f"{value / 60:.0f}min"
 
 
 def fingerprint(text: str) -> str:
@@ -376,6 +389,69 @@ class CoachingPolicy:
         """Return the advice already given, oldest first, optionally only the last ``limit``."""
         items = tuple(self.advice)
         return items[-limit:] if limit and limit > 0 else items
+
+    # -- what the prompt sees -------------------------------------------------
+
+    def observation_text(self, now: float | None = None) -> str:
+        """Describe this frame for the prompt's ``{{observation}}`` block.
+
+        Only what the app measured is written here: the size, the change signal, how long the
+        screen has been still and how much advice this sitting already produced. The app does
+        not read text out of the frame yet, and the block says so instead of pretending —
+        the model is told to read the pixels itself.
+        """
+        at = self.clock() if now is None else now
+        with self._lock:
+            if not self.observations:
+                return ""
+            last = self.observations[-1]
+            stable_for = at - self._stable_since if self._stable_since is not None else 0.0
+            lines = [
+                f"frame: {last.size[0]}x{last.size[1]}, captured {_elapsed(at - last.at)} ago",
+                f"change since the previous frame: {last.change:.0%} "
+                f"(threshold {self.change_threshold:.0%})",
+            ]
+            if stable_for > 0:
+                lines.append(f"the screen has not changed for {_elapsed(stable_for)}")
+            if self._advisories:
+                lines.append(f"advice already given in this sitting: {self._advisories}")
+            lines.append(
+                "visible text: the app does not read text out of the frame — read it from the "
+                "screenshot"
+            )
+            return "\n".join(lines)
+
+    def recent_text(self, now: float | None = None, limit: int = 6) -> str:
+        """Return the bounded window of earlier observations, oldest first, for ``{{recent}}``."""
+        at = self.clock() if now is None else now
+        with self._lock:
+            earlier = list(self.observations)[:-1]
+            if not earlier:
+                return ""
+            lines = []
+            for observation in earlier[-max(1, limit) :]:
+                label = "changed" if observation.changed else "static"
+                lines.append(
+                    f"{_elapsed(at - observation.at)} ago: "
+                    f"{observation.change:.0%} of the screen changed ({label})"
+                )
+            return "\n".join(lines)
+
+    def advice_text(self, now: float | None = None, limit: int = 5) -> str:
+        """Return the advice already given, oldest first, for ``{{advice_history}}``.
+
+        The fingerprint rides along: it is how a repeat is recognised, and the prompt tells
+        the model to build on an entry rather than say it again.
+        """
+        at = self.clock() if now is None else now
+        with self._lock:
+            records = list(self.advice)[-max(1, limit) :]
+        lines = [
+            f"[{_elapsed(at - record.at)} ago · #{record.fingerprint}] "
+            f"{' '.join(record.text.split())[:ADVICE_CHARS]}"
+            for record in records
+        ]
+        return "\n".join(lines)
 
     def status(self, now: float | None = None) -> PolicyStatus:
         """Return the state the indicator paints, with the reason it is in it."""
