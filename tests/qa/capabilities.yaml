@@ -285,6 +285,15 @@
     - tests/test_ui_main.py::test_detaching_clears_the_identity
     - scripts/qa-walk.py#shell.detach
 
+- id: capture.redaction_regions
+  name: Redaction regions mask a chat, a webcam or a name tag before the model sees the frame
+  milestone: M5
+  state: partial
+  issue: 58
+  tests:
+    - tests/test_capture_redaction.py::test_factory_wraps_the_backend_when_regions_are_configured
+    - tests/test_capture_redaction.py::test_apply_masks_blackens_the_region_and_leaves_the_rest
+
 - id: config.round_trip
   name: The configuration round-trips and every default is frozen
   milestone: M1
