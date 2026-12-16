@@ -143,7 +143,10 @@ One tick is `observe → decide → advise → cooldown`:
    model's reply and is kept for that frame, so every tick compares "now" with "before".
 2. **Decide** — the change signal is compared with `change_threshold`; a static screen means
    silence. The cooldown, the per-minute and per-hour ceilings and the frames-per-minute
-   ceiling are checked before the model is asked anything.
+   ceiling are checked before the model is asked anything. The frames-per-minute ceiling counts
+   **sends**, not sentences: an advice the fingerprint rejects afterwards has already cost a
+   request and a screenshot, so counting the advice instead would let a screen that never
+   settles spend the whole budget on answers nobody hears.
 3. **Advise** — one request goes to the model with the frame the policy just judged and the
    advice already given; one short message reaches the active channels.
 4. **Cooldown** — the floor between two pieces of advice starts when one is produced.

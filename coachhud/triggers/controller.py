@@ -577,7 +577,7 @@ class ContinuousMode:
             self._next_at = now + self.interval_s
             return AskResult(False, ASK_REFUSED, decision.reason, SOURCE_CONTINUOUS)
 
-        self.policy.begin_thinking()
+        self.policy.begin_thinking(now)
         result = self.coordinator.request(
             self.question(),
             source=SOURCE_CONTINUOUS,

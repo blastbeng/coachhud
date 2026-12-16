@@ -164,6 +164,42 @@ def test_the_cooldown_counts_from_an_advice_given_at_zero() -> None:
     assert detector.observe(frame(0, marker=2)).action == ADVISE
 
 
+def test_the_frames_per_minute_cap_bounds_what_the_model_is_sent() -> None:
+    """The ceiling is on sends, because a screenshot is paid for before it is judged.
+
+    A duplicate answer is caught *after* the model replied, so a cap counted on the advice
+    let a screen that never settles ask on every tick — sixteen requests in two minutes of
+    footage, against a documented ceiling of six — and the cost was real money on a cloud
+    profile. Only an advice that was let through used to be counted.
+    """
+    detector, clock = policy(
+        warmup_frames=0,
+        min_gap_s=0,
+        fingerprint_ttl_s=600,
+        per_minute=60,
+        per_hour=60,
+        frames_per_minute=6,
+    )
+    asked: list[float] = []
+    for step in range(31):  # two minutes, one observation every four seconds
+        if step:
+            clock.advance(4)
+        if detector.observe(frame(0, marker=step)).advise:
+            asked.append(clock())
+            detector.begin_thinking()
+            # The model keeps answering the identical sentence, as it does on a screen
+            # that changed in the periphery: every one of these is a paid request that the
+            # fingerprint then suppresses, which is exactly the spend the cap is for.
+            detector.allow_advice("hold the lane", clock())
+            detector.finished_thinking()
+
+    assert asked, "the cap must not silence the coach altogether"
+    assert len(asked) < 31, "an uncapped loop asks on every tick"
+    for at in asked:
+        inside = sum(1 for other in asked if 0 < at - other <= 60)
+        assert inside < 6, f"{inside} frames sent in the minute before {at}"
+
+
 def test_a_stuck_screen_is_reported_without_inventing_advice() -> None:
     detector, clock = policy(warmup_frames=0, stuck_after_s=30)
     detector.observe(frame(0, marker=0))

@@ -228,6 +228,10 @@ class CoachingPolicy:
     # starts at zero in `--coach`, in the replay harness and in every test, and a zero
     # sentinel would make the first advice indistinguishable from no advice at all —
     # which silently switched the cooldown off for the whole run.
+    #: When a frame was handed to the model, newest last. The cost ceiling is a rate over
+    #: this, because a screenshot that the model answers with the same sentence again still
+    #: cost a request.
+    _sends: deque[float] = field(default_factory=lambda: deque(maxlen=240), init=False)
     _last_advice_at: float | None = field(default=None, init=False)
     _last_advice_text: str = field(default="", init=False)
     _pause_reason: str = field(default="", init=False)
@@ -306,7 +310,10 @@ class CoachingPolicy:
                 return Decision(WAIT, "per-minute advice cap reached", change, changed)
             if self._count(self.advice, at, 3600) >= self.per_hour:
                 return Decision(WAIT, "per-hour advice cap reached", change, changed)
-            if self._count(self.advice, at, 60) >= self.frames_per_minute:
+            # Counted on what was *sent*, not on what was said: a duplicate is only caught
+            # after the model answered it, so a cap read from the advice would let a screen
+            # that never settles spend the whole budget on answers nobody hears.
+            if self._sends_inside(at) >= self.frames_per_minute:
                 return Decision(WAIT, "frames-per-minute cap reached", change, changed)
             return Decision(ADVISE, "", change, changed)
 
@@ -361,10 +368,16 @@ class CoachingPolicy:
         """Record an advice that was delivered outside :meth:`allow_advice` (the ask path)."""
         self.allow_advice(text)
 
-    def begin_thinking(self) -> None:
-        """Mark that one request is now in flight."""
+    def begin_thinking(self, now: float | None = None) -> None:
+        """Mark that one request is now in flight, and record it as a frame sent."""
+        at = self.clock() if now is None else now
         with self._lock:
             self._thinking = True
+            self._sends.append(at)
+
+    def _sends_inside(self, now: float, window_s: float = 60.0) -> int:
+        """Return how many frames went to the model in the last ``window_s`` seconds."""
+        return sum(1 for at in self._sends if now - at <= window_s)
 
     def finished_thinking(self) -> None:
         """Mark that the in-flight request ended, delivered or refused."""
@@ -542,6 +555,7 @@ class CoachingPolicy:
         with self._lock:
             self.observations.clear()
             self.advice.clear()
+            self._sends.clear()
             self._previous = None
             self._stable_since = None
             self._last_advice_at = None

@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   text in any shipped locale, and the dialog minimum never exceeds a 1024-wide screen. Run against
   the previous commit it fails on exactly the five pages that scrolled.
 
+- **The frames-per-minute ceiling counts requests, so a cloud profile cannot spend its budget on
+  advice it never says.** The policy compared `triggers.frames_per_minute` against the advice it
+  had let through, which is the one number a duplicate answer never reaches: replaying two minutes
+  of real footage sent sixteen requests against a documented ceiling of six, each one a paid
+  screenshot whose answer the fingerprint then threw away. The ceiling is measured on the sends the
+  loop actually made — six suppressed duplicates instead of sixteen — and the rule ("count sends,
+  not sentences") is stated on the coaching page in both languages.
+
 - **A corpus replay no longer reads the configuration of whoever owns the checkout.** The harness
   called `load().effective()` and ran the recorded frames through the local user's settings, so a
   machine with a thirty-second cadence replayed a clip with a fifth of the observations and the

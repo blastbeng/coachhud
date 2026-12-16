@@ -146,7 +146,10 @@ Un tick è `osserva → decidi → consiglia → cooldown`:
    del modello e resta legata a quel frame, così ogni tick confronta «adesso» con «prima».
 2. **Decidi** — il segnale di cambiamento viene confrontato con `change_threshold`; uno schermo
    fermo significa silenzio. Il cooldown e i tetti per minuto, per ora e per frame al minuto
-   vengono controllati prima di chiedere qualcosa al modello.
+   vengono controllati prima di chiedere qualcosa al modello. Il tetto di frame al minuto conta
+   gli **invii**, non le frasi: un consiglio che il fingerprint scarta dopo è già costato una
+   richiesta e uno screenshot, quindi contare i consigli lascerebbe che uno schermo che non si
+   ferma mai spenda tutto il budget in risposte che nessuno ascolta.
 3. **Consiglia** — una richiesta parte con il frame appena giudicato e i consigli già dati; un
    messaggio breve raggiunge i canali attivi.
 4. **Cooldown** — la distanza minima fra due consigli parte quando un consiglio viene prodotto.
