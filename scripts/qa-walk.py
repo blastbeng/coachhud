@@ -206,10 +206,14 @@ class CoachProvider:
     id = "walkthrough-coach"
     model = "walkthrough-coach"
 
-    def __init__(self) -> None:
+    def __init__(self, failures: int = 0) -> None:
         from coachhud.providers import Capabilities
 
         self.prompts: list[str] = []
+        #: How many of the next answers fail, so a walk step can make the provider unreachable
+        #: without touching the loop: the failure has to become a typed pause, not an exception.
+        self.failures = int(failures)
+        self.attempts = 0
         self.capabilities = Capabilities(vision="yes", streaming="aggregated", embeddings="no")
 
     def describe(self) -> dict[str, Any]:
@@ -233,8 +237,12 @@ class CoachProvider:
         params: Any = None,
     ) -> Any:
         """Answer with the scripted advisory for this call and keep the prompt it saw."""
-        from coachhud.providers import Completion, Usage
+        from coachhud.providers import Completion, ProviderRequestError, Usage
 
+        self.attempts += 1
+        if self.failures > 0:
+            self.failures -= 1
+            raise ProviderRequestError("the walkthrough's gateway answered 502")
         self.prompts.append("\n".join(str(m.get("content", "")) for m in messages))
         index = min(len(self.prompts), len(COACH_ADVICE)) - 1
         return Completion(text=COACH_ADVICE[index], usage=Usage(40, 12), model=self.model)
@@ -1344,10 +1352,77 @@ class Walk:
             "one click pauses the coach, captures and asks nothing, and one click resumes it",
             window,
         )
+        self.the_coach_survives_an_unreachable_provider(window, frames, swap)
+
         # Back to the offline echo provider and a still screen: the rest of the walk asks
         # its own questions, and a coach that kept talking over them would be the failure
         # mode the contract calls out.
         swap.current = None
+
+    def the_coach_survives_an_unreachable_provider(
+        self, window: Any, frames: Any, swap: Any
+    ) -> None:
+        """A provider failure is a typed pause with its reason, and the loop retries alone.
+
+        This is the automatic half of the pause contract: the player clicks nothing here. The
+        model is made unreachable at the boundary, the coach has to say why it stopped — not
+        crash, not leave a stale ``thinking`` state, not go silent — and once the backoff
+        elapses it has to be watching again with no click at all.
+        """
+        from coachhud.triggers import PAUSED, RUNNING
+        from coachhud.triggers.policy import PAUSE_PROVIDER
+
+        coach = CoachProvider(failures=1)
+        swap.current = coach
+        frames.change = True
+        # The state flips on the loop's own thread and the bar repaints on its timer, so the
+        # wait is on what the player reads, not on the internal flag.
+        self.wait_for(
+            lambda: (
+                window.trigger.continuous.state == PAUSED
+                and window.pause_text(window.trigger.continuous.status().reason)
+                in window.coach_state.text()
+            ),
+            "an unreachable provider to pause the coach and to say so on the indicator",
+            COACH_STEP_TIMEOUT_MS,
+        )
+        reason = window.trigger.continuous.status().reason
+        if not reason.startswith(PAUSE_PROVIDER):
+            raise WalkError(f"the automatic pause reads {reason!r}, not the provider one")
+        shown = window.pause_text(reason)
+        if not shown or shown not in window.coach_state.text():
+            raise WalkError(
+                f"the indicator does not name the automatic pause: {window.coach_state.text()[:90]!r}"
+            )
+        if window.coach_button.text() != window.translator.text("coach.start"):
+            raise WalkError("the control does not offer the click that would resume the coach")
+        self.record(
+            "shell.coach_provider_pause",
+            "mouse",
+            "an unreachable provider pauses the coach with its own reason instead of breaking",
+            window,
+        )
+
+        # Nothing is clicked here on purpose: the backoff elapses and the loop resumes.
+        self.wait_for(
+            lambda: (
+                window.trigger.continuous.state == RUNNING
+                and shown not in window.coach_state.text()
+            ),
+            "the coach to retry alone after the backoff and to take the reason off the bar",
+            COACH_STEP_TIMEOUT_MS,
+        )
+        if window.trigger.continuous.status().reason:
+            raise WalkError("the resume left a reason on the state")
+        if coach.attempts < 2:
+            raise WalkError("the coach never retried the request it had lost")
+        self.record(
+            "shell.coach_provider_resume",
+            "mouse",
+            "after the backoff the coach asks again by itself, with no click and no stale reason",
+            window,
+        )
+        frames.change = False
 
     def browse_memory(self, window: Any) -> None:
         """Open the memory page and list what the answer just recorded."""

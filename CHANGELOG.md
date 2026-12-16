@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Nothing walked an automatic pause, so "provider unreachable, retrying in Ns" was only a
+  sentence.** The walkthrough covered the pause the player clicks but not the one the loop decides,
+  and the brief asks for *an automatic pause reason rendered in the indicator*. Two steps now prove
+  the automatic half, with no click anywhere: `shell.coach_provider_pause` makes the model unreachable
+  at the boundary and asserts the coach pauses with its own typed reason — the indicator naming it,
+  the control offering the resume — instead of breaking the loop or leaving a stale `thinking` state;
+  `shell.coach_provider_resume` asserts that after the backoff the loop is watching again by itself,
+  asks again, and takes the reason off the bar. The walk is now 44 steps. `coaching.typed_pause`
+  names the new steps.
+
 - **The walkthrough switched the main feature off, so nothing walked it.** `scripts/qa-walk.py`
   shipped with `coach.enabled = false` and a step that pressed the timer button, which is the
   opposite of the clause it was supposed to prove: *arming on attach with no ask at all*. The walk

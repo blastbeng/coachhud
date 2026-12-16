@@ -83,7 +83,11 @@ pannello. I tre passi che seguono dimostrano ciò che il prodotto promette:
 `shell.coach_advice` (un frame cambiato dà un consiglio, e il prompt del secondo tick porta
 il primo consiglio) e `shell.coach_pause` (un click sospende con la sua ragione tipizzata,
 mentre è in pausa non si cattura e non si chiede nulla, un click riprende e cancella la
-pausa memorizzata).
+pausa memorizzata). Altri due passi dimostrano la metà automatica:
+`shell.coach_provider_pause` rende il modello irraggiungibile al confine — la passeggiata non
+clicca nulla — e verifica che il coach si sospenda con la propria ragione tipizzata invece di
+rompere il ciclo, e `shell.coach_provider_resume` verifica che dopo il backoff il ciclo stia
+di nuovo guardando da solo, senza click e senza una ragione stantia sulla barra.
 
 ```sh
 make qa                                  # offscreen, artifacts/qa/

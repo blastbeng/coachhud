@@ -156,3 +156,21 @@ def test_the_scripted_model_answers_two_advisories_and_keeps_each_prompt(app: An
     assert first.text == module.COACH_ADVICE[0]
     assert second.text == module.COACH_ADVICE[1]
     assert coach.prompts == ["first", "second"], "the walk reads the prompt the pipeline rendered"
+
+
+def test_the_scripted_model_can_be_made_unreachable(app: Any) -> None:
+    """The provider-error step needs a failure at the boundary, not a broken widget."""
+    from coachhud.providers import ProviderRequestError
+
+    module = walk_module("qa_walk_failure_under_test")
+    coach = module.CoachProvider(failures=1)
+
+    with pytest.raises(ProviderRequestError):
+        coach.complete([{"role": "user", "content": "first"}], images=[b"png"])
+
+    assert coach.failures == 0, "the failure mode has to clear, or the retry would fail too"
+    assert coach.prompts == [], "a failed answer is not a prompt the walk could read"
+    assert (
+        coach.complete([{"role": "user", "content": "retry"}], images=[b"png"]).text
+        == (module.COACH_ADVICE[0])
+    )

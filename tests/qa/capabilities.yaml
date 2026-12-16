@@ -1074,6 +1074,9 @@
   tests:
     - tests/test_coach_policy.py::test_every_documented_pause_reason_is_a_typed_state
     - tests/test_coach_policy.py::test_a_provider_pause_retries_alone_after_its_delay
+    - scripts/qa-walk.py#shell.coach_pause
+    - scripts/qa-walk.py#shell.coach_provider_pause
+    - scripts/qa-walk.py#shell.coach_provider_resume
     - tests/test_coach_policy.py::test_a_failure_maps_to_the_reason_the_indicator_shows
     - tests/test_triggers.py::test_continuous_mode_keeps_running_after_an_error_when_asked_to
     - tests/test_coach_policy.py::test_the_fullscreen_condition_is_a_typed_pause_not_a_matched_message

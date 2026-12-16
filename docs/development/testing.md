@@ -79,7 +79,11 @@ three steps that follow prove what the product promises: `shell.coach_armed` (th
 armed the coach and it has asked nothing yet), `shell.coach_advice` (one changed frame gives
 one advisory, and the prompt of the second tick carries the first advisory) and
 `shell.coach_pause` (one click pauses with its typed reason, nothing is captured and nothing
-is asked while paused, one click resumes and clears the remembered pause).
+is asked while paused, one click resumes and clears the remembered pause). Two more steps prove the automatic half:
+`shell.coach_provider_pause` makes the model unreachable at the boundary — the walk clicks
+nothing — and asserts that the coach pauses with its own typed reason instead of breaking the
+loop, and `shell.coach_provider_resume` asserts that after the backoff the loop is watching
+again by itself, with no click and no stale reason on the bar.
 
 ```sh
 make qa                                  # offscreen, artifacts/qa/
