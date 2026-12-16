@@ -24,6 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **"The default changed" fired after every release, whether or not the default had changed.** The
+  clause asks the editor to say *default updated* when a new version ships a different default; the
+  notice compared the app version that stamped the override with the running one, so a release that
+  only bumped the number told every user with a custom prompt a false thing. The override now records
+  a fingerprint of the default text it was saved against (`prompt.override_default_sha`, per profile
+  `prompt_override_default_sha`), the notice compares fingerprints, and an override written before the
+  fingerprint existed still falls back to the version it recorded, so nobody loses a notice they are
+  owed. `--set prompt.override=…` stamps the same record as the editor and `--prompt-set`, because the
+  same text must mean the same thing wherever it was written. Proved by
+  `tests/test_pipeline.py::test_a_release_that_leaves_the_default_alone_never_claims_it_changed`,
+  `…::test_an_override_recorded_against_a_different_default_is_reported_as_updated`,
+  `…::test_an_override_saved_before_fingerprints_falls_back_to_its_version` and
+  `…::test_an_override_written_by_set_is_stamped_with_the_default_it_saw`.
+
 - **Safe mode started the coach anyway, so the `safe-mode` pause the brief lists did not exist.** The
   clause names `safe-mode` among the typed automatic pauses with a visible reason, and the coaching
   page says the only way out is leaving safe mode — but the window showed `armed` and the timer ran:
