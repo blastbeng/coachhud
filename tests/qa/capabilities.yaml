@@ -724,3 +724,14 @@
   tests:
     - tests/test_coach_policy.py::test_a_tick_during_a_request_in_flight_is_dropped_and_counted
     - tests/test_coach_policy.py::test_the_loop_hands_the_probed_frame_to_the_same_pipeline_ask
+
+- id: validation.footage_harness
+  name: One video window on the real desktop for the live pass, closed on every exit path
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_footage_harness.py::test_one_video_window_is_opened_with_a_fixed_argv_and_then_closed
+    - tests/test_footage_harness.py::test_a_signal_stops_the_window_and_is_not_a_pass
+    - tests/test_footage_harness.py::test_no_footage_and_no_session_are_the_two_pending_reasons
+    - tests/test_footage_harness.py::test_the_windows_helper_has_the_same_contract
+    - tests/test_hygiene.py::test_only_the_harness_group_may_launch_a_window

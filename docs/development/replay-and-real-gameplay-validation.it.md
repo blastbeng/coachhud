@@ -108,6 +108,51 @@ avventura d'azione. Un HUD denso, una scena d'azione veloce, un dialogo pieno di
 scacchiera statica sono i quattro casi che rompono un coach, quindi ognuno deve esistere. Un
 genere senza materiale viene riportato come lacuna, mai saltato in silenzio.
 
+## Footage su un desktop reale
+
+Il replay dimostra il loop. Non dimostra che il percorso di cattura, l'overlay e il motore si
+comportino insieme su un desktop reale. Quando non c'è un gioco da aprire — l'host non ne ha
+nessuno installato, il gioco è sull'altro OS, o la sessione deve solo ricontrollare una clip
+che ha già dimostrato il prodotto — i due helper del footage mettono **una finestra video**
+sullo schermo e la lasciano lì mentre il coach la guarda:
+
+```console
+scripts/footage-live-linux.sh --file ./replay-corpus/arpg/poe2/source.mp4 --seconds 600
+scripts/footage-live-win.ps1  -File .\replay-corpus\arpg\poe2\source.mp4 -Seconds 600
+```
+
+Sono l'ultima coppia della [deroga dell'harness](testing.md): uno dei sei script autorizzati
+ad aprire una finestra, e ciò che aprono è un player (`mpv`, `vlc` o `ffplay`) su un file o su
+un URL `http(s)` fornito dall'operatore. Non un gioco, non uno URI di store o launcher, non un
+browser, e niente viene scaricato — gli helper non contengono alcuno strumento di download. La
+clip va in loop così lo schermo continua a muoversi, perché un frame fermo produce silenzio
+onesto e non è quello che questa prova misura.
+
+Cosa succede, in ordine:
+
+1. l'helper valida la sorgente (file o URL, il file esiste, lo schema è `http`/`https`) e
+   risolve il player tra i tre dichiarati, oppure dice quale installare;
+2. avvia il player con una lista di argomenti fissa e un titolo di finestra riconoscibile
+   (`CoachHUD footage` per default);
+3. chiede all'enumerazione del prodotto stesso (`coachhud --list-windows`) se la finestra è
+   agganciabile, e lo riporta — su una sessione Wayland che non espone le finestre altrui è
+   best effort, e si usa il percorso a regione del picker;
+4. avvia CoachHUD (`--no-app` lo salta) così l'operatore aggancia la finestra dal picker —
+   l'app non si aggancia mai da sola e non lancia nulla;
+5. aspetta `--seconds`, poi `Ctrl-C` o la fine della finestra fermano **tutto** ciò che ha
+   avviato, su ogni percorso: fine normale, errore e segnale. Il desktop resta com'era e
+   nessun file temporaneo sopravvive alla run.
+
+Exit code: `0` PASS, `3` PENDING con `no footage available` o `no interactive session` (il
+vocabolario del brief per questo meccanismo), `1` errore di setup — nessun player installato,
+file illeggibile, URL non `http(s)`, o un player che termina prima della sessione. `--out DIR`
+scrive `footage.json` con player, sorgente, titolo, secondi, se la finestra è stata enumerata e
+se l'app è stata avviata.
+
+La sessione valutata poi gira esattamente come con un titolo reale: l'operatore guarda il
+coach, corregge un errore di ownership, e il report porta le righe della rubrica qui sotto.
+L'unica differenza è la sorgente dei pixel, e la riga del report lo dice.
+
 ## Valutare una sessione live
 
 Il passaggio live gira sull'host LAN acceso, dentro la sua sessione interattiva: un titolo

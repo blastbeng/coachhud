@@ -105,6 +105,51 @@ action-adventure. A dense HUD, a fast action scene, a text-heavy dialogue and a 
 the four cases that break a coach, so each one must exist. A genre with no footage is reported
 as a gap, never skipped silently.
 
+## Footage on a real desktop
+
+The replay proves the loop. It does not prove that the capture path, the overlay and the
+engine behave together on a real desktop. When there is no game to open — the host has no
+title installed, the game is on the other OS, or the session only needs to re-check a clip
+that already proved the product — the two footage helpers put **one video window** on screen
+and leave it there while the coach watches it:
+
+```console
+scripts/footage-live-linux.sh --file ./replay-corpus/arpg/poe2/source.mp4 --seconds 600
+scripts/footage-live-win.ps1  -File .\replay-corpus\arpg\poe2\source.mp4 -Seconds 600
+```
+
+They are the last pair of the [harness carve-out](testing.md): one of the six scripts allowed
+to open a window, and what they open is a player (`mpv`, `vlc` or `ffplay`) on a file or an
+`http(s)` URL the operator provided. Not a game, not a store or launcher URI, not a browser,
+and nothing downloaded — the helpers contain no fetch tool at all. The clip is looped so the
+screen keeps moving, because a frozen frame produces honest silence and that is not what this
+pass measures.
+
+What happens, in order:
+
+1. the helper validates the source (one of file or URL, the file exists, the scheme is
+   `http`/`https`) and resolves the player from the declared three, or says which to install;
+2. it starts the player with a fixed argument list and a recognizable window title
+   (`CoachHUD footage` by default);
+3. it asks the product's own enumeration (`coachhud --list-windows`) whether the window is
+   attachable, and reports it — on a Wayland session that cannot enumerate another
+   application's window this is best effort, and the picker's region path is used instead;
+4. it starts CoachHUD (`--no-app` skips this) so the operator can attach the window from the
+   picker — the app never attaches itself and never launches anything;
+5. it waits `--seconds`, then `Ctrl-C` or the end of the window stops **everything** it
+   started, on every path: a clean end, an error, and a signal. The desktop is left as it was
+   found, and no temporary file survives the run.
+
+Exit codes: `0` PASS, `3` PENDING with `no footage available` or `no interactive session`
+(the brief's own vocabulary for this mechanism), `1` setup error — no player installed, an
+unreadable file, a URL that is not `http(s)`, or a player that exits before the session does.
+`--out DIR` writes `footage.json` with the player, the source, the title, the seconds, whether
+the window was enumerated and whether the app was started.
+
+The scored session then runs exactly as it does with a real title: the operator watches the
+coach, corrects one ownership mistake, and the report carries the rubric lines below. The one
+difference is the source of the pixels, and that is stated in the report line.
+
 ## Scoring a live session
 
 The live pass runs on the booted LAN host inside its interactive session: a single-player title

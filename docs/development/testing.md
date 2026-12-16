@@ -120,3 +120,7 @@ reported `pass`, `fail` or `PENDING (<reason>)`; a `fail` is a defect, not a not
 prompts, the timings and the fingerprints. It is not part of the blocking chain: it is how a
 change to the prompt, the coaching policy or the capture path is measured. See
 [Replay and real gameplay validation](replay-and-real-gameplay-validation.md).
+
+When there is no game to open, the footage helpers (`scripts/footage-live-linux.sh`,
+`scripts/footage-live-win.ps1`) put one video window on the real desktop and let the coach
+watch it — see [Footage on a real desktop](replay-and-real-gameplay-validation.md).

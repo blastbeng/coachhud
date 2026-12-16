@@ -122,3 +122,7 @@ difetto, non una nota.
 consigli con i prompt, i tempi e le impronte. Non fa parte della catena bloccante: è il modo in
 cui si misura una modifica al prompt, alla politica di coaching o alla cattura. Vedi
 [Replay e validazione su gameplay reale](replay-and-real-gameplay-validation.md).
+
+Quando non c'è un gioco da aprire, `scripts/footage-live-linux.sh` / `footage-live-win.ps1`
+mettono una sola finestra video sullo schermo e lasciano che il coach la guardi: vedi
+[Footage su un desktop reale](replay-and-real-gameplay-validation.md).
