@@ -364,7 +364,7 @@ class Walk:
         # The coach is on by default, but a timer firing during a scripted walk is
         # exactly the non-determinism a walk cannot have: the walk drives the switch
         # itself on the Triggers page and asserts the state it produces.
-        config.set("triggers.continuous_enabled", False)
+        config.set("coach.enabled", False)
         config.require_valid()
         self.notes.append(
             "boundary fakes: echo provider, fake capture backend, empty search chain, "
@@ -727,16 +727,14 @@ class Walk:
 
         # The optional accelerator and timer are extra: the page must be able to start
         # and stop continuous mode, and it must still read "Start" when it is off.
-        self.open_section(window, "triggers")
+        self.open_section(window, "coach")
         button = window.trigger_continuous_button
         self.click(button)
         if window.trigger.continuous.state != RUNNING:
             raise WalkError("the continuous button did not start the timer")
         if button.text() != window.translator.text("coach.stop"):
             raise WalkError(f"the button still reads {button.text()!r} after starting")
-        running = window.translator.text(
-            "triggers.continuous_armed", asks=0, suppressed=0, dropped=0
-        )
+        running = window.translator.text("coach.continuous_armed", asks=0, suppressed=0, dropped=0)
         if window.trigger_continuous_state.text() != running:
             raise WalkError(
                 f"the page does not report the armed state: "
@@ -746,7 +744,7 @@ class Walk:
         if window.trigger.continuous.state != PAUSED:
             raise WalkError("the continuous button did not pause the coach")
         paused = window.translator.text(
-            "triggers.continuous_paused_reason",
+            "coach.continuous_paused_reason",
             reason=window.pause_text("user paused"),
             asks=0,
         )
@@ -1206,7 +1204,7 @@ class Walk:
         if "the four minions" not in panel.correct_status.text():
             raise WalkError(f"the correction said {panel.correct_status.text()[:80]!r}")
 
-        self.open_section(window, "triggers")
+        self.open_section(window, "coach")
         learned = window.learned_panel
         self.click(learned.refresh_button)
         if learned.table.rowCount() == 0:

@@ -43,7 +43,7 @@ channels = ["panel", "tts"]
 coach_muted = ["tts"]   # the voice speaks only when you ask
 ```
 
-The same list is a checklist on the *Triggers* page, next to the continuous switch, because that
+The same list is a checklist on the *Coaching* page, next to the continuous switch, because that
 is where the coach lives. Empty means "the coach may speak everywhere", so a channel you enable
 later is never silently left out.
 

@@ -31,10 +31,10 @@ def test_defaults_that_the_contract_names_are_the_declared_ones() -> None:
     """A frozen snapshot alone would bless a wrong value: the named defaults are asserted."""
     config = Config.defaults()
     # Continuous coaching is the product: armed on every profile, both engines.
-    assert config.get("triggers.continuous_enabled") is True
-    assert config.get("triggers.continuous_interval_s") == 4
-    assert config.get("triggers.advice_min_gap_s") == 45
-    assert config.get("triggers.frames_per_minute") == 6
+    assert config.get("coach.enabled") is True
+    assert config.get("coach.tick_interval_s") == 4
+    assert config.get("coach.advice_min_gap_s") == 45
+    assert config.get("coach.frames_per_minute") == 6
     # Built-in tools ship enabled and local-first.
     assert config.get("search.enabled") is True
     assert config.get("memory.enabled") is True
@@ -43,8 +43,8 @@ def test_defaults_that_the_contract_names_are_the_declared_ones() -> None:
     # MCP runs third-party code: off until the user configures it.
     assert config.get("mcp.enabled") is False
     # Learning is on, but a session leaves no trace unless asked.
-    assert config.get("learning.enabled") is True
-    assert config.get("learning.session_persist") is False
+    assert config.get("coach.learning.enabled") is True
+    assert config.get("coach.session_persist") is False
     # The dark Visual Studio palette is the only factory theme.
     assert config.get("app.theme") == "coachhud-dark"
 
@@ -222,17 +222,17 @@ def test_a_configuration_with_the_old_coaching_defaults_is_armed_on_upgrade() ->
         }
     )
     assert migrated["schema_version"] == SCHEMA_VERSION
-    assert migrated["triggers"]["continuous_enabled"] is True
-    assert migrated["triggers"]["continuous_interval_s"] == 4
-    assert migrated["triggers"]["continuous_max_asks"] == 0
-    assert migrated["triggers"]["continuous_stop_on_error"] is False
-    assert Config(migrated).get("triggers.continuous_enabled") is True
+    assert migrated["coach"]["enabled"] is True
+    assert migrated["coach"]["tick_interval_s"] == 4
+    assert migrated["coach"]["max_asks"] == 0
+    assert migrated["coach"]["stop_on_error"] is False
+    assert Config(migrated).get("coach.enabled") is True
 
 
 def test_a_coaching_cadence_the_player_chose_survives_the_upgrade() -> None:
     """Only the old factory values move: a chosen cadence and cap are the player's.
 
-    A pause is a different thing again — it lives in ``triggers.paused_profiles`` — so a
+    A pause is a different thing again — it lives in ``coach.paused_profiles`` — so a
     profile the player paused starts paused whatever the arming flag says.
     """
     migrated = migrate(
@@ -247,10 +247,10 @@ def test_a_coaching_cadence_the_player_chose_survives_the_upgrade() -> None:
             },
         }
     )
-    assert migrated["triggers"]["continuous_interval_s"] == 12
-    assert migrated["triggers"]["continuous_max_asks"] == 5
-    assert migrated["triggers"]["paused_profiles"] == ["ranked"]
-    assert Config(migrated).get("triggers.continuous_interval_s") == 12
+    assert migrated["coach"]["tick_interval_s"] == 12
+    assert migrated["coach"]["max_asks"] == 5
+    assert migrated["coach"]["paused_profiles"] == ["ranked"]
+    assert Config(migrated).get("coach.tick_interval_s") == 12
 
 
 def test_an_upgraded_configuration_round_trips_and_validates(tmp_path) -> None:
@@ -263,7 +263,7 @@ def test_an_upgraded_configuration_round_trips_and_validates(tmp_path) -> None:
     )
     upgraded = load(path)
     upgraded.require_valid()
-    assert upgraded.get("triggers.continuous_enabled") is True
+    assert upgraded.get("coach.enabled") is True
     again = load(upgraded.save(tmp_path / "rewritten.toml"))
     assert again.to_dict() == upgraded.to_dict()
 
@@ -344,7 +344,7 @@ def test_safe_mode_disables_optional_subsystems() -> None:
     effective = config.effective()
     assert not any(effective.get(f"{section}.enabled") for section in ("search", "memory", "mcp"))
     # The coaching loop is an optional subsystem too: safe mode stops it.
-    assert effective.get("triggers.continuous_enabled") is False
+    assert effective.get("coach.enabled") is False
     # The original object is untouched: effective() returns a copy.
     assert config.get("search.enabled") is True
 
@@ -353,7 +353,7 @@ def test_an_online_profile_keeps_the_coach_the_player_switched_on() -> None:
     """The online context warns; it no longer overrides the player's own setting."""
     config = Config.defaults()
     config.data["profiles"]["default"]["context"] = "online"
-    assert config.effective().get("triggers.continuous_enabled") is True
+    assert config.effective().get("coach.enabled") is True
 
 
 def test_config_error_lists_every_problem() -> None:

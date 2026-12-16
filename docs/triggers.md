@@ -1,11 +1,11 @@
-# Triggers
+# Coaching
 
-Triggers decide *when* CoachHUD asks the model. They never decide what it answers, and they
-never touch the game: no key is pressed, no click is simulated, nothing is observed.
+The coach decides *when* CoachHUD asks the model. It never decides what the model answers, and
+it never touches the game: no key is pressed, no click is simulated, nothing is observed.
 
-There are three triggers:
+There are three ways to drive it:
 
-| Trigger | What it is | Default |
+| Way | What it is | Default |
 | --- | --- | --- |
 | The coach loop | Looks at the attached window on an interval and says the next thing to do, inside fixed guards. | On |
 | *Ask now* | A button in the app window. One click, one request, any time. | Always available |
@@ -20,7 +20,7 @@ active delivery channels. Two rules keep a double click from spending twice:
 
 - one request in flight at a time — a second click while the model is thinking is ignored, not
   queued;
-- a minimum spacing between two asks, `triggers.ask_min_interval_s` (default 2 seconds): extra
+- a minimum spacing between two asks, `coach.ask_min_interval_s` (default 2 seconds): extra
   clicks and key presses inside that window are ignored.
 
 With no window attached nothing is asked and nothing is shown: the same rule the delivery
@@ -29,7 +29,7 @@ channels follow.
 ## The optional hotkey
 
 ```toml
-[triggers]
+[coach]
 ask_hotkey = "Ctrl+Alt+H"   # empty means no hotkey
 ```
 
@@ -65,7 +65,7 @@ On a Wayland desktop the app never falls back to the X11 grab: a grab on XWaylan
 while an X11 client has focus, so it would not be a system-wide accelerator. The shortcut lands
 in the desktop's own settings list under the label *CoachHUD: Ask now*, the desktop asks for
 confirmation once, and a desktop that exposes no `GlobalShortcuts` portal is reported in the
-*Triggers* page and in `--triggers` with the package that provides it.
+*Coaching* page and in `--triggers` with the package that provides it.
 
 If the system refuses the combination — another program already owns it on Windows or X11, or the
 permission dialog is cancelled on Wayland — the app says so and keeps working through the button;
@@ -79,7 +79,7 @@ the app.
 
 ### What the app really did
 
-The *Triggers* page shows the live state under the two settings, because a stored value and a
+The *Coaching* page shows the live state under the two settings, because a stored value and a
 registered accelerator are not the same fact:
 
 | Line | Meaning |
@@ -96,19 +96,19 @@ window releases it, so the game gets the combination back.
 ### Silencing the voice without alt-tabbing
 
 ```toml
-[triggers]
+[coach]
 stop_hotkey = "Ctrl+Alt+S"   # empty means no hotkey; the Stop control always works
 ```
 
 The voice is a delivery channel, and a player whose window sits behind the game cannot reach the
-*Stop* control. `triggers.stop_hotkey` is a second accelerator, registered on its own, that cuts
+*Stop* control. `coach.stop_hotkey` is a second accelerator, registered on its own, that cuts
 the answer being spoken and nothing else: it opens no request, it spends no tokens and it never
 touches the game. The same rules apply as for `ask_hotkey` — one modifier plus one key, canonical
-form printed by `--triggers`, refused combinations reported and non-fatal — and the *Triggers*
+form printed by `--triggers`, refused combinations reported and non-fatal — and the *Coaching*
 page shows both registrations separately, so a stop hotkey that Windows refused is visible instead
 of silently missing.
 
-A *Stop the voice* line with no accelerator (`triggers.stop_hotkey` empty) is the normal case:
+A *Stop the voice* line with no accelerator (`coach.stop_hotkey` empty) is the normal case:
 the button in the answer header is the control, the hotkey is an accelerator on top of it.
 
 ## The coach loop
@@ -120,11 +120,11 @@ this session. Typing a question is optional: it becomes an extra focus, never th
 starts the coach.
 
 ```toml
-[triggers]
-continuous_enabled = true        # on by default, on every profile, online included
-continuous_interval_s = 4        # how often the screen is looked at; 1-600
-continuous_max_asks = 0          # 0 means the coach never stops on its own
-continuous_stop_on_error = false # an unreachable provider pauses and retries, it does not stop
+[coach]
+enabled = true                   # on by default, on every profile, online included
+tick_interval_s = 4              # how often the screen is looked at; 1-600
+max_asks = 0                     # 0 means the coach never stops on its own
+stop_on_error = false            # an unreachable provider pauses and retries, it does not stop
 change_threshold = 0.02          # share of the frame that must change to count as a new scene
 advice_min_gap_s = 45            # floor between two pieces of advice
 advice_per_minute = 6
@@ -183,7 +183,7 @@ The guards are in the code, not in the documentation:
 | Guard | Behaviour |
 | --- | --- |
 | On by default | The coach arms itself as soon as a window is attached, on `singleplayer` and `online` profiles alike, cloud or bundled engine. |
-| One control | *Stop the coach* on the first screen or on *Triggers* pauses it immediately; the pause is remembered per profile and survives a restart. |
+| One control | *Stop the coach* on the first screen or on *Coaching* pauses it immediately; the pause is remembered per profile and survives a restart. |
 | Warm-up | A loading screen, a cutscene fade or the moment the window appears gets no advice: the first frames only warm the window. |
 | Change | Under `change_threshold` the screen counts as static and nothing is said. |
 | Cooldown | At least `advice_min_gap_s` between two pieces of advice, plus the per-minute, per-hour and frames-per-minute ceilings. |
@@ -217,7 +217,7 @@ The pause reasons are fixed, because a pause must never look like a crash:
 | `needs setup` | No usable model is configured. | Finish the model setup. |
 
 It is never an autopilot: it does not press keys, does not play, and the answer reaches you
-through the channels you chose. The first screen shows the loop and its switch; the *Triggers*
+through the channels you chose. The first screen shows the loop and its switch; the *Coaching*
 page shows the same state with the accelerator line, the advice count, the suppressed and
 dropped counters, and the exact pause reason.
 
@@ -254,14 +254,14 @@ residual risks that stay with you under each game's terms.
 
 | Key | Meaning |
 | --- | --- |
-| `triggers.ask_hotkey` | Optional accelerator; empty means no hotkey. |
-| `triggers.ask_min_interval_s` | Minimum spacing between two asks; default 2 seconds. |
-| `triggers.continuous_enabled` | Whether the coach may start. |
-| `triggers.continuous_interval_s` | Seconds between two looks at the screen; clamped to 1–600. |
-| `triggers.continuous_max_asks` | Advice in one run; `0` means the coach never stops on its own. |
-| `triggers.continuous_stop_on_error` | Stop on the first failed ask instead of a typed pause with backoff. |
-| `triggers.paused_profiles` | The profiles whose coach the player paused, remembered across restarts. |
-| `triggers.change_threshold` | Share of the frame that must change to count as a new scene. |
-| `triggers.advice_min_gap_s` | Cooldown floor between two pieces of advice. |
-| `triggers.fingerprint_ttl_s` | How long an identical advice stays suppressed; `0` switches dedupe off. |
+| `coach.ask_hotkey` | Optional accelerator; empty means no hotkey. |
+| `coach.ask_min_interval_s` | Minimum spacing between two asks; default 2 seconds. |
+| `coach.enabled` | Whether the coach may start. |
+| `coach.tick_interval_s` | Seconds between two looks at the screen; clamped to 1–600. |
+| `coach.max_asks` | Advice in one run; `0` means the coach never stops on its own. |
+| `coach.stop_on_error` | Stop on the first failed ask instead of a typed pause with backoff. |
+| `coach.paused_profiles` | The profiles whose coach the player paused, remembered across restarts. |
+| `coach.change_threshold` | Share of the frame that must change to count as a new scene. |
+| `coach.advice_min_gap_s` | Cooldown floor between two pieces of advice. |
+| `coach.fingerprint_ttl_s` | How long an identical advice stays suppressed; `0` switches dedupe off. |
 | `profiles.<name>.context` | `singleplayer` (default) or `online`; both keep the coach armed, with a warning on `online`. |

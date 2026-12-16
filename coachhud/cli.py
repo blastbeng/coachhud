@@ -641,7 +641,8 @@ def _print_learned(config: Config, game: str | None = None) -> int:
 
     if not learning_enabled(config):
         print(
-            "learning is disabled in this configuration (learning.enabled = false)", file=sys.stderr
+            "learning is disabled in this configuration (coach.learning.enabled = false)",
+            file=sys.stderr,
         )
         return EXIT_PENDING
     if game:

@@ -667,15 +667,15 @@ class TriggerController:
         self.coordinator = AskCoordinator(
             ask,
             attached=self.attached,
-            min_interval_s=float(config.get("triggers.ask_min_interval_s", 2.0)),
+            min_interval_s=float(config.get("coach.ask_min_interval_s", 2.0)),
             clock=clock,
         )
         self.policy = CoachingPolicy.from_config(config, clock=clock) if probe is not None else None
         self.continuous = ContinuousMode(
             self.coordinator,
-            interval_s=float(config.get("triggers.continuous_interval_s", 4)),
-            max_asks=int(config.get("triggers.continuous_max_asks", 0)),
-            stop_on_error=bool(config.get("triggers.continuous_stop_on_error", False)),
+            interval_s=float(config.get("coach.tick_interval_s", 4)),
+            max_asks=int(config.get("coach.max_asks", 0)),
+            stop_on_error=bool(config.get("coach.stop_on_error", False)),
             context=str(config.profile().get("context", "singleplayer")),
             clock=clock,
             # The window keeps the real timer; a test injects a clock and ticks by hand.
@@ -699,8 +699,8 @@ class TriggerController:
         self.stop_hotkey: Hotkey | None = None
         self.stop_hotkey_error = ""
         self.stop_bound = False
-        self._parse_hotkey(str(config.get("triggers.ask_hotkey", "") or ""))
-        self._parse_stop_hotkey(str(config.get("triggers.stop_hotkey", "") or ""))
+        self._parse_hotkey(str(config.get("coach.ask_hotkey", "") or ""))
+        self._parse_stop_hotkey(str(config.get("coach.stop_hotkey", "") or ""))
 
     def _parse_hotkey(self, text: str) -> None:
         try:
@@ -841,7 +841,7 @@ class TriggerController:
     def start(self) -> str:
         """Bind both accelerators and arm continuous mode when the config asks for it."""
         notes = [self.bind_hotkey(), self.bind_stop_hotkey()]
-        if self.config.get("triggers.continuous_enabled") and self.continuous.state == OFF:
+        if self.config.get("coach.enabled") and self.continuous.state == OFF:
             result = self.continuous.start("")
             notes.append(
                 "continuous mode started"
@@ -913,7 +913,7 @@ class TriggerController:
 def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = None) -> str:
     """Return one printable line about the triggers, without binding anything."""
     context = str(config.profile().get("context", "singleplayer"))
-    text = str(config.get("triggers.ask_hotkey", "") or "")
+    text = str(config.get("coach.ask_hotkey", "") or "")
     backend = create_hotkey_backend()
 
     if not text:
@@ -931,7 +931,7 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
             else:
                 hotkey = f"{parsed.text} configured, unavailable: {backend.describe()}"
 
-    stop_text = str(config.get("triggers.stop_hotkey", "") or "")
+    stop_text = str(config.get("coach.stop_hotkey", "") or "")
     if not stop_text:
         stop_hotkey = "none configured (Stop control only)"
     else:
@@ -946,20 +946,20 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
                 else f"{stop_parsed.text} configured, unavailable: {backend.describe()}"
             )
 
-    enabled = bool(config.get("triggers.continuous_enabled"))
+    enabled = bool(config.get("coach.enabled"))
     continuous = "on (coaching loop)" if enabled else "off (switched off by the player)"
     if enabled and attached is not None and not attached():
         continuous += ", waits for an attached window"
     if context == "online":
         continuous += "; online profile warning shown"
-    cap = int(config.get("triggers.continuous_max_asks", 0) or 0)
+    cap = int(config.get("coach.max_asks", 0) or 0)
     cap_text = f"cap {cap} advice" if cap else "no ask cap"
     return (
         f"Ask now button; hotkey: {hotkey}; stop hotkey: {stop_hotkey}; "
         f"continuous: {continuous} "
-        f"({config.get('triggers.continuous_interval_s')}s, {cap_text}, "
-        f"change threshold {config.get('triggers.change_threshold')}, "
-        f"min gap {config.get('triggers.advice_min_gap_s')}s, profile {context})"
+        f"({config.get('coach.tick_interval_s')}s, {cap_text}, "
+        f"change threshold {config.get('coach.change_threshold')}, "
+        f"min gap {config.get('coach.advice_min_gap_s')}s, profile {context})"
     )
 
 

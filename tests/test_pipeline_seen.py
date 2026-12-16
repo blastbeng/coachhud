@@ -283,9 +283,9 @@ def test_note_seen_without_an_observation_is_a_no_op() -> None:
 
 def test_the_loop_carries_what_it_read_into_the_next_prompt(tmp_path) -> None:
     config = make_config(
-        triggers__change_threshold=0.0,
-        triggers__advice_min_gap_s=0,
-        triggers__warmup_frames=0,
+        coach__change_threshold=0.0,
+        coach__advice_min_gap_s=0,
+        coach__warmup_frames=0,
     )
     router = RecordingRouter()
     pipeline, provider = make_pipeline(

@@ -1,12 +1,12 @@
-# Trigger
+# Coach
 
-I trigger decidono *quando* CoachHUD chiede al modello. Non decidono cosa risponde e non
-toccano mai il gioco: nessun tasto viene premuto, nessun click viene simulato, nulla viene
+Il ciclo del coach decide *quando* CoachHUD chiede al modello. Non decide cosa risponde e non
+tocca mai il gioco: nessun tasto viene premuto, nessun click viene simulato, nulla viene
 osservato.
 
-I trigger sono tre:
+Ci sono tre modi per farlo partire:
 
-| Trigger | Cos'è | Default |
+| Modo | Cos'è | Default |
 | --- | --- | --- |
 | Il loop del coach | Guarda la finestra allegata a intervalli e dice la prossima cosa da fare, dentro guardie fisse. | Attivo |
 | *Chiedi ora* | Un pulsante nella finestra dell'app. Un click, una richiesta, in qualsiasi momento. | Sempre disponibile |
@@ -21,7 +21,7 @@ di consegna attivi. Due regole evitano che un doppio click spenda due volte:
 
 - una sola richiesta in volo: un secondo click mentre il modello sta pensando viene ignorato,
   non messo in coda;
-- una distanza minima fra due richieste, `triggers.ask_min_interval_s` (2 secondi di default):
+- una distanza minima fra due richieste, `coach.ask_min_interval_s` (2 secondi di default):
   click e tasti in più dentro quella finestra vengono ignorati.
 
 Senza finestra allegata non si chiede nulla e non si mostra nulla: la stessa regola dei canali
@@ -30,7 +30,7 @@ di consegna.
 ## La hotkey opzionale
 
 ```toml
-[triggers]
+[coach]
 ask_hotkey = "Ctrl+Alt+H"   # vuoto significa nessuna hotkey
 ```
 
@@ -68,7 +68,7 @@ Su un desktop Wayland l'app non ripiega mai sulla presa X11: una presa su XWayla
 solo mentre un client X11 ha il focus, quindi non sarebbe una scorciatoia globale. La
 scorciatoia compare nelle impostazioni del desktop con l'etichetta *CoachHUD: Ask now*, il
 desktop chiede conferma una volta, e un desktop che non espone il portale `GlobalShortcuts` è
-riportato nella pagina *Trigger* e in `--triggers` con il pacchetto che lo fornisce.
+riportato nella pagina *Coach* e in `--triggers` con il pacchetto che lo fornisce.
 
 Se il sistema rifiuta la combinazione — un altro programma la possiede su Windows o X11, o la
 finestra di permesso viene annullata su Wayland — l'app lo dice e continua a funzionare con il
@@ -82,7 +82,7 @@ né nei test né nell'app.
 
 ### Cosa ha davvero fatto l'app
 
-La pagina *Trigger* mostra lo stato vivo sotto le due impostazioni, perché un valore salvato e un
+La pagina *Coach* mostra lo stato vivo sotto le due impostazioni, perché un valore salvato e un
 acceleratore registrato non sono lo stesso fatto:
 
 | Riga | Significato |
@@ -99,19 +99,19 @@ finestra la rilascia, e il gioco riottiene la combinazione.
 ### Zittire la voce senza cambiare finestra
 
 ```toml
-[triggers]
+[coach]
 stop_hotkey = "Ctrl+Alt+S"   # vuoto significa nessuna hotkey; il controllo Stop funziona sempre
 ```
 
 La voce è un canale di consegna, e chi tiene la finestra dietro al gioco non arriva al controllo
-*Stop*. `triggers.stop_hotkey` è un secondo acceleratore, registrato per conto suo, che taglia la
+*Stop*. `coach.stop_hotkey` è un secondo acceleratore, registrato per conto suo, che taglia la
 risposta in corso di lettura e nient'altro: non apre richieste, non consuma token e non tocca il
 gioco. Valgono le stesse regole di `ask_hotkey` — un modificatore più un tasto, forma canonica
-stampata da `--triggers`, combinazioni rifiutate riportate e non fatali — e la pagina *Trigger*
+stampata da `--triggers`, combinazioni rifiutate riportate e non fatali — e la pagina *Coach*
 mostra le due registrazioni separatamente, così una hotkey di stop rifiutata da Windows si vede
 invece di mancare in silenzio.
 
-Una riga *Ferma la voce* senza acceleratore (`triggers.stop_hotkey` vuoto) è il caso normale: il
+Una riga *Ferma la voce* senza acceleratore (`coach.stop_hotkey` vuoto) è il caso normale: il
 pulsante nell'intestazione della risposta è il controllo, la hotkey è un acceleratore in più.
 
 ## Il loop del coach
@@ -123,11 +123,11 @@ consigli che ha già dato in questa sessione. Scrivere una domanda è opzionale:
 aggiuntivo, mai la cosa che avvia il coach.
 
 ```toml
-[triggers]
-continuous_enabled = true        # attiva di default, su ogni profilo, online compreso
-continuous_interval_s = 4        # ogni quanto si guarda lo schermo; 1-600
-continuous_max_asks = 0          # 0 significa che il coach non si ferma da solo
-continuous_stop_on_error = false # un provider irraggiungibile mette in pausa e riprova
+[coach]
+enabled = true                   # attiva di default, su ogni profilo, online compreso
+tick_interval_s = 4              # ogni quanto si guarda lo schermo; 1-600
+max_asks = 0                     # 0 significa che il coach non si ferma da solo
+stop_on_error = false            # un provider irraggiungibile mette in pausa e riprova
 change_threshold = 0.02          # quota del frame che deve cambiare per essere una scena nuova
 advice_min_gap_s = 45            # distanza minima fra due consigli
 advice_per_minute = 6
@@ -185,7 +185,7 @@ Le guardie sono nel codice, non nella documentazione:
 | Guardia | Comportamento |
 | --- | --- |
 | Attiva di default | Il coach si arma appena colleghi una finestra, sui profili `singleplayer` e `online`, con motore cloud o incluso. |
-| Un solo comando | *Ferma il coach* dalla prima schermata o da *Trigger* lo mette subito in pausa; la pausa è ricordata per profilo e sopravvive al riavvio. |
+| Un solo comando | *Ferma il coach* dalla prima schermata o da *Coach* lo mette subito in pausa; la pausa è ricordata per profilo e sopravvive al riavvio. |
 | Riscaldamento | Una schermata di caricamento, una dissolvenza o l'istante in cui la finestra appare non ricevono consigli: i primi frame scaldano solo la finestra. |
 | Cambiamento | Sotto `change_threshold` lo schermo conta come fermo e non si dice nulla. |
 | Cooldown | Almeno `advice_min_gap_s` fra due consigli, più i tetti per minuto, per ora e per frame al minuto. |
@@ -219,7 +219,7 @@ I motivi di pausa sono fissi, perché una pausa non deve mai sembrare un crash:
 | `needs setup` | Nessun modello utilizzabile è configurato. | Completa la configurazione del modello. |
 
 Non è mai un autopilota: non preme tasti, non gioca, e la risposta arriva dai canali che hai
-scelto. La prima schermata mostra il loop e il suo interruttore; la pagina *Trigger* mostra lo
+scelto. La prima schermata mostra il loop e il suo interruttore; la pagina *Coach* mostra lo
 stesso stato con la riga della scorciatoia, il conteggio dei consigli, i contatori di soppressi e
 scartati e il motivo esatto della pausa.
 
@@ -257,14 +257,14 @@ residui che restano tuoi secondo i termini di ogni gioco.
 
 | Chiave | Significato |
 | --- | --- |
-| `triggers.ask_hotkey` | Acceleratore opzionale; vuoto significa nessuna hotkey. |
-| `triggers.ask_min_interval_s` | Distanza minima fra due richieste; 2 secondi di default. |
-| `triggers.continuous_enabled` | Se il coach può partire. |
-| `triggers.continuous_interval_s` | Secondi fra due sguardi allo schermo; limitato a 1–600. |
-| `triggers.continuous_max_asks` | Consigli in una esecuzione; `0` significa che il coach non si ferma da solo. |
-| `triggers.continuous_stop_on_error` | Ferma alla prima richiesta fallita invece di una pausa tipizzata con attesa. |
-| `triggers.paused_profiles` | I profili in cui hai messo in pausa il coach, ricordati al riavvio. |
-| `triggers.change_threshold` | Quota del frame che deve cambiare per contare come scena nuova. |
-| `triggers.advice_min_gap_s` | Distanza minima fra due consigli. |
-| `triggers.fingerprint_ttl_s` | Per quanto un consiglio identico resta soppresso; `0` disattiva la deduplica. |
+| `coach.ask_hotkey` | Acceleratore opzionale; vuoto significa nessuna hotkey. |
+| `coach.ask_min_interval_s` | Distanza minima fra due richieste; 2 secondi di default. |
+| `coach.enabled` | Se il coach può partire. |
+| `coach.tick_interval_s` | Secondi fra due sguardi allo schermo; limitato a 1–600. |
+| `coach.max_asks` | Consigli in una esecuzione; `0` significa che il coach non si ferma da solo. |
+| `coach.stop_on_error` | Ferma alla prima richiesta fallita invece di una pausa tipizzata con attesa. |
+| `coach.paused_profiles` | I profili in cui hai messo in pausa il coach, ricordati al riavvio. |
+| `coach.change_threshold` | Quota del frame che deve cambiare per contare come scena nuova. |
+| `coach.advice_min_gap_s` | Distanza minima fra due consigli. |
+| `coach.fingerprint_ttl_s` | Per quanto un consiglio identico resta soppresso; `0` disattiva la deduplica. |
 | `profiles.<name>.context` | `singleplayer` (default) o `online`; entrambi tengono il coach armato, con avviso su `online`. |

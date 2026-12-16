@@ -500,8 +500,8 @@ def test_the_delivery_page_offers_the_cadence_and_writes_what_was_chosen(app, tm
     """
     wizard, config = make_wizard(tmp_path)
     walk_to(wizard, DELIVERY)
-    assert wizard.interval.value() == config.get("triggers.continuous_interval_s") == 4
-    assert wizard.gap.value() == config.get("triggers.advice_min_gap_s") == 45
+    assert wizard.interval.value() == config.get("coach.tick_interval_s") == 4
+    assert wizard.gap.value() == config.get("coach.advice_min_gap_s") == 45
 
     # Typed into the spin boxes the way a player would, not assigned to the configuration.
     wizard.interval.setValue(2)
@@ -510,8 +510,8 @@ def test_the_delivery_page_offers_the_cadence_and_writes_what_was_chosen(app, tm
     walk_to(wizard, TOOLS)
     assert wizard.finish() is True
 
-    assert config.get("triggers.continuous_interval_s") == 2
-    assert config.get("triggers.advice_min_gap_s") == 90
+    assert config.get("coach.tick_interval_s") == 2
+    assert config.get("coach.advice_min_gap_s") == 90
 
 
 def test_the_cadence_spin_boxes_span_exactly_what_the_config_accepts(app, tmp_path) -> None:
@@ -524,22 +524,20 @@ def test_the_cadence_spin_boxes_span_exactly_what_the_config_accepts(app, tmp_pa
     walk_to(wizard, DELIVERY)
 
     assert (wizard.interval.minimum(), wizard.interval.maximum()) == key_bounds(
-        "triggers", "continuous_interval_s"
+        "coach", "tick_interval_s"
     )
-    assert (wizard.gap.minimum(), wizard.gap.maximum()) == key_bounds(
-        "triggers", "advice_min_gap_s"
-    )
+    assert (wizard.gap.minimum(), wizard.gap.maximum()) == key_bounds("coach", "advice_min_gap_s")
 
     # The outermost legal value survives the save: the spin box does not clamp it away.
-    interval_low, _ = key_bounds("triggers", "continuous_interval_s")
-    gap_low, _ = key_bounds("triggers", "advice_min_gap_s")
+    interval_low, _ = key_bounds("coach", "tick_interval_s")
+    gap_low, _ = key_bounds("coach", "advice_min_gap_s")
     wizard.interval.setValue(interval_low)
     wizard.gap.setValue(gap_low)
     assert wizard.next_page() is True
     walk_to(wizard, TOOLS)
     assert wizard.finish() is True
-    assert config.get("triggers.continuous_interval_s") == interval_low
-    assert config.get("triggers.advice_min_gap_s") == gap_low
+    assert config.get("coach.tick_interval_s") == interval_low
+    assert config.get("coach.advice_min_gap_s") == gap_low
 
 
 def test_finishing_the_local_branch_needs_no_key_and_writes_the_bundled_model(

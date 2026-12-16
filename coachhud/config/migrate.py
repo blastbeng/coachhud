@@ -155,6 +155,50 @@ def _v5_to_v6(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _v6_to_v7(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 7 = the coaching keys live under ``coach``, learning under ``coach.learning``.
+
+    The brief names ``coach.enabled``, ``coach.session_persist`` and ``coach.learning.*``;
+    the tree had ``[triggers]`` for the loop and a flat ``[learning]`` table. The keys moved
+    and two of them were renamed, so a file written by an older release is rewritten here:
+    every value the player chose is carried over untouched, and only the table names and the
+    four ``continuous_*`` prefixes change. Nothing is dropped — a key the new schema does not
+    know would fail validation as ``unknown setting``, which is a broken file, not a
+    migration.
+    """
+    coach = raw.get("coach")
+    if not isinstance(coach, dict):
+        coach = raw.pop("triggers", {})
+        if not isinstance(coach, dict):
+            coach = {}
+    renames = {
+        "continuous_enabled": "enabled",
+        "continuous_interval_s": "tick_interval_s",
+        "continuous_max_asks": "max_asks",
+        "continuous_stop_on_error": "stop_on_error",
+    }
+    for old, new in renames.items():
+        if old in coach:
+            coach[new] = coach.pop(old)
+
+    learning = raw.pop("learning", None)
+    if not isinstance(learning, dict):
+        learning = {}
+    # `session_persist` was never part of what the coach learned; it is a switch on the
+    # session itself, which is why it moves up one level instead of staying in the table.
+    persist = learning.pop("session_persist", None)
+    if persist is not None:
+        coach.setdefault("session_persist", persist)
+    table = coach.get("learning")
+    if not isinstance(table, dict):
+        table = {}
+    table.update(learning)
+    if table:
+        coach["learning"] = table
+    raw["coach"] = coach
+    return raw
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     0: _v0_to_v1,
     1: _v1_to_v2,
@@ -162,6 +206,7 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     3: _v3_to_v4,
     4: _v4_to_v5,
     5: _v5_to_v6,
+    6: _v6_to_v7,
 }
 
 

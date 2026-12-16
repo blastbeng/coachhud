@@ -19,7 +19,7 @@ from coachhud.memory import FactStore, MemoryStore
 def make_config(tmp_path: Path, *, game: str = "Path of Exile 2") -> Config:
     config = Config.defaults()
     config.set("memory.db_path", str(tmp_path / "memory.db"))
-    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     config.set("profiles.default.game", game)
     config.require_valid()
     return config

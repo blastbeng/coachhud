@@ -105,13 +105,13 @@ def _check_safe_mode() -> str:
 def _check_online_profile() -> str:
     config = Config.defaults()
     config.data["profiles"]["default"]["context"] = "online"
-    config.data["triggers"]["continuous_enabled"] = True
+    config.data["coach"]["enabled"] = True
     # The online context warns instead of overriding the player: the coach keeps running,
     # and safe mode is the switch that really stops it.
-    if not config.effective().get("triggers.continuous_enabled"):
+    if not config.effective().get("coach.enabled"):
         raise AssertionError("an online profile switched the coach off behind the player")
     config.data["app"]["safe_mode"] = True
-    if config.effective().get("triggers.continuous_enabled"):
+    if config.effective().get("coach.enabled"):
         raise AssertionError("safe mode left the coach running")
     return "the coach runs on online profiles and safe mode stops it"
 
@@ -289,8 +289,8 @@ def _check_triggers() -> str:
     online.stop()
 
     config = Config.defaults()
-    config.set("triggers.ask_hotkey", "Ctrl+Alt+H")
-    config.set("triggers.ask_min_interval_s", 0)
+    config.set("coach.ask_hotkey", "Ctrl+Alt+H")
+    config.set("coach.ask_min_interval_s", 0)
     config.require_valid()
     recorder = _RecordingHotkey()
     controller = TriggerController(
@@ -1105,7 +1105,7 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("echo provider", _check_echo_provider),
     ("fake grabber", _check_fake_grabber),
     ("window picker", _check_window_picker),
-    ("triggers", _check_triggers),
+    ("coach", _check_triggers),
     ("coach policy", _check_coach_policy),
     ("delivery", _check_delivery),
     ("security", _check_security),

@@ -455,6 +455,150 @@ Tool state: {notes}</translation>
         <translation>Delivery channels</translation>
     </message>
     <message>
+        <source>coach.continuous_advising</source>
+        <translation>Continuous mode just advised; {asks} advice given.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_armed</source>
+        <translation>Continuous mode is armed; it speaks when the screen changes. {asks} advice given.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_observing</source>
+        <translation>Continuous mode is watching the window: {asks} advice given, {suppressed} duplicates suppressed, {dropped} ticks dropped.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_off</source>
+        <translation>Continuous mode is off.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_paused_reason</source>
+        <translation>Continuous mode is paused: {reason} ({asks} advice so far).</translation>
+    </message>
+    <message>
+        <source>coach.continuous_refused</source>
+        <translation>Continuous mode cannot start: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.continuous_stopped</source>
+        <translation>Continuous mode stopped: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.continuous_thinking</source>
+        <translation>Continuous mode is looking at the screen; {asks} advice given.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_bound</source>
+        <translation>Hotkey {combo} is bound through {backend}.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_configured</source>
+        <translation>Hotkey {combo} is configured for {backend}; it is bound when the window opens.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_invalid</source>
+        <translation>The configured hotkey is invalid: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_none</source>
+        <translation>No hotkey configured: Ask now always works.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_refused</source>
+        <translation>Hotkey {combo} was refused: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_unavailable</source>
+        <translation>Hotkey {combo} is configured but unavailable here: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_age</source>
+        <translation>Age</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_fact</source>
+        <translation>Fact</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_scope</source>
+        <translation>Scope</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>coach.learning.empty</source>
+        <translation>Nothing learned yet. A correction from you, or something the tracker established across frames, appears here.</translation>
+    </message>
+    <message>
+        <source>coach.learning.filter</source>
+        <translation>Filter the facts shown below</translation>
+    </message>
+    <message>
+        <source>coach.learning.forget_scope</source>
+        <translation>Forget every fact of this scope, for good.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten</source>
+        <translation>Forgotten: {count} facts.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten_one</source>
+        <translation>Forgotten: {count} fact.</translation>
+    </message>
+    <message>
+        <source>coach.learning.no_selection</source>
+        <translation>Select a fact first.</translation>
+    </message>
+    <message>
+        <source>coach.learning.panel_hint</source>
+        <translation>Every fact the coach carries about this game and this sitting, with its source and its age. Edit one, forget one, or forget a whole scope: the next prompt reads what is left.</translation>
+    </message>
+    <message>
+        <source>coach.learning.panel_title</source>
+        <translation>What the coach learned</translation>
+    </message>
+    <message>
+        <source>coach.learning.save</source>
+        <translation>Save the new value</translation>
+    </message>
+    <message>
+        <source>coach.learning.saved</source>
+        <translation>Updated: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_all</source>
+        <translation>Both scopes</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_game</source>
+        <translation>This game</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_session</source>
+        <translation>This session</translation>
+    </message>
+    <message>
+        <source>coach.learning.shown</source>
+        <translation>{shown} shown; {stats}</translation>
+    </message>
+    <message>
+        <source>coach.learning.teach_stored</source>
+        <translation>Learned for {game}: the coach will not repeat that.</translation>
+    </message>
+    <message>
+        <source>coach.learning.title</source>
+        <translation>Learning</translation>
+    </message>
+    <message>
+        <source>coach.learning.unavailable</source>
+        <translation>The learned facts could not be read: {detail}</translation>
+    </message>
+    <message>
+        <source>coach.online</source>
+        <translation>This profile is marked online: the coach keeps reading the screen during a live match. The app never plays for you, and the game's terms remain your responsibility.</translation>
+    </message>
+    <message>
         <source>coach.pause.budget</source>
         <translation>budget exhausted</translation>
     </message>
@@ -513,6 +657,10 @@ Tool state: {notes}</translation>
     <message>
         <source>coach.stop</source>
         <translation>Stop the coach</translation>
+    </message>
+    <message>
+        <source>coach.stop_hotkey_label</source>
+        <translation>Stop the voice: {state}</translation>
     </message>
     <message>
         <source>common.add</source>
@@ -621,6 +769,102 @@ Tool state: {notes}</translation>
     <message>
         <source>field.capture.target_title_regex.label</source>
         <translation>Target title regex</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_min_gap_s.label</source>
+        <translation>Advice min gap s</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_per_hour.label</source>
+        <translation>Advice per hour</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_per_minute.label</source>
+        <translation>Advice per minute</translation>
+    </message>
+    <message>
+        <source>field.coach.ask_hotkey.label</source>
+        <translation>Ask hotkey</translation>
+    </message>
+    <message>
+        <source>field.coach.ask_min_interval_s.label</source>
+        <translation>Ask min interval s</translation>
+    </message>
+    <message>
+        <source>field.coach.change_threshold.label</source>
+        <translation>Change threshold</translation>
+    </message>
+    <message>
+        <source>field.coach.enabled.label</source>
+        <translation>Enabled</translation>
+    </message>
+    <message>
+        <source>field.coach.fingerprint_ttl_s.label</source>
+        <translation>Fingerprint ttl s</translation>
+    </message>
+    <message>
+        <source>field.coach.frames_per_minute.label</source>
+        <translation>Frames per minute</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.correction_prompts.label</source>
+        <translation>Correction prompts</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.db_path.label</source>
+        <translation>DB path</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.enabled.label</source>
+        <translation>Enabled</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.game_fact_cap.label</source>
+        <translation>Game fact cap</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.prompt_facts.label</source>
+        <translation>Prompt facts</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.session_ttl_days.label</source>
+        <translation>Session ttl days</translation>
+    </message>
+    <message>
+        <source>field.coach.max_asks.label</source>
+        <translation>Max asks</translation>
+    </message>
+    <message>
+        <source>field.coach.observation_window.label</source>
+        <translation>Observation window</translation>
+    </message>
+    <message>
+        <source>field.coach.paused_profiles.label</source>
+        <translation>Paused profiles</translation>
+    </message>
+    <message>
+        <source>field.coach.session_persist.label</source>
+        <translation>Session persist</translation>
+    </message>
+    <message>
+        <source>field.coach.stop_hotkey.label</source>
+        <translation>Stop hotkey</translation>
+    </message>
+    <message>
+        <source>field.coach.stop_on_error.label</source>
+        <translation>Stop on error</translation>
+    </message>
+    <message>
+        <source>field.coach.stuck_after_s.label</source>
+        <translation>Stuck after s</translation>
+    </message>
+    <message>
+        <source>field.coach.tick_interval_s.label</source>
+        <translation>Tick interval s</translation>
+    </message>
+    <message>
+        <source>field.coach.warmup_frames.label</source>
+        <translation>Warmup frames</translation>
     </message>
     <message>
         <source>field.delivery.clipboard_copy.label</source>
@@ -795,34 +1039,6 @@ Tool state: {notes}</translation>
         <translation>Volume</translation>
     </message>
     <message>
-        <source>field.learning.correction_prompts.label</source>
-        <translation>Correction prompts</translation>
-    </message>
-    <message>
-        <source>field.learning.db_path.label</source>
-        <translation>DB path</translation>
-    </message>
-    <message>
-        <source>field.learning.enabled.label</source>
-        <translation>Enabled</translation>
-    </message>
-    <message>
-        <source>field.learning.game_fact_cap.label</source>
-        <translation>Game fact cap</translation>
-    </message>
-    <message>
-        <source>field.learning.prompt_facts.label</source>
-        <translation>Prompt facts</translation>
-    </message>
-    <message>
-        <source>field.learning.session_persist.label</source>
-        <translation>Session persist</translation>
-    </message>
-    <message>
-        <source>field.learning.session_ttl_days.label</source>
-        <translation>Session ttl days</translation>
-    </message>
-    <message>
         <source>field.llamacpp.binary_mode.label</source>
         <translation>Binary mode</translation>
     </message>
@@ -917,74 +1133,6 @@ Tool state: {notes}</translation>
     <message>
         <source>field.provider.vision.label</source>
         <translation>Vision</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_min_gap_s.label</source>
-        <translation>Advice min gap s</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_per_hour.label</source>
-        <translation>Advice per hour</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_per_minute.label</source>
-        <translation>Advice per minute</translation>
-    </message>
-    <message>
-        <source>field.triggers.ask_hotkey.label</source>
-        <translation>Ask hotkey</translation>
-    </message>
-    <message>
-        <source>field.triggers.ask_min_interval_s.label</source>
-        <translation>Ask min interval s</translation>
-    </message>
-    <message>
-        <source>field.triggers.change_threshold.label</source>
-        <translation>Change threshold</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_enabled.label</source>
-        <translation>Continuous enabled</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_interval_s.label</source>
-        <translation>Continuous interval s</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_max_asks.label</source>
-        <translation>Continuous max asks</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_stop_on_error.label</source>
-        <translation>Continuous stop on error</translation>
-    </message>
-    <message>
-        <source>field.triggers.fingerprint_ttl_s.label</source>
-        <translation>Fingerprint ttl s</translation>
-    </message>
-    <message>
-        <source>field.triggers.frames_per_minute.label</source>
-        <translation>Frames per minute</translation>
-    </message>
-    <message>
-        <source>field.triggers.observation_window.label</source>
-        <translation>Observation window</translation>
-    </message>
-    <message>
-        <source>field.triggers.paused_profiles.label</source>
-        <translation>Paused profiles</translation>
-    </message>
-    <message>
-        <source>field.triggers.stop_hotkey.label</source>
-        <translation>Stop hotkey</translation>
-    </message>
-    <message>
-        <source>field.triggers.stuck_after_s.label</source>
-        <translation>Stuck after s</translation>
-    </message>
-    <message>
-        <source>field.triggers.warmup_frames.label</source>
-        <translation>Warmup frames</translation>
     </message>
     <message>
         <source>form.list_hint</source>
@@ -1185,90 +1333,6 @@ Tool state: {notes}</translation>
     <message>
         <source>home.window</source>
         <translation>Attached window</translation>
-    </message>
-    <message>
-        <source>learning.column_age</source>
-        <translation>Age</translation>
-    </message>
-    <message>
-        <source>learning.column_fact</source>
-        <translation>Fact</translation>
-    </message>
-    <message>
-        <source>learning.column_scope</source>
-        <translation>Scope</translation>
-    </message>
-    <message>
-        <source>learning.column_source</source>
-        <translation>Source</translation>
-    </message>
-    <message>
-        <source>learning.empty</source>
-        <translation>Nothing learned yet. A correction from you, or something the tracker established across frames, appears here.</translation>
-    </message>
-    <message>
-        <source>learning.filter</source>
-        <translation>Filter the facts shown below</translation>
-    </message>
-    <message>
-        <source>learning.forget_scope</source>
-        <translation>Forget every fact of this scope, for good.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten</source>
-        <translation>Forgotten: {count} facts.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten_one</source>
-        <translation>Forgotten: {count} fact.</translation>
-    </message>
-    <message>
-        <source>learning.no_selection</source>
-        <translation>Select a fact first.</translation>
-    </message>
-    <message>
-        <source>learning.panel_hint</source>
-        <translation>Every fact the coach carries about this game and this sitting, with its source and its age. Edit one, forget one, or forget a whole scope: the next prompt reads what is left.</translation>
-    </message>
-    <message>
-        <source>learning.panel_title</source>
-        <translation>What the coach learned</translation>
-    </message>
-    <message>
-        <source>learning.save</source>
-        <translation>Save the new value</translation>
-    </message>
-    <message>
-        <source>learning.saved</source>
-        <translation>Updated: {key} = {value}.</translation>
-    </message>
-    <message>
-        <source>learning.scope_all</source>
-        <translation>Both scopes</translation>
-    </message>
-    <message>
-        <source>learning.scope_game</source>
-        <translation>This game</translation>
-    </message>
-    <message>
-        <source>learning.scope_session</source>
-        <translation>This session</translation>
-    </message>
-    <message>
-        <source>learning.shown</source>
-        <translation>{shown} shown; {stats}</translation>
-    </message>
-    <message>
-        <source>learning.teach_stored</source>
-        <translation>Learned for {game}: the coach will not repeat that.</translation>
-    </message>
-    <message>
-        <source>learning.title</source>
-        <translation>Learning</translation>
-    </message>
-    <message>
-        <source>learning.unavailable</source>
-        <translation>The learned facts could not be read: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>
@@ -3135,6 +3199,10 @@ Tool state: {notes}</translation>
         <translation>Window</translation>
     </message>
     <message>
+        <source>tab.coach</source>
+        <translation>Coaching</translation>
+    </message>
+    <message>
         <source>tab.language</source>
         <translation>Language</translation>
     </message>
@@ -3179,10 +3247,6 @@ Tool state: {notes}</translation>
         <translation>Theme</translation>
     </message>
     <message>
-        <source>tab.triggers</source>
-        <translation>Triggers</translation>
-    </message>
-    <message>
         <source>tab.voice</source>
         <translation>Voice</translation>
     </message>
@@ -3225,70 +3289,6 @@ Tool state: {notes}</translation>
     <message>
         <source>theme.tokens</source>
         <translation>Colour tokens</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_advising</source>
-        <translation>Continuous mode just advised; {asks} advice given.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_armed</source>
-        <translation>Continuous mode is armed; it speaks when the screen changes. {asks} advice given.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_observing</source>
-        <translation>Continuous mode is watching the window: {asks} advice given, {suppressed} duplicates suppressed, {dropped} ticks dropped.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_off</source>
-        <translation>Continuous mode is off.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_paused_reason</source>
-        <translation>Continuous mode is paused: {reason} ({asks} advice so far).</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_refused</source>
-        <translation>Continuous mode cannot start: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_stopped</source>
-        <translation>Continuous mode stopped: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_thinking</source>
-        <translation>Continuous mode is looking at the screen; {asks} advice given.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_bound</source>
-        <translation>Hotkey {combo} is bound through {backend}.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_configured</source>
-        <translation>Hotkey {combo} is configured for {backend}; it is bound when the window opens.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_invalid</source>
-        <translation>The configured hotkey is invalid: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_none</source>
-        <translation>No hotkey configured: Ask now always works.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_refused</source>
-        <translation>Hotkey {combo} was refused: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_unavailable</source>
-        <translation>Hotkey {combo} is configured but unavailable here: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.online</source>
-        <translation>This profile is marked online: the coach keeps reading the screen during a live match. The app never plays for you, and the game's terms remain your responsibility.</translation>
-    </message>
-    <message>
-        <source>triggers.stop_hotkey_label</source>
-        <translation>Stop the voice: {state}</translation>
     </message>
     <message>
         <source>unit.bytes</source>

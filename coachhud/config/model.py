@@ -21,6 +21,7 @@ from coachhud.config.schema import (
     TOP_LEVEL_KEYS,
     Field,
     defaults,
+    fields_at,
 )
 from coachhud.config.toml_dump import dumps
 
@@ -178,6 +179,21 @@ def _validate_field(path: str, field: Field, value: Any) -> list[str]:
     return problems
 
 
+def _validate_table(path: str, fields: tuple[Field, ...], value: Any) -> list[str]:
+    """Validate one nested table: its keys, then each sub-field with its own rules."""
+    if not isinstance(value, dict):
+        return [f"{path}: expected a table, got {value!r}"]
+    problems: list[str] = []
+    known = {field.name for field in fields}
+    problems.extend(f"{path}.{key}: unknown setting" for key in value if key not in known)
+    for field in fields:
+        if field.name not in value:
+            problems.append(f"{path}.{field.name}: missing setting")
+            continue
+        problems.extend(_validate_field(f"{path}.{field.name}", field, value[field.name]))
+    return problems
+
+
 class Config:
     """A loaded and validated configuration tree."""
 
@@ -213,10 +229,16 @@ class Config:
         return node
 
     def section(self, name: str) -> dict[str, Any]:
-        """Return one section mapping (mutable, used by the UI bindings)."""
-        table = self.data.get(name)
-        if not isinstance(table, dict):
-            raise ConfigError(f"{name}: missing section")
+        """Return one section mapping (mutable, used by the UI bindings).
+
+        ``name`` may be a nested table's dotted path (``coach.learning``), because a table
+        is a section one level deeper and every caller treats the two the same way.
+        """
+        table: Any = self.data
+        for part in name.split("."):
+            if not isinstance(table, dict) or not isinstance(table.get(part), dict):
+                raise ConfigError(f"{name}: missing section")
+            table = table[part]
         return table
 
     def profiles(self) -> dict[str, dict[str, Any]]:
@@ -275,13 +297,16 @@ class Config:
             self.data[path] = str(value)
             return
 
-        if len(parts) != 2:
-            raise ConfigError(f"{path}: unknown setting")
-        section_name, field_name = parts
-        section = SECTIONS_BY_NAME.get(section_name)
-        if section is None:
-            raise ConfigError(f"{path}: unknown section {section_name}")
-        field = next((item for item in section.fields if item.name == field_name), None)
+        # A nested table is addressed by its own dotted path: `coach.learning.enabled`
+        # has three parts and its owner is `coach.learning`, a section-shaped thing that
+        # is not a top-level section. Any depth works, and `fields_at` answers for the
+        # ones the schema knows, so an unknown owner is refused just below.
+        owner = ".".join(parts[:-1])
+        field_name = parts[-1]
+        held = fields_at(owner)
+        if not held:
+            raise ConfigError(f"{path}: unknown section {owner}")
+        field = next((item for item in held if item.name == field_name), None)
         if field is None:
             raise ConfigError(f"{path}: unknown setting {field_name}")
         if field.kind == "table_list":
@@ -289,7 +314,11 @@ class Config:
             raise ConfigError(
                 f"{path}: a list of tables is edited in the file or in the {screen} settings screen"
             )
-        self.section(section_name)[field_name] = _coerce(field, value)
+        if field.kind == "table":
+            raise ConfigError(
+                f"{path}: a table is edited key by key, e.g. {path}.{field.fields[0].name}"
+            )
+        self.section(owner)[field_name] = _coerce(field, value)
 
     # ------------------------------------------------------------------ validation
     def validate(self) -> list[str]:
@@ -320,9 +349,11 @@ class Config:
                 if field.name not in table:
                     problems.append(f"{section.name}.{field.name}: missing setting")
                     continue
-                problems.extend(
-                    _validate_field(f"{section.name}.{field.name}", field, table[field.name])
-                )
+                path = f"{section.name}.{field.name}"
+                if field.kind == "table":
+                    problems.extend(_validate_table(path, field.fields, table[field.name]))
+                    continue
+                problems.extend(_validate_field(path, field, table[field.name]))
 
         channels = self.get("delivery.channels")
         if isinstance(channels, list):
@@ -399,9 +430,9 @@ class Config:
                     data[section]["enabled"] = False
             # Safe mode is a promise about what runs, not only about what is sent: the
             # coaching loop stops too, so a diagnostic session asks nothing on a timer.
-            triggers = data.get("triggers")
-            if isinstance(triggers, dict):
-                triggers["continuous_enabled"] = False
+            coach = data.get("coach")
+            if isinstance(coach, dict):
+                coach["enabled"] = False
         return Config(data, self.source_path, self._mtime_ns)
 
     # ---------------------------------------------------------------------- persist

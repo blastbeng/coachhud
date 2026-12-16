@@ -487,6 +487,158 @@
         <translation>Каналы доставки</translation>
     </message>
     <message>
+        <source>coach.continuous_advising</source>
+        <translation>Непрерывный режим только что дал совет; выдано советов: {asks}.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_armed</source>
+        <translation>Непрерывный режим готов; он говорит, когда экран меняется. Выдано советов: {asks}.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_observing</source>
+        <translation>Непрерывный режим наблюдает за окном: советов {asks}, подавлено дубликатов {suppressed}, отброшено тиков {dropped}.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_off</source>
+        <translation>Непрерывный режим выключен.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_paused_reason</source>
+        <translation>Непрерывный режим на паузе: {reason} (советов пока {asks}).</translation>
+    </message>
+    <message>
+        <source>coach.continuous_refused</source>
+        <translation>Непрерывный режим не может запуститься: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.continuous_stopped</source>
+        <translation>Непрерывный режим остановлен: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.continuous_thinking</source>
+        <translation>Непрерывный режим смотрит на экран; выдано советов: {asks}.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_bound</source>
+        <translation>Сочетание {combo} зарегистрировано через {backend}.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_configured</source>
+        <translation>Сочетание {combo} настроено для {backend}; оно регистрируется при открытии окна.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_invalid</source>
+        <translation>Настроенное сочетание клавиш неверно: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_none</source>
+        <translation>Сочетание клавиш не настроено: кнопка «Спросить сейчас» работает всегда.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_refused</source>
+        <translation>Сочетание {combo} отклонено: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_unavailable</source>
+        <translation>Сочетание {combo} настроено, но здесь недоступно: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_age</source>
+        <translation>Возраст</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_fact</source>
+        <translation>Факт</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_scope</source>
+        <translation>Область</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_source</source>
+        <translation>Источник</translation>
+    </message>
+    <message>
+        <source>coach.learning.empty</source>
+        <translation>Пока ничего не изучено. Ваше исправление или то, что трекер установил между кадрами, появится здесь.</translation>
+    </message>
+    <message>
+        <source>coach.learning.filter</source>
+        <translation>Фильтр фактов, показанных ниже</translation>
+    </message>
+    <message>
+        <source>coach.learning.forget_scope</source>
+        <translation>Навсегда забыть каждый факт этой области.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten</source>
+        <translation>Забыто: {count} фактов.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten_few</source>
+        <translation>Забыто: {count} факта.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten_many</source>
+        <translation>Забыто: {count} фактов.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten_one</source>
+        <translation>Забыто: {count} факт.</translation>
+    </message>
+    <message>
+        <source>coach.learning.no_selection</source>
+        <translation>Сначала выберите факт.</translation>
+    </message>
+    <message>
+        <source>coach.learning.panel_hint</source>
+        <translation>Каждый факт, который тренер несёт об этой игре и этом сеансе, с источником и возрастом. Измените один, забудьте один или забудьте всю область: следующий промпт прочитает то, что осталось.</translation>
+    </message>
+    <message>
+        <source>coach.learning.panel_title</source>
+        <translation>Чему научился тренер</translation>
+    </message>
+    <message>
+        <source>coach.learning.save</source>
+        <translation>Сохранить новое значение</translation>
+    </message>
+    <message>
+        <source>coach.learning.saved</source>
+        <translation>Обновлено: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_all</source>
+        <translation>Обе области</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_game</source>
+        <translation>Эта игра</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_session</source>
+        <translation>Этот сеанс</translation>
+    </message>
+    <message>
+        <source>coach.learning.shown</source>
+        <translation>показано {shown}; {stats}</translation>
+    </message>
+    <message>
+        <source>coach.learning.teach_stored</source>
+        <translation>Выучено для {game}: тренер больше не повторит это.</translation>
+    </message>
+    <message>
+        <source>coach.learning.title</source>
+        <translation>Обучение</translation>
+    </message>
+    <message>
+        <source>coach.learning.unavailable</source>
+        <translation>Не удалось прочитать изученные факты: {detail}</translation>
+    </message>
+    <message>
+        <source>coach.online</source>
+        <translation>Этот профиль помечен как онлайн: тренер продолжает читать экран во время живого матча. Приложение не играет за вас, а условия игры остаются вашей ответственностью.</translation>
+    </message>
+    <message>
         <source>coach.pause.budget</source>
         <translation>бюджет исчерпан</translation>
     </message>
@@ -545,6 +697,10 @@
     <message>
         <source>coach.stop</source>
         <translation>Остановить тренера</translation>
+    </message>
+    <message>
+        <source>coach.stop_hotkey_label</source>
+        <translation>Остановить голос: {state}</translation>
     </message>
     <message>
         <source>common.add</source>
@@ -653,6 +809,102 @@
     <message>
         <source>field.capture.target_title_regex.label</source>
         <translation>Regex заголовка</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_min_gap_s.label</source>
+        <translation>Минимальная пауза между советами (секунды)</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_per_hour.label</source>
+        <translation>Советов в час</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_per_minute.label</source>
+        <translation>Советов в минуту</translation>
+    </message>
+    <message>
+        <source>field.coach.ask_hotkey.label</source>
+        <translation>Клавиша вопроса</translation>
+    </message>
+    <message>
+        <source>field.coach.ask_min_interval_s.label</source>
+        <translation>Минимальный интервал вопросов (секунды)</translation>
+    </message>
+    <message>
+        <source>field.coach.change_threshold.label</source>
+        <translation>Порог изменений</translation>
+    </message>
+    <message>
+        <source>field.coach.enabled.label</source>
+        <translation>Включено</translation>
+    </message>
+    <message>
+        <source>field.coach.fingerprint_ttl_s.label</source>
+        <translation>Срок отпечатка совета (секунды)</translation>
+    </message>
+    <message>
+        <source>field.coach.frames_per_minute.label</source>
+        <translation>Кадров в минуту</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.correction_prompts.label</source>
+        <translation>Запросы на исправление</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.db_path.label</source>
+        <translation>Путь к БД</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.enabled.label</source>
+        <translation>Включено</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.game_fact_cap.label</source>
+        <translation>Предел фактов на игру</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.prompt_facts.label</source>
+        <translation>Факты в промпте</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.session_ttl_days.label</source>
+        <translation>Срок сеанса (дней)</translation>
+    </message>
+    <message>
+        <source>field.coach.max_asks.label</source>
+        <translation>Макс. советов</translation>
+    </message>
+    <message>
+        <source>field.coach.observation_window.label</source>
+        <translation>Окно наблюдения</translation>
+    </message>
+    <message>
+        <source>field.coach.paused_profiles.label</source>
+        <translation>Профили на паузе</translation>
+    </message>
+    <message>
+        <source>field.coach.session_persist.label</source>
+        <translation>Сохранять сеанс на диск</translation>
+    </message>
+    <message>
+        <source>field.coach.stop_hotkey.label</source>
+        <translation>Клавиша остановки</translation>
+    </message>
+    <message>
+        <source>field.coach.stop_on_error.label</source>
+        <translation>Останавливаться при ошибке</translation>
+    </message>
+    <message>
+        <source>field.coach.stuck_after_s.label</source>
+        <translation>Застревание после (секунды)</translation>
+    </message>
+    <message>
+        <source>field.coach.tick_interval_s.label</source>
+        <translation>Интервал между взглядами (секунды)</translation>
+    </message>
+    <message>
+        <source>field.coach.warmup_frames.label</source>
+        <translation>Кадры прогрева</translation>
     </message>
     <message>
         <source>field.delivery.clipboard_copy.label</source>
@@ -827,34 +1079,6 @@
         <translation>Громкость</translation>
     </message>
     <message>
-        <source>field.learning.correction_prompts.label</source>
-        <translation>Запросы на исправление</translation>
-    </message>
-    <message>
-        <source>field.learning.db_path.label</source>
-        <translation>Путь к БД</translation>
-    </message>
-    <message>
-        <source>field.learning.enabled.label</source>
-        <translation>Включено</translation>
-    </message>
-    <message>
-        <source>field.learning.game_fact_cap.label</source>
-        <translation>Предел фактов на игру</translation>
-    </message>
-    <message>
-        <source>field.learning.prompt_facts.label</source>
-        <translation>Факты в промпте</translation>
-    </message>
-    <message>
-        <source>field.learning.session_persist.label</source>
-        <translation>Сохранять сеанс</translation>
-    </message>
-    <message>
-        <source>field.learning.session_ttl_days.label</source>
-        <translation>Срок сеанса (дней)</translation>
-    </message>
-    <message>
         <source>field.llamacpp.binary_mode.label</source>
         <translation>Режим бинарника</translation>
     </message>
@@ -949,74 +1173,6 @@
     <message>
         <source>field.provider.vision.label</source>
         <translation>Зрение</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_min_gap_s.label</source>
-        <translation>Минимальная пауза между советами (секунды)</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_per_hour.label</source>
-        <translation>Советов в час</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_per_minute.label</source>
-        <translation>Советов в минуту</translation>
-    </message>
-    <message>
-        <source>field.triggers.ask_hotkey.label</source>
-        <translation>Клавиша вопроса</translation>
-    </message>
-    <message>
-        <source>field.triggers.ask_min_interval_s.label</source>
-        <translation>Минимальный интервал вопросов (секунды)</translation>
-    </message>
-    <message>
-        <source>field.triggers.change_threshold.label</source>
-        <translation>Порог изменений</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_enabled.label</source>
-        <translation>Непрерывный коучинг включён</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_interval_s.label</source>
-        <translation>Интервал коучинга (секунды)</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_max_asks.label</source>
-        <translation>Макс. советов за сеанс</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_stop_on_error.label</source>
-        <translation>Останавливать коучинг при ошибке</translation>
-    </message>
-    <message>
-        <source>field.triggers.fingerprint_ttl_s.label</source>
-        <translation>Срок отпечатка совета (секунды)</translation>
-    </message>
-    <message>
-        <source>field.triggers.frames_per_minute.label</source>
-        <translation>Кадров в минуту</translation>
-    </message>
-    <message>
-        <source>field.triggers.observation_window.label</source>
-        <translation>Окно наблюдения</translation>
-    </message>
-    <message>
-        <source>field.triggers.paused_profiles.label</source>
-        <translation>Профили на паузе</translation>
-    </message>
-    <message>
-        <source>field.triggers.stop_hotkey.label</source>
-        <translation>Клавиша остановки</translation>
-    </message>
-    <message>
-        <source>field.triggers.stuck_after_s.label</source>
-        <translation>Застревание после (секунды)</translation>
-    </message>
-    <message>
-        <source>field.triggers.warmup_frames.label</source>
-        <translation>Кадры прогрева</translation>
     </message>
     <message>
         <source>form.list_hint</source>
@@ -1217,98 +1373,6 @@
     <message>
         <source>home.window</source>
         <translation>Присоединённое окно</translation>
-    </message>
-    <message>
-        <source>learning.column_age</source>
-        <translation>Возраст</translation>
-    </message>
-    <message>
-        <source>learning.column_fact</source>
-        <translation>Факт</translation>
-    </message>
-    <message>
-        <source>learning.column_scope</source>
-        <translation>Область</translation>
-    </message>
-    <message>
-        <source>learning.column_source</source>
-        <translation>Источник</translation>
-    </message>
-    <message>
-        <source>learning.empty</source>
-        <translation>Пока ничего не изучено. Ваше исправление или то, что трекер установил между кадрами, появится здесь.</translation>
-    </message>
-    <message>
-        <source>learning.filter</source>
-        <translation>Фильтр фактов, показанных ниже</translation>
-    </message>
-    <message>
-        <source>learning.forget_scope</source>
-        <translation>Навсегда забыть каждый факт этой области.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten</source>
-        <translation>Забыто: {count} фактов.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten_few</source>
-        <translation>Забыто: {count} факта.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten_many</source>
-        <translation>Забыто: {count} фактов.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten_one</source>
-        <translation>Забыто: {count} факт.</translation>
-    </message>
-    <message>
-        <source>learning.no_selection</source>
-        <translation>Сначала выберите факт.</translation>
-    </message>
-    <message>
-        <source>learning.panel_hint</source>
-        <translation>Каждый факт, который тренер несёт об этой игре и этом сеансе, с источником и возрастом. Измените один, забудьте один или забудьте всю область: следующий промпт прочитает то, что осталось.</translation>
-    </message>
-    <message>
-        <source>learning.panel_title</source>
-        <translation>Чему научился тренер</translation>
-    </message>
-    <message>
-        <source>learning.save</source>
-        <translation>Сохранить новое значение</translation>
-    </message>
-    <message>
-        <source>learning.saved</source>
-        <translation>Обновлено: {key} = {value}.</translation>
-    </message>
-    <message>
-        <source>learning.scope_all</source>
-        <translation>Обе области</translation>
-    </message>
-    <message>
-        <source>learning.scope_game</source>
-        <translation>Эта игра</translation>
-    </message>
-    <message>
-        <source>learning.scope_session</source>
-        <translation>Этот сеанс</translation>
-    </message>
-    <message>
-        <source>learning.shown</source>
-        <translation>показано {shown}; {stats}</translation>
-    </message>
-    <message>
-        <source>learning.teach_stored</source>
-        <translation>Выучено для {game}: тренер больше не повторит это.</translation>
-    </message>
-    <message>
-        <source>learning.title</source>
-        <translation>Обучение</translation>
-    </message>
-    <message>
-        <source>learning.unavailable</source>
-        <translation>Не удалось прочитать изученные факты: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>
@@ -3231,6 +3295,10 @@
         <translation>Окно</translation>
     </message>
     <message>
+        <source>tab.coach</source>
+        <translation>Коучинг</translation>
+    </message>
+    <message>
         <source>tab.language</source>
         <translation>Язык</translation>
     </message>
@@ -3275,10 +3343,6 @@
         <translation>Тема</translation>
     </message>
     <message>
-        <source>tab.triggers</source>
-        <translation>Триггеры</translation>
-    </message>
-    <message>
         <source>tab.voice</source>
         <translation>Голос</translation>
     </message>
@@ -3321,70 +3385,6 @@
     <message>
         <source>theme.tokens</source>
         <translation>Цветовые токены</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_advising</source>
-        <translation>Непрерывный режим только что дал совет; выдано советов: {asks}.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_armed</source>
-        <translation>Непрерывный режим готов; он говорит, когда экран меняется. Выдано советов: {asks}.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_observing</source>
-        <translation>Непрерывный режим наблюдает за окном: советов {asks}, подавлено дубликатов {suppressed}, отброшено тиков {dropped}.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_off</source>
-        <translation>Непрерывный режим выключен.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_paused_reason</source>
-        <translation>Непрерывный режим на паузе: {reason} (советов пока {asks}).</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_refused</source>
-        <translation>Непрерывный режим не может запуститься: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_stopped</source>
-        <translation>Непрерывный режим остановлен: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_thinking</source>
-        <translation>Непрерывный режим смотрит на экран; выдано советов: {asks}.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_bound</source>
-        <translation>Сочетание {combo} зарегистрировано через {backend}.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_configured</source>
-        <translation>Сочетание {combo} настроено для {backend}; оно регистрируется при открытии окна.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_invalid</source>
-        <translation>Настроенное сочетание клавиш неверно: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_none</source>
-        <translation>Сочетание клавиш не настроено: кнопка «Спросить сейчас» работает всегда.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_refused</source>
-        <translation>Сочетание {combo} отклонено: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_unavailable</source>
-        <translation>Сочетание {combo} настроено, но здесь недоступно: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.online</source>
-        <translation>Этот профиль помечен как онлайн: тренер продолжает читать экран во время живого матча. Приложение не играет за вас, а условия игры остаются вашей ответственностью.</translation>
-    </message>
-    <message>
-        <source>triggers.stop_hotkey_label</source>
-        <translation>Остановить голос: {state}</translation>
     </message>
     <message>
         <source>unit.bytes</source>

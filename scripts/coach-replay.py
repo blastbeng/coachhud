@@ -44,7 +44,7 @@ EXIT_PENDING = 3
 SILENT_HINT = (
     "replay: no advisory — at this cadence the recording is shorter than the cooldown "
     "between two advices (lower --fps for a longer timeline, or lower "
-    "triggers.advice_min_gap_s)"
+    "coach.advice_min_gap_s)"
 )
 
 

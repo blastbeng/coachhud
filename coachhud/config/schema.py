@@ -13,7 +13,7 @@ from typing import Any
 from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
 from coachhud.i18n import available_languages
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 
@@ -24,7 +24,14 @@ PROFILE_SEARCH_MODES = ("inherit", "on", "off")
 
 @dataclass(frozen=True)
 class Field:
-    """One configuration key inside a section."""
+    """One configuration key inside a section.
+
+    ``kind = "table"`` makes it a nested TOML table instead of a scalar: the brief names
+    ``coach.learning.enabled``, and a flat ``[learning]`` table could not express that
+    path. ``fields`` holds the sub-keys, which is the whole difference — the loader, the
+    validator, ``--set``, the form and the reference page all treat them as ordinary keys
+    one level deeper.
+    """
 
     name: str
     kind: str
@@ -33,6 +40,7 @@ class Field:
     choices: tuple[str, ...] = ()
     minimum: float | None = None
     maximum: float | None = None
+    fields: tuple[Field, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -44,6 +52,53 @@ class Section:
     doc: str
     fields: tuple[Field, ...]
 
+
+LEARNING_FIELDS: tuple[Field, ...] = (
+    Field(
+        "enabled",
+        "bool",
+        True,
+        "Learn from the session and from the player's corrections. On by default on "
+        "every profile: a coach that cannot learn from the session is not this product.",
+    ),
+    Field(
+        "game_fact_cap",
+        "int",
+        200,
+        "Facts kept per game. Above it the weakest and oldest are dropped.",
+        minimum=1,
+        maximum=5000,
+    ),
+    Field(
+        "session_ttl_days",
+        "int",
+        7,
+        "Days a session fact survives; 0 keeps it for the whole sitting.",
+        minimum=0,
+        maximum=365,
+    ),
+    Field(
+        "prompt_facts",
+        "int",
+        12,
+        "Facts carried by the prompt of one request, strongest first.",
+        minimum=1,
+        maximum=100,
+    ),
+    Field(
+        "correction_prompts",
+        "bool",
+        True,
+        "When the frame contradicts a learned fact, say so once and ask instead of "
+        "flipping silently between ticks.",
+    ),
+    Field(
+        "db_path",
+        "str",
+        "",
+        "Where the learned facts live; empty means learning.db in the data directory.",
+    ),
+)
 
 SECTIONS: tuple[Section, ...] = (
     Section(
@@ -569,9 +624,9 @@ SECTIONS: tuple[Section, ...] = (
         ),
     ),
     Section(
-        "triggers",
-        "Triggers",
-        "Ask now is always a click; the hotkey and continuous mode are optional.",
+        "coach",
+        "Coaching",
+        "The continuous coach: armed by default, optional hotkeys, and what it learns.",
         (
             Field(
                 "ask_hotkey",
@@ -595,7 +650,7 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=120.0,
             ),
             Field(
-                "continuous_enabled",
+                "enabled",
                 "bool",
                 True,
                 "Coach the player on a timer: look at the window again and say what to do next. "
@@ -609,7 +664,7 @@ SECTIONS: tuple[Section, ...] = (
                 "restarts and is per profile, so resuming one game never resumes another.",
             ),
             Field(
-                "continuous_interval_s",
+                "tick_interval_s",
                 "int",
                 4,
                 "Seconds between two looks at the window. The coach only speaks when the "
@@ -618,7 +673,7 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=600,
             ),
             Field(
-                "continuous_max_asks",
+                "max_asks",
                 "int",
                 0,
                 "Stop the coach after this many advisories; 0 means it never stops on its "
@@ -627,7 +682,7 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=1000,
             ),
             Field(
-                "continuous_stop_on_error",
+                "stop_on_error",
                 "bool",
                 False,
                 "Stop the coach after a failed ask instead of pausing, backing off and "
@@ -707,6 +762,21 @@ SECTIONS: tuple[Section, ...] = (
                 "Thumbnails kept in the rolling observation window (memory only, bounded).",
                 minimum=1,
                 maximum=600,
+            ),
+            Field(
+                "session_persist",
+                "bool",
+                False,
+                "Write the facts of this sitting to disk. Off by default, so a session "
+                "leaves no trace unless the player asks for it.",
+            ),
+            Field(
+                "learning",
+                "table",
+                {},
+                "What the coach learned about this game and this session: on by default, "
+                "local, inspectable and deletable.",
+                fields=LEARNING_FIELDS,
             ),
         ),
     ),
@@ -944,66 +1014,6 @@ SECTIONS: tuple[Section, ...] = (
         ),
     ),
     Section(
-        "learning",
-        "Learning",
-        "What the coach learned about this game and this session: on by default, local, "
-        "inspectable and deletable.",
-        (
-            Field(
-                "enabled",
-                "bool",
-                True,
-                "Learn from the session and from the player's corrections. On by default on "
-                "every profile: a coach that cannot learn from the session is not this "
-                "product.",
-            ),
-            Field(
-                "game_fact_cap",
-                "int",
-                200,
-                "Facts kept per game. Above it the weakest and oldest are dropped.",
-                minimum=1,
-                maximum=5000,
-            ),
-            Field(
-                "session_ttl_days",
-                "int",
-                7,
-                "Days a session fact survives; 0 keeps it for the whole sitting.",
-                minimum=0,
-                maximum=365,
-            ),
-            Field(
-                "session_persist",
-                "bool",
-                False,
-                "Write the facts of this sitting to disk. Off by default, so a session "
-                "leaves no trace unless the player asks for it.",
-            ),
-            Field(
-                "prompt_facts",
-                "int",
-                12,
-                "Facts carried by the prompt of one request, strongest first.",
-                minimum=1,
-                maximum=100,
-            ),
-            Field(
-                "correction_prompts",
-                "bool",
-                True,
-                "When the frame contradicts a learned fact, say so once and ask instead of "
-                "flipping silently between ticks.",
-            ),
-            Field(
-                "db_path",
-                "str",
-                "",
-                "Where the learned facts live; empty means learning.db in the data directory.",
-            ),
-        ),
-    ),
-    Section(
         "pipeline",
         "Ask pipeline",
         "What one ask reads, how much is kept and whether it is logged.",
@@ -1233,12 +1243,51 @@ PROFILE_FIELDS: tuple[Field, ...] = (
 
 SECTIONS_BY_NAME = {section.name: section for section in SECTIONS}
 
+# Nested tables: a dotted path and its sub-keys, in schema order. `coach.learning` is the
+# only one the brief names, and `fields_at()` is what makes the loader, `--set`, the form
+# and the reference page treat it as a section one level deeper instead of a special case.
+TABLES: dict[str, tuple[Field, ...]] = {
+    f"{section.name}.{field.name}": field.fields
+    for section in SECTIONS
+    for field in section.fields
+    if field.kind == "table" and field.fields
+}
+
+TABLE_CHOICES: dict[str, tuple[str, ...]] = {
+    f"{section.name}.{field.name}": field.choices
+    for section in SECTIONS
+    for field in section.fields
+    if field.kind == "table"
+}
+
+
+def fields_at(path: str) -> tuple[Field, ...]:
+    """Return the fields one section or nested table owns, empty for an unknown path.
+
+    ``"app"`` is a section; ``"coach.learning"`` is a table inside one. Both answer with
+    their own keys, so a caller never has to know which of the two it holds.
+    """
+    if path in TABLES:
+        return TABLES[path]
+    section = SECTIONS_BY_NAME.get(path)
+    return section.fields if section is not None else ()
+
+
+def _table_default(field: Field) -> dict[str, Any]:
+    """Return the default table of a ``kind = "table"`` field, sub-keys in schema order."""
+    return {sub.name: _copy_default(sub.default) for sub in field.fields}
+
 
 def defaults() -> dict[str, Any]:
     """Return a fresh defaults mapping in schema order."""
     data: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "active_profile": "default"}
     for section in SECTIONS:
-        data[section.name] = {field.name: _copy_default(field.default) for field in section.fields}
+        data[section.name] = {
+            field.name: _table_default(field)
+            if field.kind == "table"
+            else _copy_default(field.default)
+            for field in section.fields
+        }
     data["profiles"] = {
         "default": {field.name: _copy_default(field.default) for field in PROFILE_FIELDS}
     }
@@ -1253,7 +1302,11 @@ def all_paths() -> list[str]:
     """Return every dotted key path in schema order, profiles excluded."""
     paths = list(TOP_LEVEL_KEYS)
     for section in SECTIONS:
-        paths.extend(f"{section.name}.{field.name}" for field in section.fields)
+        for field in section.fields:
+            if field.kind == "table":
+                paths.extend(f"{section.name}.{field.name}.{sub.name}" for sub in field.fields)
+                continue
+            paths.append(f"{section.name}.{field.name}")
     paths.append("profiles.<name>")
     return paths
 

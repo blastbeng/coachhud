@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from coachhud.config import Config
-from coachhud.config.schema import CHANNELS, SECTIONS_BY_NAME, Field
+from coachhud.config.schema import CHANNELS, Field, fields_at
 from coachhud.i18n import (
     LANGUAGE_LABELS,
     PSEUDO_LOCALE,
@@ -99,19 +99,20 @@ def fields_for(
 ) -> tuple[Field, ...]:
     """Return the fields of one section, minus the server lists, in schema order.
 
-    ``table_list`` and ``map_str`` are left out on purpose: a list of servers and a table of
-    locale = voice are not a text box, and the screen that owns them edits them properly. A
-    generic form that rendered them as one editable line would write a string over a table.
+    ``table_list``, ``map_str`` and ``table`` are left out on purpose: a list of servers, a
+    table of locale = voice and a nested table such as ``coach.learning`` are not a text box,
+    and the screen that owns them edits them key by key. A generic form that rendered them as
+    one editable line would write a string over a table.
     """
-    known = SECTIONS_BY_NAME.get(section)
-    if known is None:
+    known = fields_at(section)
+    if not known:
         raise KeyError(f"unknown configuration section {section!r}")
     wanted = set(only) if only is not None else None
     avoided = set(skip)
-    unrenderable = {"table_list", "map_str"}
+    unrenderable = {"table_list", "map_str", "table"}
     return tuple(
         field
-        for field in known.fields
+        for field in known
         if field.kind not in unrenderable
         and (not prefix or field.name.startswith(prefix))
         and (wanted is None or field.name in wanted)
@@ -128,10 +129,10 @@ def key_bounds(section: str, name: str) -> tuple[int, int]:
     accepts a value ``require_valid()`` rejects on save. Reading the ``Field`` keeps one
     source of truth for both.
     """
-    known = SECTIONS_BY_NAME.get(section)
-    if known is None:
+    known = fields_at(section)
+    if not known:
         raise KeyError(f"unknown configuration section {section!r}")
-    for field in known.fields:
+    for field in known:
         if field.name == name:
             low = int(field.minimum) if field.minimum is not None else 0
             high = int(field.maximum) if field.maximum is not None else INT_LIMIT

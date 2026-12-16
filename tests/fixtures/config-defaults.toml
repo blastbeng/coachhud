@@ -1,4 +1,4 @@
-schema_version = 6
+schema_version = 7
 active_profile = "default"
 
 [app]
@@ -91,15 +91,15 @@ history_template = "{{answer}}"
 clipboard_copy = false
 clipboard_template = "{{answer}}"
 
-[triggers]
+[coach]
 ask_hotkey = ""
 stop_hotkey = ""
 ask_min_interval_s = 2.0
-continuous_enabled = true
+enabled = true
 paused_profiles = []
-continuous_interval_s = 4
-continuous_max_asks = 0
-continuous_stop_on_error = false
+tick_interval_s = 4
+max_asks = 0
+stop_on_error = false
 change_threshold = 0.02
 advice_min_gap_s = 45
 advice_per_minute = 6
@@ -109,6 +109,15 @@ fingerprint_ttl_s = 900
 warmup_frames = 2
 stuck_after_s = 90
 observation_window = 60
+session_persist = false
+
+[coach.learning]
+enabled = true
+game_fact_cap = 200
+session_ttl_days = 7
+prompt_facts = 12
+correction_prompts = true
+db_path = ""
 
 [search]
 enabled = true
@@ -154,15 +163,6 @@ max_tool_iterations = 3
 max_calls_per_hour = 60
 call_timeout_s = 30.0
 output_char_cap = 4000
-
-[learning]
-enabled = true
-game_fact_cap = 200
-session_ttl_days = 7
-session_persist = false
-prompt_facts = 12
-correction_prompts = true
-db_path = ""
 
 [pipeline]
 context_files = []

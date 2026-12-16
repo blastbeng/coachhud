@@ -19,6 +19,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Asserted by `tests/test_doctor.py::test_an_attached_window_that_is_not_visible_is_not_a_pass`
   over the `fake` enumerator, backend-side, with no display.
 
+### Changed
+
+- **The coaching settings live under `[coach]`, and what the coach learned under
+  `[coach.learning]`.** The section was named after an internal class (`[triggers]`), and the
+  learned facts sat in their own top-level `[learning]` table although they belong to the coach
+  and to nothing else — so the file a player edits disagreed with the product they are looking
+  at, and the settings screen had to invent a mapping. The four `continuous_*` keys lose the
+  prefix the section already carries (`enabled`, `tick_interval_s`, `max_asks`,
+  `stop_on_error`), the learned facts nest under `[coach.learning]`, and
+  `session_persist` moves up to `[coach]` because it is a property of the sitting, not of the
+  fact store. Schema version 7 migrates an existing file key by key, keeps every value the
+  player chose, and the config model now validates and sets a nested table by its own dotted
+  path (`coach.learning.enabled`), which the generated reference, `--set`, the settings form
+  and `docs-check.py` all read from the same schema. The settings screen is *Coaching* in all
+  seven Tier 1 languages and its sub-form edits the fact store; the loop itself is unchanged.
+  Covered by `tests/test_config.py` (v6→v7 migration, round trip, frozen defaults),
+  `tests/test_ui_form.py` and `tests/test_triggers.py`. Closes #72.
+
 ## [1.32.0] - 2026-12-16
 
 ### Changed

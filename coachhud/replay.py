@@ -549,8 +549,8 @@ def run_coach(
     provider = provider or (_echo_provider(config) if offline else None)
     # The synthetic timeline advances by the shipped cooldown, so the run exercises the real
     # cadence instead of asking on consecutive seconds and proving nothing.
-    gap = float(config.get("triggers.advice_min_gap_s", 45) or 45)
-    interval = float(config.get("triggers.continuous_interval_s", 4) or 4)
+    gap = float(config.get("coach.advice_min_gap_s", 45) or 45)
+    interval = float(config.get("coach.tick_interval_s", 4) or 4)
     report = _drive(
         config,
         grabber,

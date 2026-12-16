@@ -62,33 +62,33 @@ class LearnedPanel(QWidget):
         self.setObjectName("learnedPanel")
         text = self.translator.text
 
-        title = QLabel(text("learning.panel_title"), self)
+        title = QLabel(text("coach.learning.panel_title"), self)
         title.setObjectName("cardTitle")
-        hint = QLabel(text("learning.panel_hint"), self)
+        hint = QLabel(text("coach.learning.panel_hint"), self)
         hint.setProperty("role", "muted")
         hint.setWordWrap(True)
 
         self.search = QLineEdit(self)
         self.search.setObjectName("learnedSearch")
-        self.search.setPlaceholderText(text("learning.filter"))
+        self.search.setPlaceholderText(text("coach.learning.filter"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(lambda _text: self.refresh())
 
         self.scope = QComboBox(self)
         self.scope.setObjectName("learnedScope")
-        self.scope.addItem(text("learning.scope_all"), "")
-        self.scope.addItem(text("learning.scope_game"), "game")
-        self.scope.addItem(text("learning.scope_session"), "session")
+        self.scope.addItem(text("coach.learning.scope_all"), "")
+        self.scope.addItem(text("coach.learning.scope_game"), "game")
+        self.scope.addItem(text("coach.learning.scope_session"), "session")
         self.scope.currentIndexChanged.connect(lambda _index: self.refresh())
 
         self.table = QTableWidget(0, 4, self)
         self.table.setObjectName("learnedTable")
         self.table.setHorizontalHeaderLabels(
             [
-                text("learning.column_fact"),
-                text("learning.column_source"),
-                text("learning.column_scope"),
-                text("learning.column_age"),
+                text("coach.learning.column_fact"),
+                text("coach.learning.column_source"),
+                text("coach.learning.column_scope"),
+                text("coach.learning.column_age"),
             ]
         )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -101,26 +101,26 @@ class LearnedPanel(QWidget):
 
         self.value = QLineEdit(self)
         self.value.setObjectName("learnedValue")
-        self.value.setAccessibleName(text("learning.save"))
-        self.save_button = QPushButton(text("learning.save"), self)
+        self.value.setAccessibleName(text("coach.learning.save"))
+        self.save_button = QPushButton(text("coach.learning.save"), self)
         self.save_button.setObjectName("learnedSave")
         self.save_button.clicked.connect(self.save_value)
 
         edit_row = QHBoxLayout()
-        edit_row.addWidget(QLabel(text("learning.column_fact"), self))
+        edit_row.addWidget(QLabel(text("coach.learning.column_fact"), self))
         edit_row.addWidget(self.value, 1)
         edit_row.addWidget(self.save_button)
 
         self.forget_button = QPushButton(text("common.delete_selected"), self)
         self.forget_button.setObjectName("learnedForgetSelected")
         self.forget_button.clicked.connect(self.forget_selected)
-        self.forget_session_button = QPushButton(text("learning.scope_session"), self)
+        self.forget_session_button = QPushButton(text("coach.learning.scope_session"), self)
         self.forget_session_button.setObjectName("learnedForgetSession")
-        self.forget_session_button.setToolTip(text("learning.forget_scope"))
+        self.forget_session_button.setToolTip(text("coach.learning.forget_scope"))
         self.forget_session_button.clicked.connect(lambda: self.forget_scope("session"))
-        self.forget_game_button = QPushButton(text("learning.scope_game"), self)
+        self.forget_game_button = QPushButton(text("coach.learning.scope_game"), self)
         self.forget_game_button.setObjectName("learnedForgetGame")
-        self.forget_game_button.setToolTip(text("learning.forget_scope"))
+        self.forget_game_button.setToolTip(text("coach.learning.forget_scope"))
         self.forget_game_button.clicked.connect(lambda: self.forget_scope("game"))
         self.refresh_button = QPushButton(text("common.refresh"), self)
         self.refresh_button.setObjectName("learnedRefresh")
@@ -196,7 +196,7 @@ class LearnedPanel(QWidget):
             facts = store.facts(scope=self._selected_scope(), limit=500)
             now = store.now()
         except (FactError, OSError) as exc:
-            self.status.setText(text("learning.unavailable", detail=str(exc)))
+            self.status.setText(text("coach.learning.unavailable", detail=str(exc)))
             self._facts = []
             self.table.setRowCount(0)
             return
@@ -214,9 +214,9 @@ class LearnedPanel(QWidget):
             self.table.setItem(row, 1, QTableWidgetItem(fact.source))
             self.table.setItem(row, 2, QTableWidgetItem(fact.scope))
             self.table.setItem(row, 3, QTableWidgetItem(age_label(now - fact.updated_at)))
-        self.status.setText(text("learning.shown", shown=len(facts), stats=store.describe()))
+        self.status.setText(text("coach.learning.shown", shown=len(facts), stats=store.describe()))
         if not facts and not needle:
-            self.status.setText(text("learning.empty"))
+            self.status.setText(text("coach.learning.empty"))
         self.show_selected()
 
     def show_selected(self) -> str:
@@ -234,11 +234,11 @@ class LearnedPanel(QWidget):
         text = self.translator.text
         fact = self.selected_fact()
         if fact is None:
-            self.status.setText(text("learning.no_selection"))
+            self.status.setText(text("coach.learning.no_selection"))
             return ""
         value = self.value.text().strip()
         if not value:
-            self.status.setText(text("learning.no_selection"))
+            self.status.setText(text("coach.learning.no_selection"))
             return ""
         try:
             store = self.store()
@@ -251,11 +251,11 @@ class LearnedPanel(QWidget):
                 weight=fact.weight,
             )
         except (FactError, OSError) as exc:
-            self.status.setText(text("learning.unavailable", detail=str(exc)))
+            self.status.setText(text("coach.learning.unavailable", detail=str(exc)))
             return ""
         self.refresh()
         self.changed.emit()
-        message = text("learning.saved", key=fact.key, value=value)
+        message = text("coach.learning.saved", key=fact.key, value=value)
         self.status.setText(message)
         return message if updated is not None else ""
 
@@ -263,7 +263,7 @@ class LearnedPanel(QWidget):
         """Forget the selected fact and return how many went away."""
         fact = self.selected_fact()
         if fact is None:
-            self.status.setText(self.translator.text("learning.no_selection"))
+            self.status.setText(self.translator.text("coach.learning.no_selection"))
             return 0
         return self._forget(lambda store: store.forget(fact.id))
 
@@ -275,11 +275,11 @@ class LearnedPanel(QWidget):
         try:
             removed = action(self.store())
         except (FactError, OSError) as exc:
-            self.status.setText(self.translator.text("learning.unavailable", detail=str(exc)))
+            self.status.setText(self.translator.text("coach.learning.unavailable", detail=str(exc)))
             return 0
         self.refresh()
         self.changed.emit()
-        self.status.setText(self.translator.text("learning.forgotten", count=removed))
+        self.status.setText(self.translator.text("coach.learning.forgotten", count=removed))
         return removed
 
     def export_to(self, path: str | Path) -> Path:
@@ -305,7 +305,7 @@ class LearnedPanel(QWidget):
         """Ask for a path and export; a cancelled dialog changes nothing."""
         path, _filter = QFileDialog.getSaveFileName(
             self,
-            self.translator.text("learning.panel_title"),
+            self.translator.text("coach.learning.panel_title"),
             "learned.json",
             self.translator.text("common.json_filter"),
         )
@@ -316,7 +316,7 @@ class LearnedPanel(QWidget):
         """Ask for a path and import; a cancelled dialog changes nothing."""
         path, _filter = QFileDialog.getOpenFileName(
             self,
-            self.translator.text("learning.panel_title"),
+            self.translator.text("coach.learning.panel_title"),
             "",
             self.translator.text("common.json_filter"),
         )

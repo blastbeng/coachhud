@@ -116,9 +116,9 @@ class ScriptedProvider:
 def fast(config: Config) -> Config:
     """Make a short clip produce advice on every change, with the shipped policy intact."""
     for key, value in {
-        "triggers.warmup_frames": 0,
-        "triggers.advice_min_gap_s": 0,
-        "triggers.fingerprint_ttl_s": 600,
+        "coach.warmup_frames": 0,
+        "coach.advice_min_gap_s": 0,
+        "coach.fingerprint_ttl_s": 600,
     }.items():
         config.set(key, value)
     return config
@@ -199,7 +199,7 @@ def test_the_fingerprint_ignores_case_punctuation_and_spacing() -> None:
 
 
 def test_a_recording_produces_advice_with_prompts_timings_and_fingerprints(tmp_path) -> None:
-    config = fast(make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10))
+    config = fast(make_config(coach__tick_interval_s=5, coach__max_asks=10))
     out = tmp_path / "out"
     scripted = ScriptedProvider(["Turn left at the arch.", "Block, do not dodge."])
     report = run_replay(
@@ -226,7 +226,7 @@ def test_a_recording_produces_advice_with_prompts_timings_and_fingerprints(tmp_p
 
 def test_the_second_advice_sees_the_first_one_in_its_prompt(tmp_path) -> None:
     """Continuity, the core of the feature: advice two builds on advice one."""
-    config = fast(make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10))
+    config = fast(make_config(coach__tick_interval_s=5, coach__max_asks=10))
     scripted = ScriptedProvider(["Turn left at the arch.", "Block, do not dodge."])
     report = run_replay(
         config,
@@ -244,7 +244,7 @@ def test_the_second_advice_sees_the_first_one_in_its_prompt(tmp_path) -> None:
 
 def test_a_repeated_advice_is_suppressed_instead_of_delivered_twice(tmp_path) -> None:
     """The model repeating itself is a defect the policy must catch, not a log entry."""
-    config = fast(make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10))
+    config = fast(make_config(coach__tick_interval_s=5, coach__max_asks=10))
     scripted = ScriptedProvider(
         ["Turn left at the arch.", "Turn left at the arch.", "Block instead."]
     )
@@ -262,7 +262,7 @@ def test_a_repeated_advice_is_suppressed_instead_of_delivered_twice(tmp_path) ->
 
 
 def test_two_runs_of_one_recording_agree(tmp_path) -> None:
-    config = make_config(triggers__continuous_interval_s=5, triggers__continuous_max_asks=10)
+    config = make_config(coach__tick_interval_s=5, coach__max_asks=10)
     frames = _write_frames(tmp_path / "clip", 8)
     first = run_replay(config, frames, fps=1.0, out=tmp_path / "a")
     second = run_replay(config, frames, fps=1.0, out=tmp_path / "b")
@@ -278,7 +278,7 @@ def test_a_missing_recording_is_a_pending_reason_not_a_crash(tmp_path) -> None:
 
 
 def test_the_headless_loop_ticks_against_the_synthetic_grabber(tmp_path) -> None:
-    config = make_config(triggers__continuous_interval_s=5, triggers__warmup_frames=0)
+    config = make_config(coach__tick_interval_s=5, coach__warmup_frames=0)
     scripted = ScriptedProvider(["Turn left at the arch.", "Block, do not dodge."])
     report = run_coach(config, ticks=2, out=tmp_path / "out", provider=scripted)
     assert len(report.advisories) == 2
@@ -288,7 +288,7 @@ def test_the_headless_loop_ticks_against_the_synthetic_grabber(tmp_path) -> None
 
 def test_the_headless_loop_line_says_ticks_and_never_zero_frames(tmp_path) -> None:
     """``--coach`` has no recording, so "0 frame(s) at 1 fps (0.0s of footage)" is a lie."""
-    config = make_config(triggers__continuous_interval_s=5, triggers__warmup_frames=0)
+    config = make_config(coach__tick_interval_s=5, coach__warmup_frames=0)
     scripted = ScriptedProvider(["Turn left at the arch."])
     report = run_coach(config, ticks=1, out=tmp_path / "out", provider=scripted)
 
@@ -300,7 +300,7 @@ def test_the_headless_loop_line_says_ticks_and_never_zero_frames(tmp_path) -> No
 
 
 def test_a_recording_still_reports_its_frames(tmp_path) -> None:
-    config = make_config(triggers__continuous_interval_s=5, triggers__warmup_frames=0)
+    config = make_config(coach__tick_interval_s=5, coach__warmup_frames=0)
     frames = _write_frames(tmp_path / "frames", 3)
     scripted = ScriptedProvider(["Turn left at the arch."])
     report = run_replay(
@@ -324,7 +324,7 @@ def test_the_replay_never_reaches_the_network_or_the_memory_store(tmp_path, monk
         return original(self, question, **kwargs)
 
     monkeypatch.setattr(runner.Pipeline, "ask", spy)
-    config = fast(make_config(triggers__continuous_interval_s=5))
+    config = fast(make_config(coach__tick_interval_s=5))
     run_replay(config, _write_frames(tmp_path / "clip", 6), fps=1.0, out=tmp_path / "out")
     assert seen
     assert all(item["search"] is False for item in seen)
@@ -334,7 +334,7 @@ def test_the_replay_never_reaches_the_network_or_the_memory_store(tmp_path, monk
 
 def test_an_invalid_interval_is_rejected_by_the_configuration(tmp_path) -> None:
     with pytest.raises(ConfigError):
-        make_config(triggers__continuous_interval_s=-1)
+        make_config(coach__tick_interval_s=-1)
 
 
 def test_stretching_the_same_frames_buys_the_run_more_advice(tmp_path) -> None:
@@ -346,10 +346,10 @@ def test_stretching_the_same_frames_buys_the_run_more_advice(tmp_path) -> None:
     the silent-run hint has to name: stretching the clip, never shortening it.
     """
     config = make_config(
-        triggers__continuous_interval_s=1,
-        triggers__warmup_frames=0,
-        triggers__advice_min_gap_s=45,
-        triggers__fingerprint_ttl_s=0,
+        coach__tick_interval_s=1,
+        coach__warmup_frames=0,
+        coach__advice_min_gap_s=45,
+        coach__fingerprint_ttl_s=0,
     )
     frames = _write_changing_frames(tmp_path / "clip", 8)
     short = run_replay(config, frames, fps=1.0, out=tmp_path / "short")
@@ -363,7 +363,7 @@ def test_stretching_the_same_frames_buys_the_run_more_advice(tmp_path) -> None:
 def test_the_silent_hint_names_the_lever_that_works() -> None:
     hint = _replay_script().SILENT_HINT
     assert "lower --fps" in hint
-    assert "triggers.advice_min_gap_s" in hint
+    assert "coach.advice_min_gap_s" in hint
     # The first draft named the two levers that make the problem worse or change nothing.
     assert "raise --fps" not in hint
     assert "continuous_interval_s" not in hint
@@ -415,9 +415,9 @@ def test_the_corpus_run_ignores_the_configuration_on_this_disk(tmp_path, monkeyp
     # the file's thirty seconds and no gap — and the advice really does land elsewhere.
     as_loaded = run_replay(
         make_config(
-            triggers__continuous_interval_s=30,
-            triggers__advice_min_gap_s=0,
-            triggers__fingerprint_ttl_s=0,
+            coach__tick_interval_s=30,
+            coach__advice_min_gap_s=0,
+            coach__fingerprint_ttl_s=0,
         ),
         frames,
         fps=0.1,

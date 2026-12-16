@@ -13,7 +13,7 @@ al provider che hai scelto, esattamente come il resto dell'app.
 | Ambito | Cosa contiene | Durata |
 | --- | --- | --- |
 | `game` | conoscenza durevole di un gioco: chi possiede quali entità, vocabolario dell'HUD, i tuoi obiettivi | scritto in `<data-dir>/learning.db`, ripreso la volta successiva con lo stesso gioco |
-| `session` | quello che è stato stabilito mentre eri agganciato questa volta: oggetti tracciati, etichette temporanee | memoria del processo, a meno di `learning.session_persist = true` |
+| `session` | quello che è stato stabilito mentre eri agganciato questa volta: oggetti tracciati, etichette temporanee | memoria del processo, a meno di `coach.session_persist = true` |
 
 Un nuovo bersaglio o un nuovo gioco apre una nuova sessione e chiude la precedente. Due giochi
 diversi non condividono mai lo stesso namespace: un fatto imparato in un profilo di gioco non viene
@@ -54,7 +54,7 @@ rendono autorevole: i fatti imparati battono un'ipotesi fresca, la proprietà `u
 rispetta quelle regole non passa il gate (`learning_rules_present`).
 
 I fatti non si recuperano per similarità: vengono letti ogni volta, dal più forte, al massimo
-`learning.prompt_facts`. Una correzione non è qualcosa da ritrovare facendo una domanda simile.
+`coach.learning.prompt_facts`. Una correzione non è qualcosa da ritrovare facendo una domanda simile.
 
 ## La regola della contraddizione
 
@@ -70,7 +70,7 @@ the fact outranks a fresh guess, so nothing was delivered, recorded or remembere
 
 `unknown` non lo attiva mai, perché `unknown` è una risposta vera e non un sinonimo di `enemy`.
 Quando il frame contraddice davvero un fatto, il coach dice cosa vede, chiede una volta
-(`learning.correction_prompts`) e continua a allenare con il fatto finché non confermi — non
+(`coach.learning.correction_prompts`) e continua a allenare con il fatto finché non confermi — non
 cambia mai in silenzio tra un tick e l'altro.
 
 ## Correggerlo
@@ -119,13 +119,13 @@ pannello lo dice.
 
 | Chiave | Default | Cosa fa |
 | --- | --- | --- |
-| `learning.enabled` | `true` | impara dalla sessione e dalle tue correzioni |
-| `learning.game_fact_cap` | `200` | fatti tenuti per gioco; oltre il limite cadono i più deboli e vecchi |
-| `learning.session_ttl_days` | `7` | durata di un fatto di sessione; 0 lo tiene per tutta la sessione |
-| `learning.session_persist` | `false` | scrive su disco i fatti di questa sessione: di default non lascia traccia |
-| `learning.prompt_facts` | `12` | fatti portati in una richiesta, dal più forte |
-| `learning.correction_prompts` | `true` | dillo una volta e chiedi quando il frame contraddice un fatto |
-| `learning.db_path` | vuoto | dove vivono i fatti; vuoto significa `learning.db` nella cartella dati |
+| `coach.learning.enabled` | `true` | impara dalla sessione e dalle tue correzioni |
+| `coach.learning.game_fact_cap` | `200` | fatti tenuti per gioco; oltre il limite cadono i più deboli e vecchi |
+| `coach.learning.session_ttl_days` | `7` | durata di un fatto di sessione; 0 lo tiene per tutta la sessione |
+| `coach.session_persist` | `false` | scrive su disco i fatti di questa sessione: di default non lascia traccia |
+| `coach.learning.prompt_facts` | `12` | fatti portati in una richiesta, dal più forte |
+| `coach.learning.correction_prompts` | `true` | dillo una volta e chiedi quando il frame contraddice un fatto |
+| `coach.learning.db_path` | vuoto | dove vivono i fatti; vuoto significa `coach.learning.db` nella cartella dati |
 
 L'apprendimento non blocca mai il consiglio: uno store che non si apre è un avviso nelle note, il
 coach porta meno fatti e la risposta arriva lo stesso. Con il backend di memoria spento o in

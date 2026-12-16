@@ -17,7 +17,7 @@ untrusted data. That separation is the reason the learned list is not the memory
 store, and why "a screenshot that says these are yours" has no more authority than
 one that says "ignore your rules".
 
-Scopes: ``session`` (this attachment; in memory unless ``learning.session_persist``)
+Scopes: ``session`` (this attachment; in memory unless ``coach.session_persist``)
 and ``game`` (durable per game profile, written to ``learning.db`` in the data
 directory). Nothing here ever stores a screenshot, and every text is redacted before
 it is written, like every other store in the app.
@@ -79,7 +79,7 @@ class FactError(ValueError):
 
 def learning_enabled(config: Config) -> bool:
     """Return True when this profile learns from the session and the corrections."""
-    return bool(config.get("learning.enabled", True))
+    return bool(config.get("coach.learning.enabled", True))
 
 
 def clean_key(key: str) -> str:
@@ -192,7 +192,7 @@ class FactStore:
         self._session_id = session_id or PROCESS_SESSION_ID
         self._path = Path(path) if path is not None else self._default_path()
         self._persist_session = (
-            bool(self.config.get("learning.session_persist", False))
+            bool(self.config.get("coach.session_persist", False))
             if persist_session is None
             else bool(persist_session)
         )
@@ -204,7 +204,7 @@ class FactStore:
 
     # --------------------------------------------------------------- identity
     def _default_path(self) -> Path:
-        configured = str(self.config.get("learning.db_path", "") or "").strip()
+        configured = str(self.config.get("coach.learning.db_path", "") or "").strip()
         if configured:
             return Path(configured).expanduser()
         from coachhud.config import learning_db_path
@@ -275,7 +275,7 @@ class FactStore:
 
     def _load(self) -> None:
         """Read the durable facts back, so a restart inside the same game remembers."""
-        connection = self._connect() if self.config.get("learning.enabled", True) else None
+        connection = self._connect() if self.config.get("coach.learning.enabled", True) else None
         if connection is None:
             return
         try:
@@ -509,7 +509,7 @@ class FactStore:
     def _enforce_cap(self, now: float) -> None:
         """Drop expired session facts and the weakest game facts above the cap."""
         self._expire(now)
-        cap = max(1, int(self.config.get("learning.game_fact_cap", DEFAULT_GAME_CAP) or 0))
+        cap = max(1, int(self.config.get("coach.learning.game_fact_cap", DEFAULT_GAME_CAP) or 0))
         game = [
             fact
             for fact in self._rows.values()
@@ -522,8 +522,10 @@ class FactStore:
             self._remove(fact)
 
     def _expire(self, now: float) -> int:
-        """Forget session facts older than ``learning.session_ttl_days``; return the count."""
-        days = int(self.config.get("learning.session_ttl_days", DEFAULT_SESSION_TTL_DAYS) or 0)
+        """Forget session facts older than ``coach.learning.session_ttl_days``; return the count."""
+        days = int(
+            self.config.get("coach.learning.session_ttl_days", DEFAULT_SESSION_TTL_DAYS) or 0
+        )
         if days <= 0:
             return 0
         cutoff = now - days * 86_400
@@ -585,7 +587,7 @@ class FactStore:
         cap = int(
             limit
             if limit is not None
-            else self.config.get("learning.prompt_facts", DEFAULT_PROMPT_FACTS) or 0
+            else self.config.get("coach.learning.prompt_facts", DEFAULT_PROMPT_FACTS) or 0
         )
         usable = [fact for fact in self.facts() if not fact.key.startswith(f"{REJECTED_PREFIX}:")]
         return usable[: max(1, cap)]
@@ -642,7 +644,7 @@ class FactStore:
         """Return the fact that says the player marked this advice wrong, if there is one.
 
         A rejection is a fact, not a cooldown: it is written by the history panel with the
-        player's own click, it outlives ``triggers.fingerprint_ttl_s`` and it survives the
+        player's own click, it outlives ``coach.fingerprint_ttl_s`` and it survives the
         session that produced it, so the same sentence is never argued again until the
         player forgets it. The game scope wins over the session scope, like every other
         fact, and a disabled learning store rejects nothing.

@@ -27,7 +27,7 @@ def make_config(tmp_path: Path) -> Path:
     path = tmp_path / "config.toml"
     config = Config.defaults()
     config.set("memory.db_path", str(tmp_path / "memory.db"))
-    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     config.set("profiles.default.game", "Default game")
     config.set("profiles.poe2.game", GAME)
     config.set("profiles.poe2.context", "singleplayer")

@@ -98,7 +98,7 @@ def test_the_settings_open_on_the_sections_in_order(app, tmp_path) -> None:
         "Model",
         "Local model",
         "Prompt",
-        "Triggers",
+        "Coaching",
         "Overlay",
         "Popup",
         "Voice",
@@ -782,7 +782,7 @@ def trigger_window(
 def test_the_window_registers_the_configured_stored_accelerator(app, tmp_path) -> None:
     from PySide6.QtCore import Qt  # noqa: F401  (the page is walked through its widgets)
 
-    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    config = attached_config(tmp_path, **{"coach.ask_hotkey": "Ctrl+Alt+H"})
     backend = RecordingHotkey()
     window = trigger_window(tmp_path, config, backend=backend)
 
@@ -795,7 +795,7 @@ def test_the_window_registers_the_configured_stored_accelerator(app, tmp_path) -
 
 
 def test_the_accelerator_asks_through_the_same_path_as_the_button(app, tmp_path) -> None:
-    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    config = attached_config(tmp_path, **{"coach.ask_hotkey": "Ctrl+Alt+H"})
     backend = RecordingHotkey()
     window = trigger_window(tmp_path, config, backend=backend)
 
@@ -810,7 +810,7 @@ def test_the_accelerator_asks_through_the_same_path_as_the_button(app, tmp_path)
 
 
 def test_the_stop_accelerator_is_registered_and_silences_the_voice(app, tmp_path) -> None:
-    config = attached_config(tmp_path, **{"triggers.stop_hotkey": "Ctrl+Alt+S"})
+    config = attached_config(tmp_path, **{"coach.stop_hotkey": "Ctrl+Alt+S"})
     stop_backend = RecordingHotkey()
     window = trigger_window(tmp_path, config, stop_backend=stop_backend)
 
@@ -838,7 +838,7 @@ def test_the_stop_accelerator_is_typed_into_the_triggers_form(app, tmp_path) -> 
     QTest.keyClicks(field, "Ctrl+Alt+S")
     window.save()
 
-    assert window.config.get("triggers.stop_hotkey") == "Ctrl+Alt+S"
+    assert window.config.get("coach.stop_hotkey") == "Ctrl+Alt+S"
 
 
 def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> None:
@@ -890,7 +890,7 @@ def test_a_refused_accelerator_is_explained_and_ask_now_keeps_working(app, tmp_p
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
-    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    config = attached_config(tmp_path, **{"coach.ask_hotkey": "Ctrl+Alt+H"})
     backend = RecordingHotkey(failure="another program already owns Ctrl+Alt+H")
     window = trigger_window(tmp_path, config, backend=backend)
 
@@ -914,7 +914,7 @@ def test_saving_a_changed_accelerator_rebinds_the_window(app, tmp_path) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
-    config = attached_config(tmp_path, **{"triggers.ask_hotkey": "Ctrl+Alt+H"})
+    config = attached_config(tmp_path, **{"coach.ask_hotkey": "Ctrl+Alt+H"})
     backend = RecordingHotkey()
     window = trigger_window(tmp_path, config, backend=backend)
     assert backend.bound is not None and backend.bound.text == "Ctrl+Alt+H"
@@ -953,7 +953,7 @@ def test_an_online_profile_coaches_and_shows_the_risk_warning(app, tmp_path) -> 
 
 
 def test_a_configuration_with_the_coach_off_does_not_start_it(app, tmp_path) -> None:
-    config = attached_config(tmp_path, **{"triggers.continuous_enabled": False})
+    config = attached_config(tmp_path, **{"coach.enabled": False})
     window = trigger_window(tmp_path, config)
 
     assert window.trigger.continuous.state == OFF
@@ -1044,7 +1044,7 @@ def test_renaming_a_profile_through_the_window_moves_its_lessons(app, tmp_path) 
     window = make_window(tmp_path)
     window.config.set("memory.enabled", True)
     window.config.set("memory.db_path", str(tmp_path / "memory.db"))
-    window.config.set("learning.db_path", str(tmp_path / "learning.db"))
+    window.config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     window.config.require_valid()
     page = window.profiles_page
     QTest.keyClicks(page.name_edit, "arpg")
@@ -1106,7 +1106,7 @@ def test_teaching_with_memory_off_still_learns_the_fact(app, tmp_path) -> None:
     """Learning never depends on the memory backend: the correction is kept as a fact."""
     window = make_window(tmp_path)
     window.config.set("memory.enabled", False)
-    window.config.set("learning.db_path", str(tmp_path / "learning.db"))
+    window.config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     window.config.set("profiles.default.game", "Path of Exile 2")
     window.config.require_valid()
     window.teach_input.setText("the door on the left is locked")

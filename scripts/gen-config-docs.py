@@ -85,12 +85,20 @@ def _type_label(field: Field) -> str:
 
 
 def _table(fields: tuple[Field, ...], prefix: str) -> list[str]:
+    """Return one table of keys, with a nested table's own keys listed right after it.
+
+    A ``table`` key (``coach.learning``) is edited key by key, so its sub-keys are rows of
+    the same table rather than a second page: a reader who looks up ``coach.learning.enabled``
+    finds it next to the table that owns it, and the documentation gate sees the path.
+    """
     lines = ["| Key | Type | Default | Description |", "| --- | --- | --- | --- |"]
     for field in fields:
         key = f"{prefix}{field.name}"
         lines.append(
             f"| `{key}` | {_type_label(field)} | {_literal(field.default)} | {field.doc} |"
         )
+        if field.kind == "table" and field.fields:
+            lines += _table(field.fields, f"{key}.")[2:]
     return lines
 
 

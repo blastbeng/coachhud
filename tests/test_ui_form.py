@@ -63,8 +63,8 @@ def test_every_section_and_prefix_is_covered(app) -> None:
         ("delivery", "toast_"),
         ("delivery", "tts_"),
         ("delivery", "clipboard_"),
-        ("triggers", ""),
-        ("learning", ""),
+        ("coach", ""),
+        ("coach.learning", ""),
         ("pipeline", ""),
         ("app", ""),
     ]
@@ -82,7 +82,7 @@ def test_every_section_and_prefix_is_covered(app) -> None:
         for section in SECTIONS
         for field in section.fields
         if section.name not in owned
-        and field.kind not in {"table_list", "map_str"}
+        and field.kind not in {"table_list", "map_str", "table"}
         # The two channel lists are checklists, not typed lines: `ChannelList` owns both,
         # one for the active channels and one for the channels the coach keeps quiet.
         and field.name not in {"channels", "coach_muted"}
@@ -127,7 +127,7 @@ def test_each_kind_gets_its_own_widget(app) -> None:
     for section, prefix, expected in (
         ("app", "", {"language": QComboBox, "safe_mode": QCheckBox}),
         ("capture", "", {"max_width": QSpinBox, "jpeg_quality": QSpinBox}),
-        ("triggers", "", {"ask_hotkey": QLineEdit, "ask_min_interval_s": QDoubleSpinBox}),
+        ("coach", "", {"ask_hotkey": QLineEdit, "ask_min_interval_s": QDoubleSpinBox}),
     ):
         form = SettingsForm(config, section=section, prefix=prefix)
         for name, kind in expected.items():
@@ -148,8 +148,8 @@ def test_values_round_trip_through_the_widgets(app, tmp_path) -> None:
         capture__max_width=1280,
         capture__jpeg_quality=70,
         capture__client_area_only=False,
-        triggers__ask_hotkey="ctrl+alt+k",
-        triggers__ask_min_interval_s=2.5,
+        coach__ask_hotkey="ctrl+alt+k",
+        coach__ask_min_interval_s=2.5,
         app__language="it",
     )
     form = SettingsForm(config, section="capture")
@@ -157,7 +157,7 @@ def test_values_round_trip_through_the_widgets(app, tmp_path) -> None:
     assert form.widgets["jpeg_quality"].value() == 70
     assert form.widgets["client_area_only"].isChecked() is False
 
-    typed = SettingsForm(config, section="triggers")
+    typed = SettingsForm(config, section="coach")
     assert typed.widgets["ask_hotkey"].text() == "ctrl+alt+k"
     assert typed.widgets["ask_min_interval_s"].value() == pytest.approx(2.5)
 

@@ -1127,12 +1127,12 @@ class MainWindow(QWidget):
         )
 
         self.triggers_form = SettingsForm(
-            self.config, section="triggers", translator=self.translator, parent=self
+            self.config, section="coach", translator=self.translator, parent=self
         )
         # What the coach learns belongs to the coaching screen: it is part of how the coach
         # works, not a separate subsystem the player has to go looking for.
         self.learning_form = SettingsForm(
-            self.config, section="learning", translator=self.translator, parent=self
+            self.config, section="coach.learning", translator=self.translator, parent=self
         )
         triggers_page = QWidget(self)
         triggers_layout = QVBoxLayout(triggers_page)
@@ -1174,7 +1174,7 @@ class MainWindow(QWidget):
             parent=triggers_page,
         )
         triggers_layout.addWidget(self.coach_mute_list)
-        learning_title = QLabel(self.translator.text("learning.title"), triggers_page)
+        learning_title = QLabel(self.translator.text("coach.learning.title"), triggers_page)
         learning_title.setObjectName("cardTitle")
         triggers_layout.addWidget(learning_title)
         self.learning_form.setMaximumWidth(640)
@@ -1237,7 +1237,7 @@ class MainWindow(QWidget):
             "memory": memory_page,
             "mcp": self.mcp_settings,
             "prompt": self.prompt_editor,
-            "triggers": self._scrollable(triggers_page),
+            "coach": self._scrollable(triggers_page),
             "theme": self.theme_editor,
             "advanced": advanced_page,
         }
@@ -1468,7 +1468,7 @@ class MainWindow(QWidget):
         """Load what was stored the moment its page is opened, not before."""
         if key == "memory":
             self.memory_browser.refresh()
-        elif key == "triggers":
+        elif key == "coach":
             self.learned_panel.refresh()
 
     def last_advice_record(self) -> dict[str, Any] | None:
@@ -1585,7 +1585,7 @@ class MainWindow(QWidget):
     def _refresh_online_warning(self) -> None:
         profile = self.config.profile()
         online = str(profile.get("context", "singleplayer")) == "online"
-        text = self.translator.text("triggers.online") if online else ""
+        text = self.translator.text("coach.online") if online else ""
         for label in (self.online_warning, self.online_warning_page):
             label.setVisible(online)
             label.setText(text)
@@ -2180,7 +2180,7 @@ class MainWindow(QWidget):
                 self.teach_status.setText(message)
                 return message
             self.teach_input.clear()
-            message = self.translator.text("learning.teach_stored", game=game)
+            message = self.translator.text("coach.learning.teach_stored", game=game)
             self.teach_status.setText(message)
             self._log.info("taught the coach a fact for %s", fact.scope_key)
             return message
@@ -2197,7 +2197,7 @@ class MainWindow(QWidget):
             # The lesson is safe as a fact; only the recallable note is missing, and the
             # sentence says so rather than implying nothing was learned.
             self.teach_input.clear()
-            message = self.translator.text("learning.teach_stored", game=game)
+            message = self.translator.text("coach.learning.teach_stored", game=game)
             self.teach_status.setText(message)
             self._log.info("the lesson was stored as a fact only: %s", exc)
             return message
@@ -2242,7 +2242,7 @@ class MainWindow(QWidget):
 
     def _paused_profiles(self) -> list[str]:
         """Return the profiles whose coach the player paused, as the configuration stores them."""
-        stored = self.config.get("triggers.paused_profiles", []) or []
+        stored = self.config.get("coach.paused_profiles", []) or []
         return [str(name) for name in stored] if isinstance(stored, list) else []
 
     def _remember_pause(self, paused: bool) -> None:
@@ -2250,7 +2250,7 @@ class MainWindow(QWidget):
         names = [name for name in self._paused_profiles() if name != self.config.active_profile]
         if paused:
             names.append(self.config.active_profile)
-        self.config.set("triggers.paused_profiles", names)
+        self.config.set("coach.paused_profiles", names)
         if self.path is None:
             return
         try:
@@ -2319,7 +2319,7 @@ class MainWindow(QWidget):
             return
         if self.config.active_profile in self._paused_profiles():
             return
-        if not bool(self.config.get("triggers.continuous_enabled", False)):
+        if not bool(self.config.get("coach.enabled", False)):
             return
         if bool(self.config.get("app.safe_mode", False)):
             return
@@ -2403,27 +2403,27 @@ class MainWindow(QWidget):
             return {}
         state = trigger.hotkey_state()
         key = {
-            "none": "triggers.hotkey_none",
-            "invalid": "triggers.hotkey_invalid",
-            "unavailable": "triggers.hotkey_unavailable",
-            "refused": "triggers.hotkey_refused",
-            "bound": "triggers.hotkey_bound",
-            "configured": "triggers.hotkey_configured",
+            "none": "coach.hotkey_none",
+            "invalid": "coach.hotkey_invalid",
+            "unavailable": "coach.hotkey_unavailable",
+            "refused": "coach.hotkey_refused",
+            "bound": "coach.hotkey_bound",
+            "configured": "coach.hotkey_configured",
         }[state["state"]]
         hotkey_text = self.translator.text(
             key, combo=state["combo"], reason=state["reason"], backend=state["reason"]
         )
         stop_state = trigger.stop_hotkey_state()
         stop_key = {
-            "none": "triggers.hotkey_none",
-            "invalid": "triggers.hotkey_invalid",
-            "unavailable": "triggers.hotkey_unavailable",
-            "refused": "triggers.hotkey_refused",
-            "bound": "triggers.hotkey_bound",
-            "configured": "triggers.hotkey_configured",
+            "none": "coach.hotkey_none",
+            "invalid": "coach.hotkey_invalid",
+            "unavailable": "coach.hotkey_unavailable",
+            "refused": "coach.hotkey_refused",
+            "bound": "coach.hotkey_bound",
+            "configured": "coach.hotkey_configured",
         }[stop_state["state"]]
         stop_hotkey_text = self.translator.text(
-            "triggers.stop_hotkey_label",
+            "coach.stop_hotkey_label",
             state=self.translator.text(
                 stop_key,
                 combo=stop_state["combo"],
@@ -2434,10 +2434,10 @@ class MainWindow(QWidget):
         status = trigger.continuous.status()
         if status.state == RUNNING:
             key = {
-                "observing": "triggers.continuous_observing",
-                "thinking": "triggers.continuous_thinking",
-                "advising": "triggers.continuous_advising",
-            }.get(status.coaching, "triggers.continuous_armed")
+                "observing": "coach.continuous_observing",
+                "thinking": "coach.continuous_thinking",
+                "advising": "coach.continuous_advising",
+            }.get(status.coaching, "coach.continuous_armed")
             continuous_text = self.translator.text(
                 key,
                 asks=status.asks,
@@ -2446,20 +2446,18 @@ class MainWindow(QWidget):
             )
         elif status.state == PAUSED:
             continuous_text = self.translator.text(
-                "triggers.continuous_paused_reason",
+                "coach.continuous_paused_reason",
                 reason=self.pause_text(status.reason),
                 asks=status.asks,
             )
         elif status.state == STOPPED:
             continuous_text = self.translator.text(
-                "triggers.continuous_stopped", reason=status.reason or "—"
+                "coach.continuous_stopped", reason=status.reason or "—"
             )
         elif status.reason:
-            continuous_text = self.translator.text(
-                "triggers.continuous_refused", reason=status.reason
-            )
+            continuous_text = self.translator.text("coach.continuous_refused", reason=status.reason)
         else:
-            continuous_text = self.translator.text("triggers.continuous_off")
+            continuous_text = self.translator.text("coach.continuous_off")
         self.trigger_hotkey_state.setText(hotkey_text)
         self.trigger_stop_hotkey_state.setText(stop_hotkey_text)
         self.trigger_continuous_state.setText(continuous_text)

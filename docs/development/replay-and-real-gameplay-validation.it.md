@@ -29,7 +29,7 @@ posto del timer, il provider offline `echo` al posto di un modello a pagamento.
 qualsiasi cartella di PNG/JPEG, che è anche il modo in cui si esegue uno smoke test di visione su
 poche immagini. `--fps` è la velocità di riproduzione: una registrazione di cinque minuti a 30 fps
 sono 9000 fotogrammi da `1/30` s, e il ciclo chiede con la cadenza di
-`triggers.continuous_interval_s`.
+`coach.tick_interval_s`.
 
 La stessa esecuzione è raggiungibile dal binario, cioè da una build pacchettizzata senza
 checkout:

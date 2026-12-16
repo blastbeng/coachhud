@@ -455,6 +455,150 @@ Estado das ferramentas: {notes}</translation>
         <translation>Canais de entrega</translation>
     </message>
     <message>
+        <source>coach.continuous_advising</source>
+        <translation>O modo contínuo acabou de aconselhar; {asks} conselhos dados.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_armed</source>
+        <translation>O modo contínuo está armado; ele fala quando a tela muda. {asks} conselhos dados.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_observing</source>
+        <translation>O modo contínuo está observando a janela: {asks} conselhos dados, {suppressed} duplicados suprimidos, {dropped} ticks descartados.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_off</source>
+        <translation>O modo contínuo está desligado.</translation>
+    </message>
+    <message>
+        <source>coach.continuous_paused_reason</source>
+        <translation>O modo contínuo está em pausa: {reason} ({asks} conselhos até agora).</translation>
+    </message>
+    <message>
+        <source>coach.continuous_refused</source>
+        <translation>O modo contínuo não pode iniciar: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.continuous_stopped</source>
+        <translation>O modo contínuo parou: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.continuous_thinking</source>
+        <translation>O modo contínuo está olhando a tela; {asks} conselhos dados.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_bound</source>
+        <translation>O atalho {combo} está registrado via {backend}.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_configured</source>
+        <translation>O atalho {combo} está configurado para {backend}; ele é registrado ao abrir a janela.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_invalid</source>
+        <translation>O atalho configurado é inválido: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_none</source>
+        <translation>Nenhum atalho configurado: o botão Perguntar agora funciona sempre.</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_refused</source>
+        <translation>O atalho {combo} foi recusado: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.hotkey_unavailable</source>
+        <translation>O atalho {combo} está configurado mas indisponível aqui: {reason}</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_age</source>
+        <translation>Idade</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_fact</source>
+        <translation>Fato</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_scope</source>
+        <translation>Escopo</translation>
+    </message>
+    <message>
+        <source>coach.learning.column_source</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>coach.learning.empty</source>
+        <translation>Nada aprendido ainda. Uma correção sua, ou algo que o rastreador estabeleceu entre quadros, aparece aqui.</translation>
+    </message>
+    <message>
+        <source>coach.learning.filter</source>
+        <translation>Filtrar os fatos mostrados abaixo</translation>
+    </message>
+    <message>
+        <source>coach.learning.forget_scope</source>
+        <translation>Esquecer para sempre cada fato deste escopo.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten</source>
+        <translation>Esquecidos: {count} fatos.</translation>
+    </message>
+    <message>
+        <source>coach.learning.forgotten_one</source>
+        <translation>Esquecidos: {count} fato.</translation>
+    </message>
+    <message>
+        <source>coach.learning.no_selection</source>
+        <translation>Selecione um fato primeiro.</translation>
+    </message>
+    <message>
+        <source>coach.learning.panel_hint</source>
+        <translation>Cada fato que o coach carrega sobre este jogo e esta sessão, com a fonte e a idade. Edite um, esqueça um ou esqueça um escopo inteiro: o próximo prompt lê o que restou.</translation>
+    </message>
+    <message>
+        <source>coach.learning.panel_title</source>
+        <translation>O que o coach aprendeu</translation>
+    </message>
+    <message>
+        <source>coach.learning.save</source>
+        <translation>Salvar o novo valor</translation>
+    </message>
+    <message>
+        <source>coach.learning.saved</source>
+        <translation>Atualizado: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_all</source>
+        <translation>Os dois escopos</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_game</source>
+        <translation>Este jogo</translation>
+    </message>
+    <message>
+        <source>coach.learning.scope_session</source>
+        <translation>Esta sessão</translation>
+    </message>
+    <message>
+        <source>coach.learning.shown</source>
+        <translation>{shown} exibidos; {stats}</translation>
+    </message>
+    <message>
+        <source>coach.learning.teach_stored</source>
+        <translation>Aprendido para {game}: o coach não vai repetir isso.</translation>
+    </message>
+    <message>
+        <source>coach.learning.title</source>
+        <translation>Aprendizado</translation>
+    </message>
+    <message>
+        <source>coach.learning.unavailable</source>
+        <translation>Não foi possível ler os fatos aprendidos: {detail}</translation>
+    </message>
+    <message>
+        <source>coach.online</source>
+        <translation>Este perfil está marcado como online: o coach continua lendo a tela durante uma partida ao vivo. O aplicativo não joga por você e os termos do jogo continuam sendo sua responsabilidade.</translation>
+    </message>
+    <message>
         <source>coach.pause.budget</source>
         <translation>orçamento esgotado</translation>
     </message>
@@ -513,6 +657,10 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>coach.stop</source>
         <translation>Parar o coach</translation>
+    </message>
+    <message>
+        <source>coach.stop_hotkey_label</source>
+        <translation>Silenciar a voz: {state}</translation>
     </message>
     <message>
         <source>common.add</source>
@@ -621,6 +769,102 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>field.capture.target_title_regex.label</source>
         <translation>Regex do título</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_min_gap_s.label</source>
+        <translation>Intervalo mínimo entre conselhos (segundos)</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_per_hour.label</source>
+        <translation>Conselhos por hora</translation>
+    </message>
+    <message>
+        <source>field.coach.advice_per_minute.label</source>
+        <translation>Conselhos por minuto</translation>
+    </message>
+    <message>
+        <source>field.coach.ask_hotkey.label</source>
+        <translation>Atalho para perguntar</translation>
+    </message>
+    <message>
+        <source>field.coach.ask_min_interval_s.label</source>
+        <translation>Intervalo mínimo entre perguntas (segundos)</translation>
+    </message>
+    <message>
+        <source>field.coach.change_threshold.label</source>
+        <translation>Limiar de mudança</translation>
+    </message>
+    <message>
+        <source>field.coach.enabled.label</source>
+        <translation>Ativo</translation>
+    </message>
+    <message>
+        <source>field.coach.fingerprint_ttl_s.label</source>
+        <translation>Duração da impressão de um conselho (segundos)</translation>
+    </message>
+    <message>
+        <source>field.coach.frames_per_minute.label</source>
+        <translation>Quadros por minuto</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.correction_prompts.label</source>
+        <translation>Pedidos de correção</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.db_path.label</source>
+        <translation>Caminho do BD</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.enabled.label</source>
+        <translation>Ativo</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.game_fact_cap.label</source>
+        <translation>Limite de fatos por jogo</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.prompt_facts.label</source>
+        <translation>Fatos no prompt</translation>
+    </message>
+    <message>
+        <source>field.coach.learning.session_ttl_days.label</source>
+        <translation>Duração da sessão (dias)</translation>
+    </message>
+    <message>
+        <source>field.coach.max_asks.label</source>
+        <translation>Conselhos máximos</translation>
+    </message>
+    <message>
+        <source>field.coach.observation_window.label</source>
+        <translation>Janela de observação</translation>
+    </message>
+    <message>
+        <source>field.coach.paused_profiles.label</source>
+        <translation>Perfis em pausa</translation>
+    </message>
+    <message>
+        <source>field.coach.session_persist.label</source>
+        <translation>Gravar a sessão no disco</translation>
+    </message>
+    <message>
+        <source>field.coach.stop_hotkey.label</source>
+        <translation>Atalho de parada</translation>
+    </message>
+    <message>
+        <source>field.coach.stop_on_error.label</source>
+        <translation>Parar em caso de erro</translation>
+    </message>
+    <message>
+        <source>field.coach.stuck_after_s.label</source>
+        <translation>Parado após (segundos)</translation>
+    </message>
+    <message>
+        <source>field.coach.tick_interval_s.label</source>
+        <translation>Intervalo entre duas olhadas (segundos)</translation>
+    </message>
+    <message>
+        <source>field.coach.warmup_frames.label</source>
+        <translation>Quadros de aquecimento</translation>
     </message>
     <message>
         <source>field.delivery.clipboard_copy.label</source>
@@ -795,34 +1039,6 @@ Estado das ferramentas: {notes}</translation>
         <translation>Volume</translation>
     </message>
     <message>
-        <source>field.learning.correction_prompts.label</source>
-        <translation>Pedidos de correção</translation>
-    </message>
-    <message>
-        <source>field.learning.db_path.label</source>
-        <translation>Caminho do BD</translation>
-    </message>
-    <message>
-        <source>field.learning.enabled.label</source>
-        <translation>Ativo</translation>
-    </message>
-    <message>
-        <source>field.learning.game_fact_cap.label</source>
-        <translation>Limite de fatos por jogo</translation>
-    </message>
-    <message>
-        <source>field.learning.prompt_facts.label</source>
-        <translation>Fatos no prompt</translation>
-    </message>
-    <message>
-        <source>field.learning.session_persist.label</source>
-        <translation>Salvar a sessão</translation>
-    </message>
-    <message>
-        <source>field.learning.session_ttl_days.label</source>
-        <translation>Duração da sessão (dias)</translation>
-    </message>
-    <message>
         <source>field.llamacpp.binary_mode.label</source>
         <translation>Modo do binário</translation>
     </message>
@@ -917,74 +1133,6 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>field.provider.vision.label</source>
         <translation>Visão</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_min_gap_s.label</source>
-        <translation>Intervalo mínimo entre conselhos (segundos)</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_per_hour.label</source>
-        <translation>Conselhos por hora</translation>
-    </message>
-    <message>
-        <source>field.triggers.advice_per_minute.label</source>
-        <translation>Conselhos por minuto</translation>
-    </message>
-    <message>
-        <source>field.triggers.ask_hotkey.label</source>
-        <translation>Atalho para perguntar</translation>
-    </message>
-    <message>
-        <source>field.triggers.ask_min_interval_s.label</source>
-        <translation>Intervalo mínimo entre perguntas (segundos)</translation>
-    </message>
-    <message>
-        <source>field.triggers.change_threshold.label</source>
-        <translation>Limiar de mudança</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_enabled.label</source>
-        <translation>Coach contínuo ativo</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_interval_s.label</source>
-        <translation>Intervalo do coach contínuo (segundos)</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_max_asks.label</source>
-        <translation>Conselhos máximos do coach contínuo</translation>
-    </message>
-    <message>
-        <source>field.triggers.continuous_stop_on_error.label</source>
-        <translation>Parar o coach contínuo em caso de erro</translation>
-    </message>
-    <message>
-        <source>field.triggers.fingerprint_ttl_s.label</source>
-        <translation>Duração da impressão de um conselho (segundos)</translation>
-    </message>
-    <message>
-        <source>field.triggers.frames_per_minute.label</source>
-        <translation>Quadros por minuto</translation>
-    </message>
-    <message>
-        <source>field.triggers.observation_window.label</source>
-        <translation>Janela de observação</translation>
-    </message>
-    <message>
-        <source>field.triggers.paused_profiles.label</source>
-        <translation>Perfis em pausa</translation>
-    </message>
-    <message>
-        <source>field.triggers.stop_hotkey.label</source>
-        <translation>Atalho de parada</translation>
-    </message>
-    <message>
-        <source>field.triggers.stuck_after_s.label</source>
-        <translation>Parado após (segundos)</translation>
-    </message>
-    <message>
-        <source>field.triggers.warmup_frames.label</source>
-        <translation>Quadros de aquecimento</translation>
     </message>
     <message>
         <source>form.list_hint</source>
@@ -1185,90 +1333,6 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>home.window</source>
         <translation>Janela anexada</translation>
-    </message>
-    <message>
-        <source>learning.column_age</source>
-        <translation>Idade</translation>
-    </message>
-    <message>
-        <source>learning.column_fact</source>
-        <translation>Fato</translation>
-    </message>
-    <message>
-        <source>learning.column_scope</source>
-        <translation>Escopo</translation>
-    </message>
-    <message>
-        <source>learning.column_source</source>
-        <translation>Fonte</translation>
-    </message>
-    <message>
-        <source>learning.empty</source>
-        <translation>Nada aprendido ainda. Uma correção sua, ou algo que o rastreador estabeleceu entre quadros, aparece aqui.</translation>
-    </message>
-    <message>
-        <source>learning.filter</source>
-        <translation>Filtrar os fatos mostrados abaixo</translation>
-    </message>
-    <message>
-        <source>learning.forget_scope</source>
-        <translation>Esquecer para sempre cada fato deste escopo.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten</source>
-        <translation>Esquecidos: {count} fatos.</translation>
-    </message>
-    <message>
-        <source>learning.forgotten_one</source>
-        <translation>Esquecidos: {count} fato.</translation>
-    </message>
-    <message>
-        <source>learning.no_selection</source>
-        <translation>Selecione um fato primeiro.</translation>
-    </message>
-    <message>
-        <source>learning.panel_hint</source>
-        <translation>Cada fato que o coach carrega sobre este jogo e esta sessão, com a fonte e a idade. Edite um, esqueça um ou esqueça um escopo inteiro: o próximo prompt lê o que restou.</translation>
-    </message>
-    <message>
-        <source>learning.panel_title</source>
-        <translation>O que o coach aprendeu</translation>
-    </message>
-    <message>
-        <source>learning.save</source>
-        <translation>Salvar o novo valor</translation>
-    </message>
-    <message>
-        <source>learning.saved</source>
-        <translation>Atualizado: {key} = {value}.</translation>
-    </message>
-    <message>
-        <source>learning.scope_all</source>
-        <translation>Os dois escopos</translation>
-    </message>
-    <message>
-        <source>learning.scope_game</source>
-        <translation>Este jogo</translation>
-    </message>
-    <message>
-        <source>learning.scope_session</source>
-        <translation>Esta sessão</translation>
-    </message>
-    <message>
-        <source>learning.shown</source>
-        <translation>{shown} exibidos; {stats}</translation>
-    </message>
-    <message>
-        <source>learning.teach_stored</source>
-        <translation>Aprendido para {game}: o coach não vai repetir isso.</translation>
-    </message>
-    <message>
-        <source>learning.title</source>
-        <translation>Aprendizado</translation>
-    </message>
-    <message>
-        <source>learning.unavailable</source>
-        <translation>Não foi possível ler os fatos aprendidos: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>
@@ -3135,6 +3199,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Janela</translation>
     </message>
     <message>
+        <source>tab.coach</source>
+        <translation>Treino</translation>
+    </message>
+    <message>
         <source>tab.language</source>
         <translation>Idioma</translation>
     </message>
@@ -3179,10 +3247,6 @@ Estado das ferramentas: {notes}</translation>
         <translation>Tema</translation>
     </message>
     <message>
-        <source>tab.triggers</source>
-        <translation>Gatilhos</translation>
-    </message>
-    <message>
         <source>tab.voice</source>
         <translation>Voz</translation>
     </message>
@@ -3225,70 +3289,6 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>theme.tokens</source>
         <translation>Tokens de cor</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_advising</source>
-        <translation>O modo contínuo acabou de aconselhar; {asks} conselhos dados.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_armed</source>
-        <translation>O modo contínuo está armado; ele fala quando a tela muda. {asks} conselhos dados.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_observing</source>
-        <translation>O modo contínuo está observando a janela: {asks} conselhos dados, {suppressed} duplicados suprimidos, {dropped} ticks descartados.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_off</source>
-        <translation>O modo contínuo está desligado.</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_paused_reason</source>
-        <translation>O modo contínuo está em pausa: {reason} ({asks} conselhos até agora).</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_refused</source>
-        <translation>O modo contínuo não pode iniciar: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_stopped</source>
-        <translation>O modo contínuo parou: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.continuous_thinking</source>
-        <translation>O modo contínuo está olhando a tela; {asks} conselhos dados.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_bound</source>
-        <translation>O atalho {combo} está registrado via {backend}.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_configured</source>
-        <translation>O atalho {combo} está configurado para {backend}; ele é registrado ao abrir a janela.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_invalid</source>
-        <translation>O atalho configurado é inválido: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_none</source>
-        <translation>Nenhum atalho configurado: o botão Perguntar agora funciona sempre.</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_refused</source>
-        <translation>O atalho {combo} foi recusado: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.hotkey_unavailable</source>
-        <translation>O atalho {combo} está configurado mas indisponível aqui: {reason}</translation>
-    </message>
-    <message>
-        <source>triggers.online</source>
-        <translation>Este perfil está marcado como online: o coach continua lendo a tela durante uma partida ao vivo. O aplicativo não joga por você e os termos do jogo continuam sendo sua responsabilidade.</translation>
-    </message>
-    <message>
-        <source>triggers.stop_hotkey_label</source>
-        <translation>Silenciar a voz: {state}</translation>
     </message>
     <message>
         <source>unit.bytes</source>

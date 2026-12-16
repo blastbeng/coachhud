@@ -229,13 +229,22 @@ def check_links() -> list[Problem]:
 
 
 def _config_paths() -> set[str]:
-    """Every dotted configuration path the schema knows, one entry per field."""
+    """Every dotted configuration path the schema knows, one entry per field.
+
+    A nested table (``coach.learning``) contributes its sub-keys as well, so a page that
+    documents ``coach.learning.enabled`` is checked against the schema like any other key.
+    """
     from coachhud.config.schema import PROFILE_FIELDS, SECTIONS, TOP_LEVEL_KEYS
+
+    def add(fields, prefix: str) -> None:
+        for field in fields:
+            paths.add(f"{prefix}{field.name}")
+            if field.kind == "table" and field.fields:
+                add(field.fields, f"{prefix}{field.name}.")
 
     paths: set[str] = set(TOP_LEVEL_KEYS)
     for section in SECTIONS:
-        for field in section.fields:
-            paths.add(f"{section.name}.{field.name}")
+        add(section.fields, f"{section.name}.")
     for field in PROFILE_FIELDS:
         paths.add(f"profiles.{field.name}")
     return paths

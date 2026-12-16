@@ -54,7 +54,7 @@ def make_config(tmp_path: Path, *, game: str = "Path of Exile 2") -> Config:
     config.set("capture.backend", "fake")
     config.set("pipeline.history_turns", 0)
     config.set("pipeline.log_requests", False)
-    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     config.set("profiles.default.game", game)
     config.require_valid()
     return config
@@ -260,7 +260,7 @@ def test_learning_off_rejects_nothing(tmp_path) -> None:
     advice = "Push the lane first, then recall to the fountain."
     facts.learn(facts.rejection_key(advice), advice[:120], scope=SCOPE_GAME)
     facts.close()
-    config.set("learning.enabled", False)
+    config.set("coach.learning.enabled", False)
     config.require_valid()
     provider = ScriptedProvider(advice)
     pipeline = make_pipeline(config, provider)
@@ -355,7 +355,7 @@ def test_forget_removes_the_fact_from_the_next_prompt(tmp_path) -> None:
 
 def test_learning_off_contributes_nothing(tmp_path) -> None:
     config = make_config(tmp_path)
-    config.set("learning.enabled", False)
+    config.set("coach.learning.enabled", False)
     config.require_valid()
     assert learning_enabled(config) is False
     store = FactStore(config)
@@ -379,7 +379,7 @@ def test_session_facts_stay_in_memory_unless_the_player_asks_to_persist(tmp_path
     store.close()
     assert FactStore(config).facts(scope=SCOPE_SESSION) == []
 
-    config.set("learning.session_persist", True)
+    config.set("coach.session_persist", True)
     config.require_valid()
     keeping = FactStore(config)
     keeping.observe("entity.tracked:blob-2", "same object since t0")
@@ -391,7 +391,7 @@ def test_session_facts_stay_in_memory_unless_the_player_asks_to_persist(tmp_path
 
 def test_the_game_cap_drops_the_weakest_facts_first(tmp_path) -> None:
     config = make_config(tmp_path)
-    config.set("learning.game_fact_cap", 3)
+    config.set("coach.learning.game_fact_cap", 3)
     config.require_valid()
     store = FactStore(config)
     store.learn("note:keep-1", "first", scope=SCOPE_GAME, weight=3.0)
@@ -406,7 +406,7 @@ def test_the_game_cap_drops_the_weakest_facts_first(tmp_path) -> None:
 
 def test_the_prompt_block_is_bounded_and_strongest_first(tmp_path) -> None:
     config = make_config(tmp_path)
-    config.set("learning.prompt_facts", 2)
+    config.set("coach.learning.prompt_facts", 2)
     config.require_valid()
     store = FactStore(config)
     store.learn("note:weak", "weak", scope=SCOPE_GAME, weight=0.2)
@@ -490,7 +490,7 @@ def test_the_cli_refuses_a_game_that_is_not_a_profile(tmp_path, capsys) -> None:
 
 def test_the_cli_reports_learning_off_as_a_skip(tmp_path, capsys) -> None:
     config = make_config(tmp_path)
-    config.set("learning.enabled", False)
+    config.set("coach.learning.enabled", False)
     path = config.save(tmp_path / "config.toml")
 
     assert main(["--config", str(path), "--learned"]) == EXIT_PENDING

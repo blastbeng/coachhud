@@ -109,7 +109,7 @@ def field_label(
     ``Translator.text`` hands back the key itself when neither the language nor the English
     catalogue knows it, which is exactly the signal needed: a key that came back unchanged
     means "not translated yet", and the row falls back to :func:`humanised` instead of
-    showing ``field.triggers.warmup_frames.label`` to a player.
+    showing ``field.coach.warmup_frames.label`` to a player.
     """
     key = field_key(section, field.name)
     text = translator.text(key)

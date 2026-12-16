@@ -49,7 +49,7 @@ def _qt_app(app):
 
 def make_config(tmp_path: Path, *, game: str = "Path of Exile 2") -> Config:
     config = Config.defaults()
-    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     config.set("profiles.default.game", game)
     config.require_valid()
     return config
@@ -381,5 +381,5 @@ def test_an_empty_learned_list_says_so_instead_of_showing_nothing(widgets) -> No
     _panel, learned, _facts, _history = widgets
     learned.refresh()
     assert learned.table.rowCount() == 0
-    assert learned.status.text() == make_translator("en").text("learning.empty")
+    assert learned.status.text() == make_translator("en").text("coach.learning.empty")
     assert learned.save_button.isEnabled() is False

@@ -13,7 +13,7 @@ from __future__ import annotations
 #: Group label key, then the section keys it holds, in the order a user thinks about them.
 SECTION_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("settings.group.general", ("profiles", "language", "theme", "capture")),
-    ("settings.group.answer", ("provider", "local_model", "prompt", "triggers")),
+    ("settings.group.answer", ("provider", "local_model", "prompt", "coach")),
     ("settings.group.look", ("overlay", "popup", "voice")),
     ("settings.group.tools", ("search", "memory", "mcp")),
     ("settings.group.advanced", ("advanced",)),

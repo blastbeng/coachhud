@@ -270,7 +270,7 @@ def _check_triggers(config: Config) -> Result:
     from coachhud.triggers import describe_triggers
 
     attached = not Identity.from_config(config).empty
-    return Result(PASS, "triggers", describe_triggers(config, attached=lambda: attached))
+    return Result(PASS, "coach", describe_triggers(config, attached=lambda: attached))
 
 
 def _check_delivery(config: Config) -> Result:
@@ -443,10 +443,10 @@ def _check_learning(config: Config) -> Result:
     from coachhud.security.redaction import redact
 
     if not learning_enabled(config):
-        return Result(SKIP, "learning", "disabled in the config (learning.enabled = false)")
-    configured = str(config.get("learning.db_path", "") or "").strip()
+        return Result(SKIP, "learning", "disabled in the config (coach.learning.enabled = false)")
+    configured = str(config.get("coach.learning.db_path", "") or "").strip()
     path = Path(configured).expanduser() if configured else learning_db_path()
-    carry = int(config.get("learning.prompt_facts", 12) or 0)
+    carry = int(config.get("coach.learning.prompt_facts", 12) or 0)
     if not path.exists():
         return Result(
             PASS,

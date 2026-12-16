@@ -194,7 +194,7 @@ def test_enabled_memory_reports_its_store(tmp_path) -> None:
 
 def test_learning_reports_what_was_learned_without_creating_a_store(tmp_path) -> None:
     config = Config.defaults()
-    config.set("learning.db_path", str(tmp_path / "learning.db"))
+    config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
     config.require_valid()
     code, output = _lines(config)
     assert code == 0
@@ -217,12 +217,13 @@ def test_learning_reports_what_was_learned_without_creating_a_store(tmp_path) ->
 
 def test_learning_off_is_skipped_and_says_why(tmp_path) -> None:
     config = Config.defaults()
-    config.set("learning.enabled", False)
+    config.set("coach.learning.enabled", False)
     config.require_valid()
     code, output = _lines(config)
     assert code == 0
     assert any(
-        line.startswith("SKIP learning: disabled") and "learning.enabled" in line for line in output
+        line.startswith("SKIP learning: disabled") and "coach.learning.enabled" in line
+        for line in output
     )
 
 

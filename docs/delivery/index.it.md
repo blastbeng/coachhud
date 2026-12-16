@@ -43,7 +43,7 @@ channels = ["panel", "tts"]
 coach_muted = ["tts"]   # la voce parla solo quando chiedi tu
 ```
 
-La stessa lista è una checklist nella pagina *Trigger*, accanto all'interruttore del continuo,
+La stessa lista è una checklist nella pagina *Coach*, accanto all'interruttore del continuo,
 perché il coach vive lì. Vuota significa "il coach può parlare ovunque", quindi un canale che
 attivi dopo non resta mai fuori per sbaglio.
 

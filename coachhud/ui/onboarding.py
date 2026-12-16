@@ -626,16 +626,16 @@ class OnboardingWizard(QDialog):
 
         self.interval = QSpinBox(cadence)
         self.interval.setObjectName("onboardingInterval")
-        self.interval.setRange(*key_bounds("triggers", "continuous_interval_s"))
-        self.interval.setValue(int(effective.get("triggers.continuous_interval_s", 4) or 4))
+        self.interval.setRange(*key_bounds("coach", "tick_interval_s"))
+        self.interval.setValue(int(effective.get("coach.tick_interval_s", 4) or 4))
         interval_label = QLabel(self.translator.text("onboarding.delivery.interval"), cadence)
         interval_label.setWordWrap(True)
         interval_label.setBuddy(self.interval)
 
         self.gap = QSpinBox(cadence)
         self.gap.setObjectName("onboardingGap")
-        self.gap.setRange(*key_bounds("triggers", "advice_min_gap_s"))
-        self.gap.setValue(int(effective.get("triggers.advice_min_gap_s", 45) or 45))
+        self.gap.setRange(*key_bounds("coach", "advice_min_gap_s"))
+        self.gap.setValue(int(effective.get("coach.advice_min_gap_s", 45) or 45))
         gap_label = QLabel(self.translator.text("onboarding.delivery.gap"), cadence)
         gap_label.setWordWrap(True)
         gap_label.setBuddy(self.gap)
@@ -1132,8 +1132,8 @@ class OnboardingWizard(QDialog):
         # Cadence is a coaching key, not a delivery one, but it is answered on the delivery
         # step: the pace of the advice belongs with the place it appears, and a first run
         # that leaves it alone keeps the factory values it was shown.
-        target.set("triggers.continuous_interval_s", self.interval.value())
-        target.set("triggers.advice_min_gap_s", self.gap.value())
+        target.set("coach.tick_interval_s", self.interval.value())
+        target.set("coach.advice_min_gap_s", self.gap.value())
         if not target.get("app.safe_mode"):
             target.set("search.enabled", self.search.isChecked())
             # The guided field is the one place a fresh install can give search a backend:

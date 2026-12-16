@@ -176,20 +176,20 @@ def test_named_keys_map_to_their_virtual_codes() -> None:
 
 def test_config_accepts_a_valid_hotkey_and_rejects_an_invalid_one() -> None:
     config = Config.defaults()
-    config.set("triggers.ask_hotkey", "Ctrl+Alt+H")
+    config.set("coach.ask_hotkey", "Ctrl+Alt+H")
     config.require_valid()
-    assert config.get("triggers.ask_hotkey") == "Ctrl+Alt+H"
+    assert config.get("coach.ask_hotkey") == "Ctrl+Alt+H"
 
     bad = Config.defaults()
-    bad.set("triggers.ask_hotkey", "Ctrl+NotAKey")
+    bad.set("coach.ask_hotkey", "Ctrl+NotAKey")
     with pytest.raises(ConfigError) as error:
         bad.require_valid()
-    assert "triggers.ask_hotkey" in str(error.value)
+    assert "coach.ask_hotkey" in str(error.value)
 
 
 def test_config_rejects_a_plain_key_as_a_hotkey() -> None:
     config = Config.defaults()
-    config.set("triggers.ask_hotkey", "H")
+    config.set("coach.ask_hotkey", "H")
     with pytest.raises(ConfigError) as error:
         config.require_valid()
     assert "plain key" in str(error.value)
@@ -197,11 +197,11 @@ def test_config_rejects_a_plain_key_as_a_hotkey() -> None:
 
 def test_config_defaults_start_the_coach_and_leave_the_hotkey_off() -> None:
     config = Config.defaults()
-    assert config.get("triggers.ask_hotkey") == ""
+    assert config.get("coach.ask_hotkey") == ""
     # The coach is the product: it is on out of the box, and the window switches it off.
-    assert config.get("triggers.continuous_enabled") is True
+    assert config.get("coach.enabled") is True
     # 0 means the coach never stops on its own: only the player or a typed pause ends it.
-    assert config.get("triggers.continuous_max_asks") == 0
+    assert config.get("coach.max_asks") == 0
 
 
 # ----------------------------------------------------------------- coordinator
@@ -454,7 +454,7 @@ def test_the_threaded_timer_asks_once_and_stops_cleanly() -> None:
 
 def test_controller_binds_and_releases_the_hotkey() -> None:
     asked: list[str] = []
-    config = make_config(triggers__ask_hotkey="Ctrl+Alt+H", triggers__ask_min_interval_s=0)
+    config = make_config(coach__ask_hotkey="Ctrl+Alt+H", coach__ask_min_interval_s=0)
     recorder = RecordingHotkey()
     controller = TriggerController(
         config, asked.append, attached=lambda: True, hotkey_backend=recorder
@@ -475,7 +475,7 @@ def test_controller_binds_and_releases_the_hotkey() -> None:
 
 def test_controller_survives_a_backend_that_refuses_the_hotkey() -> None:
     asked: list[str] = []
-    config = make_config(triggers__ask_hotkey="F9")
+    config = make_config(coach__ask_hotkey="F9")
     controller = TriggerController(
         config,
         asked.append,
@@ -492,7 +492,7 @@ def test_controller_survives_a_backend_that_refuses_the_hotkey() -> None:
 def test_controller_reports_an_invalid_hotkey_without_breaking_ask_now() -> None:
     asked: list[str] = []
     config = Config.defaults()  # valid on its own, mutated to exercise the guard
-    config.data["triggers"]["ask_hotkey"] = "Ctrl+Nope"
+    config.data["coach"]["ask_hotkey"] = "Ctrl+Nope"
     controller = TriggerController(
         config, asked.append, attached=lambda: True, hotkey_backend=RecordingHotkey()
     )
@@ -505,7 +505,7 @@ def test_controller_reports_an_invalid_hotkey_without_breaking_ask_now() -> None
 
 def test_controller_starts_continuous_mode_only_when_enabled() -> None:
     asked: list[str] = []
-    config = make_config(triggers__continuous_enabled=True, triggers__ask_min_interval_s=0)
+    config = make_config(coach__enabled=True, coach__ask_min_interval_s=0)
     controller = TriggerController(
         config, asked.append, attached=lambda: True, hotkey_backend=RecordingHotkey()
     )
@@ -516,10 +516,10 @@ def test_controller_starts_continuous_mode_only_when_enabled() -> None:
 
 
 def test_controller_on_an_online_profile_runs_the_coach_and_warns() -> None:
-    config = make_config(profiles__default__context="online", triggers__continuous_enabled=True)
+    config = make_config(profiles__default__context="online", coach__enabled=True)
     controller = TriggerController(config, lambda question: None, attached=lambda: True)
     # The profile no longer switches the coach off; the window shows the risk instead.
-    assert config.effective().get("triggers.continuous_enabled") is True
+    assert config.effective().get("coach.enabled") is True
     assert controller.continuous.refusal() == ""
     assert controller.continuous.warning() == ONLINE_WARNING
     assert controller.continuous.start("").accepted
@@ -527,7 +527,7 @@ def test_controller_on_an_online_profile_runs_the_coach_and_warns() -> None:
 
 
 def test_the_default_attachment_probe_follows_the_stored_identity() -> None:
-    config = make_config(triggers__ask_min_interval_s=0)
+    config = make_config(coach__ask_min_interval_s=0)
     controller = TriggerController(config, lambda question: None)
     assert not controller.ask_now("nobody there").accepted
     config.set("capture.target_process", "fakegame")
@@ -536,7 +536,7 @@ def test_the_default_attachment_probe_follows_the_stored_identity() -> None:
 
 
 def test_controller_status_and_description_are_printable() -> None:
-    config = make_config(triggers__ask_hotkey="F8", triggers__continuous_enabled=True)
+    config = make_config(coach__ask_hotkey="F8", coach__enabled=True)
     controller = TriggerController(
         config,
         lambda question: None,
@@ -558,7 +558,7 @@ def test_controller_status_and_description_are_printable() -> None:
 
 
 def test_the_stop_accelerator_silences_the_voice_on_its_own_backend() -> None:
-    config = make_config(triggers__stop_hotkey="Ctrl+Alt+S")
+    config = make_config(coach__stop_hotkey="Ctrl+Alt+S")
     ask_backend = RecordingHotkey()
     stop_backend = RecordingHotkey()
     stopped: list[int] = []
@@ -588,7 +588,7 @@ def test_the_stop_accelerator_silences_the_voice_on_its_own_backend() -> None:
 
 
 def test_no_stop_hotkey_means_the_stop_control_only() -> None:
-    config = make_config(triggers__ask_hotkey="Ctrl+Alt+H")
+    config = make_config(coach__ask_hotkey="Ctrl+Alt+H")
     stop_backend = RecordingHotkey()
     controller = TriggerController(
         config,
@@ -607,7 +607,7 @@ def test_no_stop_hotkey_means_the_stop_control_only() -> None:
 
 def test_an_invalid_stop_hotkey_is_reported_and_ask_now_still_works() -> None:
     config = Config.defaults()
-    config.data["triggers"]["stop_hotkey"] = "Ctrl+Nope"
+    config.data["coach"]["stop_hotkey"] = "Ctrl+Nope"
     stop_backend = RecordingHotkey()
     controller = TriggerController(
         config,
@@ -625,7 +625,7 @@ def test_an_invalid_stop_hotkey_is_reported_and_ask_now_still_works() -> None:
 
 
 def test_a_stop_hotkey_without_a_voice_channel_binds_nothing() -> None:
-    config = make_config(triggers__stop_hotkey="F10")
+    config = make_config(coach__stop_hotkey="F10")
     stop_backend = RecordingHotkey()
     controller = TriggerController(
         config,
@@ -640,7 +640,7 @@ def test_a_stop_hotkey_without_a_voice_channel_binds_nothing() -> None:
 
 
 def test_the_doctor_line_names_the_stop_accelerator() -> None:
-    config = make_config(triggers__stop_hotkey="Ctrl+Alt+S")
+    config = make_config(coach__stop_hotkey="Ctrl+Alt+S")
     line = describe_triggers(config)
     assert "stop hotkey: Ctrl+Alt+S" in line
     assert "stop hotkey: none configured" in describe_triggers(Config.defaults())

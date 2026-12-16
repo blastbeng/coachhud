@@ -10,14 +10,14 @@ The rules, in the order they are applied:
   moment to coach: the first frames are observed and nothing is said until the screen has
   produced at least one meaningful change.
 * **Change** — a downscaled grayscale thumbnail of the frame is compared with the previous
-  one. Under ``triggers.change_threshold`` the screen is considered static and the coach is
+  one. Under ``coach.change_threshold`` the screen is considered static and the coach is
   silent; a static screen for long enough is reported as *stuck*, which is information, not
   an excuse to talk.
-* **Cooldown** — a floor on how often the coach speaks (``triggers.advice_min_gap_s``) plus a
+* **Cooldown** — a floor on how often the coach speaks (``coach.advice_min_gap_s``) plus a
   per-minute and per-hour ceiling, so a fast-changing scene cannot turn the coach into a
   commentator.
 * **Dedupe** — every advice is fingerprinted; the same advice inside
-  ``triggers.fingerprint_ttl_s`` is suppressed before it reaches any channel.
+  ``coach.fingerprint_ttl_s`` is suppressed before it reaches any channel.
 * **Typed pauses** — paused is a state with a reason the UI shows, never a stale "thinking".
   The reasons are the ones the product promises: user, target lost, exclusive fullscreen,
   provider unreachable (with a retry delay), budget exhausted, safe-mode, model unloaded and
@@ -246,14 +246,14 @@ class CoachingPolicy:
     def from_config(
         cls, config: object, clock: Callable[[], float] = time.monotonic
     ) -> CoachingPolicy:
-        """Build the policy from the ``triggers`` section, with the shipped defaults."""
+        """Build the policy from the ``coach`` section, with the shipped defaults."""
 
         def value(key: str, default: object) -> object:
             getter = getattr(config, "get", None)
-            return getter(f"triggers.{key}", default) if callable(getter) else default
+            return getter(f"coach.{key}", default) if callable(getter) else default
 
         policy = cls(
-            tick_interval_s=float(value("continuous_interval_s", 4)),
+            tick_interval_s=float(value("tick_interval_s", 4)),
             change_threshold=float(value("change_threshold", 0.02)),
             min_gap_s=float(value("advice_min_gap_s", 45)),
             per_minute=int(value("advice_per_minute", 6)),

@@ -479,7 +479,7 @@ def test_ask_now_works_when_the_desktop_refuses_the_shortcut() -> None:
     )
     backend = PortalHotkeyBackend(connect=_connect(bus), timeout=5.0)
     config = Config.defaults()
-    config.set("triggers.ask_hotkey", "Ctrl+Alt+H")
+    config.set("coach.ask_hotkey", "Ctrl+Alt+H")
     asked: list[str] = []
     controller = TriggerController(
         config,

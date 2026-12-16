@@ -27,7 +27,7 @@ boundary changes — a recording instead of a window, a counter instead of a tim
 `--frames` accepts a corpus entry (`<genre>/<slug>/` with the images in `frames/`) or any
 folder of PNG/JPEG stills, which is also how a vision smoke test runs on a handful of images.
 `--fps` is the playback speed of the footage: a five-minute 30 fps recording is 9000 frames of
-`1/30` s, and the loop asks at the cadence in `triggers.continuous_interval_s`.
+`1/30` s, and the loop asks at the cadence in `coach.tick_interval_s`.
 
 The same run is reachable from the binary, which is what a packaged build can do with no
 checkout:

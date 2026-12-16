@@ -206,8 +206,8 @@ class HistoryPanel(QWidget):
         self.correct_subject.setClearButtonEnabled(True)
         self.correct_scope = QComboBox(self.correct_box)
         self.correct_scope.setObjectName("historyCorrectScope")
-        self.correct_scope.addItem(self.translator.text("learning.scope_game"), "game")
-        self.correct_scope.addItem(self.translator.text("learning.scope_session"), "session")
+        self.correct_scope.addItem(self.translator.text("coach.learning.scope_game"), "game")
+        self.correct_scope.addItem(self.translator.text("coach.learning.scope_session"), "session")
         self.correct_buttons: dict[str, QPushButton] = {}
         correct_row = QHBoxLayout()
         correct_row.setSpacing(8)
