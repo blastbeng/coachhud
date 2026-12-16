@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -11,6 +12,41 @@ from coachhud.config import Config, ConfigError, load
 from coachhud.config.migrate import MigrationError, migrate
 from coachhud.config.paths import config_dir, data_dir, default_config_path
 from coachhud.config.schema import SCHEMA_VERSION, SECTIONS, all_paths
+
+#: The whole factory tree, byte for byte. A default is a product decision, so changing one
+#: means changing this file in the same commit: the diff is the review, and no default can
+#: drift in as a side effect of an unrelated edit.
+FROZEN_DEFAULTS = Path(__file__).parent / "fixtures" / "config-defaults.toml"
+
+
+def test_defaults_are_frozen() -> None:
+    expected = FROZEN_DEFAULTS.read_text(encoding="utf-8")
+    assert Config.defaults().to_toml() == expected, (
+        "the factory defaults changed: edit tests/fixtures/config-defaults.toml in the same "
+        "commit and say why in the message"
+    )
+
+
+def test_defaults_that_the_contract_names_are_the_declared_ones() -> None:
+    """A frozen snapshot alone would bless a wrong value: the named defaults are asserted."""
+    config = Config.defaults()
+    # Continuous coaching is the product: armed on every profile, both engines.
+    assert config.get("triggers.continuous_enabled") is True
+    assert config.get("triggers.continuous_interval_s") == 4
+    assert config.get("triggers.advice_min_gap_s") == 45
+    assert config.get("triggers.frames_per_minute") == 6
+    # Built-in tools ship enabled and local-first.
+    assert config.get("search.enabled") is True
+    assert config.get("memory.enabled") is True
+    assert config.get("memory.autocapture") is True
+    assert config.get("memory.backend") == "sqlite"
+    # MCP runs third-party code: off until the user configures it.
+    assert config.get("mcp.enabled") is False
+    # Learning is on, but a session leaves no trace unless asked.
+    assert config.get("learning.enabled") is True
+    assert config.get("learning.session_persist") is False
+    # The dark Visual Studio palette is the only factory theme.
+    assert config.get("app.theme") == "coachhud-dark"
 
 
 def test_defaults_are_complete_and_valid() -> None:

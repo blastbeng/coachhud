@@ -1,0 +1,201 @@
+schema_version = 4
+active_profile = "default"
+
+[app]
+language = "en"
+answer_language = ""
+theme = "coachhud-dark"
+onboarded = false
+fair_play_ack = false
+safe_mode = false
+reduced_motion = false
+
+[provider]
+id = "echo"
+model = ""
+base_url = ""
+api_key = ""
+api_key_env = "COACH_API_KEY"
+api_key_storage = "keyring"
+region = ""
+api_version = ""
+vision = "unknown"
+max_tokens = 700
+temperature = 0.4
+timeout_s = 60.0
+retries = 1
+budget_tokens_per_session = 200000
+budget_requests_per_session = 0
+
+[capture]
+backend = "auto"
+target_process = ""
+target_title_regex = ""
+target_class = ""
+target_hwnd = 0
+target_handle = ""
+region = ""
+portal_timeout = 20
+client_area_only = true
+max_width = 1280
+jpeg_quality = 80
+probe_allowlist = []
+probe_consent = false
+
+[delivery]
+channels = ["panel"]
+panel_anchor = "top-right"
+panel_monitor = 0
+panel_offset_x = -1
+panel_offset_y = -1
+panel_width = 440
+panel_safe_margin = 24
+panel_opacity = 0.85
+panel_max_lines = 6
+panel_font_family = ""
+panel_font_size = 14
+panel_theme = ""
+panel_border = true
+panel_shadow = false
+panel_fade_in_ms = 180
+panel_auto_hide_s = 0
+panel_always_on_top = true
+panel_no_activate = true
+panel_template = "{{answer}}"
+toast_monitor = 0
+toast_corner = "bottom-right"
+toast_duration_ms = 6000
+toast_max_queue = 3
+toast_stack = true
+toast_max_lines = 4
+toast_margin = 24
+toast_width = 360
+toast_theme = ""
+toast_sound = false
+toast_template = "{{answer}}"
+tts_enabled = false
+tts_backend = "system"
+tts_model = "tts-1"
+tts_voice = "alloy"
+tts_rate = 1.0
+tts_volume = 1.0
+tts_max_chars = 600
+tts_template = "{{answer}}"
+tts_sentences = 2
+tts_spell_numbers = false
+history_max_entries = 500
+history_template = "{{answer}}"
+clipboard_copy = false
+clipboard_template = "{{answer}}"
+
+[triggers]
+ask_hotkey = ""
+ask_min_interval_s = 2.0
+continuous_enabled = true
+paused_profiles = []
+continuous_interval_s = 4
+continuous_max_asks = 0
+continuous_stop_on_error = false
+change_threshold = 0.02
+advice_min_gap_s = 45
+advice_per_minute = 6
+advice_per_hour = 60
+frames_per_minute = 6
+fingerprint_ttl_s = 900
+warmup_frames = 2
+stuck_after_s = 90
+observation_window = 60
+
+[search]
+enabled = true
+chain = ["searxng", "searxng-html", "duckduckgo"]
+searxng_url = ""
+searxng_url_env = "COACH_SEARXNG_URL"
+max_results = 5
+timeout_s = 8.0
+budget_s = 20.0
+max_queries = 2
+cache_ttl_s = 900
+cache_max_mb = 16
+fetch_top_result = true
+fetch_char_cap = 4000
+fetch_max_bytes = 400000
+tavily_api_key_env = "COACH_TAVILY_KEY"
+brave_api_key_env = "COACH_BRAVE_KEY"
+serper_api_key_env = "COACH_SERPER_KEY"
+google_cse_api_key_env = "COACH_GOOGLE_CSE_KEY"
+google_cse_cx = ""
+
+[memory]
+enabled = true
+backend = "sqlite"
+db_path = ""
+chroma_url = ""
+chroma_url_env = "COACH_CHROMA_URL"
+top_k = 5
+min_similarity = 0.2
+autocapture = true
+collections = ["global", "profile"]
+weights = []
+max_entries = 5000
+ttl_days = 30
+ttl_confirmed = true
+dedupe = true
+embeddings = "local"
+embeddings_model = ""
+
+[mcp]
+enabled = false
+max_tool_iterations = 3
+max_calls_per_hour = 60
+call_timeout_s = 30.0
+output_char_cap = 4000
+
+[learning]
+enabled = true
+game_fact_cap = 200
+session_ttl_days = 7
+session_persist = false
+prompt_facts = 12
+correction_prompts = true
+db_path = ""
+
+[pipeline]
+context_files = []
+context_char_cap = 8000
+history_turns = 4
+include_clipboard = false
+clipboard_char_cap = 4000
+memory_char_cap = 3000
+search_char_cap = 4000
+log_requests = true
+log_max_entries = 1000
+
+[llamacpp]
+binary_mode = "managed"
+binary_path = ""
+binary_update = "notify"
+backend = "auto"
+device_policy = "auto"
+device_index = -1
+tensor_split = []
+vram_headroom_mb = 2048
+port = 0
+startup_timeout_s = 60
+idle_unload_s = 0
+reasoning = "off"
+models_dir = ""
+extra_args = []
+
+[prompt]
+override = ""
+override_version = ""
+
+[profiles]
+
+[profiles.default]
+game = ""
+context = "singleplayer"
+prompt_override = ""
+prompt_override_version = ""
+search = "inherit"
