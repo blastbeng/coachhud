@@ -431,14 +431,23 @@ def test_the_corpus_run_ignores_the_configuration_on_this_disk(tmp_path, monkeyp
 # ------------------------------------------------- the corpus entry's provenance
 
 
-def _corpus_entry(root: Path, *, frames: int = 3, **overrides: object) -> Path:
+def _corpus_entry(
+    root: Path,
+    *,
+    frames: int = 3,
+    genre: str = "fps",
+    slug: str = "sample",
+    **overrides: object,
+) -> Path:
     """Write a corpus entry the way the acquisition step does, metadata included."""
-    entry = root / "fps" / "sample"
+    # The folder name is not what the provenance tests are about: a metadata override may
+    # blank a field (``genre=None`` proves a missing one is refused) without moving the entry.
+    entry = root / (genre or "fps") / (slug or "sample")
     _write_changing_frames(entry / "frames", frames)
     meta: dict[str, object] = {
         "title": "Sample duel",
-        "genre": "fps",
-        "slug": "sample",
+        "genre": genre,
+        "slug": slug,
         "source_url": "https://example.invalid/sample.webm",
         "source_licence": "CC0 — public domain",
         "captured": "2026-01-01",
@@ -506,3 +515,99 @@ def test_an_unreadable_metadata_file_is_a_named_error(tmp_path) -> None:
     (entry / "meta.json").write_text("{ not json", encoding="utf-8")
     with pytest.raises(CorpusMetadataError, match="unreadable metadata"):
         read_corpus_meta(entry)
+
+
+def test_a_corpus_root_replays_every_entry_and_counts_the_genres(tmp_path, capsys) -> None:
+    """`--corpus` walks the root, so the review line describes the footage, not the command.
+
+    The session reports "n entries, g of six genres", and a hand-typed shell loop is how one
+    entry quietly stops being replayed: it stays on disk, nobody notices it was skipped, and
+    the number in the report stays the same. Discovery belongs to the harness.
+    """
+    script = _replay_script()
+    _corpus_entry(tmp_path, frames=4, genre="fps", slug="duel")
+    _corpus_entry(tmp_path, frames=4, genre="racing", slug="pitbox")
+    out = tmp_path / "out"
+    assert script.main(["--corpus", str(tmp_path), "--out", str(out)]) == 0
+    printed = capsys.readouterr().out
+    assert "replay: fps/duel — " in printed
+    assert "replay: racing/pitbox — " in printed
+    assert "2 entr(ies), 2 genre(s) covered (fps, racing)" in printed
+    # One log per entry: a repeat in the second clip is not a repeat in the first.
+    assert (out / "fps-duel" / ADVICE_LOG).is_file()
+    assert (out / "racing-pitbox" / ADVICE_LOG).is_file()
+
+
+def test_a_corpus_root_with_no_frames_is_the_footage_pending_reason(tmp_path, capsys) -> None:
+    """An empty corpus is missing footage, so it is the report's PENDING string, not a pass."""
+    script = _replay_script()
+    (tmp_path / "arpg" / "not-recorded").mkdir(parents=True)
+    assert script.main(["--corpus", str(tmp_path)]) == 3
+    assert "no footage available" in capsys.readouterr().err
+
+
+def test_frames_and_corpus_are_one_choice_not_two(tmp_path, capsys) -> None:
+    """Exactly one input, so a run cannot half-describe a clip and half-describe a corpus."""
+    script = _replay_script()
+    _corpus_entry(tmp_path, frames=2)
+    with pytest.raises(SystemExit):
+        script.main(["--frames", str(tmp_path), "--corpus", str(tmp_path)])
+    assert "--frames" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        script.main([])
+
+
+# ------------------------------------------------------- walking the whole corpus
+
+
+def test_corpus_entries_finds_every_entry_and_sorts_them(tmp_path) -> None:
+    """Discovery is stable and complete: the review quotes a count, not a typed list."""
+    _corpus_entry(tmp_path, frames=2, genre="fps", slug="duel")
+    _corpus_entry(tmp_path, frames=2, genre="arpg", slug="hub")
+    _corpus_entry(tmp_path, frames=2, genre="arpg", slug="elite")
+
+    found = [
+        entry.relative_to(tmp_path).as_posix()
+        for entry in _replay_script().corpus_entries(tmp_path)
+    ]
+
+    assert found == ["arpg/elite", "arpg/hub", "fps/duel"]
+
+
+def test_corpus_entries_accepts_a_root_that_is_itself_a_recording(tmp_path) -> None:
+    """``--corpus`` on one recording means the same as ``--frames`` on it."""
+    folder = _write_changing_frames(tmp_path / "clip", 2)
+    assert _replay_script().corpus_entries(folder) == [folder]
+
+
+def test_a_corpus_run_walks_every_entry_and_reports_the_genres_it_covered(tmp_path, capsys) -> None:
+    _corpus_entry(tmp_path / "corpus", frames=2, genre="fps", slug="duel")
+    _corpus_entry(tmp_path / "corpus", frames=2, genre="arpg", slug="hub")
+    out = tmp_path / "out"
+
+    code = _replay_script().main(
+        ["--corpus", str(tmp_path / "corpus"), "--out", str(out), "--fps", "1"]
+    )
+
+    assert code == 0
+    printed = capsys.readouterr().out
+    # One log per entry, so a repeat in the second clip cannot be read as a repeat in the first.
+    assert (out / "arpg-hub").is_dir() and (out / "fps-duel").is_dir()
+    assert "corpus" in printed and "2 entr(ies), 2 genre(s) covered (arpg, fps)" in printed
+
+
+def test_a_corpus_root_with_no_frames_is_the_pending_reason_verbatim(tmp_path, capsys) -> None:
+    """The report's PENDING vocabulary is a constant here, not a sentence retyped per run."""
+    (tmp_path / "corpus").mkdir()
+
+    code = _replay_script().main(["--corpus", str(tmp_path / "corpus")])
+
+    assert code == 3
+    assert "no footage available" in capsys.readouterr().err
+
+
+def test_frames_and_corpus_together_are_a_usage_error(tmp_path) -> None:
+    """One recording or one corpus root: a run that names both has no meaning."""
+    with pytest.raises(SystemExit) as exit_info:
+        _replay_script().main(["--frames", str(tmp_path), "--corpus", str(tmp_path)])
+    assert exit_info.value.code != 0

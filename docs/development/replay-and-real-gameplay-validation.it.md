@@ -31,6 +31,19 @@ poche immagini. `--fps` è la velocità di riproduzione: una registrazione di ci
 sono 9000 fotogrammi da `1/30` s, e il ciclo chiede con la cadenza di
 `coach.tick_interval_s`.
 
+Per rivedere l'intero corpus in un colpo solo si punta `--corpus` alla sua radice:
+
+```console
+.venv/bin/python scripts/coach-replay.py --corpus ./replay-corpus
+```
+
+Ogni voce viene riprodotta una volta, ciascuna nel proprio log, e l'ultima riga è quella di
+revisione — `replay: corpus ./replay-corpus — 7 entr(ies), 6 genre(s) covered (…), 7 advisor(ies)
+total`. L'elenco lo costruisce l'harness e non un ciclo di shell: una voce che smettesse di essere
+riprodotta resterebbe sul disco senza che nessuno la veda, mentre il numero nel report resterebbe
+identico. Una radice senza fotogrammi è `replay: PENDING (no footage available — …)` con codice
+di uscita `3`.
+
 La stessa esecuzione è raggiungibile dal binario, cioè da una build pacchettizzata senza
 checkout:
 

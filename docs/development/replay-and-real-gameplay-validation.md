@@ -29,6 +29,18 @@ folder of PNG/JPEG stills, which is also how a vision smoke test runs on a handf
 `--fps` is the playback speed of the footage: a five-minute 30 fps recording is 9000 frames of
 `1/30` s, and the loop asks at the cadence in `coach.tick_interval_s`.
 
+To review the whole corpus in one go, point `--corpus` at its root:
+
+```console
+.venv/bin/python scripts/coach-replay.py --corpus ./replay-corpus
+```
+
+Every entry is replayed once, each into its own log, and the last line is the review line —
+`replay: corpus ./replay-corpus — 7 entr(ies), 6 genre(s) covered (…), 7 advisor(ies) total`.
+The walk is done by the harness rather than by a shell loop on purpose: an entry that stopped
+being replayed would otherwise stay on disk unseen while the number in the report stayed the
+same. A root with no frames is `replay: PENDING (no footage available — …)` and exit code `3`.
+
 The same run is reachable from the binary, which is what a packaged build can do with no
 checkout:
 
