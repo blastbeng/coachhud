@@ -68,11 +68,12 @@ def chat_response(text: str = "red") -> dict:
 
 
 # --------------------------------------------------------------- the probe itself
-def test_the_probe_image_is_a_tiny_generated_png_and_not_a_screenshot() -> None:
+def test_the_probe_image_is_a_tiny_generated_frame_and_not_a_screenshot() -> None:
     from PIL import Image
 
     payload = probe_image()
-    assert payload.startswith(b"\x89PNG\r\n\x1a\n")
+    # JPEG, the same media type the coaching loop sends, and small enough to be free.
+    assert payload.startswith(b"\xff\xd8")
     assert len(payload) < 2_000
     assert Image.open(io.BytesIO(payload)).size == (8, 8)
 
@@ -84,14 +85,16 @@ def test_the_cache_key_names_the_provider_and_the_model() -> None:
 
 def test_a_model_that_answers_the_image_is_vision_yes_and_the_image_really_travelled() -> None:
     seen: dict = {}
-    provider = create(custom_config(), transport=transport(httpx.Response(200, json=chat_response()), seen=seen))
+    provider = create(
+        custom_config(), transport=transport(httpx.Response(200, json=chat_response()), seen=seen)
+    )
 
     state, detail = probe_vision(provider)
 
     assert (state, detail) == ("yes", "")
     message = seen["body"]["messages"][0]
     assert message["content"][0]["type"] == "image_url"
-    assert message["content"][0]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert message["content"][0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert message["content"][1]["text"] == PROBE_PROMPT
 
 
@@ -142,10 +145,16 @@ def test_a_remembered_verdict_outranks_the_unknown_capability() -> None:
     config = custom_config()
     config.set("provider.vision_probed", {KEY: "no"})
 
-    provider = create(config, transport=transport(httpx.Response(200, json=chat_response())))
+    # The catalog says ``unknown``, the stored verdict says no: the model is refused at
+    # construction, with no request spent to find out a second time.
+    with pytest.raises(ProviderConfigError) as error:
+        create(config, transport=transport(httpx.Response(200, json=chat_response())))
 
-    assert provider.capabilities.vision == "no"
-    assert provider.text_only is True
+    assert "image" in str(error.value)
+
+    config.set("provider.vision_probed", {KEY: "yes"})
+    provider = create(config, transport=transport(httpx.Response(200, json=chat_response())))
+    assert provider.capabilities.vision == "yes"
 
 
 # ------------------------------------------------------ the activation chokepoint

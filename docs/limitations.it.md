@@ -34,7 +34,9 @@ mai il processo di un gioco.
   `vision = yes/no/unknown` per provider e per preset di modello. Una voce che dichiara `no` resta
   in elenco con il suo motivo e non può essere attivata: la selezione la rifiuta, una domanda
   nomina l'errore con la correzione, e il coach mostra `needs setup` invece di raccontare uno
-  schermo che non vede.
+  schermo che non vede. Una voce `unknown` viene decisa una volta all'attivazione con un'immagine
+  generata di 8×8 — mai uno screenshot — e il verdetto resta in `provider.vision_probed` per
+  provider e modello, così la domanda si fa una volta sola.
 - **Nessun OCR.** Il testo nello screenshot è letto dalla visione del modello, se ne ha una; l'app
   non esegue un motore OCR e non estrae testo di gioco.
 - **Una richiesta per volta.** Una nuova domanda mentre una risposta è in generazione viene messa

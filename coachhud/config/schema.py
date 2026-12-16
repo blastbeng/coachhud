@@ -135,6 +135,14 @@ SECTIONS: tuple[Section, ...] = (
                 choices=("yes", "no", "unknown"),
             ),
             Field(
+                "vision_probed",
+                "map_str",
+                {},
+                "Vision probe results, as 'provider:model' mapped to yes or no, so an "
+                "unknown capability is checked once with a tiny generated image instead "
+                "of being discovered by the first request that carries a screenshot.",
+            ),
+            Field(
                 "max_tokens", "int", 700, "Maximum tokens in one answer.", minimum=1, maximum=8000
             ),
             Field("temperature", "float", 0.4, "Sampling temperature.", minimum=0.0, maximum=2.0),

@@ -82,6 +82,9 @@ class ProbeThread(QThread):
 
     succeeded = Signal(list)
     failed = Signal(str)
+    #: ``("provider:model", "yes"|"no")`` when the catalog had no answer for the vision
+    #: capability: the probe settles it once and the page writes it into the configuration.
+    vision_resolved = Signal(str, str)
 
     def __init__(
         self,
@@ -96,15 +99,27 @@ class ProbeThread(QThread):
 
     def run(self) -> None:  # pragma: no cover - thread body, exercised through the UI
         from coachhud.providers import registry
+        from coachhud.providers.vision import probe_vision, vision_key
 
+        provider = None
         try:
             if self._job is not None:
                 models = list(self._job())
             else:
-                models = list(registry.create(self._config).list_models())
+                provider = registry.create(self._config)
+                models = list(provider.list_models())
         except Exception as exc:  # the real error is what the user needs to read
             self.failed.emit(f"{type(exc).__name__}: {exc}")
             return
+        if provider is not None:
+            capabilities = getattr(provider, "capabilities", None)
+            if str(getattr(capabilities, "vision", "unknown") or "unknown") == "unknown":
+                # The endpoint answered, so this is the moment to settle the one capability
+                # the catalog left open: a tiny generated image, asked once and remembered.
+                state, _detail = probe_vision(provider)
+                if state in ("yes", "no"):
+                    key = vision_key(str(getattr(provider, "id", "")), str(provider.model))
+                    self.vision_resolved.emit(key, state)
         self.succeeded.emit(models)
 
 
@@ -127,6 +142,9 @@ class ProviderSettings(QWidget):
         self.config = config or Config.defaults()
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
         self._probe: ProbeThread | None = None
+        #: The vision state the connection test settled for this endpoint, if it had to:
+        #: the success line carries it, so the user reads one answer instead of two.
+        self._vision_state = ""
 
         self.picker = ProviderPicker(self, buttons=False, translator=self.translator)
         self.picker.side.hide()
@@ -487,6 +505,7 @@ class ProviderSettings(QWidget):
         self.test_status.setProperty("role", "muted")
         self.test_status.setText(self.translator.text("provider.testing"))
         self.test_button.setEnabled(False)
+        self._vision_state = ""  # a verdict belongs to the model that was probed
         spec = self.spec()
         if spec is not None and spec.auth == MANAGED_AUTH:
             # The probe of the bundled model starts it: there is no server to ask before.
@@ -499,16 +518,33 @@ class ProviderSettings(QWidget):
             self._probe = ProbeThread(config, self)
         self._probe.succeeded.connect(self._on_probe_ok)
         self._probe.failed.connect(self._on_probe_failed)
+        self._probe.vision_resolved.connect(self._on_vision_resolved)
         self._probe.finished.connect(lambda: self.test_button.setEnabled(True))
         self._probe.start()
         return self._probe
 
+    def _on_vision_resolved(self, key: str, state: str) -> None:
+        """Remember the probed capability and keep it for the success line.
+
+        The probe result is written into the configuration here, on the interface thread:
+        the worker only reports what the endpoint answered, so the file write belongs to
+        the page that owns the config and never races the request it is about to allow.
+        """
+        from coachhud.providers.vision import remember_vision
+
+        remember_vision(self.config, key, state)
+        self._vision_state = state
+
     def _on_probe_ok(self, models: list) -> None:
         self.test_status.setProperty("role", "success")
+        # One full sentence per outcome: the vision verdict replaces the line instead of
+        # being glued to it, because a fragment cannot be translated on its own.
+        key = {
+            "yes": "provider.test_ok_vision_yes",
+            "no": "provider.test_ok_vision_no",
+        }.get(self._vision_state, "provider.test_ok")
         self.test_status.setText(
-            self.translator.text(
-                "provider.test_ok", count=len(models), models=", ".join(models[:6])
-            )
+            self.translator.text(key, count=len(models), models=", ".join(models[:6]))
         )
         if models:
             current = self.model.currentText().strip()

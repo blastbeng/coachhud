@@ -91,7 +91,7 @@
     - tests/test_provider_settings.py::test_switching_provider_updates_endpoint_and_model
 
 - id: provider.vision_required
-  name: A model that cannot see the screen is listed with its reason and never activated
+  name: A model that cannot see the screen is listed with its reason and never activated, and an unknown capability is probed once at activation
   milestone: M3
   state: works
   tests:
@@ -101,6 +101,14 @@
     - tests/test_ui.py::test_a_text_only_entry_says_why_and_is_never_applied
     - tests/test_ui_info.py::test_vision_blocked_only_for_entries_that_cannot_see
     - tests/test_providers.py::test_describe_declares_the_offline_fake_as_vision_capable
+    - tests/test_vision_probe.py::test_the_probe_image_is_a_tiny_generated_frame_and_not_a_screenshot
+    - tests/test_vision_probe.py::test_a_model_that_answers_the_image_is_vision_yes_and_the_image_really_travelled
+    - tests/test_vision_probe.py::test_an_answer_that_refuses_the_image_is_vision_no
+    - tests/test_vision_probe.py::test_an_unrelated_failure_is_unknown_and_never_a_text_only_verdict
+    - tests/test_vision_probe.py::test_an_unknown_capability_is_probed_once_and_the_answer_is_kept
+    - tests/test_vision_probe.py::test_a_probe_that_says_no_refuses_activation_and_is_remembered
+    - tests/test_vision_probe.py::test_the_pipeline_probes_at_activation_and_never_on_a_second_request
+    - tests/test_provider_settings.py::test_the_connection_test_remembers_the_vision_verdict_it_settled
 
 - id: provider.session_budget
   name: The per-session token and request ceiling, enforced and visible

@@ -2231,6 +2231,22 @@ Stato degli strumenti: {notes}</translation>
         <translation>Connesso — {count} modello: {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Connesso — {count} modelli: {models}. Il modello ha rifiutato l'immagine di prova, quindi non può allenare leggendo lo schermo.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Connesso — {count} modello: {models}. Il modello ha rifiutato l'immagine di prova, quindi non può allenare leggendo lo schermo.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Connesso — {count} modelli: {models}. Il modello ha accettato l'immagine di prova, quindi il coach vede lo schermo.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Connesso — {count} modello: {models}. Il modello ha accettato l'immagine di prova, quindi il coach vede lo schermo.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Sto provando l'endpoint…</translation>
     </message>

@@ -2231,6 +2231,22 @@ Tool state: {notes}</translation>
         <translation>Connected — {count} model: {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Connected — {count} models: {models}. The model refused the test image, so it cannot coach from the screen.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Connected — {count} model: {models}. The model refused the test image, so it cannot coach from the screen.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Connected — {count} models: {models}. The model accepted the test image, so the coach can see the screen.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Connected — {count} model: {models}. The model accepted the test image, so the coach can see the screen.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Testing the endpoint…</translation>
     </message>

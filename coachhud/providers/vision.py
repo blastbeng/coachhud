@@ -39,11 +39,16 @@ IMAGE_REFUSAL = (
 
 
 def probe_image(size: int = 8, colour: tuple[int, int, int] = (220, 30, 30)) -> bytes:
-    """Return a tiny generated PNG: the cheapest image an adapter can be asked to accept."""
+    """Return a tiny generated JPEG: the cheapest image an adapter can be asked to accept.
+
+    JPEG on purpose, because that is the media type the coaching loop sends and the one the
+    adapters label a frame with: a probe with a different format would test a path the
+    product never uses.
+    """
     from PIL import Image
 
     buffer = io.BytesIO()
-    Image.new("RGB", (size, size), colour).save(buffer, format="PNG")
+    Image.new("RGB", (size, size), colour).save(buffer, format="JPEG", quality=50)
     return buffer.getvalue()
 
 

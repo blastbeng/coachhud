@@ -281,13 +281,22 @@ class Pipeline:
         found" on a configuration that answered perfectly in the interface: the resolution
         belongs here, where every caller meets it.
         """
-        if self._provider_factory is not None:
-            return self._provider_factory()
         from coachhud.llamacpp.runtime import is_managed, local_provider
+        from coachhud.providers.vision import ensure_vision
 
-        if is_managed(self.config):
-            return local_provider(self.config)
-        return create_provider(self.config)
+        if self._provider_factory is not None:
+            provider = self._provider_factory()
+        elif is_managed(self.config):
+            provider = local_provider(self.config)
+        else:
+            provider = create_provider(self.config)
+        # Activation is the gate the contract names: a model the catalog marks text-only is a
+        # typed error, and an ``unknown`` capability is probed once here (an 8x8 generated
+        # image, never a screenshot) instead of being discovered by the first coaching tick
+        # that happens to carry a frame. The result is remembered per provider and model, so
+        # the probe runs once and not per request.
+        ensure_vision(self.config, provider)
+        return provider
 
     def reset_provider(self) -> None:
         """Forget the built provider, so the next ask resolves it again."""

@@ -42,9 +42,17 @@ def resolve_vision(config: Config, spec: ProviderSpec) -> str:
     requested = str(config.get("provider.vision", "unknown") or "unknown")
     if requested in ("yes", "no"):
         return requested
-    preset = spec.preset(selected_model(config, spec))
+    model = selected_model(config, spec)
+    preset = spec.preset(model)
     if preset is not None and preset.vision in ("yes", "no"):
         return preset.vision
+    # A capability the probe already settled is a fact about this model, so it outranks the
+    # provider-level ``unknown`` and stops the activation from asking a second time.
+    from coachhud.providers.vision import cached_vision, vision_key
+
+    probed = cached_vision(config, vision_key(spec.id, model))
+    if probed in ("yes", "no"):
+        return probed
     return spec.vision
 
 

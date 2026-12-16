@@ -2231,6 +2231,22 @@
         <translation>Connecté — {count} modèle : {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Connecté — {count} modèles : {models}. Le modèle a refusé l'image de test, il ne peut donc pas lire l'écran.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Connecté — {count} modèle : {models}. Le modèle a refusé l'image de test, il ne peut donc pas lire l'écran.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Connecté — {count} modèles : {models}. Le modèle a accepté l'image de test, le coach voit donc l'écran.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Connecté — {count} modèle : {models}. Le modèle a accepté l'image de test, le coach voit donc l'écran.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Test du point de terminaison…</translation>
     </message>

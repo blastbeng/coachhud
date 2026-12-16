@@ -2231,6 +2231,22 @@ Werkzeugstatus: {notes}</translation>
         <translation>Verbunden — {count} Modell: {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Verbunden — {count} Modelle: {models}. Das Modell hat das Testbild abgelehnt und kann den Bildschirm nicht lesen.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Verbunden — {count} Modell: {models}. Das Modell hat das Testbild abgelehnt und kann den Bildschirm nicht lesen.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Verbunden — {count} Modelle: {models}. Das Modell hat das Testbild angenommen, der Coach sieht den Bildschirm.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Verbunden — {count} Modell: {models}. Das Modell hat das Testbild angenommen, der Coach sieht den Bildschirm.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Der Endpunkt wird getestet…</translation>
     </message>

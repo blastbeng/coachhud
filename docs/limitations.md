@@ -33,7 +33,9 @@ process.
 - **Vision is required, never assumed.** The catalog states `vision = yes/no/unknown` per
   provider and per model preset. A provider or preset that reports `no` is listed with that reason
   and cannot be activated: selection refuses it, an ask names the fix as a typed error, and the
-  coach shows `needs setup` instead of narrating a screen it cannot see.
+  coach shows `needs setup` instead of narrating a screen it cannot see. An `unknown` entry is
+  settled once at activation with an 8×8 generated image — never a screenshot — and the verdict is
+  remembered per provider and model in `provider.vision_probed`, so the question is asked once.
 - **No OCR.** Text in the screenshot is read by the model's own vision, if it has any; the app
   does not run an OCR engine and does not extract game text.
 - **One request in flight.** Asking again while an answer is being generated is queued or

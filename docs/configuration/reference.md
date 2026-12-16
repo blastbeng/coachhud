@@ -49,6 +49,7 @@ Which model answers, how it is reached and how much it may spend.
 | `provider.region` | string | `""` | Cloud region; empty uses the provider default. |
 | `provider.api_version` | string | `""` | API version for providers that require one (Azure OpenAI). |
 | `provider.vision` | enum (`yes`, `no`, `unknown`) | `"unknown"` | Whether the selected model accepts images; 'no' is listed with its reason but cannot be activated, because the coach reads the screen. |
+| `provider.vision_probed` | table of strings | `{}` (empty) | Vision probe results, as 'provider:model' mapped to yes or no, so an unknown capability is checked once with a tiny generated image instead of being discovered by the first request that carries a screenshot. |
 | `provider.max_tokens` | integer — min 1, max 8000 | `700` | Maximum tokens in one answer. |
 | `provider.temperature` | number — min 0, max 2 | `0.4` | Sampling temperature. |
 | `provider.timeout_s` | number — min 1, max 600 | `60.0` | Request timeout in seconds. |

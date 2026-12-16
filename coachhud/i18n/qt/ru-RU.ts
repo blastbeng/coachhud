@@ -2279,6 +2279,38 @@
         <translation>Подключено — {count} модель: {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Подключено — моделей {count}: {models}. Модель отклонила тестовое изображение и не может читать экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_few</source>
+        <translation>Подключено — {count} модели: {models}. Модель отклонила тестовое изображение и не может читать экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_many</source>
+        <translation>Подключено — моделей {count}: {models}. Модель отклонила тестовое изображение и не может читать экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Подключено — {count} модель: {models}. Модель отклонила тестовое изображение и не может читать экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Подключено — моделей {count}: {models}. Модель приняла тестовое изображение, тренер видит экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_few</source>
+        <translation>Подключено — {count} модели: {models}. Модель приняла тестовое изображение, тренер видит экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_many</source>
+        <translation>Подключено — моделей {count}: {models}. Модель приняла тестовое изображение, тренер видит экран.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Подключено — {count} модель: {models}. Модель приняла тестовое изображение, тренер видит экран.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Проверяю конечную точку…</translation>
     </message>

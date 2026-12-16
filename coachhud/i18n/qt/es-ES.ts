@@ -2231,6 +2231,22 @@ Estado de las herramientas: {notes}</translation>
         <translation>Conectado — {count} modelo: {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Conectado — {count} modelos: {models}. El modelo rechazó la imagen de prueba, así que no puede leer la pantalla.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Conectado — {count} modelo: {models}. El modelo rechazó la imagen de prueba, así que no puede leer la pantalla.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Conectado — {count} modelos: {models}. El modelo aceptó la imagen de prueba, así que el coach ve la pantalla.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Conectado — {count} modelo: {models}. El modelo aceptó la imagen de prueba, así que el coach ve la pantalla.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Probando el punto de acceso…</translation>
     </message>

@@ -134,6 +134,46 @@ def test_a_successful_probe_fills_the_model_list(app) -> None:
         page.deleteLater()
 
 
+def test_the_connection_test_remembers_the_vision_verdict_it_settled(app) -> None:
+    """The one capability the catalog left open is written down where it is read back."""
+    from coachhud.providers.vision import cached_vision
+
+    page = make_page(app)
+    try:
+        key = "openai-compatible:custom-model"
+        assert cached_vision(page.config, key) == "unknown"
+        page._on_vision_resolved(key, "yes")
+        page._on_probe_ok(["custom-model"])
+        assert cached_vision(page.config, key) == "yes"
+        assert page.test_status.property("role") == "success"
+        assert "see the screen" in page.test_status.text()
+    finally:
+        page.deleteLater()
+
+
+def test_a_refused_image_is_reported_in_the_same_success_line(app) -> None:
+    page = make_page(app)
+    try:
+        page._on_vision_resolved("openai-compatible:custom-model", "no")
+        page._on_probe_ok(["custom-model"])
+        assert page.test_status.property("role") == "success"
+        text = page.test_status.text()
+        assert "cannot coach" in text
+        assert "custom-model" in text
+    finally:
+        page.deleteLater()
+
+
+def test_a_probe_without_a_vision_verdict_keeps_the_plain_line(app) -> None:
+    page = make_page(app)
+    try:
+        page._on_probe_ok(["model-a"])
+        assert page.test_status.text().startswith("Connected")
+        assert "screen" not in page.test_status.text()
+    finally:
+        page.deleteLater()
+
+
 def test_a_failed_probe_shows_the_real_error(app) -> None:
     page = make_page(app)
     try:

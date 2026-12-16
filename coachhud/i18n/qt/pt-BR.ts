@@ -2231,6 +2231,22 @@ Estado das ferramentas: {notes}</translation>
         <translation>Conectado — {count} modelo: {models}</translation>
     </message>
     <message>
+        <source>provider.test_ok_vision_no</source>
+        <translation>Conectado — {count} modelos: {models}. O modelo recusou a imagem de teste, então não consegue ler a tela.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_no_one</source>
+        <translation>Conectado — {count} modelo: {models}. O modelo recusou a imagem de teste, então não consegue ler a tela.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes</source>
+        <translation>Conectado — {count} modelos: {models}. O modelo aceitou a imagem de teste, então o coach vê a tela.</translation>
+    </message>
+    <message>
+        <source>provider.test_ok_vision_yes_one</source>
+        <translation>Conectado — {count} modelo: {models}. O modelo aceitou a imagem de teste, então o coach vê a tela.</translation>
+    </message>
+    <message>
         <source>provider.testing</source>
         <translation>Testando o endpoint…</translation>
     </message>
