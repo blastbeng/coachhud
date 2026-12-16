@@ -108,6 +108,8 @@
   "history.exported": "{count} réponses exportées vers {path}.",
   "history.failed": "L'historique n'a pas pu être lu : {detail}",
   "history.hint": "Chaque réponse est enregistrée sur cet ordinateur en texte brut, jamais en capture d'écran. Cherchez ici, copiez une réponse ou exportez le fichier entier.",
+  "history.mode_ask": "Votre question",
+  "history.mode_coach": "Conseil du coach",
   "history.no_match": "Aucune réponse ne correspond à cette recherche.",
   "history.search_placeholder": "Chercher dans la question, la réponse ou le jeu",
   "history.select_hint": "Sélectionnez une réponse à gauche pour la lire ici.",

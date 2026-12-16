@@ -443,6 +443,14 @@
         <translation>Каждый ответ сохраняется на этом компьютере как обычный текст, никогда как снимок экрана. Ищите здесь, копируйте ответ или экспортируйте весь файл.</translation>
     </message>
     <message>
+        <source>history.mode_ask</source>
+        <translation>Ваш вопрос</translation>
+    </message>
+    <message>
+        <source>history.mode_coach</source>
+        <translation>Совет тренера</translation>
+    </message>
+    <message>
         <source>history.no_match</source>
         <translation>Ни один ответ не подходит под этот запрос.</translation>
     </message>

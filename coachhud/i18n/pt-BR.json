@@ -108,6 +108,8 @@
   "history.exported": "{count} respostas exportadas para {path}.",
   "history.failed": "Não foi possível ler o histórico: {detail}",
   "history.hint": "Cada resposta é gravada neste computador como texto simples, nunca como captura de tela. Pesquise aqui, copie uma resposta ou exporte o arquivo inteiro.",
+  "history.mode_ask": "Sua pergunta",
+  "history.mode_coach": "Conselho do coach",
   "history.no_match": "Nenhuma resposta corresponde a essa busca.",
   "history.search_placeholder": "Pesquisar na pergunta, na resposta ou no jogo",
   "history.select_hint": "Selecione uma resposta à esquerda para lê-la aqui.",

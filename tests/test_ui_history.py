@@ -25,6 +25,7 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 from coachhud.delivery.base import Answer
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import translator as make_translator
+from coachhud.prompts import MODE_ASK, MODE_COACH
 from coachhud.ui.history_panel import HistoryPanel, human_size, row_title, short_time
 
 
@@ -247,3 +248,34 @@ def test_the_row_carries_the_record_so_a_refresh_keeps_the_selection(app, tmp_pa
     assert chosen is not None
     panel.refresh()
     assert panel.selected_record() == chosen
+
+
+def test_a_pushed_advisory_is_marked_apart_from_a_question(app, tmp_path) -> None:
+    """The history says which entry point produced an answer, and never shows a tick's text."""
+    store = HistoryStore(tmp_path / "history.jsonl", max_entries=50)
+    store.append(
+        Answer(
+            text="Hold the corner.",
+            game="Practice Game",
+            mode=MODE_COACH,
+            question="You are the player's coach and you are watching this window",
+        )
+    )
+    store.append(
+        Answer(text="Which door?", question="Which door?", game="Practice Game", mode=MODE_ASK)
+    )
+    panel = make_panel(tmp_path, store=store)
+
+    translator = make_translator("en")
+    rows = [panel.list.item(index).text() for index in range(panel.list.count())]
+    pushed_row = next(
+        index for index, row in enumerate(rows) if translator.text("history.mode_coach") in row
+    )
+    assert "watching this window" not in rows[pushed_row]  # the tick's question is not replayed
+    assert any(translator.text("history.mode_ask") in row for row in rows)
+
+    panel.list.setCurrentRow(pushed_row)
+    QApplication.processEvents()
+    body = panel.preview.toPlainText()
+    assert translator.text("history.mode_coach") in body
+    assert "watching this window" not in body

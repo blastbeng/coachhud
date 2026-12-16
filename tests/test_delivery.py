@@ -33,6 +33,7 @@ from coachhud.delivery import (
 )
 from coachhud.delivery.base import DeliveryReport
 from coachhud.delivery.templates import TemplateError, brief
+from coachhud.prompts import MODE_ASK
 
 
 def make_config(**overrides: object) -> Config:
@@ -261,12 +262,16 @@ def test_history_stores_text_only(tmp_path: Path) -> None:
         "time",
         "profile",
         "game",
+        "mode",
         "provider",
         "model",
         "question",
         "answer",
     }
     assert record["answer"] == "go left (panel)"
+    # The entry point is stored with the answer, so the history can mark what the coach
+    # pushed apart from what the player asked.
+    assert record["mode"] == MODE_ASK
 
 
 def test_history_survives_a_corrupt_line(tmp_path: Path) -> None:

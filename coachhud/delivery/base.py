@@ -32,6 +32,10 @@ class Answer:
     profile: str = "default"
     provider: str = ""
     model: str = ""
+    #: ``ask`` when the player typed a question, ``coach`` when the loop pushed the advice.
+    #: The vocabulary lives in :data:`coachhud.pipeline.prompt.MODE_ASK` / ``MODE_COACH``; a
+    #: test asserts the two agree instead of this module importing the pipeline.
+    mode: str = "ask"
     notes: tuple[str, ...] = ()
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
 
@@ -41,6 +45,7 @@ class Answer:
             "time": self.created_at,
             "profile": self.profile,
             "game": self.game,
+            "mode": self.mode,
             "provider": self.provider,
             "model": self.model,
             "question": self.question,
@@ -61,6 +66,7 @@ class Answer:
             question=str(record.get("question", "")),
             game=str(record.get("game", "")),
             profile=str(record.get("profile", "default")),
+            mode=str(record.get("mode", "ask") or "ask"),
             provider=str(record.get("provider", "")),
             model=str(record.get("model", "")),
             notes=notes,

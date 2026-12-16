@@ -108,6 +108,8 @@
   "history.exported": "{count} Antworten nach {path} exportiert.",
   "history.failed": "Der Verlauf konnte nicht gelesen werden: {detail}",
   "history.hint": "Jede Antwort wird auf diesem Rechner als reiner Text gespeichert, nie als Screenshot. Suche hier, kopiere eine Antwort oder exportiere die ganze Datei.",
+  "history.mode_ask": "Deine Frage",
+  "history.mode_coach": "Rat des Coaches",
   "history.no_match": "Keine Antwort passt zu dieser Suche.",
   "history.search_placeholder": "Frage, Antwort oder Spiel durchsuchen",
   "history.select_hint": "Wähle links eine Antwort aus, um sie hier zu lesen.",

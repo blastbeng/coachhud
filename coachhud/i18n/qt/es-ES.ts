@@ -443,6 +443,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Cada respuesta se guarda en este equipo como texto plano, nunca como captura de pantalla. Búscala aquí, copia una o exporta el archivo completo.</translation>
     </message>
     <message>
+        <source>history.mode_ask</source>
+        <translation>Tu pregunta</translation>
+    </message>
+    <message>
+        <source>history.mode_coach</source>
+        <translation>Consejo del coach</translation>
+    </message>
+    <message>
         <source>history.no_match</source>
         <translation>Ninguna respuesta coincide con esa búsqueda.</translation>
     </message>

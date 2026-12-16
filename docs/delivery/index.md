@@ -195,14 +195,16 @@ utterance, so asking twice does not leave the voice a minute behind the screen.
 ## History
 
 Every answer is appended to `history.jsonl` in the per-user data directory as
-`{time, profile, game, provider, model, question, answer}` — text only, never a screenshot,
-never a frame path. The file keeps the newest `history_max_entries` records, is trimmed
+`{time, profile, game, mode, provider, model, question, answer}` — text only, never a
+screenshot, never a frame path. `mode` is `ask` when you typed the question and `coach` when
+the loop pushed the advice, so the record says who started it. The file keeps the newest `history_max_entries` records, is trimmed
 atomically and survives a corrupt line.
 
 **History** in the top bar opens the viewer on that file, inside the window: the newest answer
 first, a search field that filters on the question, the answer or the game as you type, and the
 selected answer below it as plain text — printed, never rendered, so a link in an old answer is
-text and not something to click. **Copy** puts the selection on the clipboard, **Export JSON** and
+text and not something to click. A row also says *Coach advice* or *You asked*; a pushed
+advisory does not replay the loop's internal question, which would only crowd the list. **Copy** puts the selection on the clipboard, **Export JSON** and
 **Export Markdown** write the whole history, the status line says how many answers there are and
 how much space they take, and **Delete all** needs a second click before it removes the file, so a
 stray click cannot destroy the record of a session. An answer delivered while the panel is open

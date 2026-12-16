@@ -197,14 +197,17 @@ schermo.
 ## Cronologia
 
 Ogni risposta viene aggiunta a `history.jsonl` nella directory dati dell'utente come
-`{time, profile, game, provider, model, question, answer}`: solo testo, mai uno screenshot, mai un
-percorso di un frame. Il file tiene le `history_max_entries` voci più recenti, viene ridotto in
+`{time, profile, game, mode, provider, model, question, answer}`: solo testo, mai uno screenshot,
+mai un percorso di un frame. `mode` è `ask` quando hai scritto tu la domanda e `coach` quando il
+loop ha spinto il consiglio, così la voce dice chi l'ha avviata. Il file tiene le `history_max_entries` voci più recenti, viene ridotto in
 modo atomico e sopravvive a una riga corrotta.
 
 **Cronologia** nella barra in alto apre il visore su quel file, dentro la finestra: la risposta
 più recente per prima, un campo di ricerca che filtra su domanda, risposta o gioco mentre digiti, e
 sotto la risposta selezionata come testo semplice — stampata, mai interpretata, quindi un link in
-una vecchia risposta resta testo e non qualcosa da cliccare. **Copia** mette la selezione negli
+una vecchia risposta resta testo e non qualcosa da cliccare. La riga dice anche *Consiglio del
+coach* o *Hai chiesto*; un consiglio spinto dal loop non ripete la domanda interna del loop, che
+affollerebbe solo la lista. **Copia** mette la selezione negli
 appunti, **Esporta JSON** ed **Esporta Markdown** scrivono tutta la cronologia, la riga di stato
 dice quante risposte ci sono e quanto spazio occupano, ed **Elimina tutto** richiede un secondo
 clic prima di rimuovere il file, così un clic per sbaglio non distrugge il resoconto di una

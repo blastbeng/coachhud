@@ -399,6 +399,17 @@
     - tests/test_ui_main.py::test_teaching_the_coach_stores_the_lesson_for_this_game
     - tests/test_ui_main.py::test_teaching_with_memory_off_says_so_instead_of_dropping_it
 
+- id: learning.facts
+  name: Scoped learned facts, the correction action, the Learned panel and --learned
+  milestone: M11
+  state: missing
+  issue: 71
+  tests:
+    # What exists today is the free-text lesson the memory store keeps; the fact store with a
+    # source, a scope, a weight, an ownership label and forget-per-item does not exist yet.
+    - tests/test_memory.py::test_a_lesson_lives_in_the_game_collection_and_survives_a_new_run
+    - tests/test_ui_main.py::test_teaching_the_coach_stores_the_lesson_for_this_game
+
 - id: triggers.hotkey_and_continuous
   name: The coach runs by default, the accelerator is optional, and one switch silences both
   milestone: M7
@@ -562,10 +573,12 @@
     - scripts/qa-walk.py#shell.profiles
 
 - id: coaching.continuity
-  name: A coaching tick sees the advice it already gave and builds on it
+  name: A coaching tick sees this frame, the earlier observations and the advice it already gave
   milestone: M7
   state: works
   tests:
+    - tests/test_coach_policy.py::test_the_second_tick_hands_the_first_advice_and_the_observations_to_the_prompt
+    - tests/test_pipeline.py::test_a_coaching_tick_renders_the_previous_advice_and_the_observations
     - tests/test_pipeline.py::test_a_turn_is_recorded_so_the_next_prompt_builds_on_it
     - tests/test_pipeline.py::test_the_pipeline_leaves_the_writing_to_the_history_channel_it_enabled
     - tests/test_replay.py::test_the_second_advice_sees_the_first_one_in_its_prompt
@@ -616,6 +629,7 @@
   tests:
     - tests/test_coach_policy.py::test_a_repeated_advice_is_suppressed_until_its_ttl_expires
     - tests/test_pipeline.py::test_a_duplicate_advice_is_suppressed_before_any_channel_sees_it
+    - tests/test_pipeline.py::test_the_silence_token_is_never_delivered_or_remembered
     - tests/test_replay.py::test_a_repeated_advice_is_suppressed_instead_of_delivered_twice
 
 - id: coaching.typed_pause

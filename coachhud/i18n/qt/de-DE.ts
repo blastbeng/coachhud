@@ -443,6 +443,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Jede Antwort wird auf diesem Rechner als reiner Text gespeichert, nie als Screenshot. Suche hier, kopiere eine Antwort oder exportiere die ganze Datei.</translation>
     </message>
     <message>
+        <source>history.mode_ask</source>
+        <translation>Deine Frage</translation>
+    </message>
+    <message>
+        <source>history.mode_coach</source>
+        <translation>Rat des Coaches</translation>
+    </message>
+    <message>
         <source>history.no_match</source>
         <translation>Keine Antwort passt zu dieser Suche.</translation>
     </message>

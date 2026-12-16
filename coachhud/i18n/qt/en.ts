@@ -443,6 +443,14 @@ Tool state: {notes}</translation>
         <translation>Every answer is stored on this machine as plain text, never a screenshot. Search it here, copy one, or export the whole file.</translation>
     </message>
     <message>
+        <source>history.mode_ask</source>
+        <translation>You asked</translation>
+    </message>
+    <message>
+        <source>history.mode_coach</source>
+        <translation>Coach advice</translation>
+    </message>
+    <message>
         <source>history.no_match</source>
         <translation>No answer matches that search.</translation>
     </message>

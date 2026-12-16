@@ -443,6 +443,14 @@
         <translation>Chaque réponse est enregistrée sur cet ordinateur en texte brut, jamais en capture d'écran. Cherchez ici, copiez une réponse ou exportez le fichier entier.</translation>
     </message>
     <message>
+        <source>history.mode_ask</source>
+        <translation>Votre question</translation>
+    </message>
+    <message>
+        <source>history.mode_coach</source>
+        <translation>Conseil du coach</translation>
+    </message>
+    <message>
         <source>history.no_match</source>
         <translation>Aucune réponse ne correspond à cette recherche.</translation>
     </message>

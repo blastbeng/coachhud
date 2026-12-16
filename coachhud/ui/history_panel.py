@@ -20,6 +20,7 @@ from typing import Any
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
+from coachhud.prompts import MODE_ASK, MODE_COACH
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -69,14 +70,20 @@ def short_time(value: str) -> str:
         return text
 
 
-def row_title(record: dict[str, Any]) -> str:
+def row_title(record: dict[str, Any], mode_label: str = "") -> str:
     """Return the one line that identifies a record in the list."""
     game = str(record.get("game") or record.get("profile") or "default").strip()
+    # A coaching tick asks the same internal question every interval: the record says the
+    # coach pushed it, and replaying that question would only crowd the list.
     question = " ".join(str(record.get("question") or "").split())
+    if str(record.get("mode") or "") == MODE_COACH:
+        question = ""
     if len(question) > 90:
         question = question[:87].rstrip() + "…"
     stamp = short_time(str(record.get("time") or ""))
     head = f"{stamp} · {game}" if stamp else game
+    if mode_label:
+        head = f"{head} · {mode_label}"
     return f"{head}\n{question}" if question else head
 
 
@@ -197,6 +204,19 @@ class HistoryPanel(QWidget):
         """Return the records currently listed."""
         return list(self._records)
 
+    def mode_label(self, record: dict[str, Any]) -> str:
+        """Return how the record was produced: the coach pushed it, or the player asked.
+
+        A record read from an older build carries no mode and gets no label at all rather
+        than a guess.
+        """
+        mode = str(record.get("mode") or "").strip()
+        if mode == MODE_COACH:
+            return self.translator.text("history.mode_coach")
+        if mode == MODE_ASK:
+            return self.translator.text("history.mode_ask")
+        return ""
+
     def refresh(self) -> list[dict[str, Any]]:
         """Re-read the history for the current query and repaint the list."""
         query = self.search.text().strip()
@@ -213,7 +233,7 @@ class HistoryPanel(QWidget):
         self.list.blockSignals(True)
         self.list.clear()
         for record in self._records:
-            item = QListWidgetItem(row_title(record))
+            item = QListWidgetItem(row_title(record, self.mode_label(record)))
             item.setData(ROLE, record)
             item.setToolTip(str(record.get("time") or ""))
             self.list.addItem(item)
@@ -264,8 +284,11 @@ class HistoryPanel(QWidget):
             return ""
         game = str(record.get("game") or record.get("profile") or "")
         stamp = short_time(str(record.get("time") or ""))
-        head = " · ".join(part for part in (stamp, game) if part)
+        mode = self.mode_label(record)
+        head = " · ".join(part for part in (stamp, game, mode) if part)
         question = str(record.get("question") or "").strip()
+        if str(record.get("mode") or "") == MODE_COACH:
+            question = ""
         lines = [head] if head else []
         if question:
             lines.extend(["", f"> {question}"])
