@@ -36,9 +36,15 @@ xdg-desktop-portal     # portal.Screenshot (capture) and portal.GlobalShortcuts 
 xvfb                   # headless X11 server for the capture end-to-end check, >=21.1
 x11-utils              # xmessage: a real X11 client the capture test attaches to, >=7.7
 
-# --- Optional: the system voice. Reported by `--optional`, never a gate ---
-# Everything below is `group: optional`: the app works without it, the voice settings say
-# "install speech-dispatcher (spd-say)" when it is absent, and no gate may fail over it.
+# --- Optional: the system voice, footage acquisition and the live Wayland decoder ---
+# Everything below is `group: optional`: the app works without it (the voice settings name
+# spd-say when it is absent, the Wayland grabber falls back to one screenshot per request
+# without the PipeWire elements, and only footage acquisition needs ffmpeg), and no gate and
+# no release may fail over it. `--optional` reports this group and always exits 0.
 # group: optional
 speech-dispatcher      # spd-say: the Linux system TTS engine the voice settings call, >=0.9
 espeak-ng              # the synthesizer speech-dispatcher drives by default, >=1.49
+ffmpeg                 # footage for the local replay corpus: video -> PNG frames, >=5.1
+gstreamer1.0-plugins-base  # appsink and videoconvert in the Wayland ScreenCast pipeline, >=1.20
+gstreamer1.0-plugins-good  # the video/x-raw RGB negotiation that pipeline ends with, >=1.20
+gstreamer1.0-pipewire      # pipewiresrc: the element that reads the portal's PipeWire node, >=0.3

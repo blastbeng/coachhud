@@ -50,8 +50,10 @@ every GNOME, KDE and wlroots desktop already ships: `gstreamer1.0-plugins-base`,
 `gstreamer1.0-plugins-good` and `gstreamer1.0-pipewire` on Debian/Ubuntu
 (`gstreamer1-plugins-base`, `gstreamer1-plugins-good`, `gstreamer1-plugin-libav` and
 `pipewire-gstreamer` on Fedora, `gst-plugins-base`, `gst-plugins-good`, `gst-plugin-pipewire`
-on Arch). They are **not** in the manifest, because they are optional: without them the app
-falls back to one screenshot per request and says so in `--doctor`, and no gate needs them.
+on Arch). They are declared in the manifest's **optional** group, next to `ffmpeg`, so
+`scripts/system-deps.sh --optional` tells you which one your session is missing without ever
+failing a gate; without them the grabber falls back to one screenshot per request and says so
+in `--doctor`.
 
 The desktop's own portal *backend* (`xdg-desktop-portal-gnome`,
 `xdg-desktop-portal-kde`, `xdg-desktop-portal-wlr`, …) is installed by your desktop and
@@ -59,28 +61,36 @@ is deliberately not in the manifest: naming one backend would be wrong on every 
 desktop. If `--doctor` reports that the portal is not reachable, install the backend that
 matches your session.
 
-## The optional group: the system voice
+## The optional group: the voice, footage and the live Wayland decoder
 
 The manifest declares its packages in groups with a `# group: <name>` comment line;
 everything without a marker is `required`, and that is what `--check` and `make deps` cover.
-One block is marked `optional` and holds the two packages the Linux **system** voice needs:
+One block is marked `optional` and holds the packages the product can live without:
 
 | Package | Why it is needed |
 | --- | --- |
 | `speech-dispatcher` | `spd-say`, the speech engine the `system` TTS backend calls on Linux. |
 | `espeak-ng` | The synthesizer `speech-dispatcher` drives when no other voice is configured. |
+| `ffmpeg` | Footage for the local `replay-corpus/`: a gameplay video is extracted to PNG frames with it. Harness only. |
+| `gstreamer1.0-plugins-base` | `appsink` and `videoconvert`, the ends of the Wayland `ScreenCast` pipeline. |
+| `gstreamer1.0-plugins-good` | The `video/x-raw,format=RGB` negotiation that pipeline ends with. |
+| `gstreamer1.0-pipewire` | `pipewiresrc`, the element that reads the portal's PipeWire node. |
 
 They are deliberately not part of the gate. The app works without them: the voice settings
 report *system voice unavailable: install speech-dispatcher (spd-say)*, the status dot stays
-grey and every other channel keeps working. Only `--optional` looks at this group, and it
-never fails a build:
+grey, the Wayland grabber falls back to one screenshot per request, and every other channel
+keeps working; only footage acquisition actually needs `ffmpeg`. Only `--optional` looks at
+this group, and it never fails a build:
 
 ```console
 $ scripts/system-deps.sh --optional
 optional: speech-dispatcher (needs >=0.9) — spd-say: the Linux system TTS engine the voice settings call, >=0.9
 optional: espeak-ng (needs >=1.49) — the synthesizer speech-dispatcher drives by default, >=1.49
-optional system packages: 2 not installed — the app works without them, and
-  the voice settings say so; install them with your package manager when you want the system voice
+optional: gstreamer1.0-pipewire (needs >=0.3) — pipewiresrc: the element that reads the portal's PipeWire node, >=0.3
+optional system packages: 3 not installed — the app works without them: the voice
+  settings name the system voice, the picker stays on one screenshot per request without
+  the PipeWire elements, and footage acquisition needs ffmpeg. Install what you want with
+  your package manager; no gate and no release depends on this group.
 $ echo $?
 0
 ```

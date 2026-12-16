@@ -358,6 +358,55 @@ def test_list_names_the_group_of_every_package(tmp_path: Path) -> None:
     assert "optional" in optional_row
 
 
+def _optional_names() -> list[str]:
+    """Package names declared under the last ``# group: optional`` marker."""
+    group = ""
+    names: list[str] = []
+    for line in MANIFEST.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            marker = re.match(r"#\s*group:\s*(\w+)", stripped)
+            if marker:
+                group = marker.group(1)
+            continue
+        if not stripped or group != "optional":
+            continue
+        name = line.partition("#")[0].strip()
+        if name:
+            names.append(name)
+    return names
+
+
+def test_the_optional_group_declares_the_voice_the_footage_tool_and_the_decoder() -> None:
+    """The brief puts `ffmpeg` in the optional group, and the Wayland live path decodes the
+    portal's PipeWire node with GStreamer: an undeclared runtime tool is a gap the user finds
+    the hard way, so the manifest has to name all of them and `--optional` has to report them.
+    """
+    optional = _optional_names()
+    for name in (
+        "speech-dispatcher",
+        "espeak-ng",
+        "ffmpeg",
+        "gstreamer1.0-plugins-base",
+        "gstreamer1.0-plugins-good",
+        "gstreamer1.0-pipewire",
+    ):
+        assert name in optional, f"{name} is not declared in the optional group"
+
+
+def test_optional_mode_reports_the_pipewire_element_and_stays_green(tmp_path: Path) -> None:
+    installed = _everything_installed()
+    del installed["gstreamer1.0-pipewire"]
+    env, _ = _harness(tmp_path, installed=installed)
+
+    result = _run(["--optional"], env)
+
+    # A missing decoder is not a red gate: it is reported, and the exit code stays 0.
+    assert result.returncode == 0, result.stderr
+    assert "gstreamer1.0-pipewire" in result.stdout
+    assert "one screenshot per request" in result.stdout
+
+
 def test_the_usage_names_the_optional_mode(tmp_path: Path) -> None:
     env, _ = _harness(tmp_path, installed={})
 

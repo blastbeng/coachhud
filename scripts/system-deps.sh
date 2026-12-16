@@ -152,7 +152,7 @@ missing_names=$(printf '%s\n' "$problems" | cut -f1 | tr '\n' ' ')
 count=$(printf '%s\n' "$problems" | wc -l | tr -d ' ')
 
 if [ "$mode" = optional ]; then
-    # A gate must never fail over a voice: this mode reports and always exits 0.
+    # A gate must never fail over an optional package: this mode reports and always exits 0.
     printf '%s\n' "$problems" | while IFS=$TAB read -r name minimum reason state; do
         suffix=""
         if [ -n "$minimum" ]; then
@@ -164,8 +164,10 @@ if [ "$mode" = optional ]; then
             echo "optional: $name $state$suffix — $reason"
         fi
     done
-    echo "optional system packages: $count not installed — the app works without them, and"
-    echo "  the voice settings say so; install them with your package manager when you want the system voice"
+    echo "optional system packages: $count not installed — the app works without them: the voice"
+    echo "  settings name the system voice, the picker stays on one screenshot per request without"
+    echo "  the PipeWire elements, and footage acquisition needs ffmpeg. Install what you want with"
+    echo "  your package manager; no gate and no release depends on this group."
     exit 0
 fi
 

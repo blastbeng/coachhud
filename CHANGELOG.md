@@ -27,6 +27,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The replay tool and the Wayland decoder are declared where the brief puts them.** `ffmpeg`
+  is the only way a gameplay video becomes the PNG sequence `scripts/coach-replay.py` reads, and
+  the brief names it as an optional system package; it was installed on the development machine
+  and declared nowhere, so a fresh Linux box could not build a corpus entry and nothing said why.
+  `ffmpeg` and the three GStreamer packages the `ScreenCast` pipeline names
+  (`gstreamer1.0-plugins-base`, `gstreamer1.0-plugins-good`, `gstreamer1.0-pipewire`, the last one
+  being `pipewiresrc` itself) are now in the manifest's `optional` group, so
+  `scripts/system-deps.sh --optional` reports exactly which piece a session is missing — it names
+  the one-screenshot fallback for a missing element and never fails a gate. The docs page and its
+  sample output follow, and two tests hold the group and the report in place.
 - **The settings rows are translated instead of derived from the English field name.** The
   pages under *Advanced* and *Coaching* are built from the configuration schema, and their row
   labels came from the field name (`panel_max_lines` → "Max lines"), so a German window showed
