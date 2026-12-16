@@ -23,6 +23,7 @@ from coachhud.pipeline import (
     RequestLog,
     coaching_rules_present,
     effective_prompt,
+    learning_rules_present,
     preview_prompt,
     prompt_diff,
     render_prompt,
@@ -145,6 +146,27 @@ def test_shipped_default_validates_and_states_the_untrusted_rules() -> None:
     assert untrusted_rules_present(default)
     for variable in PROMPT_VARIABLES:
         assert "{{" + variable + "}}" in default
+
+
+def test_the_prompt_documentation_explains_every_variable() -> None:
+    # The brief asks docs/prompt/ to explain every variable with worked examples. A
+    # variable the template accepts but the page omits is an incongruence nothing else
+    # catches: the readers of the page cannot use what it does not name.
+    pages = Path(__file__).resolve().parents[1] / "docs" / "prompt"
+    for name in ("index.md", "index.it.md"):
+        page = (pages / name).read_text(encoding="utf-8")
+        for variable in PROMPT_VARIABLES:
+            assert "`{{" + variable + "}}`" in page, f"{name} does not document {variable}"
+
+
+def test_the_default_prompt_states_the_learning_rules() -> None:
+    default = default_prompt_text()
+    assert learning_rules_present(default)
+    pages = Path(__file__).resolve().parents[1] / "docs" / "prompt"
+    english = (pages / "index.md").read_text(encoding="utf-8")
+    italian = (pages / "index.it.md").read_text(encoding="utf-8")
+    assert "**Learning**" in english
+    assert "**Apprendimento**" in italian
 
 
 def test_default_prompt_renders_every_variable() -> None:

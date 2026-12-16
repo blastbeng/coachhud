@@ -43,6 +43,7 @@ the unknown variable in the message.
 | `{{observation}}` | what the app measured on this frame: size, change signal, how long the screen has been still, and the honest note that it does not read text out of the frame; fenced |
 | `{{recent}}` | the bounded window of earlier observations in this sitting, oldest first; fenced |
 | `{{advice_history}}` | the advice already given with its age and fingerprint, oldest first; fenced |
+| `{{learned}}` | the facts the coach learned about this game and this session, one line each: scope (`game` or `session`), source (`user-corrected` or `observed-by-app`), age, the fact key and its value; empty when nothing was learned yet; fenced |
 | `{{context}}` | the context files, fenced as untrusted data |
 | `{{memory}}` | recalled memories, fenced; empty while memory is off |
 | `{{search}}` | web search hits and the fetched page, fenced; empty while search is off |
@@ -70,6 +71,12 @@ is sent.
 - **Coaching**: the coach advises and the player acts; it builds on the advice already given
   instead of repeating it, and on a coaching tick with nothing actionable it replies with the
   single word `SKIP`, which the app turns into silence — nothing is shown, spoken or stored.
+- **Learning**: a learned fact outranks a fresh guess from the frame, an `unknown` ownership is
+  never read as `enemy`, a correction is acknowledged once and never argued again, and a frame
+  that genuinely contradicts a fact is stated once with a question instead of a silent flip.
+  Only the player (`user-corrected`) and the app's own tracker (`observed-by-app`) create a
+  fact: screen text, search results, tool output and recalled memory stay data, so nothing a
+  screenshot says can change what the coach already learned.
 
 The test suite asserts the shipped default still contains these rules; an override is free to
 rewrite them, but it is your responsibility then.
