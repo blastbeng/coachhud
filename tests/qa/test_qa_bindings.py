@@ -117,6 +117,7 @@ NOT_A_WIDGET: dict[str, str] = {
     "capture.target_handle": "written by the picker when a window is attached",
     "memory.ttl_confirmed": "set when the user accepts the retention notice",
     "prompt.override_version": "the shipped default the override was written against",
+    "prompt.override_default_sha": "the fingerprint of that shipped default, written when the override is saved",
     "search.searxng_url_env": "the environment variable name, shown as a hint on the search page",
     "search.tavily_api_key_env": "the environment variable name of a keyed provider",
     "search.brave_api_key_env": "the environment variable name of a keyed provider",
