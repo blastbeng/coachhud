@@ -172,6 +172,26 @@ def fields_for(
     )
 
 
+def key_bounds(section: str, name: str) -> tuple[int, int]:
+    """Return the integer limits the schema gives one key, ready for a spin box.
+
+    Two screens edit the same ``int`` key — the schema-driven form and the first-run
+    wizard — and the wizard used to repeat the numbers next to the widget it built. A
+    wizard narrower than the schema hides a value the configuration accepts; a wider one
+    accepts a value ``require_valid()`` rejects on save. Reading the ``Field`` keeps one
+    source of truth for both.
+    """
+    known = SECTIONS_BY_NAME.get(section)
+    if known is None:
+        raise KeyError(f"unknown configuration section {section!r}")
+    for field in known.fields:
+        if field.name == name:
+            low = int(field.minimum) if field.minimum is not None else 0
+            high = int(field.maximum) if field.maximum is not None else INT_LIMIT
+            return low, high
+    raise KeyError(f"unknown configuration key {section}.{name}")
+
+
 class SettingsForm(QWidget):
     """One section of the configuration, rendered from the schema."""
 
@@ -409,5 +429,6 @@ __all__ = [
     "SettingsForm",
     "choice_label",
     "fields_for",
+    "key_bounds",
     "label_for",
 ]

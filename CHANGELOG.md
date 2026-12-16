@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The first-run cadence spin boxes take their limits from the schema.** The two numbers of
+  the **Cadence** block were written next to the widget as well as in the `Field`, which is the
+  drift that turns a wizard into a screen that hides a legal value or accepts one the save
+  then rejects. `coachhud/ui/form.py` gains `key_bounds(section, name)` — the same helper the
+  settings form needs — and the wizard asks for the range instead of copying it.
+  `tests/test_ui_onboarding.py` compares both spin boxes against the schema and finishes the
+  wizard on the outermost legal value, so a narrowed range fails the test rather than the save.
 - **The settings-screen count is checked, not typed by hand.** The getting-started walk told the
   reader how many settings screens exist and named them one by one, as prose, so the page still
   said fourteen after the **Profiles** screen shipped and no gate noticed. `scripts/docs-check.py`

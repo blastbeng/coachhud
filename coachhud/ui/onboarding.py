@@ -32,7 +32,7 @@ from coachhud.memory import memory_enabled
 from coachhud.pipeline.availability import search_state
 from coachhud.providers.keys import store_api_key
 from coachhud.search import build_providers, search_enabled
-from coachhud.ui.form import ChannelList
+from coachhud.ui.form import ChannelList, key_bounds
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, QThread, Signal
@@ -626,7 +626,7 @@ class OnboardingWizard(QDialog):
 
         self.interval = QSpinBox(cadence)
         self.interval.setObjectName("onboardingInterval")
-        self.interval.setRange(1, 600)
+        self.interval.setRange(*key_bounds("triggers", "continuous_interval_s"))
         self.interval.setValue(int(effective.get("triggers.continuous_interval_s", 4) or 4))
         interval_label = QLabel(self.translator.text("onboarding.delivery.interval"), cadence)
         interval_label.setWordWrap(True)
@@ -634,7 +634,7 @@ class OnboardingWizard(QDialog):
 
         self.gap = QSpinBox(cadence)
         self.gap.setObjectName("onboardingGap")
-        self.gap.setRange(0, 3600)
+        self.gap.setRange(*key_bounds("triggers", "advice_min_gap_s"))
         self.gap.setValue(int(effective.get("triggers.advice_min_gap_s", 45) or 45))
         gap_label = QLabel(self.translator.text("onboarding.delivery.gap"), cadence)
         gap_label.setWordWrap(True)
