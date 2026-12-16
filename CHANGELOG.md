@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-16
+
 ### Security
 
 - **Redaction now covers the HuggingFace token, `/root` and a named secret assignment.** Three
@@ -2813,7 +2815,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.33.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.34.0...HEAD
+[1.34.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.34.0
 [1.33.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.33.0
 [1.32.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.32.0
 [1.31.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.31.0

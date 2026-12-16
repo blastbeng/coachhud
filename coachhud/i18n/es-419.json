@@ -1,0 +1,14 @@
+{
+  "ask.empty": "Aún no hay respuesta: presiona Preguntar ahora.",
+  "ask.toggle_hint": "{key}: este interruptor solo aplica a la próxima consulta; los ajustes mantienen el valor por defecto.",
+  "capture.hint": "Elígela con el mouse. CoachHUD lee solo el área cliente de esa ventana, con la misma API de modo usuario que usa un grabador de pantalla, y nunca toca el juego.",
+  "history.cleared": "Se eliminaron todas las respuestas guardadas.",
+  "history.delete_armed": "Presiona otra vez en Eliminar todo",
+  "history.delete_failed": "No se pudo eliminar el historial: {detail}",
+  "local.remove": "Eliminar los archivos",
+  "local.remove_question": "¿Eliminar los pesos de {model} de este equipo? Se pueden descargar otra vez.",
+  "memory.ttl_confirm": "Elimínalos y aplica el límite de {days} días",
+  "memory.ttl_confirmed": "Se eliminaron {count} recuerdos antiguos; el límite ya se aplica a lo nuevo.",
+  "memory.ttl_pending": "{count} recuerdos son más antiguos que {days} días. Se conservan hasta que aceptes el límite: no se eliminó nada al instalar esta versión.",
+  "onboarding.local_model.license": "Licencia: {license}. Presionar Descargar significa aceptarla."
+}
