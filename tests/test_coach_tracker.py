@@ -163,6 +163,32 @@ def test_only_a_region_that_persisted_earns_a_fact_and_only_once() -> None:
     assert tracker.promotable(12.0) == (), "the same track never earns a second fact"
 
 
+def test_a_flash_that_matched_three_times_in_one_second_is_not_an_object() -> None:
+    tracker = FrameTracker(promote_hits=3, promote_after_s=6.0)
+    # Three matched ticks inside half a second: a muzzle flash or a loading spinner, not
+    # something the coach learned anything durable about.
+    for step, at in ((0, 0.0), (1, 0.2), (2, 0.4)):
+        tracker.update(moving(step), at)
+    assert tracker.promotable(0.4) == ()
+
+    tracker.update(moving(3), 8.0)
+    assert [track.id for track in tracker.promotable(8.0)] == [1]
+
+
+def test_one_sitting_promotes_a_bounded_number_of_regions() -> None:
+    tracker = FrameTracker(promote_hits=1, promote_after_s=0.0, max_promotions=2)
+    tracker.update(moving(0), 0.0)
+    for step, at in ((1, 4.0), (2, 8.0), (3, 12.0)):
+        tracker.update(moving(step, others=[(40 + 60 * step, 30, 30)]), at)
+    # A busy scene throws a new blob at the tracker on every tick; the learned block is
+    # twelve lines at most, so the tracker stops promoting long before the store fills.
+    promoted = 0
+    for at in (4.0, 8.0, 12.0, 16.0):
+        tracker.update(moving(4, others=[(400, 300, 30)]), at)
+        promoted += len(tracker.promotable(at))
+    assert promoted == 2
+
+
 def test_the_fact_is_identity_and_geometry_with_the_trackers_own_source() -> None:
     tracker = FrameTracker()
     tracker.update(moving(0), 0.0)
@@ -201,16 +227,16 @@ def test_a_new_target_resets_the_tracker_with_the_window() -> None:
 def test_a_persistent_track_becomes_a_session_fact_the_prompt_can_carry(tmp_path) -> None:
     config = make_config(tmp_path)
     store = FactStore(config)
-    tracker = FrameTracker(promote_hits=2)
+    tracker = FrameTracker(promote_hits=2, promote_after_s=0.0)
     tracker.update(moving(0), 0.0)
-    for at, step in ((4.0, 1), (8.0, 2)):
+    for at, step in ((6.0, 1), (10.0, 2)):
         tracker.update(moving(step), at)
-    for track in tracker.promotable(8.0):
+    for track in tracker.promotable(10.0):
         store.observe(fact_key(track), fact_value(track), evidence=fact_evidence(track))
 
     facts = store.facts(scope=SCOPE_SESSION)
     assert [fact.source for fact in facts] == [SOURCE_OBSERVED]
-    assert "entity.tracked:1" in store.render(now=9.0)
+    assert "entity.tracked:1" in store.render(now=11.0)
     store.close()
 
 

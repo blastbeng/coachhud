@@ -46,6 +46,12 @@ MERGE_CELLS = 3.0
 TRACK_TTL_S = 20.0
 #: Matched ticks before a track is worth a learned fact: one flash is not an object.
 PROMOTE_HITS = 3
+#: How long a region must have been in view before it is worth a learned fact, in seconds.
+#: Three ticks of a two-frame flash is still a flash.
+PROMOTE_AFTER_S = 6.0
+#: Regions one sitting may turn into facts. A game throws hundreds of blobs at the tracker
+#: in a minute; a learned block of twelve lines is useful, a thousand is silence.
+MAX_PROMOTIONS = 24
 #: Tracks described in one prompt block, strongest first.
 MAX_LINES = 3
 #: The band of the frame where nearly every third-person and top-down game keeps the
@@ -230,6 +236,8 @@ class FrameTracker:
         merge_cells: float = MERGE_CELLS,
         ttl_s: float = TRACK_TTL_S,
         promote_hits: int = PROMOTE_HITS,
+        promote_after_s: float = PROMOTE_AFTER_S,
+        max_promotions: int = MAX_PROMOTIONS,
     ) -> None:
         self.grid = max(4, int(grid))
         self.cell_delta = max(1, int(cell_delta))
@@ -238,6 +246,8 @@ class FrameTracker:
         self.merge_cells = max(0.0, float(merge_cells))
         self.ttl_s = max(0.0, float(ttl_s))
         self.promote_hits = max(1, int(promote_hits))
+        self.promote_after_s = max(0.0, float(promote_after_s))
+        self.max_promotions = max(0, int(max_promotions))
         self._previous: tuple[tuple[int, int, int], ...] | None = None
         self._tracks: dict[int, Tracked] = {}
         self._next_id = 1
@@ -328,15 +338,30 @@ class FrameTracker:
             return [describe(track, at) for track in live[: max(0, int(limit))]]
 
     def promotable(self, now: float | None = None) -> tuple[Tracked, ...]:
-        """Return the tracks that earned a learned fact and have not had one yet."""
+        """Return the tracks that earned a learned fact and have not had one yet.
+
+        Three conditions keep the learned store from filling with noise: the region must have
+        been matched :attr:`promote_hits` times, it must have been in view for
+        :attr:`promote_after_s` and not merely blinked, and the sitting may promote at most
+        :attr:`max_promotions` regions. A scene that keeps throwing new blobs at the tracker
+        is not a scene the coach learned anything durable about.
+        """
+        at = 0.0 if now is None else now
         with self._lock:
             chosen: list[Tracked] = []
+            room = self.max_promotions - len(self._promoted)
+            if room <= 0:
+                return ()
             for track in sorted(
                 self._tracks.values(),
                 key=lambda track: (track.cells, track.hits),
                 reverse=True,
             ):
-                if track.hits < self.promote_hits or track.id in self._promoted:
+                if len(chosen) >= room:
+                    break
+                if track.id in self._promoted or track.hits < self.promote_hits:
+                    continue
+                if at - track.first_seen < self.promote_after_s:
                     continue
                 self._promoted.add(track.id)
                 chosen.append(track)

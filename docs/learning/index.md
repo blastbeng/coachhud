@@ -46,8 +46,9 @@ somewhere else becomes a new one.
 
 Two consequences are deliberate. First, a screen that does not move produces no region at all —
 frame differencing has nothing to compare — so a still menu never invents an object. Second, a
-region earns a learned fact only after three matched ticks: a single flash is not an object. A track
-that is not matched again for 20 seconds is forgotten. At most three regions ride in the prompt, as
+region earns a learned fact only when it has been matched three times *and* in view for six seconds:
+a muzzle flash is not an object. A track that is not matched again for 20 seconds is forgotten, one
+sitting turns at most 24 regions into facts, and at most three regions ride in the prompt, as
 identity and geometry — "#1 the lower centre, where the player usually is, seen for 8s, drifting" —
 never as a name. The name is the model's guess, and it stays one.
 

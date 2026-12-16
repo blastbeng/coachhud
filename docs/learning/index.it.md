@@ -46,8 +46,9 @@ comparsa altrove diventa una regione nuova.
 
 Due conseguenze sono volute. Primo, uno schermo che non si muove non produce nessuna regione — la
 differenza tra frame non ha nulla da confrontare — quindi un menu fermo non inventa mai un oggetto.
-Secondo, una regione guadagna un fatto solo dopo tre tick agganciati: un lampo singolo non è un
-oggetto. Una traccia non più agganciata per 20 secondi viene dimenticata. Nel prompt ne entrano al
+Secondo, una regione guadagna un fatto solo se è stata agganciata tre volte *e* resta in vista per
+sei secondi: un lampo di sparo non è un oggetto. Una traccia non più agganciata per 20 secondi viene
+dimenticata, una sessione trasforma al massimo 24 regioni in fatti, e nel prompt ne entrano al
 massimo tre, come identità e geometria — "#1 il centro basso, dove di solito sta il giocatore, visto
 da 8s, si sta spostando" — mai come un nome. Il nome è l'ipotesi del modello, e resta tale.
 
