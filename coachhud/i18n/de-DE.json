@@ -440,6 +440,8 @@
   "picker.columns.window": "Fenster",
   "picker.details": "id: <code>{id}</code><br>Familie: <code>{family}</code> · Stufe {tier}<br>Anmeldung: <code>{auth}</code><br>Basis-URL: <code>{url}</code><br>Vision: {vision} · Streaming: {streaming} · Embeddings: {embeddings}<br>Standardmodell: <code>{model}</code>",
   "picker.filter": "Nach Titel, Prozess oder Klasse filtern…",
+  "picker.hidden_own": "{count} Fenster ausgeblendet: diese App",
+  "picker.hidden_own_one": "{count} Fenster ausgeblendet: diese App",
   "picker.nothing_selected": "nichts ausgewählt",
   "picker.preview_empty": "Wähle ein Fenster, um seine Live-Vorschau zu sehen.",
   "picker.preview_failed": "Vorschau nicht verfügbar: {detail}",

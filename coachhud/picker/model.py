@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from coachhud.capture.identity import Identity
+from coachhud.capture.identity import Identity, is_own_window
 from coachhud.capture.targets import Target
 
 
@@ -17,9 +17,33 @@ class PickerModel:
     """The window list the user sees, with a filter and one selection."""
 
     def __init__(self, targets: Iterable[Target] = ()) -> None:
-        self._targets: list[Target] = list(targets)
+        self._hidden_own = 0
+        self._targets: list[Target] = self._keep(targets)
         self._filter = ""
         self._selected_handle = ""
+
+    def _keep(self, targets: Iterable[Target]) -> list[Target]:
+        """Return the targets the user may attach, dropping this app's own windows.
+
+        The probe drops the same windows from its candidate list through the same
+        ``is_own_window`` rule: attaching CoachHUD to itself feeds the overlay back into
+        the model and produces advice about advice. A silent omission would read as a
+        missing window, so the count is kept for the status line.
+        """
+        kept: list[Target] = []
+        hidden = 0
+        for target in targets:
+            if is_own_window(target):
+                hidden += 1
+                continue
+            kept.append(target)
+        self._hidden_own = hidden
+        return kept
+
+    @property
+    def hidden_own(self) -> int:
+        """Return how many of this app's own windows were kept out of the list."""
+        return self._hidden_own
 
     @property
     def targets(self) -> tuple[Target, ...]:
@@ -33,7 +57,7 @@ class PickerModel:
 
     def set_targets(self, targets: Iterable[Target]) -> None:
         """Replace the list, keeping the selection only when it still exists."""
-        self._targets = list(targets)
+        self._targets = self._keep(targets)
         if self._selected_handle not in {target.handle for target in self._targets}:
             self._selected_handle = ""
 
@@ -113,7 +137,10 @@ class PickerModel:
         total = len(self._targets)
         selected = self.selected()
         state = f"selected: {selected.label}" if selected else "nothing selected"
-        return f"{visible} of {total} window(s), {state}"
+        line = f"{visible} of {total} window(s), {state}"
+        if self._hidden_own:
+            line += f" ({self._hidden_own} hidden: this app)"
+        return line
 
 
 __all__ = ["PickerModel"]

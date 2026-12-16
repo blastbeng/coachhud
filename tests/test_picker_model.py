@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from coachhud.capture import FakeEnumerator
+from coachhud.capture.targets import Target
 from coachhud.picker import PickerModel
 
 
@@ -79,3 +80,25 @@ def test_identity_of_the_selection_is_what_the_picker_stores() -> None:
     assert identity is not None
     assert identity.process == "fakegame.exe"
     assert identity.handle == "fake:1001"
+    assert identity.handle == "fake:1001"
+
+
+def test_this_apps_own_windows_are_hidden_from_the_list() -> None:
+    """Attaching CoachHUD to itself would coach its own overlay; the picker drops it."""
+    own = [
+        Target(handle="hwnd:1", title="CoachHUD", process="CoachHUD.exe"),
+        Target(handle="hwnd:2", title="Preview — CoachHUD", process="other.exe"),
+    ]
+    model = PickerModel([*FakeEnumerator().list(), *own])
+    listed = {target.handle for target in model.targets}
+    assert "hwnd:1" not in listed and "hwnd:2" not in listed
+    assert model.hidden_own == 2
+    assert "2 hidden: this app" in model.summary()
+
+
+def test_a_refresh_with_no_own_windows_reports_nothing_hidden() -> None:
+    model = PickerModel([*FakeEnumerator().list(), Target(handle="hwnd:9", process="coachhud.exe")])
+    assert model.hidden_own == 1
+    model.set_targets(FakeEnumerator().list())
+    assert model.hidden_own == 0
+    assert "hidden" not in model.summary()

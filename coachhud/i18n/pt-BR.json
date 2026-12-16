@@ -440,6 +440,8 @@
   "picker.columns.window": "Janela",
   "picker.details": "id: <code>{id}</code><br>família: <code>{family}</code> · nível {tier}<br>autenticação: <code>{auth}</code><br>URL base: <code>{url}</code><br>visão: {vision} · streaming: {streaming} · embeddings: {embeddings}<br>modelo padrão: <code>{model}</code>",
   "picker.filter": "Filtrar por título, processo ou classe…",
+  "picker.hidden_own": "{count} janelas ocultas: este app",
+  "picker.hidden_own_one": "{count} janela oculta: este app",
   "picker.nothing_selected": "nada selecionado",
   "picker.preview_empty": "Selecione uma janela para ver a prévia ao vivo dela.",
   "picker.preview_failed": "Prévia indisponível: {detail}",

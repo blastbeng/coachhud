@@ -34,6 +34,23 @@ def _normalise_process(name: str) -> str:
     return lowered[:-4] if lowered.endswith(".exe") else lowered
 
 
+#: The name this application runs under, on every platform and in the packaged build.
+OWN_PROCESS = "coachhud"
+
+
+def is_own_window(target: Target) -> bool:
+    """Return True for this application's own windows.
+
+    Attaching one feeds the overlay back into the model: the coach then advises about its own
+    advice and never sees the game. The picker, the ``--list-windows`` listing and the capture
+    probe all call this one function, so a window the probe refuses can never be attached by
+    hand either.
+    """
+    if _normalise_process(target.process or "") == OWN_PROCESS:
+        return True
+    return OWN_PROCESS in (target.title or "").casefold()
+
+
 @dataclass(frozen=True)
 class Identity:
     """What makes a window *that* window, as stored in the configuration."""
@@ -165,8 +182,10 @@ def attach(config: Config, candidates: Iterable[Target]) -> Target:
 
 
 __all__ = [
+    "OWN_PROCESS",
     "Identity",
     "IdentityError",
     "attach",
+    "is_own_window",
     "resolve_target",
 ]

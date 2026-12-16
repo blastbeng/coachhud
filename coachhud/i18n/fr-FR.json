@@ -440,6 +440,8 @@
   "picker.columns.window": "Fenêtre",
   "picker.details": "id : <code>{id}</code><br>famille : <code>{family}</code> · niveau {tier}<br>authentification : <code>{auth}</code><br>URL de base : <code>{url}</code><br>vision : {vision} · streaming : {streaming} · embeddings : {embeddings}<br>modèle par défaut : <code>{model}</code>",
   "picker.filter": "Filtrer par titre, processus ou classe…",
+  "picker.hidden_own": "{count} fenêtres masquées : cette application",
+  "picker.hidden_own_one": "{count} fenêtre masquée : cette application",
   "picker.nothing_selected": "aucune sélection",
   "picker.preview_empty": "Sélectionnez une fenêtre pour voir son aperçu en direct.",
   "picker.preview_failed": "Aperçu indisponible : {detail}",

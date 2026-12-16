@@ -23,6 +23,7 @@ from coachhud.capture import (
     attach,
     create_grabber,
     enumerate_windows,
+    is_own_window,
     resolve_backend,
 )
 from coachhud.catalog import ProviderSpec, specs
@@ -474,14 +475,27 @@ def _print_providers() -> None:
 
 
 def _print_windows(config: Config) -> int:
-    """Print the attachable windows as a plain-text table."""
+    """Print the attachable windows as a plain-text table.
+
+    This app's own windows are left out through the same rule the picker and the capture
+    probe use: attaching CoachHUD to itself would coach its own overlay, and the listing is
+    what ``capture.target_process`` gets set from.
+    """
     try:
         targets = enumerate_windows(config)
     except CaptureError as exc:
         print(f"cannot list windows: {exc}", file=sys.stderr)
         return EXIT_GATE_FAILED
+    hidden = sum(1 for target in targets if is_own_window(target))
+    targets = [target for target in targets if not is_own_window(target)]
+    note = ""
+    if hidden:
+        noun = "window" if hidden == 1 else "windows"
+        note = f"{hidden} {noun} hidden: this app"
     if not targets:
         print("no attachable window found (minimized and tiny windows are skipped)")
+        if note:
+            print(note)
         return EXIT_OK
 
     headers = ("handle", "process", "class", "size", "title")
@@ -501,6 +515,8 @@ def _print_windows(config: Config) -> int:
     print("  ".join(header.ljust(width) for header, width in zip(headers, widths, strict=True)))
     for row in rows:
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
+    if note:
+        print(note)
     return EXIT_OK
 
 

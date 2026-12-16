@@ -37,7 +37,7 @@ from PIL import ImageStat
 
 from coachhud.capture.base import CaptureError, Frame, Grabber, now
 from coachhud.capture.grabbers import DEFAULT_MAX_WIDTH
-from coachhud.capture.identity import _normalise_process
+from coachhud.capture.identity import _normalise_process, is_own_window
 from coachhud.capture.targets import Target, filter_targets, is_portal_target
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -169,11 +169,6 @@ def _process_of(target: Target) -> str:
     return _normalise_process(target.process or "")
 
 
-def _own_process() -> str:
-    """Return this app's own process name, so its windows are never candidates."""
-    return _normalise_process("coachhud")
-
-
 def is_anti_cheat(target: Target) -> bool:
     """Return True when the window belongs to a known kernel anti-cheat."""
     return _process_of(target) in ANTI_CHEAT_PROCESSES
@@ -182,13 +177,6 @@ def is_anti_cheat(target: Target) -> bool:
 def is_system_window(target: Target) -> bool:
     """Return True for desktop, shell and panel windows."""
     return _process_of(target) in SYSTEM_PROCESSES
-
-
-def is_own_window(target: Target) -> bool:
-    """Return True for this application's own windows."""
-    if _process_of(target) == _own_process():
-        return True
-    return "coachhud" in (target.title or "").casefold()
 
 
 def looks_like_game(target: Target) -> bool:

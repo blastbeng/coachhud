@@ -31,6 +31,10 @@ The highlight is a drawing surface only: transparent to mouse and keyboard input
 activated, never accepting focus. The picker itself is an ordinary dialog you close before
 playing; after attachment the app never takes focus from the game.
 
+CoachHUD's own windows are never candidates: the app is never attached to itself, so the
+overlay is never fed back into the model. The status line says how many were hidden ("1 window
+hidden: this app") instead of dropping them silently.
+
 Selecting **Attach** stores the window identity in the configuration. That is all: the app does
 not start capturing in the background.
 

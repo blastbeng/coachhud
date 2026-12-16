@@ -32,6 +32,10 @@ L'evidenziazione è solo una superficie di disegno: trasparente a mouse e tastie
 mai in grado di prendere il focus. Il selettore è una normale finestra di dialogo da chiudere
 prima di giocare; dopo l'allegamento l'app non toglie mai il focus al gioco.
 
+Le finestre di CoachHUD stesso non sono mai candidate: l'app non si aggancia mai a se stessa,
+così l'overlay non viene mai rimandato al modello. La riga di stato dice quante sono state
+nascoste («1 finestra nascosta: questa app») invece di ometterle in silenzio.
+
 Premendo **Allega** l'identità della finestra viene salvata nella configurazione. Tutto qui: la
 cattura non parte in background.
 

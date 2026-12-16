@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The window picker no longer offers CoachHUD its own windows.** Attaching the app to itself
+  fed the overlay back into the model and produced advice about advice. The rule now has one home
+  (`capture.identity.is_own_window`, which the capture probe re-exports) and three callers — the
+  picker, the `--list-windows` listing and the probe's candidate list — so they cannot disagree.
+  Both lists name the count ("1 window hidden: this app") instead of omitting the window silently.
+  The new strings ship in every Tier 1 locale.
+
 ## [1.24.0] - 2026-12-16
 
 ### Added

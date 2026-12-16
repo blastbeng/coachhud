@@ -440,6 +440,8 @@
   "picker.columns.window": "Finestra",
   "picker.details": "id: <code>{id}</code><br>famiglia: <code>{family}</code> · livello {tier}<br>autenticazione: <code>{auth}</code><br>URL di base: <code>{url}</code><br>visione: {vision} · streaming: {streaming} · embeddings: {embeddings}<br>modello predefinito: <code>{model}</code>",
   "picker.filter": "Filtra per titolo, processo o classe…",
+  "picker.hidden_own": "{count} finestre nascoste: questa app",
+  "picker.hidden_own_one": "{count} finestra nascosta: questa app",
   "picker.nothing_selected": "nessuna selezione",
   "picker.preview_empty": "Seleziona una finestra per vederne l'anteprima dal vivo.",
   "picker.preview_failed": "Anteprima non disponibile: {detail}",

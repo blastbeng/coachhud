@@ -335,9 +335,15 @@ class WindowPicker(QDialog):
         )
         # The noun agrees with the number of windows in the list, so that is the count the
         # catalog's plural forms are chosen by.
-        return self.translator.text(
+        line = self.translator.text(
             "picker.summary", count=total, visible=visible, total=total, state=state
         )
+        hidden = self._model.hidden_own
+        if hidden:
+            # This app's own windows are out of the list on purpose; say so instead of
+            # letting the player wonder where they went.
+            line += " " + self.translator.text("picker.hidden_own", count=hidden)
+        return line
 
     def _select_row(self, index: int) -> None:
         if 0 <= index < self.tree.topLevelItemCount():

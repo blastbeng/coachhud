@@ -440,6 +440,8 @@
   "picker.columns.window": "Ventana",
   "picker.details": "id: <code>{id}</code><br>familia: <code>{family}</code> · nivel {tier}<br>autenticación: <code>{auth}</code><br>URL base: <code>{url}</code><br>visión: {vision} · streaming: {streaming} · embeddings: {embeddings}<br>modelo por defecto: <code>{model}</code>",
   "picker.filter": "Filtrar por título, proceso o clase…",
+  "picker.hidden_own": "{count} ventanas ocultas: esta aplicación",
+  "picker.hidden_own_one": "{count} ventana oculta: esta aplicación",
   "picker.nothing_selected": "nada seleccionado",
   "picker.preview_empty": "Selecciona una ventana para ver su vista previa en vivo.",
   "picker.preview_failed": "Vista previa no disponible: {detail}",

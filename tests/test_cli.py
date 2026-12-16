@@ -295,6 +295,27 @@ def test_a_passing_capture_probe_exits_zero(
     assert "capture-probe: PASS (window: fakegame.exe)" in capsys.readouterr().out
 
 
+def test_list_windows_hides_this_apps_own_window(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The listing feeds capture.target_process, so it obeys the same rule as the picker."""
+    from coachhud.capture.targets import Target
+    from coachhud.cli import EXIT_OK, main
+
+    windows = [
+        Target(
+            handle="fake:1001", title="Fake Game", process="fakegame.exe", width=1280, height=720
+        ),
+        Target(handle="hwnd:9", title="CoachHUD", process="CoachHUD.exe", width=900, height=600),
+    ]
+    monkeypatch.setattr("coachhud.cli.enumerate_windows", lambda *args, **kwargs: list(windows))
+    assert main(["--config", str(tmp_path / "config.toml"), "--list-windows"]) == EXIT_OK
+    output = capsys.readouterr().out
+    assert "fakegame.exe" in output
+    assert "hwnd:9" not in output
+    assert "1 window hidden: this app" in output
+
+
 def test_llamacpp_id_is_accepted_when_adding_a_model(
     monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
 ) -> None:

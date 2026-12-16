@@ -109,6 +109,14 @@
     - tests/test_picker_dialog.py::test_filter_narrows_the_list
     - tests/test_picker_dialog.py::test_selection_enables_attach_and_moves_the_model
 
+- id: picker.never_its_own_window
+  name: CoachHUD's own windows are never a capture target, and the list says they were hidden
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_picker_model.py::test_this_apps_own_windows_are_hidden_from_the_list
+    - tests/test_cli.py::test_list_windows_hides_this_apps_own_window
+
 - id: ask.one_request
   name: Typing a question and asking, with one request in flight
   milestone: M8

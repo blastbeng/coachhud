@@ -440,6 +440,8 @@
   "picker.columns.window": "Window",
   "picker.details": "id: <code>{id}</code><br>family: <code>{family}</code> · tier {tier}<br>auth: <code>{auth}</code><br>base URL: <code>{url}</code><br>vision: {vision} · streaming: {streaming} · embeddings: {embeddings}<br>default model: <code>{model}</code>",
   "picker.filter": "Filter by title, process or class…",
+  "picker.hidden_own": "{count} windows hidden: this app",
+  "picker.hidden_own_one": "{count} window hidden: this app",
   "picker.nothing_selected": "nothing selected",
   "picker.preview_empty": "Select a window to see its live preview.",
   "picker.preview_failed": "Preview unavailable: {detail}",

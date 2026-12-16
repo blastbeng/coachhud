@@ -20,8 +20,17 @@ except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
 from coachhud.capture import FakeEnumerator
+from coachhud.capture.targets import Target
 from coachhud.picker import PickerModel
 from coachhud.picker.dialog import ScreenHighlighter, WindowPicker
+
+
+class _OwnEnumerator(FakeEnumerator):
+    """The fake list plus one window owned by this app, which must never be listed."""
+
+    def list(self):
+        own = Target(handle="hwnd:own", title="CoachHUD", process="CoachHUD.exe")
+        return (*super().list(), own)
 
 
 @pytest.fixture(scope="module")
@@ -111,6 +120,17 @@ def test_the_status_line_and_the_cancel_button_speak_the_ui_language(app) -> Non
 
         cancel = dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Cancel)
         assert cancel is not None and cancel.text() == "Abbrechen"
+    finally:
+        dialog.done(0)
+
+
+def test_own_windows_are_hidden_and_the_status_line_says_so(app) -> None:
+    dialog = WindowPicker(enumerator=_OwnEnumerator(), model=PickerModel())
+    dialog.show()
+    QApplication.processEvents()
+    try:
+        assert dialog.tree.topLevelItemCount() == 3
+        assert "hidden: this app" in dialog.status.text()
     finally:
         dialog.done(0)
 

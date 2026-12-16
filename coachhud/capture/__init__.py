@@ -39,6 +39,7 @@ from coachhud.capture.identity import (
     Identity,
     IdentityError,
     attach,
+    is_own_window,
     resolve_target,
     store_target,
 )
@@ -108,6 +109,7 @@ __all__ = [
     "filter_targets",
     "frame_paths",
     "frames_directory",
+    "is_own_window",
     "is_portal_target",
     "is_wayland_session",
     "platform_backend",
