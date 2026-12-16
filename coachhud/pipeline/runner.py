@@ -430,6 +430,21 @@ class Pipeline:
         """Return the spend of this session, with the caps the configuration asks for."""
         return self._budget.apply(self.config)
 
+    def note_observed(self, key: str, value: str, *, evidence: str = "") -> object:
+        """Record what the tracker established across frames, ``observed-by-app``.
+
+        The coaching loop calls this for a region it kept in view; the fact is
+        session-scoped, and learning off means it is simply not recorded. A store that
+        cannot write never fails the caller: learning never blocks advice.
+        """
+        if not learning_enabled(self.config):
+            return None
+        try:
+            return self.facts.observe(key, value, evidence=evidence)
+        except Exception as exc:  # a fact store that cannot write is a warning
+            applog.logger(__name__).warning("learning: could not record %s: %s", key, exc)
+            return None
+
     def _provider_label(self) -> str:
         """Return the provider id the counters are kept under."""
         return str(self.config.get("provider.id", "echo") or "echo")

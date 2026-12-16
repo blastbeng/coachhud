@@ -44,6 +44,7 @@ from coachhud.triggers.policy import (
     pause_reason_for_error,
     pause_reason_for_exception,
 )
+from coachhud.triggers.tracker import fact_evidence, fact_key, fact_value
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from coachhud.capture.base import Frame
@@ -581,6 +582,7 @@ class ContinuousMode:
             self.policy.note_seen(seen[0], seen[1], now)
 
         decision = self.policy.observe(frame.image, now)
+        self._note_tracks(now)
         if not decision.advise:
             self._next_at = now + self.interval_s
             return AskResult(False, ASK_REFUSED, decision.reason, SOURCE_CONTINUOUS)
@@ -613,6 +615,25 @@ class ContinuousMode:
         else:
             self._pause(pause_reason_for_error(result.reason))
         return result
+
+    def _note_tracks(self, now: float) -> None:
+        """Turn a region the tracker kept in view into a learned fact, unnamed.
+
+        This is the ``observed-by-app`` source of the LEARNING clause: identity and
+        geometry across frames, never a label a screenshot suggested. The pipeline owns the
+        fact store, so the loop asks it to record — and a store that cannot write is a
+        warning, never a reason to stop coaching.
+        """
+        if self.policy is None:
+            return
+        note = getattr(self.coordinator, "note_observed", None)
+        if note is None:
+            return
+        for track in self.policy.promotable_tracks(now):
+            try:
+                note(fact_key(track), fact_value(track), evidence=fact_evidence(track))
+            except Exception:  # learning never blocks advice
+                continue
 
     def _handle_error(self, error: str) -> None:
         """Turn a provider failure into a typed pause with backoff, or stop if asked to."""

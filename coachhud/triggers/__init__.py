@@ -87,6 +87,7 @@ from coachhud.triggers.policy import (
     thumbnail,
 )
 from coachhud.triggers.policy import PAUSED as COACH_PAUSED
+from coachhud.triggers.tracker import FrameTracker, Tracked
 
 __all__ = [
     "ADVISE",
@@ -130,6 +131,7 @@ __all__ = [
     "ContinuousMode",
     "ContinuousStatus",
     "Decision",
+    "FrameTracker",
     "Hotkey",
     "HotkeyBackend",
     "HotkeyError",
@@ -137,6 +139,7 @@ __all__ = [
     "Observation",
     "PolicyStatus",
     "PortalHotkeyBackend",
+    "Tracked",
     "TriggerController",
     "Win32HotkeyBackend",
     "X11HotkeyBackend",

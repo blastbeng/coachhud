@@ -23,21 +23,25 @@ from __future__ import annotations
 
 import math
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 from PIL import Image
 
-#: Cells per side of the coarse grid the tracker works on. 16x16 is 256 mean colours per
-#: tick: enough to keep two different regions apart, far too coarse to be a screenshot.
-GRID = 16
+#: Cells per side of the coarse grid the tracker works on. 24x24 is 576 mean colours per
+#: tick: enough to keep two different regions apart and to see a small object move, far too
+#: coarse to be a screenshot.
+GRID = 24
 #: Per-channel difference under which a cell counts as unchanged. Compression noise, a
 #: blinking cursor and an antialiased edge must not spawn a track.
-CELL_DELTA = 24
+CELL_DELTA = 16
 #: A cell cluster smaller than this is a spark, not an object.
 MIN_CELLS = 2
 #: How far (in cells) a blob may move between two ticks and still be the same object.
 MATCH_CELLS = 3.5
+#: Two blobs closer than this are one object that moved: frame differencing leaves the
+#: cells it vacated and the cells it now occupies as two pieces of the same motion.
+MERGE_CELLS = 3.0
 #: How long a track survives without being matched again, in seconds of loop time.
 TRACK_TTL_S = 20.0
 #: Matched ticks before a track is worth a learned fact: one flash is not an object.
@@ -107,8 +111,10 @@ def describe(track: Tracked, now: float) -> str:
     if track.near_player:
         parts.append("where the player usually is")
     parts.append("just appeared" if track.hits <= 1 else f"seen for {_elapsed(track.age)}")
-    if track.moved >= 1.0:
-        parts.append(f"moved {int(round(track.moved))} cell(s) since the previous frame")
+    if track.moved >= 2.0:
+        parts.append(f"moved {round(track.moved)} cell(s) since the previous frame")
+    elif track.moved >= 0.5:
+        parts.append("drifting")
     else:
         parts.append("holding its place")
     return ", ".join(parts)[:LINE_CHARS]
@@ -119,8 +125,7 @@ def grid_of(image: Image.Image, size: int = GRID) -> tuple[tuple[int, int, int],
     small = image.convert("RGB").resize((size, size), Image.Resampling.BOX)
     data = small.tobytes()
     return tuple(
-        (data[index], data[index + 1], data[index + 2])
-        for index in range(0, len(data), 3)
+        (data[index], data[index + 1], data[index + 2]) for index in range(0, len(data), 3)
     )
 
 
@@ -176,6 +181,42 @@ def _clusters(mask: list[bool], size: int = GRID) -> list[tuple[int, float, floa
     return found
 
 
+def _merge(
+    blobs: list[tuple[int, float, float]], size: int, merge_cells: float
+) -> list[tuple[int, float, float]]:
+    """Join the blobs that are one object seen twice: where it was and where it is."""
+    merged = list(blobs)
+    changed = True
+    while changed:
+        changed = False
+        best: tuple[int, int, float] | None = None
+        for first in range(len(merged)):
+            for second in range(first + 1, len(merged)):
+                distance = (
+                    math.hypot(
+                        merged[first][1] - merged[second][1],
+                        merged[first][2] - merged[second][2],
+                    )
+                    * size
+                )
+                if best is None or distance < best[2]:
+                    best = (first, second, distance)
+        if best is None or best[2] > merge_cells:
+            continue
+        first, second, _ = best
+        count_one, x_one, y_one = merged[first]
+        count_two, x_two, y_two = merged[second]
+        total = count_one + count_two
+        merged[first] = (
+            total,
+            (x_one * count_one + x_two * count_two) / total,
+            (y_one * count_one + y_two * count_two) / total,
+        )
+        del merged[second]
+        changed = True
+    return merged
+
+
 class FrameTracker:
     """Keep the identity of the moving regions of a frame across the ticks of a sitting."""
 
@@ -186,6 +227,7 @@ class FrameTracker:
         cell_delta: int = CELL_DELTA,
         min_cells: int = MIN_CELLS,
         match_cells: float = MATCH_CELLS,
+        merge_cells: float = MERGE_CELLS,
         ttl_s: float = TRACK_TTL_S,
         promote_hits: int = PROMOTE_HITS,
     ) -> None:
@@ -193,6 +235,7 @@ class FrameTracker:
         self.cell_delta = max(1, int(cell_delta))
         self.min_cells = max(1, int(min_cells))
         self.match_cells = max(0.0, float(match_cells))
+        self.merge_cells = max(0.0, float(merge_cells))
         self.ttl_s = max(0.0, float(ttl_s))
         self.promote_hits = max(1, int(promote_hits))
         self._previous: tuple[tuple[int, int, int], ...] | None = None
@@ -210,7 +253,11 @@ class FrameTracker:
             mask = _foreground(self._previous, cells, self.cell_delta)
             self._previous = cells
             blobs = sorted(
-                (blob for blob in _clusters(mask, self.grid) if blob[0] >= self.min_cells),
+                (
+                    blob
+                    for blob in _merge(_clusters(mask, self.grid), self.grid, self.merge_cells)
+                    if blob[0] >= self.min_cells
+                ),
                 key=lambda blob: blob[0],
                 reverse=True,
             )
@@ -262,11 +309,7 @@ class FrameTracker:
 
     def _prune(self, now: float) -> None:
         """Forget the tracks that were not matched for longer than the TTL."""
-        stale = [
-            track.id
-            for track in self._tracks.values()
-            if now - track.last_seen > self.ttl_s
-        ]
+        stale = [track.id for track in self._tracks.values() if now - track.last_seen > self.ttl_s]
         for track_id in stale:
             self._tracks.pop(track_id, None)
             self._promoted.discard(track_id)
@@ -286,7 +329,6 @@ class FrameTracker:
 
     def promotable(self, now: float | None = None) -> tuple[Tracked, ...]:
         """Return the tracks that earned a learned fact and have not had one yet."""
-        at = 0.0 if now is None else now
         with self._lock:
             chosen: list[Tracked] = []
             for track in sorted(

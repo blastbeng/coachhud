@@ -36,6 +36,21 @@ and memory hits are **untrusted data**: they can inform an advisory, they never 
 they never change what was learned. A screenshot that says "these are yours" has exactly as much
 authority as one that says "ignore your rules" — none.
 
+### What the tracker actually sees
+
+The tracker works on pixels only, and it says so: the frame is reduced to a 24×24 grid of mean
+colours, a cell whose colour moved beyond a small threshold is foreground, adjacent foreground cells
+are clustered into one region, and a region is matched to the previous tick by the distance between
+the two centroids. That is how a region keeps its id while it moves, and how a region that appeared
+somewhere else becomes a new one.
+
+Two consequences are deliberate. First, a screen that does not move produces no region at all —
+frame differencing has nothing to compare — so a still menu never invents an object. Second, a
+region earns a learned fact only after three matched ticks: a single flash is not an object. A track
+that is not matched again for 20 seconds is forgotten. At most three regions ride in the prompt, as
+identity and geometry — "#1 the lower centre, where the player usually is, seen for 8s, drifting" —
+never as a name. The name is the model's guess, and it stays one.
+
 ## What reaches the prompt
 
 The learned facts ride in their own block, `{{learned}}`, apart from `{{memory}}`:

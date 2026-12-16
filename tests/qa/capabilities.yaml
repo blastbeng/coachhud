@@ -613,6 +613,20 @@
     - tests/test_learning.py::test_the_cli_lists_what_the_coach_learned
     - tests/test_learning.py::test_learning_off_contributes_nothing
 
+- id: learning.tracker_identity
+  name: The tracker keeps a region's identity across ticks and that is what observed-by-app means
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_coach_tracker.py::test_a_region_that_moved_a_little_is_the_same_object_on_the_next_tick
+    - tests/test_coach_tracker.py::test_a_region_that_appeared_elsewhere_is_a_new_object
+    - tests/test_coach_tracker.py::test_the_first_frame_never_invents_a_track
+    - tests/test_coach_tracker.py::test_a_track_is_forgotten_after_its_ttl
+    - tests/test_coach_tracker.py::test_the_lines_say_where_a_region_is_and_never_name_it
+    - tests/test_coach_tracker.py::test_only_a_region_that_persisted_earns_a_fact_and_only_once
+    - tests/test_coach_tracker.py::test_the_policy_carries_the_tracked_regions_into_the_observation
+    - tests/test_coach_tracker.py::test_a_persistent_track_becomes_a_session_fact_the_prompt_can_carry
+
 - id: learning.correction
   name: A correction outranks a fresh guess; a contradicting advice is suppressed, unknown is not enemy
   milestone: M11
@@ -970,6 +984,17 @@
     - tests/test_pipeline.py::test_the_pipeline_leaves_the_writing_to_the_history_channel_it_enabled
     - tests/test_replay.py::test_the_second_advice_sees_the_first_one_in_its_prompt
     - tests/test_replay.py::test_a_repeated_advice_is_suppressed_instead_of_delivered_twice
+
+- id: coaching.offline_parity
+  name: The bundled engine coaches the same way the cloud one does, and nothing leaves the machine
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_offline.py::test_a_coaching_tick_answers_the_bundled_engine_and_sends_the_frame
+    - tests/test_coach_offline.py::test_the_offline_tick_builds_on_the_previous_advice_like_the_online_one
+    - tests/test_coach_offline.py::test_the_offline_tick_reaches_nothing_but_a_loopback_socket
+    - tests/test_coach_offline.py::test_the_ask_box_answers_the_bundled_engine_too
+    - tests/test_coach_offline.py::test_a_bundled_engine_that_is_not_listening_is_a_typed_error
 
 - id: coaching.frame_reading
   name: The coach reads the scene label and the visible text of each frame and carries them forward

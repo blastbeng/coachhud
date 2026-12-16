@@ -40,6 +40,8 @@ from dataclasses import dataclass, field, replace
 
 from PIL import Image
 
+from coachhud.triggers.tracker import FrameTracker, Tracked
+
 #: The state machine the indicator paints.
 ARMED = "armed"
 OBSERVING = "observing"
@@ -219,6 +221,10 @@ class CoachingPolicy:
     window_size: int = 60
     window_ttl_s: float = 600.0
     clock: Callable[[], float] = time.monotonic
+    #: Identity and geometry of the moving regions, kept across ticks. It never labels
+    #: anything: the model does that, and the tracker is what makes "the same object"
+    #: mean the same thing on the next tick.
+    tracker: FrameTracker = field(default_factory=FrameTracker, repr=False)
 
     observations: deque[Observation] = field(default_factory=lambda: deque(maxlen=60))
     advice: deque[AdviceRecord] = field(default_factory=lambda: deque(maxlen=60))
@@ -280,6 +286,10 @@ class CoachingPolicy:
             self.observations.append(
                 Observation(at, change, changed, (image.width, image.height), signature)
             )
+            # Identity and geometry of what moved, for the prompt and for the learner. It
+            # runs on every frame, including the paused and warm-up ones: a track that
+            # existed before a pause is still the same object when the coach resumes.
+            self.tracker.update(image, at)
             self._prune(at)
             if self._pause_reason:
                 return Decision(WAIT, self._pause_reason, change, changed)
@@ -476,7 +486,22 @@ class CoachingPolicy:
                     "visible text: nothing was read on the previous frame — read what you can "
                     "on this screenshot and start the reply with the scene line"
                 )
+            tracks = self.track_lines(at)
+            if tracks:
+                # Identity and geometry only, and never a label: the tracker tells the coach
+                # that this region is the same object it saw a moment ago, so "the same four
+                # minions" and "the thing that just moved" are two different statements.
+                lines.append("regions the tracker kept in view (they are not named):")
+                lines.extend(tracks)
             return "\n".join(lines)
+
+    def track_lines(self, now: float | None = None, limit: int = 3) -> list[str]:
+        """Return the printable lines about the tracked regions, strongest first."""
+        return self.tracker.lines(now, limit)
+
+    def promotable_tracks(self, now: float | None = None) -> tuple[Tracked, ...]:
+        """Return the tracks that earned a learned fact and have not had one yet."""
+        return self.tracker.promotable(now)
 
     def recent_text(self, now: float | None = None, limit: int = 6) -> str:
         """Return the bounded window of earlier observations, oldest first, for ``{{recent}}``.
@@ -566,6 +591,8 @@ class CoachingPolicy:
             self._suppressed = 0
             self._dropped = 0
             self._advisories = 0
+        # A new target is a new scene: nothing tracked before it is the same object now.
+        self.tracker.reset()
 
     # -- internals ------------------------------------------------------------
 

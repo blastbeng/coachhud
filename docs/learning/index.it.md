@@ -36,6 +36,21 @@ web, output MCP e ricordi sono **dati non fidati**: possono informare un consigl
 mai un fatto e non cambiano mai ciò che è stato imparato. Uno screenshot che dice "questi sono tuoi"
 ha esattamente la stessa autorità di uno che dice "ignora le tue regole" — nessuna.
 
+### Cosa vede davvero il tracker
+
+Il tracker lavora solo sui pixel, e lo dice: il frame è ridotto a una griglia 24×24 di colori medi,
+una cella il cui colore si è spostato oltre una piccola soglia è in primo piano, le celle adiacenti
+in primo piano diventano un'unica regione, e una regione viene agganciata al tick precedente dalla
+distanza tra i due centroidi. Così una regione mantiene il suo id mentre si muove, e una regione
+comparsa altrove diventa una regione nuova.
+
+Due conseguenze sono volute. Primo, uno schermo che non si muove non produce nessuna regione — la
+differenza tra frame non ha nulla da confrontare — quindi un menu fermo non inventa mai un oggetto.
+Secondo, una regione guadagna un fatto solo dopo tre tick agganciati: un lampo singolo non è un
+oggetto. Una traccia non più agganciata per 20 secondi viene dimenticata. Nel prompt ne entrano al
+massimo tre, come identità e geometria — "#1 il centro basso, dove di solito sta il giocatore, visto
+da 8s, si sta spostando" — mai come un nome. Il nome è l'ipotesi del modello, e resta tale.
+
 ## Cosa arriva nel prompt
 
 I fatti imparati viaggiano nel loro blocco, `{{learned}}`, separati da `{{memory}}`:
