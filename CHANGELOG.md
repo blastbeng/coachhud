@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Asserted by `tests/test_doctor.py::test_an_attached_window_that_is_not_visible_is_not_a_pass`
   over the `fake` enumerator, backend-side, with no display.
 
+- **The two dead-control gates accept a nested table again, without losing the inventory.**
+  `coach.learning` is a `kind = "table"` container, so no settings form draws it and the bindings
+  gate flagged it as a configuration key nobody renders, turning `qa` red on the v6→v7 commit.
+  A container is now skipped by the inventory, because its keys are declared individually
+  (`coach.learning.enabled`, …), and a new assertion fails when a container has no keys inside
+  it — so skipping one can never hide a screen that stopped rendering its fields. Proved by
+  `tests/qa/test_qa_bindings.py::test_a_nested_table_has_keys_to_inventory`.
+- **`--safe-mode --dump-config` reports the coach it really disables.** Safe mode forces
+  `search`, `memory`, `mcp` *and* `coach.enabled` off — the loop asks nothing on a timer during a
+  diagnostic run — but the test still counted three, and `--help` promised three. The test now
+  parses the dump and asserts each of the four sections by name, and `--help` says what happens.
+
 ### Changed
 
 - **The coaching settings live under `[coach]`, and what the coach learned under

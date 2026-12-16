@@ -441,7 +441,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--self-test", action="store_true", help="run deterministic, headless checks"
     )
     parser.add_argument(
-        "--safe-mode", action="store_true", help="disable search, memory and MCP for this run"
+        "--safe-mode",
+        action="store_true",
+        help="disable search, memory, MCP and the coaching loop for this run",
     )
     return parser
 

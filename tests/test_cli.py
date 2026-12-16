@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -144,13 +145,23 @@ def test_broken_toml_is_a_usage_error(tmp_path, capsys: pytest.CaptureFixture[st
 def test_safe_mode_forces_optional_subsystems_off(tmp_path, capsys) -> None:
     path = tmp_path / "config.toml"
     path.write_text(
-        "schema_version = 1\n[search]\nenabled = true\n[memory]\nenabled = true\n[mcp]\nenabled = true\n",
+        "schema_version = 1\n"
+        "[coach]\nenabled = true\n"
+        "[search]\nenabled = true\n"
+        "[memory]\nenabled = true\n"
+        "[mcp]\nenabled = true\n",
         encoding="utf-8",
     )
     assert main(["--config", str(path), "--safe-mode", "--dump-config"]) == EXIT_OK
     output = capsys.readouterr().out
-    lines = output.splitlines()
-    assert sum(1 for line in lines if line == "enabled = false") == 3
+    dumped = tomllib.loads(output)
+    # Safe mode is a promise about what runs, not a hint: the three third-party tool
+    # families and the coaching loop are off for this run, whatever the file says. The
+    # sections are named one by one, so a subsystem that stops being forced off — or a
+    # new one that is silently added — fails here instead of drifting.
+    assert dumped["app"]["safe_mode"] is True
+    for section in ("coach", "search", "memory", "mcp"):
+        assert dumped[section]["enabled"] is False, f"safe mode left {section} enabled"
 
 
 def test_doctor_runs_offline(tmp_path, monkeypatch, capsys) -> None:

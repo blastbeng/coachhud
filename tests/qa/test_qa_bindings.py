@@ -146,10 +146,30 @@ def window(app, tmp_path_factory):
 
 
 def schema_keys() -> set[str]:
-    """Return every key the schema declares, as ``section.field``."""
+    """Return every key the schema declares, as ``section.field``.
+
+    A ``kind = "table"`` field is a *container*, not a control: ``coach.learning`` has no
+    box of its own because it is not a value, and its keys are declared as dotted fields of
+    the same section (``coach.learning.enabled``), so they are inventoried one by one. A
+    container is therefore skipped here and checked separately, to make sure it really has
+    children to inventory.
+    """
     return {
-        f"{section.name}.{field.name}" for section in schema.SECTIONS for field in section.fields
+        f"{section.name}.{field.name}"
+        for section in schema.SECTIONS
+        for field in section.fields
+        if field.kind != "table"
     }
+
+
+def table_containers() -> list[str]:
+    """Return every nested-table path, such as ``coach.learning``."""
+    return [
+        f"{section.name}.{field.name}"
+        for section in schema.SECTIONS
+        for field in section.fields
+        if field.kind == "table"
+    ]
 
 
 def form_keys(window: MainWindow) -> dict[str, str]:
@@ -239,6 +259,20 @@ def test_every_widget_is_bound_to_a_key(window) -> None:
                 f"{key} has a widget but the configuration does not declare it"
             )
     assert form_keys(window), "the window built no settings form at all"
+
+
+def test_a_nested_table_has_keys_to_inventory() -> None:
+    """A table container is skipped by the gate, so its children must be real keys.
+
+    Skipping ``kind = "table"`` is only honest while the keys inside it are declared
+    individually: an empty container would otherwise vanish from the inventory and a
+    settings screen could stop rendering every key of it without the gate noticing.
+    """
+    containers = table_containers()
+    assert containers, "the schema declares no nested table at all"
+    for path in containers:
+        children = schema.fields_at(path)
+        assert children, f"{path} is a table container with no keys inside it"
 
 
 def test_a_key_nobody_draws_fails_the_gate(window, monkeypatch) -> None:
