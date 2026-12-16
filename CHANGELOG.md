@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`docs/prompt/` now explains `{{learned}}`, the one variable it omitted.** The brief asks the
+  page to explain every variable the template accepts, and it listed fifteen of sixteen: the
+  block that carries the facts the coach learned about this game and this sitting was invisible
+  to anyone editing the prompt, and the learning rules the shipped default states were described
+  nowhere. `docs/prompt/index.md` and `index.it.md` gained the row — scope, source, age, key and
+  value, empty when nothing was learned yet — plus the rule paragraph: a learned fact outranks a
+  fresh guess, `unknown` ownership is not `enemy`, a correction is acknowledged once and never
+  argued again, and only the player and the tracker create a fact, never screen text. Proven by
+  `tests/test_pipeline.py::test_the_prompt_documentation_explains_every_variable` and
+  `…::test_the_default_prompt_states_the_learning_rules`, which read the two pages and compare
+  them against `PROMPT_VARIABLES` and `LEARNING_MARKERS`, so the next variable cannot ship
+  undocumented.
+
 ### Added
 
 - **Latin American Spanish ships as an override layer on Castilian, not a second translation.**
