@@ -1040,7 +1040,7 @@ class MainWindow(QWidget):
         self.capture_region_form = SettingsForm(
             self.config,
             section="capture",
-            only=("region", "portal_timeout"),
+            only=("region", "portal_timeout", "stream"),
             translator=self.translator,
             parent=self,
         )
