@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.25.0](https://github.com/blastbeng/coachhud/releases/tag/v1.25.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.24.0](https://github.com/blastbeng/coachhud/releases/tag/v1.24.0) | Learning | The correction has a face: correct a stored advice in the History panel and "What the coach learned" lists, edits and forgets the facts; a provider declares whether it can speak, and the docs gate no longer mistakes a module constant for a config key |
 | [1.23.0](https://github.com/blastbeng/coachhud/releases/tag/v1.23.0) | Coaching | Learned facts: scoped per game and per session, carried by `{{learned}}`, an advice that contradicts one is suppressed, `coachhud --learned` prints them |
 | [1.22.0](https://github.com/blastbeng/coachhud/releases/tag/v1.22.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
