@@ -1647,6 +1647,18 @@ Estado das ferramentas: {notes}</translation>
         <translation>Idioma</translation>
     </message>
     <message>
+        <source>onboarding.local_model.cancel</source>
+        <translation>Cancelar o download</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelled</source>
+        <translation>Download cancelado: o arquivo parcial foi removido, nada ficou para trás.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelling</source>
+        <translation>Parando o download…</translation>
+    </message>
+    <message>
         <source>onboarding.local_model.download</source>
         <translation>Baixar agora</translation>
     </message>
@@ -1677,6 +1689,34 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>onboarding.local_model.model</source>
         <translation>Repositório {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress</source>
+        <translation>{done} de {total} ({percent}%) a {rate} por segundo, faltam cerca de {eta}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_bytes</source>
+        <translation>{done} baixados.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_start</source>
+        <translation>{done} de {total} ({percent}%).</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_unknown</source>
+        <translation>{done} baixados a {rate} por segundo.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.resume</source>
+        <translation>Há um download interrompido no disco: {size} já baixados, a transferência continua de lá.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size</source>
+        <translation>Tamanho do download: {size}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size_unknown</source>
+        <translation>O tamanho do download é desconhecido agora ({detail}); cada byte baixado continua sendo verificado.</translation>
     </message>
     <message>
         <source>onboarding.local_model.title</source>

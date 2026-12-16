@@ -8,12 +8,16 @@ so the flow runs offline and writes only into ``tmp_path``.
 from __future__ import annotations
 
 import os
+import threading
+import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
 try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
@@ -21,6 +25,7 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 from coachhud.capture import EnumerationError, Target
 from coachhud.config import load
 from coachhud.i18n import translator as make_translator
+from coachhud.llamacpp.models import DownloadCancelled
 from coachhud.ui.onboarding import (
     DEFAULT_PROVIDER,
     DELIVERY,
@@ -66,13 +71,15 @@ class Recorder:
 class FakeInstaller:
     """A model installer that records the call and reports progress instead of downloading."""
 
-    def __init__(self, failure: str = "") -> None:
+    def __init__(self, failure: str = "", chunks=((25, 100), (50, 100))) -> None:
         self.calls: list[str] = []
         self.failure = failure
+        self.chunks = list(chunks)
 
-    def __call__(self, config, entry, progress) -> object:
+    def __call__(self, config, entry, progress, cancel=None) -> object:
         self.calls.append(getattr(entry, "id", "?"))
-        progress(50, 100)
+        for done, total in self.chunks:
+            progress(done, total)
         if self.failure:
             raise RuntimeError(self.failure)
 
@@ -80,6 +87,64 @@ class FakeInstaller:
             id = getattr(entry, "id", "model")
 
         return Record()
+
+
+class BlockingInstaller:
+    """An installer that runs until the caller cancels it, like a real transfer."""
+
+    def __init__(self) -> None:
+        self.started = threading.Event()
+        self.stopped = threading.Event()
+
+    def __call__(self, config, entry, progress, cancel=None) -> object:
+        self.started.set()
+        progress(10, 100)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if cancel is not None and cancel():
+                self.stopped.set()
+                raise DownloadCancelled("the fake transfer was stopped")
+            time.sleep(0.01)
+        raise AssertionError("the fake transfer never saw a cancel")
+
+
+class PacedInstaller:
+    """An installer that reports one block, then waits: the line can be read mid-flight."""
+
+    def __init__(self, done: int, total: int) -> None:
+        self.done = done
+        self.total = total
+        self.reported = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, config, entry, progress, cancel=None) -> object:
+        progress(self.done, self.total)
+        self.reported.set()
+        self.release.wait(10)
+
+        class Record:
+            id = getattr(entry, "id", "model")
+
+        return Record()
+
+
+class TickingClock:
+    """A monotonic clock that advances one second per call, so the rate is exact."""
+
+    def __init__(self, start: float = 100.0, step: float = 1.0) -> None:
+        self.value = start
+        self.step = step
+
+    def __call__(self) -> float:
+        self.value += self.step
+        return self.value
+
+
+def plan(total: int = 0, partial: int = 0, detail: str = ""):
+    """Return a planner that answers a fixed plan without asking HuggingFace."""
+    from coachhud.ui.onboarding import ModelPlan
+
+    return lambda config, entry: ModelPlan(total=total, partial=partial, detail=detail)
 
 
 def make_wizard(
@@ -90,6 +155,8 @@ def make_wizard(
     tester=None,
     key_store=None,
     installer=None,
+    planner=None,
+    clock=None,
     **kwargs,
 ):
     def enumerator():
@@ -105,6 +172,10 @@ def make_wizard(
         tester=probe,
         key_store=key_store or Recorder(),
         installer=installer or FakeInstaller(),
+        # The planner is the process boundary of the size line: the tests never ask
+        # HuggingFace, and the card always has an answer.
+        planner=planner or plan(total=4 * 1024 * 1024 * 1024),
+        clock=clock or TickingClock(),
         translator=kwargs.pop("translator", make_translator("en")),
         **kwargs,
     )
@@ -210,6 +281,125 @@ def test_the_model_page_offers_one_download_and_reports_progress(app, tmp_path) 
     assert installer.calls == ["ornith-1.5-9b"]
     assert "Installed:" in wizard.install_status.text()
     assert wizard.progress.value() == 100
+
+
+def test_the_card_states_the_size_before_the_click(app, tmp_path) -> None:
+    wizard, _config = make_wizard(tmp_path, planner=plan(total=5 * 1024**3))
+    walk_to(wizard, LOCAL_MODEL)
+
+    assert wizard.model_size.text() == "Download size: 5.0 GB."
+    assert wizard.model_resume.text() == ""
+
+
+def test_an_interrupted_download_is_announced_as_a_resume(app, tmp_path) -> None:
+    wizard, _config = make_wizard(tmp_path, planner=plan(total=5 * 1024**3, partial=1024**3))
+    walk_to(wizard, LOCAL_MODEL)
+
+    assert "resumes from there" in wizard.model_resume.text()
+    assert "1.0 GB" in wizard.model_resume.text()
+
+
+def test_an_unknown_size_is_a_reason_instead_of_a_number(app, tmp_path) -> None:
+    def broken(config, entry):
+        raise RuntimeError("huggingface is unreachable")
+
+    wizard, _config = make_wizard(tmp_path, planner=broken)
+    walk_to(wizard, LOCAL_MODEL)
+
+    assert "unknown right now" in wizard.model_size.text()
+    assert "huggingface is unreachable" in wizard.model_size.text()
+    # The download is still offered: an unknown size is not a refusal.
+    assert wizard.download_button.isEnabled() is True
+
+
+def test_the_progress_line_reports_bytes_the_rate_and_the_time_left(app, tmp_path) -> None:
+    # Two seconds per clock call: 1 GB of 4 GB in two seconds is 512 MB per second and six
+    # seconds left, which the line has to say while the transfer is still running.
+    clock = TickingClock(step=2.0)
+    installer = PacedInstaller(1024**3, 4 * 1024**3)
+    wizard, _config = make_wizard(
+        tmp_path, installer=installer, planner=plan(total=4 * 1024**3), clock=clock
+    )
+    walk_to(wizard, LOCAL_MODEL)
+    thread = wizard.download_model()
+    assert thread is not None
+    assert installer.reported.wait(5000)
+    QApplication.processEvents()
+
+    status = wizard.install_status.text()
+    assert "1.0 GB of 4.0 GB" in status
+    assert "25%" in status
+    assert "512 MB per second" in status
+    assert "0:06 left" in status
+
+    installer.release.set()
+    thread.wait(5000)
+    QApplication.processEvents()
+    assert "Installed:" in wizard.install_status.text()
+
+
+def test_the_progress_line_reports_the_bytes_when_the_rate_is_not_yet_known(app, tmp_path) -> None:
+    from coachhud.ui.onboarding import progress_line
+
+    english = make_translator("en")
+    # Under a fifth of a second a rate is noise, so only the bytes are reported.
+    assert progress_line(english, 512 * 1024, 4 * 1024**3, 0.05) == "512 kB of 4.0 GB (0%)."
+    assert progress_line(english, 512 * 1024, 0, 0.0) == "512 kB downloaded."
+    assert progress_line(english, 2 * 1024**3, 0, 10.0) == "2.0 GB downloaded at 205 MB per second."
+
+
+def test_the_countdown_reads_as_a_clock() -> None:
+    from coachhud.ui.onboarding import remaining_time
+
+    assert remaining_time(0) == "0:00"
+    assert remaining_time(65) == "1:05"
+    assert remaining_time(3725) == "1:02:05"
+
+
+def test_the_cancel_control_stops_the_transfer_and_keeps_nothing(app, tmp_path) -> None:
+    installer = BlockingInstaller()
+    wizard, _config = make_wizard(tmp_path, installer=installer)
+    walk_to(wizard, LOCAL_MODEL)
+    show_for_interaction(wizard)
+    thread = wizard.download_model()
+    assert thread is not None
+    assert installer.started.wait(5000)
+    QApplication.processEvents()
+    assert wizard.stop_download.isHidden() is False
+
+    QTest.mouseClick(wizard.stop_download, Qt.MouseButton.LeftButton)
+    assert installer.stopped.wait(5000)
+    thread.wait(5000)
+    QApplication.processEvents()
+
+    assert "Download cancelled" in wizard.install_status.text()
+    assert wizard.stop_download.isHidden() is True
+    assert wizard.download_button.isEnabled() is True
+    assert wizard.model_resume.text() == ""
+    wizard.close()
+
+
+def test_cancelling_with_nothing_in_flight_does_nothing(app, tmp_path) -> None:
+    wizard, _config = make_wizard(tmp_path)
+    walk_to(wizard, LOCAL_MODEL)
+
+    assert wizard.cancel_download() is False
+    assert wizard.stop_download.isHidden() is True
+
+
+def test_closing_the_walkthrough_stops_a_running_download(app, tmp_path) -> None:
+    installer = BlockingInstaller()
+    wizard, _config = make_wizard(tmp_path, installer=installer)
+    walk_to(wizard, LOCAL_MODEL)
+    thread = wizard.download_model()
+    assert thread is not None
+    assert installer.started.wait(5000)
+
+    wizard.reject()
+
+    assert installer.stopped.wait(5000)
+    assert thread.isRunning() is False
+    assert wizard.result() == 0
 
 
 def test_a_failed_download_is_reported_and_keeps_the_walkthrough_usable(app, tmp_path) -> None:

@@ -16,6 +16,7 @@ from coachhud.config import Config
 from coachhud.llamacpp import (
     DEFAULT_ENTRY,
     DEFAULT_MODEL_REPO,
+    DownloadCancelled,
     HfFile,
     HuggingFaceClient,
     ModelEntry,
@@ -307,6 +308,69 @@ def test_download_removes_a_partial_file_whose_size_is_wrong(tmp_path: Path) -> 
         download("http://example.invalid/x", destination, expected_bytes=100, streamer=streamer)
 
     assert not destination.with_name("out.gguf.part").exists()
+
+
+def test_a_cancelled_download_keeps_no_partial_file(tmp_path: Path) -> None:
+    destination = tmp_path / "out.gguf"
+    written: list[bytes] = []
+
+    def streamer(url: str, start: int):
+        for block in (b"a" * 40, b"b" * 40, b"c" * 40):
+            written.append(block)
+            yield block
+
+    # The flag turns on after the first block: a cancel is noticed between chunks, not
+    # only when the transfer is over.
+    checks = iter([False, False, True])
+
+    with pytest.raises(DownloadCancelled):
+        download(
+            "http://example.invalid/model.gguf",
+            destination,
+            expected_bytes=120,
+            streamer=streamer,
+            cancel=lambda: next(checks, True),
+        )
+
+    assert len(written) == 2
+    assert not destination.exists()
+    assert not destination.with_name("out.gguf.part").exists()
+
+
+def test_a_cancel_before_the_first_byte_leaves_nothing(tmp_path: Path) -> None:
+    destination = tmp_path / "out.gguf"
+
+    with pytest.raises(DownloadCancelled):
+        download(
+            "http://example.invalid/model.gguf",
+            destination,
+            expected_bytes=10,
+            streamer=lambda url, start: (_ for _ in ()).throw(AssertionError("asked the network")),
+            cancel=lambda: True,
+        )
+
+    assert not destination.with_name("out.gguf.part").exists()
+
+
+def test_the_partial_size_of_an_interrupted_install_is_readable(tmp_path: Path) -> None:
+    manager = _manager(tmp_path, files={"model-Q4_K_M.gguf": b"m" * 100})
+    entry = ModelEntry(id="test", repo="owner/repo")
+    directory = manager.root / "test"
+    directory.mkdir(parents=True)
+    (directory / "model-Q4_K_M.gguf.part").write_bytes(b"m" * 40)
+
+    assert manager.partial_bytes(entry) == 40
+    assert manager.partial_bytes(ModelEntry(id="nothing-here")) == 0
+
+
+def test_install_stops_when_the_caller_cancels(tmp_path: Path) -> None:
+    manager = _manager(tmp_path, files={"model-Q4_K_M.gguf": b"m" * 100})
+    entry = ModelEntry(id="test", repo="owner/repo")
+
+    with pytest.raises(DownloadCancelled):
+        manager.install(entry, accept_license=True, cancel=lambda: True)
+
+    assert not (manager.root / "test").exists()
 
 
 def test_download_removes_a_file_that_fails_its_sha256(tmp_path: Path) -> None:

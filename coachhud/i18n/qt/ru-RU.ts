@@ -1671,6 +1671,18 @@
         <translation>Язык</translation>
     </message>
     <message>
+        <source>onboarding.local_model.cancel</source>
+        <translation>Отменить загрузку</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelled</source>
+        <translation>Загрузка отменена: частичный файл удалён, ничего не осталось.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelling</source>
+        <translation>Останавливаю загрузку…</translation>
+    </message>
+    <message>
         <source>onboarding.local_model.download</source>
         <translation>Скачать сейчас</translation>
     </message>
@@ -1701,6 +1713,34 @@
     <message>
         <source>onboarding.local_model.model</source>
         <translation>Репозиторий {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress</source>
+        <translation>{done} из {total} ({percent} %), {rate} в секунду, осталось примерно {eta}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_bytes</source>
+        <translation>Загружено {done}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_start</source>
+        <translation>{done} из {total} ({percent} %).</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_unknown</source>
+        <translation>{done} загружено со скоростью {rate} в секунду.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.resume</source>
+        <translation>На диске есть прерванная загрузка: {size} уже получено, передача продолжится с этого места.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size</source>
+        <translation>Размер загрузки: {size}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size_unknown</source>
+        <translation>Размер загрузки сейчас неизвестен ({detail}); каждый полученный байт всё равно проверяется.</translation>
     </message>
     <message>
         <source>onboarding.local_model.title</source>

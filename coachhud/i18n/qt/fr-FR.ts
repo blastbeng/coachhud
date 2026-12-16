@@ -1647,6 +1647,18 @@
         <translation>Langue</translation>
     </message>
     <message>
+        <source>onboarding.local_model.cancel</source>
+        <translation>Annuler le téléchargement</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelled</source>
+        <translation>Téléchargement annulé : le fichier partiel a été supprimé, il ne reste rien.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelling</source>
+        <translation>Arrêt du téléchargement…</translation>
+    </message>
+    <message>
         <source>onboarding.local_model.download</source>
         <translation>Télécharger</translation>
     </message>
@@ -1677,6 +1689,34 @@
     <message>
         <source>onboarding.local_model.model</source>
         <translation>Dépôt {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress</source>
+        <translation>{done} sur {total} ({percent} %) à {rate} par seconde, encore environ {eta}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_bytes</source>
+        <translation>{done} téléchargés.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_start</source>
+        <translation>{done} sur {total} ({percent} %).</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_unknown</source>
+        <translation>{done} téléchargés à {rate} par seconde.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.resume</source>
+        <translation>Un téléchargement interrompu est sur le disque : {size} déjà récupérés, le transfert reprend de là.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size</source>
+        <translation>Taille du téléchargement : {size}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size_unknown</source>
+        <translation>La taille du téléchargement est inconnue pour l'instant ({detail}) ; chaque octet récupéré est quand même vérifié.</translation>
     </message>
     <message>
         <source>onboarding.local_model.title</source>

@@ -32,6 +32,7 @@ from coachhud.llamacpp.models import (
     ModelError,
     ModelManager,
     RepoPlan,
+    human_size,
     slug_of,
     vision_suggestions,
 )
@@ -87,16 +88,16 @@ SEARCH_LIMIT = 10
 
 
 def megabytes(value: float) -> str:
-    """Return a size a person reads: GB above a gigabyte, MB below."""
-    if value >= 1024:
-        return f"{value / 1024:.1f} GB"
-    return f"{value:.0f} MB"
+    """Return a size in megabytes a person reads; the byte formatter is the one source."""
+    return human_size(value * MIB)
 
 
 class Worker(QThread):
     """Run one blocking job off the interface thread, reporting progress and outcome."""
 
-    advanced = Signal(int, int)
+    # Byte counts exceed a 32-bit Qt int on any real model, so the signal carries 64-bit
+    # values instead of silently truncating a multi-gigabyte download.
+    advanced = Signal("qlonglong", "qlonglong")
     done = Signal(object)
     failed = Signal(str)
 

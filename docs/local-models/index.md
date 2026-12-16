@@ -179,6 +179,13 @@ public HuggingFace API (`filter=gguf`, sorted by downloads) and an `HF_TOKEN` fr
 environment is used when present: it is read, sent as a header, and never written or
 logged.
 
+The first-run card states the size the repository publishes **before** the button is
+pressed, and names the bytes already on disk when a previous attempt was interrupted, so a
+second try reads as a continuation and not as a restart. While the transfer runs the line
+under the bar shows bytes, percentage, rate and the time left, and *Cancel download* stops
+it between chunks, deleting the `.part` file: closing the walkthrough cancels the transfer
+the same way instead of leaving it running in the background.
+
 **The provider row** is `llamacpp-managed` in the catalog: a static entry with a
 placeholder endpoint whose base URL, port and ephemeral key are resolved at runtime
 from the running server, and whose vision capability comes from the bound projector. It

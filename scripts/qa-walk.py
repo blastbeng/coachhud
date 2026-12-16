@@ -288,6 +288,8 @@ class Walk:
             FAIR_PLAY,
             INFERENCE,
             LANGUAGE,
+            LOCAL_MODEL,
+            ModelPlan,
             OnboardingWizard,
         )
 
@@ -298,6 +300,11 @@ class Walk:
             key_store=lambda provider_id, key: None,
             # The chain itself is the process boundary: a fake answer keeps the walk offline.
             search_tester=lambda: "search: searxng: 2 hits (offline fake)",
+            # The model card asks the plan for its size on entering the step; a fixed plan
+            # keeps that request off HuggingFace even if the walk ever reaches the local page.
+            planner=lambda config, entry: ModelPlan(
+                total=4 * 1024**3, detail="ornith-1.5-9b-q4_k_m.gguf"
+            ),
         )
         wizard.show()
         self.settle(80)
@@ -353,7 +360,29 @@ class Walk:
             wizard,
         )
 
-        self.click(wizard.next_button)
+        # The local branch states what the download costs before offering the button, so
+        # the walk visits it and comes back instead of asserting a number nobody saw.
+        self.click(wizard.local_card)
+        self.press(wizard.next_button, Qt.Key.Key_Return)
+        if wizard.index != LOCAL_MODEL:
+            raise WalkError("the local inference card did not open the model page")
+        size = wizard.model_size.text()
+        if "4.0 GB" not in size:
+            raise WalkError(f"the model card states {size!r} instead of the planned size")
+        if not wizard.stop_download.isHidden():
+            raise WalkError("the cancel button is offered before a download started")
+        self.record(
+            "onboarding.local_model",
+            "mouse",
+            "the local branch states the download size before the button is offered",
+            wizard,
+        )
+        self.press(wizard.back_button, Qt.Key.Key_Return)
+        if wizard.index != INFERENCE:
+            raise WalkError("Back did not return to the inference choice")
+        self.click(wizard.external_card)
+        self.press(wizard.next_button, Qt.Key.Key_Return)
+
         self.type_text(wizard.key, "walkthrough-placeholder-key")
         self.click(wizard.test_button)
         if "ok" not in wizard.key_status.text().lower():

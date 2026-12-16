@@ -1647,6 +1647,18 @@ Tool state: {notes}</translation>
         <translation>Language</translation>
     </message>
     <message>
+        <source>onboarding.local_model.cancel</source>
+        <translation>Cancel download</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelled</source>
+        <translation>Download cancelled: the partial file was removed, so nothing is left behind.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelling</source>
+        <translation>Stopping the download…</translation>
+    </message>
+    <message>
         <source>onboarding.local_model.download</source>
         <translation>Download now</translation>
     </message>
@@ -1677,6 +1689,34 @@ Tool state: {notes}</translation>
     <message>
         <source>onboarding.local_model.model</source>
         <translation>Repository {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress</source>
+        <translation>{done} of {total} ({percent}%) at {rate} per second, about {eta} left.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_bytes</source>
+        <translation>{done} downloaded.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_start</source>
+        <translation>{done} of {total} ({percent}%).</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_unknown</source>
+        <translation>{done} downloaded at {rate} per second.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.resume</source>
+        <translation>An interrupted download is on disk: {size} already fetched, the transfer resumes from there.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size</source>
+        <translation>Download size: {size}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size_unknown</source>
+        <translation>The download size is unknown right now ({detail}); every byte fetched is still verified.</translation>
     </message>
     <message>
         <source>onboarding.local_model.title</source>

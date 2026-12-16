@@ -68,6 +68,20 @@
     - tests/test_ui_onboarding.py::test_closing_without_finishing_reports_a_cancellation
     - scripts/qa-walk.py#onboarding.cancel
 
+- id: onboarding.model_download
+  name: The model download states its size, shows rate and time left, and can be cancelled
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_card_states_the_size_before_the_click
+    - tests/test_ui_onboarding.py::test_an_interrupted_download_is_announced_as_a_resume
+    - tests/test_ui_onboarding.py::test_an_unknown_size_is_a_reason_instead_of_a_number
+    - tests/test_ui_onboarding.py::test_the_progress_line_reports_bytes_the_rate_and_the_time_left
+    - tests/test_ui_onboarding.py::test_the_cancel_control_stops_the_transfer_and_keeps_nothing
+    - tests/test_ui_onboarding.py::test_closing_the_walkthrough_stops_a_running_download
+    - tests/test_llamacpp_models.py::test_a_cancelled_download_keeps_no_partial_file
+    - scripts/qa-walk.py#onboarding.local_model
+
 - id: provider.selection
   name: Provider picked from the catalog with its tier and capability notice
   milestone: M3

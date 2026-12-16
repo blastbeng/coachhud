@@ -173,6 +173,14 @@ primo byte. La ricerca usa l'API pubblica di HuggingFace (`filter=gguf`, ordinat
 download) e un `HF_TOKEN` dall'ambiente viene usato se presente: viene letto, inviato
 come header e mai scritto né loggato.
 
+La scheda del primo avvio dichiara la dimensione pubblicata dal repository **prima** di
+premere il pulsante, e nomina i byte già sul disco quando un tentativo precedente è stato
+interrotto, così il secondo tentativo si legge come una continuazione e non come un
+riavvio. Mentre il trasferimento scorre, la riga sotto la barra mostra byte, percentuale,
+velocità e tempo rimanente, e *Annulla il download* lo ferma tra un blocco e l'altro
+cancellando il file `.part`: chiudere la procedura annulla il trasferimento allo stesso
+modo invece di lasciarlo girare in background.
+
 **La riga del provider** è `llamacpp-managed` nel catalogo: una voce statica con endpoint
 segnaposto, il cui base URL, porta e chiave effimera vengono risolti a runtime dal server
 in esecuzione, e la cui capacità di visione viene dal proiettore collegato. È l'unica

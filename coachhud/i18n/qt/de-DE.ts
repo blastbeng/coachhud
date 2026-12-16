@@ -1647,6 +1647,18 @@ Werkzeugstatus: {notes}</translation>
         <translation>Sprache</translation>
     </message>
     <message>
+        <source>onboarding.local_model.cancel</source>
+        <translation>Download abbrechen</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelled</source>
+        <translation>Download abgebrochen: Die Teildatei wurde entfernt, es bleibt nichts zurück.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.cancelling</source>
+        <translation>Download wird beendet…</translation>
+    </message>
+    <message>
         <source>onboarding.local_model.download</source>
         <translation>Jetzt herunterladen</translation>
     </message>
@@ -1677,6 +1689,34 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>onboarding.local_model.model</source>
         <translation>Repository {model} · {vision}</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress</source>
+        <translation>{done} von {total} ({percent} %) mit {rate} pro Sekunde, noch etwa {eta}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_bytes</source>
+        <translation>{done} heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_start</source>
+        <translation>{done} von {total} ({percent} %).</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.progress_unknown</source>
+        <translation>{done} heruntergeladen mit {rate} pro Sekunde.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.resume</source>
+        <translation>Ein unterbrochener Download liegt auf der Platte: {size} bereits geladen, die Übertragung wird dort fortgesetzt.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size</source>
+        <translation>Downloadgröße: {size}.</translation>
+    </message>
+    <message>
+        <source>onboarding.local_model.size_unknown</source>
+        <translation>Die Downloadgröße ist gerade unbekannt ({detail}); jedes geladene Byte wird trotzdem geprüft.</translation>
     </message>
     <message>
         <source>onboarding.local_model.title</source>

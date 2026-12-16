@@ -18,7 +18,9 @@ the model installer — so the whole flow runs headless, offline and without a d
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from coachhud.capture import EnumerationError, Target, enumerate_windows, store_target
 from coachhud.catalog import ProviderSpec, specs
@@ -58,7 +60,79 @@ Enumerator = Callable[[], Sequence[Target]]
 Tester = Callable[[str, str], str]
 KeyStore = Callable[[str, str], None]
 Progress = Callable[[int, int], None]
-Installer = Callable[[Config, object, Progress], object]
+#: Asked between chunks by the downloader: True means stop and remove the ``.part``.
+Cancel = Callable[[], bool]
+Installer = Callable[[Config, object, Progress, Cancel], object]
+Clock = Callable[[], float]
+
+
+@dataclass(frozen=True)
+class ModelPlan:
+    """What the download will cost, resolved before the button is pressed.
+
+    ``total`` is the byte size the repository publishes, ``partial`` what an interrupted
+    attempt already left on disk, and ``detail`` the reason the size is unknown — the
+    card shows it instead of a number, because a made-up size is worse than none.
+    """
+
+    total: int = 0
+    partial: int = 0
+    detail: str = ""
+
+
+def plan_model(config: Config, entry: object) -> ModelPlan:
+    """Ask the repository what installing ``entry`` would download; the default planner."""
+    from coachhud.llamacpp.models import ModelManager
+
+    manager = ModelManager(config)
+    repo = str(getattr(entry, "repo", "") or "")
+    if not repo:
+        return ModelPlan(detail=getattr(entry, "id", "the entry has no repository"))
+    plan = manager.plan(repo)
+    return ModelPlan(total=plan.total_bytes, partial=manager.partial_bytes(entry))  # type: ignore[arg-type]
+
+
+def progress_line(translator: Translator, done: int, total: int, elapsed: float) -> str:
+    """Return the line under the bar: bytes, rate and the time left.
+
+    A rate needs a window to mean anything, so under a fifth of a second only the bytes
+    are reported; a percentage without a total is not reported at all.
+    """
+    from coachhud.llamacpp.models import human_size
+
+    rate = done / elapsed if elapsed >= 0.2 and done > 0 else 0.0
+    if total <= 0:
+        if rate:
+            return translator.text(
+                "onboarding.local_model.progress_unknown",
+                done=human_size(done),
+                rate=human_size(rate),
+            )
+        return translator.text("onboarding.local_model.progress_bytes", done=human_size(done))
+    if not rate:
+        return translator.text(
+            "onboarding.local_model.progress_start",
+            done=human_size(done),
+            total=human_size(total),
+            percent=int(done * 100 / total),
+        )
+    return translator.text(
+        "onboarding.local_model.progress",
+        done=human_size(done),
+        total=human_size(total),
+        percent=int(done * 100 / total),
+        rate=human_size(rate),
+        eta=remaining_time((total - done) / rate),
+    )
+
+
+def remaining_time(seconds: float) -> str:
+    """Return a countdown a person reads at a glance: ``2:05``, ``1:02:05``."""
+    whole = int(max(0.0, seconds))
+    hours, rest = divmod(whole, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
+
 
 TARGET_ROLE = Qt.ItemDataRole.UserRole
 #: Selection marks: shapes, not words, so they carry no catalogue entry.
@@ -103,12 +177,14 @@ def probe_provider(provider_id: str, api_key: str) -> str:
     return describe_models(provider.list_models())
 
 
-def install_model(config: Config, entry: object, progress: Progress) -> object:
+def install_model(
+    config: Config, entry: object, progress: Progress, cancel: Cancel | None = None
+) -> object:
     """Download one model entry into the user data directory; the default installer."""
     from coachhud.llamacpp.models import ModelManager
 
     manager = ModelManager(config)
-    return manager.install(entry, accept_license=True, progress=progress)  # type: ignore[arg-type]
+    return manager.install(entry, accept_license=True, progress=progress, cancel=cancel)  # type: ignore[arg-type]
 
 
 class _OptionCard(QFrame):
@@ -163,9 +239,12 @@ class _OptionCard(QFrame):
 class _InstallThread(QThread):
     """Download one model without freezing the walkthrough."""
 
-    advanced = Signal(int, int)
+    # Byte counts exceed a 32-bit Qt int on any real model, so the signal carries 64-bit
+    # values instead of silently truncating a multi-gigabyte download.
+    advanced = Signal("qlonglong", "qlonglong")
     finished_ok = Signal(object)
     failed = Signal(str)
+    cancelled = Signal()
 
     def __init__(
         self,
@@ -178,10 +257,27 @@ class _InstallThread(QThread):
         self._installer = installer
         self._config = config
         self._entry = entry
+        #: Read by the downloader between chunks; setting it is the whole cancel.
+        self._stop = False
+
+    def stop(self) -> None:
+        """Ask the transfer to end; the partial file is removed by the downloader."""
+        self._stop = True
+
+    @property
+    def stopped(self) -> bool:
+        return self._stop
 
     def run(self) -> None:  # pragma: no cover - exercised through the wizard
+        from coachhud.llamacpp.models import DownloadCancelled
+
         try:
-            record = self._installer(self._config, self._entry, self.advanced.emit)
+            record = self._installer(
+                self._config, self._entry, self.advanced.emit, lambda: self._stop
+            )
+        except DownloadCancelled:
+            self.cancelled.emit()
+            return
         except Exception as exc:
             self.failed.emit(f"{type(exc).__name__}: {exc}")
             return
@@ -201,6 +297,8 @@ class OnboardingWizard(QDialog):
         key_store: KeyStore | None = None,
         catalog: Sequence[ProviderSpec] | None = None,
         installer: Installer | None = None,
+        planner: Callable[[Config, object], ModelPlan] | None = None,
+        clock: Clock | None = None,
         search_tester: Callable[[], str] | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -212,11 +310,15 @@ class OnboardingWizard(QDialog):
         self._key_store = key_store or store_api_key
         self._catalog = list(catalog) if catalog is not None else list(specs())
         self._installer = installer or install_model
+        self._planner = planner or plan_model
+        self._clock = clock or time.monotonic
         self._search_tester = search_tester
         self._cached_targets: list[Target] = []
         self._keep_message = ""
         self._install_thread: _InstallThread | None = None
         self._installed = ""
+        self._plan: ModelPlan | None = None
+        self._started_at = 0.0
         self.completed = False
 
         self.setWindowTitle(self.translator.text("onboarding.title"))
@@ -394,6 +496,15 @@ class OnboardingWizard(QDialog):
         )
         self.license_note.setWordWrap(True)
         self.license_note.setProperty("role", "muted")
+        # The size belongs on the card, before the click: a multi-gigabyte transfer with no
+        # number in front of it is an unknown wait, and the resume line is what makes the
+        # second attempt read as a continuation instead of a restart.
+        self.model_size = QLabel(page)
+        self.model_size.setWordWrap(True)
+        self.model_size.setProperty("role", "strong")
+        self.model_resume = QLabel(page)
+        self.model_resume.setWordWrap(True)
+        self.model_resume.setProperty("role", "muted")
         body = QVBoxLayout(card)
         body.setContentsMargins(16, 14, 16, 14)
         body.setSpacing(6)
@@ -401,12 +512,20 @@ class OnboardingWizard(QDialog):
         body.addWidget(self.model_detail)
         body.addWidget(self.model_note)
         body.addWidget(self.license_note)
+        body.addWidget(self.model_size)
+        body.addWidget(self.model_resume)
 
         self.download_button = QPushButton(
             self.translator.text("onboarding.local_model.download"), page
         )
         self.download_button.setProperty("variant", "primary")
         self.download_button.clicked.connect(self.download_model)
+        self.stop_download = QPushButton(
+            self.translator.text("onboarding.local_model.cancel"), page
+        )
+        self.stop_download.setProperty("variant", "ghost")
+        self.stop_download.setVisible(False)
+        self.stop_download.clicked.connect(self.cancel_download)
         self.later_button = QPushButton(self.translator.text("onboarding.local_model.later"), page)
         self.later_button.setProperty("variant", "ghost")
         self.later_button.clicked.connect(lambda: self.next_page())
@@ -420,6 +539,7 @@ class OnboardingWizard(QDialog):
         actions = QHBoxLayout()
         actions.setSpacing(10)
         actions.addWidget(self.download_button)
+        actions.addWidget(self.stop_download)
         actions.addWidget(self.later_button)
         actions.addStretch(1)
 
@@ -687,6 +807,10 @@ class OnboardingWizard(QDialog):
         self.stack.setCurrentIndex(target)
         if target == WINDOW and self.windows.count() == 0:
             self.refresh_windows()
+        if target == LOCAL_MODEL:
+            # Resolved on the visit, not at construction: a walkthrough abandoned on the
+            # inference step must not have asked the network anything.
+            self.resolve_plan()
         self._update_buttons()
         return True
 
@@ -809,22 +933,79 @@ class OnboardingWizard(QDialog):
         return detail
 
     # ------------------------------------------------------------------ model
+    def resolve_plan(self, *, refresh: bool = False) -> ModelPlan:
+        """Ask what this download costs and put the answer on the card, once per visit."""
+        if self._plan is not None and not refresh:
+            return self._plan
+        try:
+            plan = self._planner(self.config, self.entry)
+        except Exception as exc:  # an unreachable repository is a sentence, not a crash
+            plan = ModelPlan(detail=f"{type(exc).__name__}: {exc}")
+        self._plan = plan
+        self.model_size.setText(self._plan_text(plan))
+        self.model_resume.setText(self._resume_text(plan))
+        return plan
+
+    def _plan_text(self, plan: ModelPlan) -> str:
+        if plan.total:
+            from coachhud.llamacpp.models import human_size
+
+            return self.translator.text("onboarding.local_model.size", size=human_size(plan.total))
+        return self.translator.text(
+            "onboarding.local_model.size_unknown", detail=plan.detail or "—"
+        )
+
+    def _resume_text(self, plan: ModelPlan) -> str:
+        if not plan.partial:
+            return ""
+        from coachhud.llamacpp.models import human_size
+
+        return self.translator.text("onboarding.local_model.resume", size=human_size(plan.partial))
+
     def download_model(self) -> _InstallThread | None:
         """Start the one-click download of the default model; return its thread."""
         if self._install_thread is not None and self._install_thread.isRunning():
             return None
         self.download_button.setEnabled(False)
+        self.stop_download.setEnabled(True)
+        self.stop_download.setVisible(True)
         self.progress.setVisible(True)
         self.progress.setValue(0)
+        self.install_status.setProperty("role", "muted")
         self.install_status.setText(self.translator.text("onboarding.local_model.downloading"))
+        self._started_at = self._clock()
         self._install_thread = _InstallThread(self._installer, self.config, self.entry, self)
         self._install_thread.advanced.connect(self._on_progress)
         self._install_thread.finished_ok.connect(self._on_installed)
         self._install_thread.failed.connect(self._on_install_failed)
+        self._install_thread.cancelled.connect(self._on_download_cancelled)
         self._install_thread.start()
         return self._install_thread
 
+    def cancel_download(self) -> bool:
+        """Ask the running transfer to stop; return False when nothing is in flight."""
+        if self._install_thread is None or not self._install_thread.isRunning():
+            return False
+        self._install_thread.stop()
+        self.stop_download.setEnabled(False)
+        self.install_status.setText(self.translator.text("onboarding.local_model.cancelling"))
+        return True
+
+    def _stop_download(self) -> None:
+        """End a transfer before the window goes away; the ``.part`` file goes with it."""
+        if self._install_thread is not None and self._install_thread.isRunning():
+            self._install_thread.stop()
+            self._install_thread.wait(5000)
+
+    def _status(self, key: str, role: str, **values: object) -> None:
+        self.install_status.setProperty("role", role)
+        self.install_status.setText(self.translator.text(key, **values))
+        self.install_status.style().unpolish(self.install_status)
+        self.install_status.style().polish(self.install_status)
+
     def _on_progress(self, done: int, total: int) -> None:
+        elapsed = max(0.0, self._clock() - self._started_at)
+        self.install_status.setText(progress_line(self.translator, done, total, elapsed))
         if total <= 0:
             self.progress.setRange(0, 0)
             return
@@ -835,21 +1016,26 @@ class OnboardingWizard(QDialog):
         self._installed = str(getattr(record, "id", self.entry.id))
         self.progress.setRange(0, 100)
         self.progress.setValue(100)
+        self.stop_download.setVisible(False)
         self.download_button.setEnabled(True)
-        self.install_status.setProperty("role", "success")
-        self.install_status.setText(
-            self.translator.text("onboarding.local_model.installed", model=self._installed)
-        )
+        self._status("onboarding.local_model.installed", "success", model=self._installed)
+
+    def _on_download_cancelled(self) -> None:
+        # Nothing to undo but the line that promised a size: the partial file is gone, so
+        # the resume note is cleared and the button is ready for a fresh attempt.
+        self.progress.setVisible(False)
+        self.stop_download.setVisible(False)
+        self.download_button.setEnabled(True)
+        self.model_resume.setText("")
+        self._status("onboarding.local_model.cancelled", "muted")
 
     def _on_install_failed(self, detail: str) -> None:
         # A download that fails is a state: the walkthrough stays usable and the model
         # can be fetched later from the settings, so nothing is reverted.
         self.download_button.setEnabled(True)
+        self.stop_download.setVisible(False)
         self.progress.setVisible(False)
-        self.install_status.setProperty("role", "error")
-        self.install_status.setText(
-            self.translator.text("onboarding.local_model.failed", detail=detail)
-        )
+        self._status("onboarding.local_model.failed", "error", detail=detail)
 
     # ------------------------------------------------------------------- write
     def apply_to_config(self, config: Config | None = None) -> Config:
@@ -903,8 +1089,18 @@ class OnboardingWizard(QDialog):
         self.config = target
         return target
 
+    def reject(self) -> None:
+        """Cancel the walkthrough, taking any running download with it."""
+        self._stop_download()
+        super().reject()
+
+    def closeEvent(self, event: object) -> None:  # pragma: no cover - Qt callback
+        self._stop_download()
+        super().closeEvent(event)  # type: ignore[arg-type]
+
     def finish(self) -> bool:
         """Apply the answers and close; return False when the configuration is invalid."""
+        self._stop_download()
         try:
             self.apply_to_config()
         except ConfigError as exc:

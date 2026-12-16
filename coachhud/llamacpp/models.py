@@ -40,6 +40,16 @@ from coachhud.llamacpp.device import Device, budget_mb
 
 MIB = 1024 * 1024
 
+
+def human_size(size: float) -> str:
+    """Return a byte count a person reads: GB above a gigabyte, MB above a megabyte."""
+    if size >= 1024 * MIB:
+        return f"{size / (1024 * MIB):.1f} GB"
+    if size >= MIB:
+        return f"{size / MIB:.0f} MB"
+    return f"{size / 1024:.0f} kB"
+
+
 GGUF_MAGIC = b"GGUF"
 #: The GGUF revisions this parser understands; a newer one is refused rather than
 #: misread.
@@ -136,6 +146,10 @@ _SHARD = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
 
 class ModelError(RuntimeError):
     """No usable model: unreadable file, missing projector, or a refused download."""
+
+
+class DownloadCancelled(ModelError):
+    """The user stopped the transfer; the partial file was removed, not left behind."""
 
 
 # --------------------------------------------------------------------------- GGUF
@@ -608,6 +622,8 @@ def gguf_sibling(repo: str) -> str:
 
 # --------------------------------------------------------------------- download
 Streamer = Callable[[str, int], Iterator[bytes]]
+#: Asked between chunks: True means stop now and leave no ``.part`` behind.
+Cancel = Callable[[], bool]
 
 
 def _httpx_stream(url: str, start: int, *, token: str = "") -> Iterator[bytes]:
@@ -633,11 +649,15 @@ def download(
     expected_sha256: str = "",
     streamer: Streamer | None = None,
     progress: Callable[[int, int], None] | None = None,
+    cancel: Cancel | None = None,
 ) -> Path:
     """Download ``url`` into ``destination``, resuming a ``.part`` when one is there."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     part = destination.with_name(destination.name + ".part")
+    if cancel is not None and cancel():
+        part.unlink(missing_ok=True)
+        raise DownloadCancelled(f"{destination.name}: the download was cancelled")
     if url.startswith("file://"):
         source = Path(unquote(url.removeprefix("file://")))
         if not source.is_file():
@@ -659,6 +679,10 @@ def download(
     try:
         with part.open("ab") as handle:
             for chunk in open_stream(url, start):
+                # The check is per chunk, so a cancel lands on the next 4 MB block instead
+                # of at the end of a multi-gigabyte transfer.
+                if cancel is not None and cancel():
+                    raise DownloadCancelled(f"{destination.name}: the download was cancelled")
                 handle.write(chunk)
                 digest.update(chunk)
                 start += len(chunk)
@@ -1060,6 +1084,18 @@ class ModelManager:
         except ModelError:
             return None
 
+    def partial_bytes(self, entry: ModelEntry) -> int:
+        """Return how much of an interrupted download of ``entry`` is already on disk.
+
+        A ``.part`` file is what the downloader resumes from, so this is the number the
+        interface shows when it explains that an attempt is being continued instead of
+        started over.
+        """
+        directory = self.root / entry.id
+        if not directory.is_dir():
+            return 0
+        return sum(item.stat().st_size for item in directory.glob("*.part") if item.is_file())
+
     # ------------------------------------------------------------------- plan
     def plan(self, repo: str, *, prefer: str = "") -> RepoPlan:
         """Ask HuggingFace what installing ``repo`` would cost."""
@@ -1074,6 +1110,7 @@ class ModelManager:
         progress: Callable[[int, int], None] | None = None,
         prefer: str = "",
         plan: RepoPlan | None = None,
+        cancel: Cancel | None = None,
     ) -> ModelRecord:
         """Download, verify and record one entry; refuses to start without consent."""
         if not accept_license:
@@ -1089,6 +1126,8 @@ class ModelManager:
             return self._record_local(entry, source)
         if not entry.repo:
             raise ModelError(f"{entry.id} has neither a repository nor a file path")
+        if cancel is not None and cancel():
+            raise DownloadCancelled(f"{entry.id}: the download was cancelled")
 
         target = self.plan(entry.repo, prefer=prefer) if plan is None else plan
         needed = target.total_bytes
@@ -1112,6 +1151,7 @@ class ModelManager:
                 expected_sha256=item.sha256,
                 streamer=self._streamer,
                 progress=progress,
+                cancel=cancel,
             )
             files.append((item.path, destination.stat().st_size))
         record = ModelRecord(
@@ -1265,6 +1305,7 @@ __all__ = [
     "DEFAULT_ENTRY",
     "DEFAULT_MODEL_REPO",
     "VISION_SUGGESTIONS",
+    "DownloadCancelled",
     "GGUFInfo",
     "HfFile",
     "HfModel",
@@ -1279,6 +1320,7 @@ __all__ = [
     "download",
     "estimate",
     "gguf_sibling",
+    "human_size",
     "parse_gguf",
     "repo_key",
     "slug_of",
