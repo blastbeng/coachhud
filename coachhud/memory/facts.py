@@ -112,6 +112,24 @@ def subject_of(key: str) -> str:
     return str(key).split(":", 1)[1] if ":" in str(key) else str(key)
 
 
+def mentions(text: str, subject: str) -> bool:
+    """Return True when ``text`` names ``subject``, whatever separates its words.
+
+    A key is a slug — ``entity.ownership:the-four-minions`` — while advice is prose that
+    says "the four minions": comparing the two literally would make every multi-word subject
+    unfindable, and a fact the coach cannot find is a correction it argues with. The
+    separators a key was built from are therefore flattened on both sides. A subject whose
+    name needed a character substituted when it was slugged is matched on its stored
+    spelling, which is what the panels show, so the two agree.
+    """
+
+    def flatten(value: str) -> str:
+        return " ".join(str(value or "").lower().replace("-", " ").replace("_", " ").split())
+
+    wanted = flatten(subject)
+    return bool(wanted) and wanted in flatten(text)
+
+
 @dataclass(frozen=True)
 class Fact:
     """One learned statement, with the scope, the source and the age it carries."""
@@ -595,8 +613,7 @@ class FactStore:
                 continue
             if fact.value not in {"mine", "neutral"}:
                 continue
-            subject = fact.subject.lower()
-            if not subject or subject not in lowered:
+            if not mentions(lowered, fact.subject):
                 continue
             if any(word in lowered for word in HOSTILE_WORDS):
                 found.append(fact)

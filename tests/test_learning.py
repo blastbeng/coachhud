@@ -268,6 +268,27 @@ def test_learning_off_rejects_nothing(tmp_path) -> None:
     assert outcome.suppressed is False
 
 
+def test_a_multi_word_subject_is_matched_against_prose(tmp_path) -> None:
+    """A key is a slug, the advice is prose: "the four minions" is still found.
+
+    The correction the product is built on names what the player sees, and what they see is
+    never one word. Comparing the stored key with the advice text literally made every
+    multi-word subject unfindable, so the coach kept arguing with a correction it held.
+    """
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("the four minions", "mine")
+    facts.correct_ownership("swarm of wisps", "neutral")
+    assert [fact.key for fact in facts.contradictions("Kill the four minions first.")] == [
+        f"{OWNERSHIP_KEY}:the-four-minions"
+    ]
+    assert [fact.key for fact in facts.contradictions("attack the SWARM OF WISPS")] == [
+        f"{OWNERSHIP_KEY}:swarm-of-wisps"
+    ]
+    assert facts.contradictions("Kill the four spiders first.") == []
+    facts.close()
+
+
 def test_a_neutral_fact_is_not_enemy_and_an_unknown_one_never_triggers_it(tmp_path) -> None:
     config = make_config(tmp_path)
     facts = FactStore(config)
