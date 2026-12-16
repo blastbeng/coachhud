@@ -82,6 +82,8 @@ def test_apply_writes_the_scrollable_fields(app, temp_cache) -> None:
     panel.cache_mb.setValue(8)
     panel.fetch_top.setChecked(False)
     panel.fetch_cap.setValue(1200)
+    panel.fetch_bytes.setValue(250_000)
+    panel.cse_cx.setText("engine-42")
     panel.apply_to_config()
 
     assert config.get("search.enabled") is True
@@ -94,6 +96,16 @@ def test_apply_writes_the_scrollable_fields(app, temp_cache) -> None:
     assert config.get("search.cache_max_mb") == 8
     assert config.get("search.fetch_top_result") is False
     assert config.get("search.fetch_char_cap") == 1200
+    assert config.get("search.fetch_max_bytes") == 250_000
+    assert config.get("search.google_cse_cx") == "engine-42"
+
+
+def test_the_page_cap_and_the_engine_id_come_back_on_load(app, temp_cache) -> None:
+    """The two rows mirror the file, so a reloaded configuration is what the user sees."""
+    config = make_config(fetch_max_bytes=1_200_000, google_cse_cx="abc123xyz")
+    panel = search_settings.SearchSettings(config)
+    assert panel.fetch_bytes.value() == 1_200_000
+    assert panel.cse_cx.text() == "abc123xyz"
 
 
 def test_chain_order_is_the_list_order(app, temp_cache) -> None:

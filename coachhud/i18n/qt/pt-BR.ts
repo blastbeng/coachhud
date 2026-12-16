@@ -1603,6 +1603,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>Quando</translation>
     </message>
     <message>
+        <source>memory.db_path</source>
+        <translation>Arquivo do banco de dados</translation>
+    </message>
+    <message>
+        <source>memory.db_path_hint</source>
+        <translation>O banco de dados segue a pasta de dados, {path}; defina memory.db_path só para guardá-lo em outro lugar.</translation>
+    </message>
+    <message>
         <source>memory.dedupe</source>
         <translation>Ignorar uma repetição já gravada na mesma coleção</translation>
     </message>
@@ -2535,6 +2543,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>entradas de cache removidas: {count}</translation>
     </message>
     <message>
+        <source>search.cse_cx</source>
+        <translation>ID do mecanismo Google</translation>
+    </message>
+    <message>
+        <source>search.cse_cx_placeholder</source>
+        <translation>ID do mecanismo Programmable Search (cx)</translation>
+    </message>
+    <message>
         <source>search.empty_chain</source>
         <translation>cadeia vazia</translation>
     </message>
@@ -2549,6 +2565,10 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>search.failed</source>
         <translation>pesquisa falhou: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_bytes</source>
+        <translation>Limite de bytes baixados</translation>
     </message>
     <message>
         <source>search.fetch_cap</source>
@@ -2821,6 +2841,10 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>triggers.stop_hotkey_label</source>
         <translation>Silenciar a voz: {state}</translation>
+    </message>
+    <message>
+        <source>unit.bytes</source>
+        <translation>bytes</translation>
     </message>
     <message>
         <source>unit.chars</source>

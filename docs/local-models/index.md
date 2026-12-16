@@ -120,9 +120,10 @@ the binary card, then `llamacpp.port`, `startup_timeout_s`, `idle_unload_s`, `re
 `models_dir` and `extra_args` under the start/stop controls that read them. A row written
 there goes into the configuration at once, because the binary manager resolves the executable
 when it is asked and the server reads the rest at spawn time — nothing waits for Save, and a
-typed port is the port the next start listens on. Three keys still have no control and are set
-with `--set` or by editing the file: `memory.db_path`, `search.fetch_max_bytes` and
-`search.google_cse_cx`.
+typed port is the port the next start listens on. No configuration key is left without a
+control any more: the Search screen draws `search.fetch_max_bytes` and `search.google_cse_cx`,
+and the Memory screen shows `memory.db_path` read-only, because the file is opened on start and
+switching it from a running window would leave the open store writing the previous one.
 
 ## Hardware: two GPUs, one GPU, no GPU
 

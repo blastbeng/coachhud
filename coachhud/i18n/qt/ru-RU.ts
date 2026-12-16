@@ -1659,6 +1659,14 @@
         <translation>Когда</translation>
     </message>
     <message>
+        <source>memory.db_path</source>
+        <translation>Файл базы данных</translation>
+    </message>
+    <message>
+        <source>memory.db_path_hint</source>
+        <translation>База данных лежит в папке данных, {path}; задавай memory.db_path, только чтобы хранить её в другом месте.</translation>
+    </message>
+    <message>
         <source>memory.dedupe</source>
         <translation>Пропускать повтор, уже сохранённый в той же коллекции</translation>
     </message>
@@ -2631,6 +2639,14 @@
         <translation>записей кэша удалено: {count}</translation>
     </message>
     <message>
+        <source>search.cse_cx</source>
+        <translation>ID поисковой системы Google</translation>
+    </message>
+    <message>
+        <source>search.cse_cx_placeholder</source>
+        <translation>ID движка Programmable Search (cx)</translation>
+    </message>
+    <message>
         <source>search.empty_chain</source>
         <translation>пустая цепочка</translation>
     </message>
@@ -2645,6 +2661,10 @@
     <message>
         <source>search.failed</source>
         <translation>поиск не удался: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_bytes</source>
+        <translation>Предел загружаемых байт</translation>
     </message>
     <message>
         <source>search.fetch_cap</source>
@@ -2917,6 +2937,10 @@
     <message>
         <source>triggers.stop_hotkey_label</source>
         <translation>Остановить голос: {state}</translation>
+    </message>
+    <message>
+        <source>unit.bytes</source>
+        <translation>байт</translation>
     </message>
     <message>
         <source>unit.chars</source>

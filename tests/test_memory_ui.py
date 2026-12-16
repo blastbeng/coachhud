@@ -65,6 +65,24 @@ def test_panel_shows_the_configuration(app, tmp_path) -> None:
     assert panel.collection_names() == ["global", "session"]
 
 
+def test_the_database_row_names_the_file_in_use(app, tmp_path) -> None:
+    """The one thing a user cannot learn from the panel was which file holds the memory."""
+    panel = memory_settings.MemorySettings(make_config(tmp_path))
+    assert panel.db_path.text() == str(tmp_path / "memory.db")
+    assert panel.db_path.isReadOnly()
+    assert str(tmp_path / "memory.db") in panel.db_path.toolTip()
+
+
+def test_an_empty_database_path_shows_the_derived_one(app, tmp_path, monkeypatch) -> None:
+    derived = tmp_path / "data" / "memory.db"
+    monkeypatch.setattr(memory_settings, "memory_db_path", lambda: derived)
+    config = make_config(tmp_path)
+    config.set("memory.db_path", "")
+    panel = memory_settings.MemorySettings(config)
+    assert panel.db_path.text() == str(derived)
+    assert str(derived) in panel.db_path_hint.text()
+
+
 def test_notice_says_text_only_and_local(app, tmp_path) -> None:
     panel = memory_settings.MemorySettings(make_config(tmp_path))
     assert "text only" in panel.notice.text()

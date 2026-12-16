@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   caps (`budget_tokens_per_session`, `budget_requests_per_session`) the pipeline enforces with a
   hard stop.
 
+- **The last three keys without a control gained one.** The Search screen draws
+  `search.fetch_max_bytes` (the byte cap of a fetched page, next to the character cap) and
+  `search.google_cse_cx`: without the engine id a `google-cse` user could not search at all, and no
+  environment variable stood in for it. The Memory screen shows `memory.db_path` read-only with the
+  file actually in use and the folder it follows, because the store is opened on start and
+  rewriting the key from a running window would leave it writing the previous database. The
+  bindings gate now has no gap list: its `DRAWN_BY_SCREEN` covers every schema key.
+
 ### Fixed
 
 - **An answer that lands after Stop no longer replaces the cancelled sentence.** `_on_failed`

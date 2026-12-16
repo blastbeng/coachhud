@@ -1603,6 +1603,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wann</translation>
     </message>
     <message>
+        <source>memory.db_path</source>
+        <translation>Datenbankdatei</translation>
+    </message>
+    <message>
+        <source>memory.db_path_hint</source>
+        <translation>Die Datenbank folgt dem Datenordner, {path}; setze memory.db_path nur, um sie anderswo zu halten.</translation>
+    </message>
+    <message>
         <source>memory.dedupe</source>
         <translation>Eine bereits in derselben Sammlung gespeicherte Wiederholung überspringen</translation>
     </message>
@@ -2535,6 +2543,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Cache-Einträge entfernt: {count}</translation>
     </message>
     <message>
+        <source>search.cse_cx</source>
+        <translation>Google-Suchmaschinen-ID</translation>
+    </message>
+    <message>
+        <source>search.cse_cx_placeholder</source>
+        <translation>ID der Programmable Search (cx)</translation>
+    </message>
+    <message>
         <source>search.empty_chain</source>
         <translation>leere Kette</translation>
     </message>
@@ -2549,6 +2565,10 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>search.failed</source>
         <translation>Suche fehlgeschlagen: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_bytes</source>
+        <translation>Obergrenze für heruntergeladene Bytes</translation>
     </message>
     <message>
         <source>search.fetch_cap</source>
@@ -2821,6 +2841,10 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>triggers.stop_hotkey_label</source>
         <translation>Stimme stoppen: {state}</translation>
+    </message>
+    <message>
+        <source>unit.bytes</source>
+        <translation>Bytes</translation>
     </message>
     <message>
         <source>unit.chars</source>

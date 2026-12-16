@@ -98,6 +98,11 @@ class SearchSettings(QWidget):
         self.cache_ttl = self._spin(0, 86_400, seconds)
         self.cache_mb = self._spin(0, 512, f" {text('unit.megabytes')}")
         self.fetch_cap = self._spin(0, 40_000, f" {text('unit.chars')}")
+        self.fetch_bytes = self._spin(1_000, 5_000_000, f" {text('unit.bytes')}")
+        self.fetch_bytes.setSingleStep(50_000)
+        self.cse_cx = QLineEdit(self)
+        self.cse_cx.setPlaceholderText(text("search.cse_cx_placeholder"))
+        self.cse_cx.setClearButtonEnabled(True)
         self.timeout = self._double(1.0, 60.0, seconds)
         self.budget = self._double(2.0, 120.0, seconds)
         self.fetch_top = QCheckBox(text("search.fetch_top"))
@@ -111,8 +116,13 @@ class SearchSettings(QWidget):
         form.addRow(text("search.cache_size"), self.cache_mb)
         form.addRow(self.fetch_top)
         form.addRow(text("search.fetch_cap"), self.fetch_cap)
+        form.addRow(text("search.fetch_bytes"), self.fetch_bytes)
         form.addRow(text("search.url"), self.url)
         form.addRow(self.env_hint)
+        # The engine id is not a secret like the key next to it and has no environment
+        # variable, so without a row the only google-cse user who could search was the one
+        # who read the schema and edited the file.
+        form.addRow(text("search.cse_cx"), self.cse_cx)
 
         chain_box = QGroupBox(text("search.chain_title"))
         chain_row = QHBoxLayout()
@@ -146,6 +156,7 @@ class SearchSettings(QWidget):
 
         self.enabled.toggled.connect(self._emit)
         self.url.textChanged.connect(self._emit)
+        self.cse_cx.textChanged.connect(self._emit)
         self.fetch_top.toggled.connect(self._emit)
         for widget in (
             self.max_results,
@@ -153,6 +164,7 @@ class SearchSettings(QWidget):
             self.cache_ttl,
             self.cache_mb,
             self.fetch_cap,
+            self.fetch_bytes,
         ):
             widget.valueChanged.connect(self._emit)
         for widget in (self.timeout, self.budget):
@@ -228,6 +240,8 @@ class SearchSettings(QWidget):
         self.cache_mb.setValue(int(config.get("search.cache_max_mb", 16)))
         self.fetch_top.setChecked(bool(config.get("search.fetch_top_result", True)))
         self.fetch_cap.setValue(int(config.get("search.fetch_char_cap", 4000)))
+        self.fetch_bytes.setValue(int(config.get("search.fetch_max_bytes", 400_000)))
+        self.cse_cx.setText(str(config.get("search.google_cse_cx", "") or ""))
         self.refresh_status()
 
     def apply_to_config(self, config: Config | None = None) -> Config:
@@ -244,6 +258,8 @@ class SearchSettings(QWidget):
         target.set("search.cache_max_mb", self.cache_mb.value())
         target.set("search.fetch_top_result", self.fetch_top.isChecked())
         target.set("search.fetch_char_cap", self.fetch_cap.value())
+        target.set("search.fetch_max_bytes", self.fetch_bytes.value())
+        target.set("search.google_cse_cx", self.cse_cx.text().strip())
         target.require_valid()
         self.config = target
         self.refresh_status()

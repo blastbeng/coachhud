@@ -1603,6 +1603,14 @@
         <translation>Quand</translation>
     </message>
     <message>
+        <source>memory.db_path</source>
+        <translation>Fichier de la base de données</translation>
+    </message>
+    <message>
+        <source>memory.db_path_hint</source>
+        <translation>La base de données suit le dossier de données, {path} ; ne définis memory.db_path que pour la placer ailleurs.</translation>
+    </message>
+    <message>
         <source>memory.dedupe</source>
         <translation>Ignorer une répétition déjà enregistrée dans la même collection</translation>
     </message>
@@ -2535,6 +2543,14 @@
         <translation>entrées de cache supprimées : {count}</translation>
     </message>
     <message>
+        <source>search.cse_cx</source>
+        <translation>ID du moteur Google</translation>
+    </message>
+    <message>
+        <source>search.cse_cx_placeholder</source>
+        <translation>ID du moteur Programmable Search (cx)</translation>
+    </message>
+    <message>
         <source>search.empty_chain</source>
         <translation>chaîne vide</translation>
     </message>
@@ -2549,6 +2565,10 @@
     <message>
         <source>search.failed</source>
         <translation>recherche échouée : {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_bytes</source>
+        <translation>Limite d’octets téléchargés</translation>
     </message>
     <message>
         <source>search.fetch_cap</source>
@@ -2821,6 +2841,10 @@
     <message>
         <source>triggers.stop_hotkey_label</source>
         <translation>Couper la voix : {state}</translation>
+    </message>
+    <message>
+        <source>unit.bytes</source>
+        <translation>octets</translation>
     </message>
     <message>
         <source>unit.chars</source>

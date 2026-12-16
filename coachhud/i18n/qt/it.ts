@@ -1603,6 +1603,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Quando</translation>
     </message>
     <message>
+        <source>memory.db_path</source>
+        <translation>File del database</translation>
+    </message>
+    <message>
+        <source>memory.db_path_hint</source>
+        <translation>Il database segue la cartella dati, {path}; imposta memory.db_path solo per tenerlo altrove.</translation>
+    </message>
+    <message>
         <source>memory.dedupe</source>
         <translation>Salta una ripetizione già salvata nella stessa collezione</translation>
     </message>
@@ -2535,6 +2543,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>voci di cache rimosse: {count}</translation>
     </message>
     <message>
+        <source>search.cse_cx</source>
+        <translation>ID motore Google</translation>
+    </message>
+    <message>
+        <source>search.cse_cx_placeholder</source>
+        <translation>ID del motore Programmable Search (cx)</translation>
+    </message>
+    <message>
         <source>search.empty_chain</source>
         <translation>catena vuota</translation>
     </message>
@@ -2549,6 +2565,10 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>search.failed</source>
         <translation>ricerca fallita: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_bytes</source>
+        <translation>Limite di byte scaricati</translation>
     </message>
     <message>
         <source>search.fetch_cap</source>
@@ -2821,6 +2841,10 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>triggers.stop_hotkey_label</source>
         <translation>Ferma la voce: {state}</translation>
+    </message>
+    <message>
+        <source>unit.bytes</source>
+        <translation>byte</translation>
     </message>
     <message>
         <source>unit.chars</source>

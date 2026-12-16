@@ -14,7 +14,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from coachhud.config import Config
+from coachhud.config import Config, memory_db_path
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryError, MemoryStore
@@ -84,6 +84,13 @@ class MemorySettings(QWidget):
         self.chroma_url.setClearButtonEnabled(True)
         self.env_hint = QLabel()
         self.env_hint.setWordWrap(True)
+        # Read-only on purpose: the file is opened on start, so switching it from here
+        # would point the next run at a second database while this one keeps writing the
+        # first. Showing which file is in use is the part that was missing.
+        self.db_path = QLineEdit(self)
+        self.db_path.setReadOnly(True)
+        self.db_path_hint = QLabel(self)
+        self.db_path_hint.setWordWrap(True)
 
         self.embeddings = QComboBox()
         self.embeddings.addItems(["local", "provider"])
@@ -115,6 +122,8 @@ class MemorySettings(QWidget):
         form.addRow(text("memory.backend"), self.backend)
         form.addRow(text("memory.chroma_url"), self.chroma_url)
         form.addRow(self.env_hint)
+        form.addRow(text("memory.db_path"), self.db_path)
+        form.addRow(self.db_path_hint)
         form.addRow(text("memory.embeddings"), self.embeddings)
         form.addRow(text("memory.embeddings_model"), self.embeddings_model)
         form.addRow(text("memory.top_k"), self.top_k)
@@ -269,6 +278,16 @@ class MemorySettings(QWidget):
         self.changed.emit()
 
     # ------------------------------------------------------------------ binding
+    def _show_db_path(self, config: Config) -> None:
+        """Show the file the store opens, and the folder it follows when none is set."""
+        configured = str(config.get("memory.db_path", "") or "").strip()
+        database = Path(configured).expanduser() if configured else memory_db_path()
+        self.db_path.setText(str(database))
+        self.db_path.setToolTip(str(database))
+        self.db_path_hint.setText(
+            self.translator.text("memory.db_path_hint", path=str(memory_db_path()))
+        )
+
     def load_from_config(self, config: Config) -> None:
         """Show the values of ``config`` without changing them."""
         self.config = config
@@ -277,6 +296,7 @@ class MemorySettings(QWidget):
         self.chroma_url.setText(str(config.get("memory.chroma_url", "") or ""))
         env_name = str(config.get("memory.chroma_url_env", "COACH_CHROMA_URL") or "")
         self.env_hint.setText(self.translator.text("memory.env_hint", variable=env_name))
+        self._show_db_path(config)
         self.embeddings.setCurrentText(str(config.get("memory.embeddings", "local") or "local"))
         self.embeddings_model.setText(str(config.get("memory.embeddings_model", "") or ""))
         self.top_k.setValue(int(config.get("memory.top_k", 5)))

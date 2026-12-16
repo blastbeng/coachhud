@@ -1603,6 +1603,14 @@ Tool state: {notes}</translation>
         <translation>When</translation>
     </message>
     <message>
+        <source>memory.db_path</source>
+        <translation>Database file</translation>
+    </message>
+    <message>
+        <source>memory.db_path_hint</source>
+        <translation>The database follows the data folder, {path}; set memory.db_path only to keep it elsewhere.</translation>
+    </message>
+    <message>
         <source>memory.dedupe</source>
         <translation>Skip a repetition already stored in the same collection</translation>
     </message>
@@ -2535,6 +2543,14 @@ Tool state: {notes}</translation>
         <translation>cache entries removed: {count}</translation>
     </message>
     <message>
+        <source>search.cse_cx</source>
+        <translation>Google engine id</translation>
+    </message>
+    <message>
+        <source>search.cse_cx_placeholder</source>
+        <translation>Programmable Search engine id (cx)</translation>
+    </message>
+    <message>
         <source>search.empty_chain</source>
         <translation>empty chain</translation>
     </message>
@@ -2549,6 +2565,10 @@ Tool state: {notes}</translation>
     <message>
         <source>search.failed</source>
         <translation>search failed: {detail}</translation>
+    </message>
+    <message>
+        <source>search.fetch_bytes</source>
+        <translation>Downloaded bytes cap</translation>
     </message>
     <message>
         <source>search.fetch_cap</source>
@@ -2821,6 +2841,10 @@ Tool state: {notes}</translation>
     <message>
         <source>triggers.stop_hotkey_label</source>
         <translation>Stop the voice: {state}</translation>
+    </message>
+    <message>
+        <source>unit.bytes</source>
+        <translation>bytes</translation>
     </message>
     <message>
         <source>unit.chars</source>

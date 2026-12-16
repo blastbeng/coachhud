@@ -68,6 +68,8 @@ DRAWN_BY_SCREEN: dict[str, str] = {
     "search.cache_max_mb": "search_settings",
     "search.fetch_top_result": "search_settings",
     "search.fetch_char_cap": "search_settings",
+    "search.fetch_max_bytes": "search_settings",
+    "search.google_cse_cx": "search_settings",
     "memory.enabled": "memory_settings",
     "memory.backend": "memory_settings",
     "memory.chroma_url": "memory_settings",
@@ -82,6 +84,7 @@ DRAWN_BY_SCREEN: dict[str, str] = {
     "memory.dedupe": "memory_settings",
     "memory.embeddings": "memory_settings",
     "memory.embeddings_model": "memory_settings",
+    "memory.db_path": "memory_settings",
     "mcp.enabled": "mcp_settings",
     "mcp.max_tool_iterations": "mcp_settings",
     "mcp.max_calls_per_hour": "mcp_settings",
@@ -119,14 +122,6 @@ NOT_A_WIDGET: dict[str, str] = {
     "search.brave_api_key_env": "the environment variable name of a keyed provider",
     "search.serper_api_key_env": "the environment variable name of a keyed provider",
     "search.google_cse_api_key_env": "the environment variable name of a keyed provider",
-}
-
-#: Keys whose only editor is still the file or ``--set``. Listed so the gate names them
-#: instead of pretending they are bound, and filed as an issue with the number in the report.
-OPEN_GAPS: dict[str, str] = {
-    "memory.db_path": "the database path is derived from the data directory",
-    "search.fetch_max_bytes": "the byte cap of the fetched page, next to the character cap",
-    "search.google_cse_cx": "the search-engine id of the google-cse provider",
 }
 
 _MISSING = object()
@@ -186,7 +181,7 @@ def _unbound(window: MainWindow) -> list[str]:
     drawn = form_keys(window)
     found: list[str] = []
     for key in sorted(schema_keys()):
-        if key in drawn or key in NOT_A_WIDGET or key in OPEN_GAPS:
+        if key in drawn or key in NOT_A_WIDGET:
             continue
         attribute = DRAWN_BY_SCREEN.get(key)
         if attribute is not None and getattr(window, attribute, None) is not None:
@@ -231,17 +226,6 @@ def test_the_exception_lists_are_honest(window) -> None:
         assert key in declared, f"{key} is listed but the schema does not declare it"
     clause = set(NOT_A_WIDGET) & (drawn | set(DRAWN_BY_SCREEN) | set(BOUND_BY_PATH))
     assert not clause, f"listed as not a widget and bound somewhere else: {sorted(clause)}"
-
-
-def test_open_gaps_are_real_and_still_open(window) -> None:
-    """The keys listed as gaps exist, are not quietly covered, and carry a reason."""
-    declared = schema_keys()
-    drawn = set(form_keys(window))
-    for key, reason in OPEN_GAPS.items():
-        assert reason, f"{key} is listed as a gap without a reason"
-        assert key in declared, f"{key} is listed as a gap but the schema does not declare it"
-        assert key not in drawn, f"{key} has a form now: remove it from OPEN_GAPS"
-        assert key not in DRAWN_BY_SCREEN, f"{key} has an owner now: remove it from OPEN_GAPS"
 
 
 def test_every_widget_is_bound_to_a_key(window) -> None:
