@@ -186,3 +186,22 @@ ffmpeg -i session.mp4 -vf fps=1 replay-corpus/arpg/poe2/frames/%04d.png
 Downloading footage, when the source permits it, uses `yt-dlp` from the `[media]` extra of
 `pyproject.toml`, installed inside the project environment like any other declared dependency —
 never globally, never as a distro package.
+
+A recording published under a free licence is fetched with `curl` instead, which needs no extra and
+is the shorter path: ask the MediaWiki API of the hosting wiki for the file derivatives, then take the
+smallest transcode that is still readable. This is how the `racing` entry was gathered:
+
+```console
+curl -sG 'https://commons.wikimedia.org/w/api.php' \
+  --data-urlencode 'action=query' --data-urlencode 'format=json' \
+  --data-urlencode 'prop=videoinfo' --data-urlencode 'viprop=derivatives|extmetadata' \
+  --data-urlencode 'titles=File:<name>.webm'
+curl -o replay-corpus/racing/<slug>/source.webm '<derivative-url>'
+ffmpeg -ss 60 -t 120 -i replay-corpus/racing/<slug>/source.webm -vf fps=0.5 \
+  replay-corpus/racing/<slug>/frames/%04d.png
+```
+
+`meta.json` records the licence line verbatim from the API response, so a reused clip always says who
+made it and under which terms it may be kept. The extracted sequence carries its own SHA256 next to the
+source's, because re-extracting the same second range with a different `ffmpeg` build is a different
+corpus entry and the report must be able to say which one was replayed.

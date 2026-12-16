@@ -64,6 +64,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The replay corpus has its first real recording, so the loop runs on footage and not only on
+  synthetic frames.** `replay-corpus/` was empty, which meant every `coach-replay.py` run ended
+  `PENDING (no footage available)` and a regression in capture, prompting or the advisory policy had
+  nothing real to show itself against. The racing entry is a `Project CARS` pit-box and qualifying
+  trailer published under CC BY 3.0: 120 s of cockpit view with a dense telemetry HUD (RPM, gear,
+  speed, championship position 20/22, four tyre-pressure discs) followed by the `PIT BOX` menu with a
+  full standings table and a weather panel, extracted to 60 PNG at 0.5 fps. Both the source and the
+  extracted sequence carry a SHA256 in `meta.json`, and the licence line is copied verbatim from the
+  MediaWiki API, so a reused clip always says whose it is. The run is green on the project host —
+  `replay: 60 frame(s) at 0.5 fps (120.0s of footage), 60 tick(s)`, one advisory, zero repeats, zero
+  duplicates suppressed — and the corpus itself stays local: gitignored, never committed, never
+  attached to an issue. The docs page now documents the cheaper `curl` + `ffmpeg` acquisition route
+  next to the `yt-dlp` one. Closes #68 for the first genre; five remain tracked there.
+
 - **Level 3 now drives the widgets, not only the renderer, in the same round on the host.** The
   visual gate draws fixed sample content, so a control that lost its handler renders perfectly and
   the desktop run still says PASS. `scripts/visual-remote-linux.sh --walk` and

@@ -188,3 +188,22 @@ ffmpeg -i session.mp4 -vf fps=1 replay-corpus/arpg/poe2/frames/%04d.png
 Scaricare materiale, quando la fonte lo permette, usa `yt-dlp` dall'extra `[media]` di
 `pyproject.toml`, installato dentro l'ambiente del progetto come ogni altra dipendenza dichiarata —
 mai globalmente, mai come pacchetto di distro.
+
+Una registrazione pubblicata con licenza libera si scarica invece con `curl`, che non richiede alcun
+extra ed è la strada più corta: si interroga l'API MediaWiki della wiki che la ospita per i derivati del
+file, poi si prende il transcode più piccolo che resta leggibile. È così che è nata la voce `racing`:
+
+```console
+curl -sG 'https://commons.wikimedia.org/w/api.php' \
+  --data-urlencode 'action=query' --data-urlencode 'format=json' \
+  --data-urlencode 'prop=videoinfo' --data-urlencode 'viprop=derivatives|extmetadata' \
+  --data-urlencode 'titles=File:<nome>.webm'
+curl -o replay-corpus/racing/<slug>/source.webm '<url-del-derivato>'
+ffmpeg -ss 60 -t 120 -i replay-corpus/racing/<slug>/source.webm -vf fps=0.5 \
+  replay-corpus/racing/<slug>/frames/%04d.png
+```
+
+`meta.json` riporta la riga di licenza così com'è nella risposta dell'API, quindi una clip riusata dice
+sempre chi l'ha fatta e a quali condizioni può essere tenuta. La sequenza estratta porta il proprio
+SHA256 accanto a quello della fonte, perché riestrarre lo stesso intervallo con una build di `ffmpeg`
+diversa è una voce di corpus diversa e il report deve poter dire quale è stata riprodotta.
