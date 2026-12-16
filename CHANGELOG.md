@@ -12,8 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Redaction now covers the HuggingFace token, `/root` and a named secret assignment.** Three
   shapes reached a log or a memory entry unchanged. `HF_TOKEN` is a real secret this app reads from
   the environment for a model download, and it matched none of the key shapes, so a line quoting it
-  would have survived intact. `/root` is the home of the root user and only `/home/<name>` and
-  `X:\Users\<name>` were masked, which matters for a packaged build or a service started as root.
+  would have survived intact. `/root` is the home of the root user and only `/home/<name>` and the Windows
+  `%USERPROFILE%` folder were masked, which matters for a packaged build or a service started as
+  root.
   And a value whose own name says it is a secret (`--set provider.api_key=…`,
   `{"auth_token": "…"}`) survived whenever it did not happen to look like one of the known shapes.
   `coachhud/security/redaction.py` handles all three: a quoted value keeps its quotes so the record
