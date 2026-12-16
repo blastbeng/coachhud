@@ -28,7 +28,7 @@ from coachhud.capture import (
     create_grabber,
     enumerate_windows,
 )
-from coachhud.config import Config
+from coachhud.config import Config, ConfigError
 from coachhud.delivery import Answer, DeliveryReport, DeliveryRouter
 from coachhud.delivery.history import HistoryStore
 from coachhud.mcpclient import (
@@ -337,8 +337,28 @@ class Pipeline:
         # image, never a screenshot) instead of being discovered by the first coaching tick
         # that happens to carry a frame. The result is remembered per provider and model, so
         # the probe runs once and not per request.
+        before = dict(self.config.get("provider.vision_probed", {}) or {})
         ensure_vision(self.config, provider)
+        self._keep_vision_verdict(before)
         return provider
+
+    def _keep_vision_verdict(self, before: Mapping[str, Any]) -> None:
+        """Write a probe verdict to the user's config, so the next session asks nothing.
+
+        ``ensure_vision`` remembers the verdict in the configuration tree, but a tree nobody
+        writes is a verdict that dies with the process: every new run paid the probe again,
+        which the clause calls out as a question that is asked once. Only a *change* is
+        written, and a tree with no file behind it — the factory defaults, the gates, a
+        ``--replay`` run — stays untouched.
+        """
+        after = dict(self.config.get("provider.vision_probed", {}) or {})
+        if after == before or self.config.source_path is None:
+            return
+        try:
+            self.config.save()
+        except (ConfigError, OSError) as exc:
+            # A read-only config directory is not a reason to refuse an answer.
+            applog.logger(__name__).warning("vision: the verdict could not be written: %s", exc)
 
     def reset_provider(self) -> None:
         """Forget the built provider, so the next ask resolves it again."""

@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The vision verdict died with the process, so "asked once" was once per run.** The clause says an
+  `unknown` capability is probed once with a tiny generated image and the verdict is remembered per
+  provider and model in `provider.vision_probed`; `ensure_vision` did store it in the tree, but
+  nothing wrote the tree — only an explicit *Save* in the window did — so every new session paid the
+  probe again, and a `--ask` from the command line paid it every time. The pipeline now writes the
+  file when, and only when, activation changed the table, and it leaves a tree with no file behind it
+  alone, so the gates and `--replay` still touch nothing. A read-only config directory is a logged
+  warning and not a refused answer. Proved by
+  `tests/test_vision_probe.py::test_a_verdict_reached_at_activation_is_written_so_the_next_session_asks_nothing`
+  and `…::test_a_verdict_on_a_config_with_no_file_is_kept_in_memory_and_never_written`.
+
 - **A real vision model answered a changed frame by describing it instead of coaching.** Replaying
   the corpus with `--provider profile` against `hybrid-model` scored 27 advisories over 7
   recordings: 26 named a concrete next action, and one over SuperTux answered "The screen shows an

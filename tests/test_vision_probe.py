@@ -232,6 +232,44 @@ def test_the_pipeline_probes_at_activation_and_never_on_a_second_request() -> No
     assert len(provider.calls) == 1
 
 
+def test_a_verdict_reached_at_activation_is_written_so_the_next_session_asks_nothing(
+    tmp_path,
+) -> None:
+    # The clause says the verdict is remembered "so the question is asked once". It was
+    # remembered in the tree and the tree was never written, so every run paid the probe
+    # again: a real configuration on disk is the only thing that survives the process.
+    from coachhud.config import load
+
+    path = tmp_path / "config.toml"
+    config = custom_config()
+    config.save(path)
+
+    provider = ScriptedVisionProvider()
+    pipeline = Pipeline(config, provider_factory=lambda: provider)
+    assert pipeline.provider is provider
+    assert len(provider.calls) == 1
+
+    reloaded = load(path)
+    assert cached_vision(reloaded, KEY) == "yes"
+
+    # The next session reads it back and spends no request at all.
+    again = ScriptedVisionProvider()
+    assert ensure_vision(reloaded, again) == "yes"
+    assert again.calls == []
+
+
+def test_a_verdict_on_a_config_with_no_file_is_kept_in_memory_and_never_written(capsys) -> None:
+    # The gates and `--replay` run on factory defaults: there is no user file to touch, and a
+    # probe verdict must not invent one in the working directory.
+    config = custom_config()
+    provider = ScriptedVisionProvider()
+    pipeline = Pipeline(config, provider_factory=lambda: provider)
+
+    assert pipeline.provider is provider
+    assert config.source_path is None
+    assert cached_vision(config, KEY) == "yes"
+
+
 def test_the_pipeline_refuses_a_text_only_model_with_a_typed_error() -> None:
     config = custom_config()
     pipeline = Pipeline(config, provider_factory=lambda: ScriptedVisionProvider(vision="no"))
