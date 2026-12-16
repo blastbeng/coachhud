@@ -233,15 +233,20 @@ coachhud --triggers
 ```
 
 ```
-ask         Ask now button (always available)
-hotkey      Ctrl+Alt+H configured, unavailable: no graphical session
-continuous  observing every 4s, 0 advice given, no ask cap, profile singleplayer
-profile     default (singleplayer)
-interval    4s, no ask cap
+ask          Ask now button (always available)
+hotkey       none configured
+stop_hotkey  none configured (Stop control only)
+continuous   armed, waits for an attached window (profile singleplayer)
+profile      default (singleplayer)
+interval     4s, no ask cap
 ```
 
-`--doctor` prints the same facts on one line, and `--self-test` exercises the parser, the
-debounce, the coach policy and the online warning without a display, a network or a real key.
+The continuous line reports the configuration, not a run: the coach is *armed* on every profile
+and starts on its own once a window is attached. While it runs the same line reads
+`observing every 4s, N advice given, no ask cap, profile singleplayer`, and a typed pause adds
+`, paused: <reason>`. `--doctor` prints the same facts on one line, and `--self-test` exercises
+the parser, the debounce, the coach policy and the online warning without a display, a network
+and a real key.
 
 ## Fair play
 

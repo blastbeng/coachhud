@@ -547,11 +547,46 @@ def test_controller_status_and_description_are_printable() -> None:
     assert status["ask"].startswith("Ask now button")
     assert "F8" in status["hotkey"]
     assert "recording" in status["hotkey"]
-    assert "running" in status["continuous"] or "off" in status["continuous"]
+    assert "armed" in status["continuous"]
+    assert "off" not in status["continuous"]
     line = describe_triggers(config)
     assert "Ask now button" in line
     assert "F8" in line
     assert "singleplayer" in line
+
+
+def test_the_trigger_summary_calls_the_coach_armed_and_agrees_with_the_doctor() -> None:
+    """The main feature is armed by default, so a summary may never call it off.
+
+    ``--triggers`` builds a controller and never starts it, so the OFF state used to read
+    ``off (profile singleplayer)`` while ``--doctor`` printed ``on (coaching loop)``: two
+    surfaces answering the same question with opposite answers. Both say armed now.
+    """
+    config = Config.defaults()
+    controller = TriggerController(config, lambda question: None, attached=lambda: True)
+    continuous = controller.status()["continuous"]
+    assert "armed" in continuous
+    assert "off" not in continuous
+    assert "waits for an attached window" in continuous
+    assert "singleplayer" in continuous
+    # The same question asked by ``--doctor``: the two lines cannot disagree again.
+    assert "on (coaching loop)" in describe_triggers(config)
+
+
+def test_a_switched_off_config_says_so_instead_of_armed() -> None:
+    config = Config.defaults()
+    config.set("coach.enabled", False)
+    controller = TriggerController(config, lambda question: None, attached=lambda: True)
+    continuous = controller.status()["continuous"]
+    assert "switched off by the player" in continuous
+    assert "armed" not in continuous
+
+
+def test_a_readable_trigger_summary_never_reports_a_cap_of_zero_asks() -> None:
+    controller = TriggerController(Config.defaults(), lambda question: None, attached=lambda: True)
+    interval = controller.status()["interval"]
+    assert "no ask cap" in interval
+    assert "max 0" not in interval
 
 
 # -------------------------------------------------------------- stop hotkey

@@ -318,8 +318,12 @@ class ContinuousMode:
         probe: Callable[[], Frame | None] | None = None,
         policy: CoachingPolicy | None = None,
         backoff_s: float = 2.0,
+        armed: bool = True,
     ) -> None:
         self.coordinator = coordinator
+        # Armed is the configuration, running is the loop: the coach is armed on every
+        # profile by default, so "not started yet" must never read as "off".
+        self.armed = bool(armed)
         self.interval_s = max(MIN_INTERVAL_S, min(MAX_INTERVAL_S, int(interval_s)))
         # 0 means "never stop on its own": the loop is the product, and only the player (or
         # a typed automatic pause) may end it. A positive value is the player's explicit cap.
@@ -470,7 +474,11 @@ class ContinuousMode:
             )
         if self._state == STOPPED:
             return f"stopped: {self._reason}"
-        return f"off (profile {self.context})"
+        if not self.armed:
+            return "off (switched off by the player)"
+        if self._reason:
+            return f"armed, not started: {self._reason} (profile {self.context})"
+        return f"armed, waits for an attached window (profile {self.context})"
 
     def pause_for(self, reason: str, *, retry_in_s: float = 0.0) -> ContinuousStatus:
         """Enter a typed pause from the app (safe-mode, model unloaded, budget, fullscreen)."""
@@ -682,6 +690,7 @@ class TriggerController:
             threaded=threaded,
             probe=probe,
             policy=self.policy,
+            armed=bool(config.get("coach.enabled", True)),
         )
         # Safe mode is a typed pause, not a silent no-op: the indicator says why.
         if bool(config.get("app.safe_mode", False)):
@@ -902,7 +911,11 @@ class TriggerController:
             "stop_hotkey": stop_hotkey,
             "continuous": self.continuous.describe(),
             "profile": f"{self.config.active_profile} ({context})",
-            "interval": f"{self.continuous.interval_s}s, max {self.continuous.max_asks} asks",
+            "interval": (
+                f"{self.continuous.interval_s}s, no ask cap"
+                if not self.continuous.max_asks
+                else f"{self.continuous.interval_s}s, cap {self.continuous.max_asks} asks"
+            ),
         }
 
     def describe(self) -> str:

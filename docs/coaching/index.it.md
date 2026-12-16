@@ -235,16 +235,20 @@ coachhud --triggers
 ```
 
 ```
-ask         Ask now button (always available)
-hotkey      Ctrl+Alt+H configured, unavailable: no graphical session
-continuous  observing every 4s, 0 advice given, no ask cap, profile singleplayer
-profile     default (singleplayer)
-interval    4s, no ask cap
+ask          Ask now button (always available)
+hotkey       none configured
+stop_hotkey  none configured (Stop control only)
+continuous   armed, waits for an attached window (profile singleplayer)
+profile      default (singleplayer)
+interval     4s, no ask cap
 ```
 
-`--doctor` stampa gli stessi fatti su una riga e `--self-test` prova il parser, il debounce, la
-politica del coach e l'avviso per i profili online senza display, senza rete e senza tasti
-veri.
+La riga `continuous` riporta la configurazione, non un'esecuzione: il coach è *armato* su ogni
+profilo e parte da solo appena una finestra è agganciata. Mentre gira la stessa riga dice
+`observing every 4s, N advice given, no ask cap, profile singleplayer`, e una pausa tipizzata
+aggiunge `, paused: <reason>`. `--doctor` stampa gli stessi fatti su una riga e `--self-test`
+prova il parser, il debounce, la politica del coach e l'avviso per i profili online senza
+display, senza rete e senza tasti veri.
 
 ## Fair play
 

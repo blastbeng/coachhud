@@ -38,6 +38,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--triggers` no longer calls the main feature off on a default profile.** The summary built an
+  unstarted `TriggerController` and printed `continuous  off (profile singleplayer)` for the OFF
+  state, while `--doctor` printed `on (coaching loop), waits for an attached window` for the same
+  configuration: two surfaces answering one question with opposite answers, and the wrong one said
+  the default `singleplayer` profile disables continuous coaching. The OFF state now reports the
+  configuration it actually has — `armed, waits for an attached window (profile …)`, or
+  `off (switched off by the player)` when `coach.enabled` is false — and `interval` reads
+  `no ask cap` instead of `max 0 asks`. The sample in `docs/coaching/index.md` (EN+IT) is the real
+  output. Asserted by
+  `tests/test_triggers.py::test_the_trigger_summary_calls_the_coach_armed_and_agrees_with_the_doctor`,
+  `…::test_a_switched_off_config_says_so_instead_of_armed` and
+  `…::test_a_readable_trigger_summary_never_reports_a_cap_of_zero_asks`.
 - **A second ask is refused, never queued, and the limitations page now says so.** The page
   claimed a question asked while an answer was being generated was "queued or refused, depending
   on the trigger", which contradicts both the coaching page and the code: `AskCoordinator`
