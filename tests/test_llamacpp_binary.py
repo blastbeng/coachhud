@@ -346,3 +346,143 @@ def test_the_runtime_is_verified_before_it_touches_a_build(tmp_path: Path) -> No
         archive, directory=installed.directory, expected_sha256=sha256_of(archive)
     )
     assert [path.name for path in placed] == ["cudart64_13.dll"]
+
+
+# ---------------------------------------------------------------- the update check
+def release_payload() -> dict:
+    """Return the saved release answer, the same document the release tests read."""
+    import json
+
+    fixture = Path(__file__).parent / "fixtures" / "llamacpp_release.json"
+    return json.loads(fixture.read_text(encoding="utf-8"))
+
+
+def installed_linux_cpu(tmp_path: Path, manager: BinaryManager) -> None:
+    """Install a build under the pinned tag, so the check has something to compare."""
+    build = resolve_build("cpu", "linux", binary_module.PINNED_RELEASE, machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip")
+    manager.install(archive, build=build, expected_sha256=sha256_of(archive))
+
+
+def test_the_check_compares_the_installed_build_with_the_published_one(
+    manager: BinaryManager, tmp_path: Path
+) -> None:
+    """The pinned release publishes exactly what is installed: nothing to do, exit 3."""
+    installed_linux_cpu(tmp_path, manager)
+    offer = manager.check_update(
+        backend="cpu", machine="x86_64", fetch_json=lambda _url: release_payload()
+    )
+
+    assert offer.state == "current"
+    assert offer.installed == f"{binary_module.PINNED_RELEASE}-linux-cpu"
+    assert offer.due is False
+    assert "nothing to update" in offer.describe()
+    # The check never touches the install: it reads a document and compares two names.
+    assert manager.installed() is not None
+
+
+def test_a_build_from_another_release_is_an_offered_update(
+    manager: BinaryManager, tmp_path: Path
+) -> None:
+    """The case the policy exists for: an old install, a newer pinned release."""
+    old = resolve_build("cpu", "linux", "b13000", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip")
+    manager.install(archive, build=old, expected_sha256=sha256_of(archive))
+
+    offer = manager.check_update(
+        backend="cpu", machine="x86_64", fetch_json=lambda _url: release_payload()
+    )
+
+    assert offer.state == "available"
+    assert offer.installed == "b13000-linux-cpu"
+    assert offer.offered == f"{binary_module.PINNED_RELEASE}-linux-cpu"
+    assert offer.due is True
+    # The size is the published archive size, so the window can say what it costs before
+    # anything is downloaded.
+    assert offer.size > 0
+    assert "available" in offer.describe()
+
+
+def test_the_offer_of_a_cuda_build_carries_its_runtime(tmp_path: Path) -> None:
+    """A CUDA server without its runtime runs on the CPU: the offer is both archives."""
+    config = Config.defaults()
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="windows")
+    old = resolve_build("cuda", "win32", "b13000", machine="x86_64")
+    archive = make_archive(tmp_path / "asset.zip")
+    manager.install(archive, build=old, expected_sha256=sha256_of(archive))
+    payload = release_payload()
+    sizes = {
+        asset["name"]: asset["size"] for asset in payload["assets"] if "win-cuda-" in asset["name"]
+    }
+
+    offer = manager.check_update(backend="cuda", machine="x86_64", fetch_json=lambda _url: payload)
+
+    assert offer.state == "available"
+    assert offer.offered == f"{binary_module.PINNED_RELEASE}-windows-cuda"
+    assert len(sizes) == 2  # the server archive and its cudart
+    assert offer.size == sum(sizes.values())
+
+
+def test_a_policy_of_off_makes_no_check_at_all(tmp_path: Path) -> None:
+    """``off`` is the user saying "do not ask": it must not fetch the feed to find out."""
+    config = Config.defaults()
+    config.set("llamacpp.binary_update", "off")
+    manager = BinaryManager(config, root=tmp_path / "llamacpp", system="linux")
+    installed_linux_cpu(tmp_path, manager)
+    calls: list[str] = []
+
+    def fetch(url: str) -> dict:
+        calls.append(url)
+        return release_payload()
+
+    offer = manager.check_update(backend="cpu", machine="x86_64", fetch_json=fetch)
+
+    assert offer.state == "off"
+    assert offer.due is False
+    assert calls == []
+
+
+def test_an_external_binary_and_an_empty_install_are_states_not_errors(tmp_path: Path) -> None:
+    config = Config.defaults()
+    empty = BinaryManager(config, root=tmp_path / "llamacpp", system="linux")
+    assert empty.check_update(fetch_json=lambda _url: release_payload()).state == "not-installed"
+
+    config.set("llamacpp.binary_mode", "external")
+    external = BinaryManager(config, root=tmp_path / "llamacpp", system="linux")
+    offer = external.check_update(fetch_json=lambda _url: release_payload())
+    assert offer.state == "external"
+    assert "nothing to update" in offer.describe()
+
+
+def test_a_feed_that_cannot_be_read_is_reported_not_raised(
+    manager: BinaryManager, tmp_path: Path
+) -> None:
+    """An offline machine still opens the window: the check says why it knows nothing."""
+    installed_linux_cpu(tmp_path, manager)
+
+    def broken(_url: str) -> dict:
+        raise OSError("no route to host")
+
+    offer = manager.check_update(backend="cpu", machine="x86_64", fetch_json=broken)
+
+    assert offer.state == "error"
+    assert "no route to host" in offer.reason
+    assert offer.due is False
+
+
+def test_the_install_reads_the_same_feed_the_check_read(tmp_path: Path) -> None:
+    """One seam, so a test cannot bind the check to one document and the install to another."""
+    from coachhud.llamacpp.releases import ReleaseError
+
+    config = Config.defaults()
+    manager = BinaryManager(
+        config,
+        root=tmp_path / "llamacpp",
+        system="linux",
+        release_fetcher=lambda url: (_ for _ in ()).throw(ReleaseError(f"{url} is gone")),
+    )
+    installed_linux_cpu(tmp_path, manager)
+
+    assert manager.check_update(backend="cpu", machine="x86_64").state == "error"
+    with pytest.raises(BinaryError, match="is gone"):
+        manager.install_from_release(backend="cpu", machine="x86_64")

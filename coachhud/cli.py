@@ -964,6 +964,16 @@ def _llamacpp_action(config: Config, args: Any) -> int:
     if action in {"install", "update"}:
         source = str(args.llamacpp_from or "").strip()
         backend, reason = resolve_llamacpp_backend(config)
+        if action == "update" and not source:
+            # ``update`` opens with a check: the release metadata names the build this
+            # machine would take and its size, and a build that is already current exits 3
+            # instead of re-downloading the archive it already has.
+            offer = binaries.check_update(backend=backend)
+            print(f"update: {offer.describe()}")
+            if offer.state == "error":
+                return EXIT_GATE_FAILED
+            if not offer.due:
+                return EXIT_PENDING
         print(f"backend: {backend} ({reason})")
         try:
             build = resolve_build(backend)
@@ -971,6 +981,8 @@ def _llamacpp_action(config: Config, args: Any) -> int:
             print(f"{action} failed: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
         if action == "update":
+            # Nothing replaces a build under a live server: the executable is open and the
+            # switch would leave a running process with no binary on disk.
             state = ServerManager(config, binary=binaries).status()
             if state.running:
                 print(

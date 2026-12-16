@@ -157,6 +157,49 @@ def resolve_build(
 
 
 @dataclass(frozen=True)
+class Update:
+    """The answer to one update check: the offer, or the reason there is none.
+
+    ``llamacpp.binary.update`` is a policy, not a promise: this is what the check found,
+    and it never installs anything by itself. The four states are the whole vocabulary the
+    CLI and the window have to speak, so neither of them invents its own wording.
+    """
+
+    state: str
+    installed: str = ""
+    offered: str = ""
+    tag: str = ""
+    size: int = 0
+    reason: str = ""
+
+    @property
+    def due(self) -> bool:
+        """Return True when a different build than the installed one is published."""
+        return self.state == "available"
+
+    @property
+    def megabytes(self) -> float:
+        return self.size / (1024 * 1024)
+
+    def describe(self) -> str:
+        """Return one full sentence the CLI prints and the window shows."""
+        if self.state == "available":
+            return (
+                f"{self.offered} is available ({self.megabytes:.0f} MB); "
+                f"you have {self.installed} installed"
+            )
+        if self.state == "current":
+            return f"{self.installed} is the published build: nothing to update"
+        if self.state == "not-installed":
+            return "llama-server is not installed: run `coachhud --llamacpp install`"
+        if self.state == "external":
+            return "llamacpp.binary_mode is external: there is nothing to update"
+        if self.state == "off":
+            return "llamacpp.binary_update is off: no check is made"
+        return self.reason
+
+
+@dataclass(frozen=True)
 class Installed:
     """A build that is installed and current."""
 
@@ -217,11 +260,15 @@ class BinaryManager:
         *,
         system: str | None = None,
         fetcher: Fetcher | None = None,
+        release_fetcher: Callable[[str], Mapping[str, object]] | None = None,
     ) -> None:
         self.config = config
         self._root = root
         self._system = system or sys.platform
         self._fetcher = fetcher
+        # The release feed is one seam, not two: the update check and the install read the
+        # same document, and a test binds it to the saved answer once.
+        self._release_fetcher = release_fetcher
 
     # ------------------------------------------------------------------ layout
     @property
@@ -250,6 +297,90 @@ class BinaryManager:
         """Return ``off``, ``notify`` or ``auto``."""
         policy = str(self.config.get("llamacpp.binary_update", "notify") or "notify").strip()
         return policy if policy in {"off", "notify", "auto"} else "notify"
+
+    def check_update(
+        self,
+        *,
+        backend: str = "auto",
+        machine: str = "",
+        fetch_json: Callable[[str], Mapping[str, object]] | None = None,
+        tag: str = "",
+    ) -> Update:
+        """Compare the installed build with the one the pinned release publishes.
+
+        This is the decision ``llamacpp.binary.update`` was written for: it reads the
+        release metadata (one document, no download), names the archive this machine would
+        take with its size, and compares it with the build that is installed. It never
+        fetches an archive and never touches ``current.json``; ``notify`` shows this, and
+        ``auto`` is what installs it — only when the server is not running, which is the
+        caller's business because only the caller knows the server.
+
+        A machine in ``external`` mode, an empty install and a policy of ``off`` are states
+        rather than errors: each one is a sentence, not an exception.
+        """
+        from coachhud.llamacpp.releases import (
+            ReleaseError,
+            backend_of,
+            choice_for,
+            cudart_for,
+            list_assets,
+        )
+
+        if self.mode() == "external":
+            return Update(state="external")
+        installed = self.installed()
+        if installed is None:
+            return Update(state="not-installed")
+        if self.update_policy() == "off":
+            return Update(state="off", installed=installed.build_id)
+        # The comparison is against the release *this* build pins, not the one that happens
+        # to be installed: asking the installed tag would always answer "current".
+        wanted_tag = (tag or PINNED_RELEASE).strip()
+        try:
+            assets = list_assets(wanted_tag, fetch=fetch_json or self._release_fetcher)
+            asset = choice_for(
+                assets,
+                platform=platform_key(self._system),
+                backend=backend,
+                machine=machine or None,
+                system=self._system,
+            )
+        except ReleaseError as exc:
+            return Update(state="error", installed=installed.build_id, reason=str(exc))
+        except Exception as exc:  # a feed that cannot be read is reported, never raised
+            return Update(
+                state="error",
+                installed=installed.build_id,
+                reason=f"the release list could not be read: {exc}",
+            )
+        offered = Build(
+            platform=platform_key(self._system),
+            backend=backend_of(asset.name, platform_key(self._system)),
+            tag=wanted_tag,
+            asset=asset.name,
+        )
+        size = asset.size
+        if offered.backend == "cuda":
+            # A CUDA build without its runtime runs on the CPU while every line says GPU:
+            # the update offer has to carry both files, so its size is both sizes.
+            runtime = cudart_for(assets, asset, machine=machine or "")
+            if runtime is not None:
+                size += runtime.size
+        if offered.id == installed.build_id:
+            return Update(
+                state="current",
+                installed=installed.build_id,
+                offered=offered.id,
+                tag=wanted_tag,
+                size=size,
+            )
+        return Update(
+            state="available",
+            installed=installed.build_id,
+            offered=offered.id,
+            tag=wanted_tag,
+            size=size,
+        )
 
     # ------------------------------------------------------------ the binary
     def executable(self) -> Path:
@@ -487,7 +618,7 @@ class BinaryManager:
         wanted_tag = (tag or PINNED_RELEASE).strip()
         try:
             build = resolve_build(backend, self._system, tag=wanted_tag, machine=machine or None)
-            assets = list_assets(wanted_tag, fetch=fetch_json)
+            assets = list_assets(wanted_tag, fetch=fetch_json or self._release_fetcher)
             asset = choice_for(
                 assets,
                 platform=build.platform,
@@ -582,6 +713,7 @@ __all__ = [
     "BinaryManager",
     "Build",
     "Installed",
+    "Update",
     "available_backends",
     "find_server",
     "platform_key",

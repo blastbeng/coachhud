@@ -21,7 +21,7 @@ any other build and never downloads anything.
 
 ```sh
 coachhud --llamacpp install              # the pinned release built for this machine
-coachhud --llamacpp update               # replace it, only while no server is running
+coachhud --llamacpp update               # check first, then replace it while no server runs
 coachhud --llamacpp install --llamacpp-from ./llama-server.zip --llamacpp-sha256 <hex>
 ```
 
@@ -30,6 +30,16 @@ this platform, backend and architecture, and takes the SHA256 from that same met
 digest is never a hash somebody typed. It refuses an archive without a digest, an archive
 whose digest does not match, and an archive that contains no `llama-server` binary — the
 three ways a bad download used to become a "successful" build that could not run.
+
+**The update.** `--llamacpp update` opens with a check, not a download: it reads the
+release metadata, compares the build the release publishes for this machine with the one on
+disk and prints the answer. `llamacpp.binary_update = off` makes no check at all and says
+so, `notify` (the default) stops at the sentence and at an **Update** button in the Local
+model page, and `auto` installs by itself — but only while no server is running, because an
+update never replaces the executable a live `llama-server` has open. A build that is already
+current exits with code `3` instead of re-downloading the archive it already has. The build
+that was current stays on disk as the previous one, so **Roll back** in the same page (or
+`--llamacpp rollback`) puts it back, and the note names the build that is current again.
 
 **The build.** Which llama.cpp backend is downloaded is decided by the cards, never by
 guesswork: an NVIDIA GPU gets the **CUDA** build — its own runtime, the fastest path there —

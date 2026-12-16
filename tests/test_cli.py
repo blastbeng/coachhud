@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from coachhud import __version__
-from coachhud.cli import EXIT_OK, EXIT_USAGE, main
+from coachhud.cli import EXIT_GATE_FAILED, EXIT_OK, EXIT_PENDING, EXIT_USAGE, main
+from coachhud.config import Config
 from coachhud.config.schema import SCHEMA_VERSION
 
 
@@ -653,3 +656,191 @@ def test_fps_and_ticks_are_refused_without_a_run(capsys) -> None:
 def test_replay_and_coach_cannot_run_together(capsys) -> None:
     assert main(["--replay", "/tmp/x", "--coach"]) == EXIT_USAGE
     assert "pick one" in capsys.readouterr().err
+
+
+# --------------------------------------------------- --llamacpp update is a check first
+@pytest.fixture()
+def x64(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Answer as an x64 machine: the pinned builds are published for x64 only.
+
+    A development host and one CI runner can be arm64, and the pinned release publishes no
+    build for them. That is a different sentence, and it is tested where it belongs.
+    """
+    import platform
+
+    monkeypatch.setattr(platform, "machine", lambda: "x86_64")
+
+
+def archive(path: Path, *, folder: str = "") -> Path:
+    """Write an archive that looks like a published llama.cpp asset.
+
+    The extension picks the container, because the release publishes both: the linux
+    builds ship as ``.tar.gz`` and the extractor reads the suffix, so a zip called
+    ``.tar.gz`` would be a fixture that lies about the asset it stands for.
+    """
+    import io
+    import tarfile
+    import zipfile
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    name = f"{folder}/llama-server" if folder else "llama-server"
+    payload = b"#!/bin/sh\necho fake llama-server\n"
+    if path.name.endswith(".tar.gz"):
+        with tarfile.open(path, "w:gz") as bundle:
+            info = tarfile.TarInfo(name)
+            info.size = len(payload)
+            bundle.addfile(info, io.BytesIO(payload))
+        return path
+    with zipfile.ZipFile(path, "w") as bundle:
+        bundle.writestr(name, payload.decode())
+    return path
+
+
+def release_payload(served: Path | None = None) -> dict:
+    """Return the saved release answer, optionally bound to a local archive."""
+    import json
+
+    fixture = Path(__file__).parent / "fixtures" / "llamacpp_release.json"
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    if served is None:
+        return payload
+    from coachhud.llamacpp.binary import sha256_of
+
+    for asset in payload["assets"]:
+        if asset["name"] != "llama-b13269-bin-ubuntu-x64.tar.gz":
+            continue
+        asset["digest"] = f"sha256:{sha256_of(served)}"
+        asset["browser_download_url"] = f"file://{served}"
+        asset["size"] = served.stat().st_size
+    return payload
+
+
+def offline_binaries(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, payload: dict, calls: list[str] | None = None
+) -> None:
+    """Bind every ``BinaryManager`` the CLI builds to the saved release and a temp root."""
+    from coachhud.llamacpp.binary import BinaryManager
+    from coachhud.llamacpp.device import DevicesReport
+
+    def fetch(url: str) -> dict:
+        if calls is not None:
+            calls.append(url)
+        return payload
+
+    class Bound(BinaryManager):
+        def __init__(self, config, root=None, **kwargs) -> None:
+            super().__init__(
+                config,
+                root=tmp_path / "llamacpp",
+                system=kwargs.pop("system", "linux"),
+                release_fetcher=fetch,
+            )
+
+    monkeypatch.setattr("coachhud.llamacpp.BinaryManager", Bound)
+    monkeypatch.setattr("coachhud.llamacpp.policy.enumerate_devices", lambda: DevicesReport())
+
+
+def installed_build(tmp_path, tag: str, *, backend: str = "cpu") -> None:
+    """Install one build under ``tag``, so the check has something to compare."""
+    from coachhud.llamacpp.binary import BinaryManager, resolve_build, sha256_of
+
+    manager = BinaryManager(Config.defaults(), root=tmp_path / "llamacpp", system="linux")
+    build = resolve_build(backend, "linux", tag, machine="x86_64")
+    bundle = archive(tmp_path / f"{tag}.zip", folder="build")
+    manager.install(bundle, build=build, expected_sha256=sha256_of(bundle))
+
+
+def test_llamacpp_update_reports_the_build_that_is_already_installed(
+    monkeypatch: pytest.MonkeyPatch,
+    x64: None,
+    tmp_path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A build that is current exits 3 with one sentence, and downloads nothing."""
+    from coachhud.llamacpp import binary as binary_module
+
+    offline_binaries(monkeypatch, tmp_path, release_payload())
+    installed_build(tmp_path, binary_module.PINNED_RELEASE)
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "update"])
+
+    assert code == EXIT_PENDING
+    assert "nothing to update" in capsys.readouterr().out
+
+
+def test_llamacpp_update_installs_a_build_that_is_due(
+    monkeypatch: pytest.MonkeyPatch,
+    x64: None,
+    tmp_path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The due path: one archive, verified against the release, then installed."""
+    from coachhud.llamacpp import binary as binary_module
+
+    served = archive(tmp_path / "llama-b13269-bin-ubuntu-x64.tar.gz", folder="build")
+    offline_binaries(monkeypatch, tmp_path, release_payload(served))
+    installed_build(tmp_path, "b13000")
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "update"])
+
+    output = capsys.readouterr().out
+    assert code == EXIT_OK
+    assert f"{binary_module.PINNED_RELEASE}-linux-cpu is available" in output
+    assert f"installed: {binary_module.PINNED_RELEASE}-linux-cpu" in output
+
+
+def test_llamacpp_update_with_the_policy_off_never_reads_the_feed(
+    monkeypatch: pytest.MonkeyPatch,
+    x64: None,
+    tmp_path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``off`` is the user saying "do not ask": the command says so and reaches no network."""
+    calls: list[str] = []
+    offline_binaries(monkeypatch, tmp_path, release_payload(), calls)
+    installed_build(tmp_path, "b13000")
+    config_path = tmp_path / "config.toml"
+    config = Config.defaults()
+    config.set("llamacpp.binary_update", "off")
+    config.save(config_path)
+
+    code = main(["--config", str(config_path), "--llamacpp", "update"])
+
+    assert calls == []
+    assert code == EXIT_PENDING
+    assert "off" in capsys.readouterr().out
+
+
+def test_llamacpp_update_refuses_while_the_model_runs(
+    monkeypatch: pytest.MonkeyPatch,
+    x64: None,
+    tmp_path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Nothing replaces the executable a live server has open."""
+    from coachhud.llamacpp.binary import BinaryManager
+
+    served = archive(tmp_path / "llama-b13269-bin-ubuntu-x64.tar.gz", folder="build")
+    offline_binaries(monkeypatch, tmp_path, release_payload(served))
+    installed_build(tmp_path, "b13000")
+
+    class Running:
+        """The one thing the guard reads: a server that answers ``running``."""
+
+        running = True
+
+        def describe(self) -> str:
+            return "running on 127.0.0.1"
+
+        def status(self) -> Running:
+            return self
+
+    monkeypatch.setattr("coachhud.llamacpp.ServerManager", lambda config, binary=None: Running())
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "update"])
+
+    assert code == EXIT_GATE_FAILED
+    assert "stop" in capsys.readouterr().err
+    # The build on disk was never replaced.
+    still = BinaryManager(Config.defaults(), root=tmp_path / "llamacpp", system="linux")
+    assert still.installed().build_id == "b13000-linux-cpu"

@@ -751,6 +751,30 @@ Estado das ferramentas: {notes}</translation>
         <translation>{backend}, como você escolheu.</translation>
     </message>
     <message>
+        <source>local.binary_available</source>
+        <translation>{build} ({size}) está disponível; você tem {installed} instalada.</translation>
+    </message>
+    <message>
+        <source>local.binary_busy</source>
+        <translation>{build} ({size}) está disponível, mas o modelo está em execução: pare-o antes de atualizar.</translation>
+    </message>
+    <message>
+        <source>local.binary_check</source>
+        <translation>Procurar atualizações</translation>
+    </message>
+    <message>
+        <source>local.binary_check_failed</source>
+        <translation>Não foi possível ler a lista de versões: {reason}</translation>
+    </message>
+    <message>
+        <source>local.binary_check_off</source>
+        <translation>A verificação de atualizações está desligada: defina {setting} como notify ou auto para ser avisado de uma nova compilação.</translation>
+    </message>
+    <message>
+        <source>local.binary_current</source>
+        <translation>{build} é a compilação publicada: não há nada para atualizar.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Usando o seu próprio build: {path}</translation>
     </message>
@@ -773,6 +797,14 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>local.binary_note</source>
         <translation>Plataforma {platform} · {machine} · builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_rollback</source>
+        <translation>Voltar para a compilação anterior</translation>
+    </message>
+    <message>
+        <source>local.binary_rolled_back</source>
+        <translation>Voltamos para {build}.</translation>
     </message>
     <message>
         <source>local.binary_title</source>

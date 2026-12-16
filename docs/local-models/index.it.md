@@ -22,7 +22,7 @@ altro build e non scarica nulla.
 
 ```sh
 coachhud --llamacpp install              # la release pinnata per questa macchina
-coachhud --llamacpp update               # la sostituisce, solo mentre nessun server gira
+coachhud --llamacpp update               # prima controlla, poi la sostituisce senza server attivo
 coachhud --llamacpp install --llamacpp-from ./llama-server.zip --llamacpp-sha256 <hex>
 ```
 
@@ -32,6 +32,17 @@ metadati: il digest non è mai un hash digitato a mano. Rifiuta un archivio senz
 un archivio il cui digest non corrisponde e un archivio che non contiene nessun binario
 `llama-server`: i tre modi in cui un download sbagliato diventava una build "riuscita"
 che non partiva.
+
+**L'aggiornamento.** `--llamacpp update` comincia con un controllo, non con un download:
+legge i metadati della release, confronta la build che la release pubblica per questa
+macchina con quella sul disco e stampa la risposta. `llamacpp.binary_update = off` non fa
+nessun controllo e lo dice, `notify` (il default) si ferma alla frase e a un pulsante
+**Update** nella pagina Local model, e `auto` installa da solo — ma solo mentre nessun
+server gira, perché un aggiornamento non sostituisce mai l'eseguibile che un `llama-server`
+attivo ha aperto. Una build già attuale esce con codice `3` invece di riscaricare
+l'archivio che ha già. La build che era attiva resta sul disco come precedente, quindi
+**Roll back** nella stessa pagina (o `--llamacpp rollback`) la rimette, e la nota nomina la
+build di nuovo attiva.
 
 **La build.** Quale backend di llama.cpp viene scaricato lo decidono le schede, mai un
 tentativo: una GPU NVIDIA prende la build **CUDA** — il suo runtime, la via più veloce lì — e

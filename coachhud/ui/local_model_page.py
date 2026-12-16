@@ -17,7 +17,7 @@ from typing import Any
 from coachhud.config import Config
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
-from coachhud.llamacpp.binary import BinaryError, BinaryManager
+from coachhud.llamacpp.binary import BinaryError, BinaryManager, Update
 from coachhud.llamacpp.device import (
     COEXISTENCE,
     Device,
@@ -161,6 +161,9 @@ class LocalModelPage(QWidget):
         self._models: ModelManager | None = None
         self._binary: BinaryManager | None = None
         self._server: ServerManager | None = None
+        #: The last update check. ``None`` means nobody has asked yet, which is not the
+        #: same as "nothing to update" and must not render as one.
+        self._offer: Update | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
@@ -185,6 +188,11 @@ class LocalModelPage(QWidget):
         if self._binary is None:
             self._binary = self._binary_factory()
         return self._binary
+
+    @property
+    def offer(self) -> Update:
+        """Return the last update check, or an empty verdict before the first one."""
+        return self._offer or Update(state="")
 
     def server(self) -> ServerManager:
         """Return the server manager, created once per page."""
@@ -232,11 +240,40 @@ class LocalModelPage(QWidget):
         self.install_binary_button = QPushButton(self.translator.text("local.binary_install"), card)
         self.install_binary_button.setProperty("variant", "primary")
         self.install_binary_button.clicked.connect(self.install_binary)
+        # ``llamacpp.binary.update`` was stored and never acted on: this is the control that
+        # reads it. The check is one button, the offer it finds is a second one, and the
+        # build that was replaced stays one click away.
+        self.check_binary_button = QPushButton(self.translator.text("local.binary_check"), card)
+        self.check_binary_button.clicked.connect(self.check_binary_update)
+        self.update_binary_button = QPushButton(self.translator.text("local.binary_update"), card)
+        self.update_binary_button.setProperty("variant", "primary")
+        self.update_binary_button.setVisible(False)
+        self.update_binary_button.clicked.connect(self.install_binary)
+        self.rollback_binary_button = QPushButton(
+            self.translator.text("local.binary_rollback"), card
+        )
+        self.rollback_binary_button.setVisible(False)
+        self.rollback_binary_button.clicked.connect(self.rollback_binary)
+        self.update_binary_note = QLabel(card)
+        self.update_binary_note.setWordWrap(True)
+        self.update_binary_note.setProperty("role", "muted")
+        self.update_binary_note.setVisible(False)
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 0, 0, 0)
+        for button in (
+            self.install_binary_button,
+            self.check_binary_button,
+            self.update_binary_button,
+            self.rollback_binary_button,
+        ):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
         self.binary_progress = QProgressBar(card)
         self.binary_progress.setVisible(False)
         layout.addWidget(self.binary_label)
         layout.addWidget(self.binary_note)
-        layout.addWidget(self.install_binary_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.update_binary_note)
+        layout.addLayout(buttons)
         layout.addWidget(self.binary_progress)
         return card
 
@@ -516,11 +553,17 @@ class LocalModelPage(QWidget):
                 backends=backends or "—",
             )
         )
-        self.install_binary_button.setVisible(mode != "external")
+        policy = manager.update_policy()
+        self.install_binary_button.setVisible(mode != "external" and not ready)
         self.install_binary_button.setEnabled(not ready)
-        self.install_binary_button.setText(
-            self.translator.text("local.binary_update" if ready else "local.binary_install")
-        )
+        # A disabled button cannot download anything, and it used to be disabled while
+        # labelled "Download the update". The update button exists only when a check found
+        # an offer, and the check itself is what ``llamacpp.binary.update`` drives.
+        self.check_binary_button.setVisible(mode != "external" and ready)
+        self.check_binary_button.setEnabled(ready and policy != "off")
+        self.update_binary_button.setVisible(mode != "external" and self.offer.due)
+        self.rollback_binary_button.setVisible(mode != "external" and bool(status.get("previous")))
+        self._refresh_update_note(mode, ready, policy)
 
     def _active_id(self) -> str:
         try:
@@ -681,7 +724,80 @@ class LocalModelPage(QWidget):
     def _on_binary_installed(self, installed: object) -> None:
         detail = getattr(installed, "describe", None)
         self.binary_note.setText(str(detail()) if callable(detail) else str(installed))
+        # The offer that was just installed is gone: the next refresh must not keep showing
+        # a build the user already has.
+        self._offer = None
         self._refresh_binary()
+        self.changed.emit()
+
+    def check_binary_update(self) -> Worker:
+        """Ask the release feed what it publishes and show what it compared.
+
+        The check installs nothing by itself: ``notify`` stops at the sentence and at an
+        enabled update button, ``auto`` goes one step further and only while no server is
+        running, because the switch replaces the executable a live process has open.
+        """
+        backend, _reason = self.resolved_backend()
+        return self._run(
+            lambda _progress: self.binary().check_update(backend=backend),
+            None,
+            self._on_update_checked,
+            self.check_binary_button,
+            after=self._refresh_binary,
+        )
+
+    def _on_update_checked(self, found: object) -> None:
+        if not isinstance(found, Update):
+            return
+        self._offer = found
+        self.changed.emit()
+        if (
+            found.due
+            and self.binary().update_policy() == "auto"
+            and not self.server().status().running
+        ):
+            self.install_binary()
+
+    def _refresh_update_note(self, mode: str, ready: bool, policy: str) -> None:
+        """Say what the last check found, in one full sentence or not at all."""
+        offer = self.offer
+        if mode == "external" or not ready:
+            self.update_binary_note.setVisible(False)
+            return
+        if offer.due:
+            running = policy == "auto" and self.server().status().running
+            key = "local.binary_busy" if running else "local.binary_available"
+            text = self.translator.text(
+                key,
+                build=offer.offered,
+                size=megabytes(offer.megabytes),
+                installed=offer.installed,
+            )
+        elif offer.state == "current":
+            text = self.translator.text("local.binary_current", build=offer.installed)
+        elif offer.state == "error":
+            text = self.translator.text("local.binary_check_failed", reason=offer.reason)
+        elif policy == "off":
+            text = self.translator.text("local.binary_check_off", setting="llamacpp.binary_update")
+        else:
+            self.update_binary_note.setVisible(False)
+            return
+        self.update_binary_note.setText(text)
+        self.update_binary_note.setVisible(True)
+
+    def rollback_binary(self) -> None:
+        """Switch back to the build that was current before the last install."""
+        try:
+            rolled = self.binary().rollback()
+        except BinaryError as exc:
+            self.binary_note.setText(str(exc))
+            self._refresh_binary()
+            return
+        self._offer = None
+        self._refresh_binary()
+        self.binary_note.setText(
+            self.translator.text("local.binary_rolled_back", build=rolled.build_id)
+        )
         self.changed.emit()
 
     # ------------------------------------------------------------------ models

@@ -770,6 +770,29 @@
     - tests/test_cli.py::test_llamacpp_status_names_the_coexistence_preset_on_one_gpu
     - tests/test_cli.py::test_llamacpp_status_names_no_preset_on_two_gpus
 
+- id: local.binary_update
+  name: llamacpp.binary.update drives a real check, installs only when allowed, and the previous build is one click away
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_llamacpp_binary.py::test_the_check_compares_the_installed_build_with_the_published_one
+    - tests/test_llamacpp_binary.py::test_a_build_from_another_release_is_an_offered_update
+    - tests/test_llamacpp_binary.py::test_the_offer_of_a_cuda_build_carries_its_runtime
+    - tests/test_llamacpp_binary.py::test_a_policy_of_off_makes_no_check_at_all
+    - tests/test_llamacpp_binary.py::test_an_external_binary_and_an_empty_install_are_states_not_errors
+    - tests/test_llamacpp_binary.py::test_a_feed_that_cannot_be_read_is_reported_not_raised
+    - tests/test_llamacpp_binary.py::test_the_install_reads_the_same_feed_the_check_read
+    - tests/test_cli.py::test_llamacpp_update_reports_the_build_that_is_already_installed
+    - tests/test_cli.py::test_llamacpp_update_installs_a_build_that_is_due
+    - tests/test_cli.py::test_llamacpp_update_with_the_policy_off_never_reads_the_feed
+    - tests/test_cli.py::test_llamacpp_update_refuses_while_the_model_runs
+    - tests/test_ui_local_model.py::test_the_check_states_the_offer_and_only_then_offers_the_update
+    - tests/test_ui_local_model.py::test_the_check_button_is_disabled_when_the_policy_is_off_and_says_why
+    - tests/test_ui_local_model.py::test_auto_updates_by_itself_only_while_no_model_is_running
+    - tests/test_ui_local_model.py::test_auto_waits_with_the_sentence_that_names_the_running_model
+    - tests/test_ui_local_model.py::test_rollback_is_one_click_and_says_which_build_is_current_again
+    - tests/test_ui_local_model.py::test_a_check_that_cannot_reach_the_feed_is_a_sentence_not_a_crash
+
 - id: profiles.screen
   name: Game profiles can be created, renamed, removed, marked online and switched from the window
   milestone: M13

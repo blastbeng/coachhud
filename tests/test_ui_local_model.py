@@ -22,6 +22,7 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 
 from coachhud.config import Config
 from coachhud.i18n import translator as make_translator
+from coachhud.llamacpp.binary import Update
 from coachhud.llamacpp.device import Device, DevicesReport
 from coachhud.llamacpp.models import HfFile, HfModel, ModelEntry, ModelRecord, RepoPlan
 from coachhud.llamacpp.server import ServerState
@@ -37,10 +38,23 @@ def app():
 
 
 class FakeBinary:
-    def __init__(self, ready: bool = False, mode: str = "managed") -> None:
+    def __init__(
+        self,
+        ready: bool = False,
+        mode: str = "managed",
+        *,
+        policy: str = "notify",
+        offer: Update | None = None,
+        previous: str = "",
+    ) -> None:
         self.ready = ready
         self.mode = mode
+        self.policy = policy
+        self.offer = offer or Update(state="")
+        self.previous = previous
         self.calls: list[dict] = []
+        self.checks: list[dict] = []
+        self.rollbacks = 0
 
     def status(self) -> dict:
         return {
@@ -51,7 +65,28 @@ class FakeBinary:
             "machine": "x86_64",
             "backends": ["vulkan", "cpu"],
             "external": "/opt/llama-server",
+            "previous": self.previous,
         }
+
+    def update_policy(self) -> str:
+        return self.policy
+
+    def check_update(self, **kwargs) -> Update:
+        self.checks.append(kwargs)
+        return self.offer
+
+    def rollback(self):
+        self.rollbacks += 1
+        self.ready = bool(self.previous)
+        self.previous, installed = "", self.previous
+
+        class Rolled:
+            build_id = installed or "b13000-linux-vulkan"
+
+            def describe(self) -> str:
+                return f"{self.build_id} is current"
+
+        return Rolled()
 
     def install_from_release(self, **kwargs):
         self.calls.append(kwargs)
@@ -203,12 +238,16 @@ def make_page(
     devices_count=2,
     ram_mb=32768,
     vendor="nvidia",
+    policy="notify",
+    offer=None,
+    previous="",
+    server=None,
 ):
     config = Config.defaults()
     config.set("llamacpp.models_dir", str(tmp_path / "models"))
-    binary = FakeBinary(ready=binary_ready)
+    binary = FakeBinary(ready=binary_ready, policy=policy, offer=offer, previous=previous)
     models = FakeModels(records=records, projector=projector)
-    server = FakeServer()
+    server = server or FakeServer()
     page = LocalModelPage(
         config,
         translator=make_translator("en"),
@@ -632,3 +671,106 @@ def test_the_coexistence_preset_is_offered_only_with_one_gpu(app, tmp_path) -> N
 
     other, _config2, _b, _m, _s = make_page(tmp_path, devices_count=2)
     assert other.coexistence_box.isHidden() is True
+
+
+# ------------------------------------------- the update check and one-click rollback
+
+
+def offer_due(size: int = 50 * 2**20) -> Update:
+    """The offer a check returns when the published build is newer than this one."""
+    return Update(
+        state="available",
+        installed="b13000-linux-vulkan",
+        offered="b13269-linux-vulkan",
+        tag="b13269",
+        size=size,
+    )
+
+
+def test_the_check_states_the_offer_and_only_then_offers_the_update(app, tmp_path) -> None:
+    """Notify never downloads on its own: one sentence and one button the user presses."""
+    page, _config, binary, _models, _server = make_page(
+        tmp_path, binary_ready=True, offer=offer_due()
+    )
+    assert page.update_binary_button.isHidden() is True
+
+    wait(page.check_binary_update())
+
+    assert binary.checks, "the check never reached the release feed"
+    assert page.offer.due is True
+    note = page.update_binary_note.text()
+    assert "b13269-linux-vulkan" in note and "50 MB" in note
+    assert page.update_binary_button.isHidden() is False
+    assert page.update_binary_button.isEnabled() is True
+    # Notify stopped at the sentence: nothing was downloaded behind the user's back.
+    assert binary.calls == []
+
+
+def test_the_check_button_is_disabled_when_the_policy_is_off_and_says_why(app, tmp_path) -> None:
+    """``off`` is the user saying "do not ask", so the control says it in one sentence."""
+    page, _config, binary, _models, _server = make_page(tmp_path, binary_ready=True, policy="off")
+
+    assert page.check_binary_button.isHidden() is False
+    assert page.check_binary_button.isEnabled() is False
+    assert page.update_binary_note.isHidden() is False
+    assert "llamacpp.binary_update" in page.update_binary_note.text()
+    assert binary.checks == []
+
+
+def test_auto_updates_by_itself_only_while_no_model_is_running(app, tmp_path) -> None:
+    page, _config, binary, _models, _server = make_page(
+        tmp_path, binary_ready=True, policy="auto", offer=offer_due()
+    )
+
+    wait(page.check_binary_update())
+    pump(3000, lambda: bool(binary.calls))
+
+    assert binary.calls, "auto did not install the due build"
+    # The cards decide the build here too: an NVIDIA machine takes CUDA.
+    assert binary.calls[-1]["backend"] == "cuda"
+
+
+def test_auto_waits_with_the_sentence_that_names_the_running_model(app, tmp_path) -> None:
+    """An update never replaces the executable a live server has open."""
+    from coachhud.llamacpp.server import ServerState
+
+    running = FakeServer(ServerState(running=True, pid=7, port=9999))
+    page, _config, binary, _models, _server = make_page(
+        tmp_path, binary_ready=True, policy="auto", offer=offer_due(), server=running
+    )
+
+    wait(page.check_binary_update())
+    assert binary.calls == []
+    assert page.update_binary_button.isHidden() is False
+    assert "running" in page.update_binary_note.text()
+
+
+def test_rollback_is_one_click_and_says_which_build_is_current_again(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    page, _config, binary, _models, _server = make_page(
+        tmp_path, binary_ready=True, previous="b13000-linux-vulkan"
+    )
+    assert page.rollback_binary_button.isHidden() is False
+
+    QTest.mouseClick(page.rollback_binary_button, Qt.MouseButton.LeftButton)
+
+    assert binary.rollbacks == 1
+    assert "b13000-linux-vulkan" in page.binary_note.text()
+    # The previous build is gone from the disk, so the button goes with it.
+    assert page.rollback_binary_button.isHidden() is True
+
+
+def test_a_check_that_cannot_reach_the_feed_is_a_sentence_not_a_crash(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(
+        tmp_path,
+        binary_ready=True,
+        offer=Update(state="error", reason="no route to host"),
+    )
+
+    wait(page.check_binary_update())
+
+    assert page.update_binary_note.isHidden() is False
+    assert "no route to host" in page.update_binary_note.text()
+    assert page.update_binary_button.isHidden() is True

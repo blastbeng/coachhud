@@ -751,6 +751,30 @@ Stato degli strumenti: {notes}</translation>
         <translation>{backend}, come hai scelto.</translation>
     </message>
     <message>
+        <source>local.binary_available</source>
+        <translation>{build} ({size}) è disponibile; hai installato {installed}.</translation>
+    </message>
+    <message>
+        <source>local.binary_busy</source>
+        <translation>{build} ({size}) è disponibile, ma il modello è in esecuzione: fermalo prima di aggiornare.</translation>
+    </message>
+    <message>
+        <source>local.binary_check</source>
+        <translation>Cerca aggiornamenti</translation>
+    </message>
+    <message>
+        <source>local.binary_check_failed</source>
+        <translation>Non è stato possibile leggere l'elenco delle release: {reason}</translation>
+    </message>
+    <message>
+        <source>local.binary_check_off</source>
+        <translation>Il controllo degli aggiornamenti è disattivato: imposta {setting} su notify o auto per essere avvisato di una nuova build.</translation>
+    </message>
+    <message>
+        <source>local.binary_current</source>
+        <translation>{build} è la build pubblicata: non c'è nulla da aggiornare.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Stai usando il tuo build: {path}</translation>
     </message>
@@ -773,6 +797,14 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>local.binary_note</source>
         <translation>Piattaforma {platform} · {machine} · build {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_rollback</source>
+        <translation>Torna alla build precedente</translation>
+    </message>
+    <message>
+        <source>local.binary_rolled_back</source>
+        <translation>Ripristinata la build {build}.</translation>
     </message>
     <message>
         <source>local.binary_title</source>

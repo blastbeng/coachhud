@@ -751,6 +751,30 @@ Tool state: {notes}</translation>
         <translation>{backend}, as you chose.</translation>
     </message>
     <message>
+        <source>local.binary_available</source>
+        <translation>{build} ({size}) is available; you have {installed} installed.</translation>
+    </message>
+    <message>
+        <source>local.binary_busy</source>
+        <translation>{build} ({size}) is available, but the model is running: stop it before updating.</translation>
+    </message>
+    <message>
+        <source>local.binary_check</source>
+        <translation>Check for updates</translation>
+    </message>
+    <message>
+        <source>local.binary_check_failed</source>
+        <translation>The release list could not be read: {reason}</translation>
+    </message>
+    <message>
+        <source>local.binary_check_off</source>
+        <translation>Update checks are off: set {setting} to notify or auto to be told about a new build.</translation>
+    </message>
+    <message>
+        <source>local.binary_current</source>
+        <translation>{build} is the published build: nothing to update.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Using your own build: {path}</translation>
     </message>
@@ -773,6 +797,14 @@ Tool state: {notes}</translation>
     <message>
         <source>local.binary_note</source>
         <translation>Platform {platform} · {machine} · builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_rollback</source>
+        <translation>Roll back to the previous build</translation>
+    </message>
+    <message>
+        <source>local.binary_rolled_back</source>
+        <translation>Rolled back to {build}.</translation>
     </message>
     <message>
         <source>local.binary_title</source>

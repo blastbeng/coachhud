@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`llamacpp.binary.update` drives a real update.** The policy was stored and never acted on.
+  `--llamacpp update` now opens with a check — it compares the published build with the one on
+  disk, prints the answer and exits `3` when the build is already current — and the Local model page
+  gains **Check for updates**, a **Download the update** button that appears only when an offer is
+  due, and **Roll back** to the build that was current before the last install. `off` makes no
+  check and says so, `notify` stops at the sentence, `auto` installs by itself but never while a
+  `llama-server` is running. Closes #44.
+
 ## [1.28.0] - 2026-12-16
 
 ### Added

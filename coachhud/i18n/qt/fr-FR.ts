@@ -751,6 +751,30 @@
         <translation>{backend}, comme vous l'avez choisi.</translation>
     </message>
     <message>
+        <source>local.binary_available</source>
+        <translation>{build} ({size}) est disponible ; vous avez {installed} installé.</translation>
+    </message>
+    <message>
+        <source>local.binary_busy</source>
+        <translation>{build} ({size}) est disponible, mais le modèle est en cours d'exécution : arrêtez-le avant de mettre à jour.</translation>
+    </message>
+    <message>
+        <source>local.binary_check</source>
+        <translation>Rechercher des mises à jour</translation>
+    </message>
+    <message>
+        <source>local.binary_check_failed</source>
+        <translation>La liste des versions n'a pas pu être lue : {reason}</translation>
+    </message>
+    <message>
+        <source>local.binary_check_off</source>
+        <translation>La recherche de mises à jour est désactivée : réglez {setting} sur notify ou auto pour être averti d'une nouvelle version.</translation>
+    </message>
+    <message>
+        <source>local.binary_current</source>
+        <translation>{build} est la version publiée : rien à mettre à jour.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Votre propre build est utilisé : {path}</translation>
     </message>
@@ -773,6 +797,14 @@
     <message>
         <source>local.binary_note</source>
         <translation>Plateforme {platform} · {machine} · builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_rollback</source>
+        <translation>Revenir à la version précédente</translation>
+    </message>
+    <message>
+        <source>local.binary_rolled_back</source>
+        <translation>Retour à {build}.</translation>
     </message>
     <message>
         <source>local.binary_title</source>

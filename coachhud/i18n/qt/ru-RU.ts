@@ -759,6 +759,30 @@
         <translation>{backend}, как вы выбрали.</translation>
     </message>
     <message>
+        <source>local.binary_available</source>
+        <translation>Доступна сборка {build} ({size}); у вас установлена {installed}.</translation>
+    </message>
+    <message>
+        <source>local.binary_busy</source>
+        <translation>Доступна сборка {build} ({size}), но модель запущена: остановите её перед обновлением.</translation>
+    </message>
+    <message>
+        <source>local.binary_check</source>
+        <translation>Проверить обновления</translation>
+    </message>
+    <message>
+        <source>local.binary_check_failed</source>
+        <translation>Не удалось прочитать список выпусков: {reason}</translation>
+    </message>
+    <message>
+        <source>local.binary_check_off</source>
+        <translation>Проверка обновлений выключена: установите {setting} в notify или auto, чтобы узнавать о новой сборке.</translation>
+    </message>
+    <message>
+        <source>local.binary_current</source>
+        <translation>{build} — опубликованная сборка: обновлять нечего.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Используется ваша сборка: {path}</translation>
     </message>
@@ -781,6 +805,14 @@
     <message>
         <source>local.binary_note</source>
         <translation>Платформа {platform} · {machine} · сборки {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_rollback</source>
+        <translation>Вернуться к предыдущей сборке</translation>
+    </message>
+    <message>
+        <source>local.binary_rolled_back</source>
+        <translation>Выполнен откат к {build}.</translation>
     </message>
     <message>
         <source>local.binary_title</source>

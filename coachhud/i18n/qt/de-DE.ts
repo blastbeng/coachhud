@@ -751,6 +751,30 @@ Werkzeugstatus: {notes}</translation>
         <translation>{backend}, wie von Ihnen gewählt.</translation>
     </message>
     <message>
+        <source>local.binary_available</source>
+        <translation>{build} ({size}) ist verfügbar; installiert ist {installed}.</translation>
+    </message>
+    <message>
+        <source>local.binary_busy</source>
+        <translation>{build} ({size}) ist verfügbar, aber das Modell läuft: vor dem Aktualisieren beenden.</translation>
+    </message>
+    <message>
+        <source>local.binary_check</source>
+        <translation>Nach Aktualisierungen suchen</translation>
+    </message>
+    <message>
+        <source>local.binary_check_failed</source>
+        <translation>Die Release-Liste konnte nicht gelesen werden: {reason}</translation>
+    </message>
+    <message>
+        <source>local.binary_check_off</source>
+        <translation>Aktualisierungsprüfungen sind aus: setze {setting} auf notify oder auto, um über einen neuen Build informiert zu werden.</translation>
+    </message>
+    <message>
+        <source>local.binary_current</source>
+        <translation>{build} ist der veröffentlichte Build: nichts zu aktualisieren.</translation>
+    </message>
+    <message>
         <source>local.binary_external</source>
         <translation>Eigener Build im Einsatz: {path}</translation>
     </message>
@@ -773,6 +797,14 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>local.binary_note</source>
         <translation>Plattform {platform} · {machine} · Builds {backends}</translation>
+    </message>
+    <message>
+        <source>local.binary_rollback</source>
+        <translation>Zum vorherigen Build zurückkehren</translation>
+    </message>
+    <message>
+        <source>local.binary_rolled_back</source>
+        <translation>Zurückgesetzt auf {build}.</translation>
     </message>
     <message>
         <source>local.binary_title</source>
