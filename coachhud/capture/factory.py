@@ -29,6 +29,7 @@ from coachhud.capture.grabbers import (
     display_available,
 )
 from coachhud.capture.portal import PortalError, Region, WaylandPortalGrabber
+from coachhud.capture.redaction import RedactingGrabber, parse_masks
 from coachhud.capture.replay import ReplayGrabber, frames_directory
 from coachhud.capture.targets import (
     EnumerationError,
@@ -93,6 +94,19 @@ def _portal_timeout(config: Config) -> float:
     return float(config.get("capture.portal_timeout", 20) or 20)
 
 
+def _redacting(config: Config | None, grabber: Grabber) -> Grabber:
+    """Wrap ``grabber`` in the redaction masks of the configuration, when there are any.
+
+    The mask is applied here, at the factory, so every consumer — preview, change detector,
+    coaching tick, request — reads the same masked frame and there is no second path that
+    could send the original.
+    """
+    masks = parse_masks((config or Config.defaults()).get("capture.redaction", []) or [])
+    if not masks:
+        return grabber
+    return RedactingGrabber(grabber, masks)
+
+
 def create_grabber(
     config: Config | None = None,
     backend: str | None = None,
@@ -104,10 +118,10 @@ def create_grabber(
     if chosen == "fake":
         width = min(max_width, target.width if target else _FAKE_WIDTH)
         height = target.height if target else max(2, width * 9 // 16)
-        return FakeGrabber(width=width, height=height, quality=quality)
+        return _redacting(config, FakeGrabber(width=width, height=height, quality=quality))
 
     if chosen == "mss":
-        return RegionGrabber(target, max_width=max_width)
+        return _redacting(config, RegionGrabber(target, max_width=max_width))
 
     if chosen == "replay":
         raise CaptureError(
@@ -116,11 +130,14 @@ def create_grabber(
         )
 
     if chosen == "wayland_portal":
-        return WaylandPortalGrabber(
-            target,
-            max_width=max_width,
-            region=_region(config or Config.defaults()),
-            timeout=_portal_timeout(config or Config.defaults()),
+        return _redacting(
+            config,
+            WaylandPortalGrabber(
+                target,
+                max_width=max_width,
+                region=_region(config or Config.defaults()),
+                timeout=_portal_timeout(config or Config.defaults()),
+            ),
         )
 
     if sys.platform != "win32":
@@ -130,8 +147,10 @@ def create_grabber(
 
     grabber = WindowsCaptureGrabber(target, max_width=max_width)
     if grabber.available():
-        return grabber
-    return RegionGrabber(target, max_width=max_width, fallback_from="windows_capture")
+        return _redacting(config, grabber)
+    return _redacting(
+        config, RegionGrabber(target, max_width=max_width, fallback_from="windows_capture")
+    )
 
 
 def create_replay_grabber(
@@ -142,10 +161,13 @@ def create_replay_grabber(
 ) -> ReplayGrabber:
     """Build the grabber that plays one recording, downscaled like the live path."""
     config = config or Config.defaults()
-    return ReplayGrabber(
-        frames_directory(directory),
-        fps=fps,
-        max_width=int(config.get("capture.max_width", DEFAULT_MAX_WIDTH) or 0),
+    return _redacting(
+        config,
+        ReplayGrabber(
+            frames_directory(directory),
+            fps=fps,
+            max_width=int(config.get("capture.max_width", DEFAULT_MAX_WIDTH) or 0),
+        ),
     )
 
 

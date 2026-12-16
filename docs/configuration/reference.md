@@ -75,6 +75,7 @@ Which backend reads the attached window and how much it downsizes.
 | `capture.jpeg_quality` | integer — min 30, max 100 | `80` | JPEG quality for images sent to the model. |
 | `capture.probe_allowlist` | list of strings | `[]` | Process names or title substrings the live capture probe may offer; empty offers every ordinary application window. |
 | `capture.probe_consent` | boolean | `false` | A live capture probe was confirmed on this machine; each run still asks. |
+| `capture.redaction` | list of strings | `[]` | Rectangles painted over on every frame before anything sees it, so a chat overlay, a webcam or a name tag never reaches the model. Each entry is 'left,top,width,height' as fractions of the frame (0..1), for example '0.72,0,0.28,0.20' for the top-right corner; the mask is in memory only. |
 
 ## `delivery` — Delivery
 

@@ -41,6 +41,7 @@ max_width = 1920
 jpeg_quality = 80
 probe_allowlist = []
 probe_consent = false
+redaction = []
 
 [delivery]
 channels = ["panel"]

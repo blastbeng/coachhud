@@ -237,6 +237,15 @@ SECTIONS: tuple[Section, ...] = (
                 False,
                 "A live capture probe was confirmed on this machine; each run still asks.",
             ),
+            Field(
+                "redaction",
+                "list_str",
+                [],
+                "Rectangles painted over on every frame before anything sees it, so a chat "
+                "overlay, a webcam or a name tag never reaches the model. Each entry is "
+                "'left,top,width,height' as fractions of the frame (0..1), for example "
+                "'0.72,0,0.28,0.20' for the top-right corner; the mask is in memory only.",
+            ),
         ),
     ),
     Section(

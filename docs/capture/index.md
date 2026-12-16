@@ -36,6 +36,26 @@ would use and why, and `--capture` grabs exactly one frame with it.
   is removed as soon as it has been read.
 - A frame leaves the machine only as the image of a request to the provider you selected.
   It is never sent to a search engine or to an MCP tool.
+- Parts of the frame you mark in `capture.redaction` are painted over before anything sees the
+  frame — preview, change detector and request alike — so a chat overlay, a webcam or a name
+  tag never reaches the model. The mask is held in memory, never written to disk.
+
+## Masking part of the frame
+
+A stream overlay, a webcam bubble or a name tag is not the game, and it should not be part of
+what the coach reasons about. `capture.redaction` is a list of rectangles, each written as
+`left,top,width,height` in fractions of the frame from 0 to 1:
+
+```toml
+[capture]
+redaction = ["0.72,0.00,0.28,0.20", "0.00,0.80,0.25,0.20"]
+```
+
+The first masks the top-right corner (a chat), the second the bottom-left (a webcam). The
+rectangle is filled black on the frame the moment it is captured, so the live preview, the
+change detector and the request all see the masked pixels and the original never leaves the
+grabber. Fractions rather than pixels keep the mask in place when the window is resized, the
+DPI changes or the grabber downscales. A malformed entry is ignored and logged, never guessed.
 
 ## Resolution, and what it costs
 

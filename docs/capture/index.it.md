@@ -38,6 +38,28 @@ backend userebbe e perché, e `--capture` cattura esattamente un frame con quell
   per la richiesta viene rimosso appena letto.
 - Un frame lascia la macchina solo come immagine di una richiesta al provider che hai scelto.
   Non viene mai inviato a un motore di ricerca o a un tool MCP.
+- Le parti del frame che indichi in `capture.redaction` vengono coperte prima che qualcosa veda
+  il frame — anteprima, rilevatore di cambi e richiesta allo stesso modo — così una chat in
+  overlay, una webcam o un name tag non raggiungono mai il modello. La maschera vive in memoria
+  e non viene mai scritta su disco.
+
+## Mascherare parte del frame
+
+Un overlay di streaming, una bolla della webcam o un name tag non sono il gioco, e non devono
+far parte di ciò su cui il coach ragiona. `capture.redaction` è una lista di rettangoli, ognuno
+scritto come `left,top,width,height` in frazioni del frame da 0 a 1:
+
+```toml
+[capture]
+redaction = ["0.72,0.00,0.28,0.20", "0.00,0.80,0.25,0.20"]
+```
+
+Il primo copre l'angolo in alto a destra (una chat), il secondo quello in basso a sinistra (una
+webcam). Il rettangolo viene riempito di nero sul frame nel momento in cui viene catturato, così
+l'anteprima dal vivo, il rilevatore di cambi e la richiesta vedono tutti i pixel mascherati e
+l'originale non lascia mai il grabber. Le frazioni invece dei pixel mantengono la maschera al suo
+posto quando la finestra viene ridimensionata, il DPI cambia o il grabber riduce il frame. Una
+voce malformata viene ignorata e registrata, mai indovinata.
 
 ## Risoluzione, e quanto costa
 
