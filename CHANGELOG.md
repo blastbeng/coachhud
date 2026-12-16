@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The prompt now says which entry point it is answering, and what the coach saw before.**
+  `{{mode}}` is `coach` for an advisory the loop pushed and `ask` when you typed a question, so
+  one template serves both paths without pretending a tick is a question. Two blocks carry the
+  continuity the coaching loop promises: `{{observation}}` (this frame — size, change signal, how
+  long the screen has been still, and the honest note that the app does not read text out of the
+  frame yet) and `{{recent}}` (the bounded window of earlier observations in this sitting).
+  `{{advice_history}}` carries the advice already given with its age and fingerprint, next to the
+  conversation history. The default prompt states the coaching rules — the coach advises and the
+  player acts, it builds on the advice already given, and a tick with nothing actionable answers
+  with the single word `SKIP` — and a test asserts all three rather than trusting the file.
+- **A silent tick really is silent.** A coaching answer that is only the `SKIP` token is not
+  delivered, not spoken, not written to the history and not remembered; it is reported in the log
+  and counted apart from a suppressed duplicate. An ask is never silenced: the player asked.
+- **The history says who started the answer.** Every record now stores its `mode`, and the panel
+  marks an entry as *Coach advice* or *You asked*: a pushed advisory no longer replays the loop's
+  internal question in the row, and a record from an older build simply carries no label.
+
 ## [1.21.1] - 2026-12-16
 
 ### Fixed
