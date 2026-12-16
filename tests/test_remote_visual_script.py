@@ -85,7 +85,10 @@ def test_the_windows_dry_run_renders_the_payload_from_the_arguments(tmp_path) ->
     assert '--out "D:\\builds\\visual-remote"' in payload
     # The redirect goes first: "echo 1>file" makes cmd read the digit as a handle and print
     # "ECHO is off.", "echo 1 > file" writes a trailing space. A live run showed both.
-    assert '> "D:\\builds\\visual-win.rc" echo %ERRORLEVEL%' in payload
+    # The value is the one captured right after the renderer: anything running between the two
+    # — the walk, when it was asked for — would otherwise be reported as the renderer's result.
+    assert '> "D:\\builds\\visual-win.rc" echo %VISUAL_RC%' in payload
+    assert "set VISUAL_RC=%ERRORLEVEL%" in payload
 
 
 def test_the_linux_dry_run_renders_both_payloads(tmp_path) -> None:
@@ -410,3 +413,82 @@ def test_a_packaged_run_checks_the_executable_and_not_the_venv() -> None:
         assert "BINARY_OK" in text
         assert "no executable at" in text
         assert "--binary" in text
+
+
+# ------------------------------------------------------ the walk rides in the same round
+def test_the_windows_walk_round_drives_the_walk_inside_the_same_task(tmp_path) -> None:
+    """Level 3 renders the pixels; the walk is what proves the widgets behind them.
+
+    One round on a dual-boot host is expensive, so the walk is appended to the same payload
+    instead of asking for a second connection — and the renderer's own exit code stays the
+    payload's contract, or a red render would be reported as a green walk.
+    """
+    completed = _run(
+        WINDOWS,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--build-dir",
+        r"D:\builds",
+        "--walk",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert r"scripts\qa-walk.py --display --out" in payload
+    assert r"D:\builds\qa-walk-remote" in payload
+    assert r"D:\builds\walk.rc" in payload
+    # The renderer's code is captured before the walk runs and written to the real rc file.
+    assert "set VISUAL_RC=%ERRORLEVEL%" in payload
+    assert '> "D:\\builds\\visual-win.rc" echo %VISUAL_RC%' in payload
+    # Inside the payload, not in the header line that announces the walk.
+    body = payload.split("--- visual-win.cmd ---")[-1]
+    assert body.index("set VISUAL_RC=%ERRORLEVEL%") < body.index("qa-walk.py")
+
+
+def test_the_linux_walk_round_runs_the_walk_after_the_renderer(tmp_path) -> None:
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--build-dir",
+        "$HOME/builds",
+        "--walk",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert "scripts/qa-walk.py --display --out $HOME/builds/qa-walk-remote" in payload
+    assert 'echo "WALK_RC=$walk"' in payload
+    # `set -eu` would abort on a red renderer: the payload keeps its code and carries on.
+    assert "if .venv/bin/python scripts/visual-check.py" in payload
+    assert payload.index("visual-check.py") < payload.index("qa-walk.py")
+    assert "exit $visual" in payload
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_without_walk_the_payload_never_mentions_the_walk(script, tmp_path) -> None:
+    """The walk is a separate question, and a routine render must not pay for it."""
+    completed = _run(script, tmp_path, "--host", "tester@example.invalid", "--dry-run")
+    assert completed.returncode == 0, completed.stderr
+    assert "qa-walk.py" not in completed.stdout
+    assert "walk: no" in completed.stdout
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_walk_with_a_packaged_binary_is_refused_before_anything_remote(script, tmp_path) -> None:
+    """A packaged build ships no scripts/ tree, so the pair is a contradiction, not a render."""
+    completed = _run(
+        script,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--binary",
+        "some/where/coachhud",
+        "--walk",
+        "--dry-run",
+    )
+    assert completed.returncode == 1
+    assert "--walk needs the checkout" in completed.stderr
+    assert "PENDING" not in completed.stderr

@@ -116,6 +116,38 @@ tramite `coachhud.i18n` stesso invece di una lista ripetuta in uno script di she
 `unknown locale 'xx-XX' (shipped: …)`, exit 1, e mai un `dump failed` sull'host. Senza `--locale`
 la run stampa `locale: (whole matrix)` e disegna tutto.
 
+## La walk scriptata viaggia nello stesso giro
+
+Il livello 3 dimostra i pixel. Non dimostra che i widget dietro funzionino ancora: il renderer
+disegna contenuti di esempio fissi, quindi un pulsante che ha perso il suo handler o una scheda che
+non si costruisce più rende perfettamente. È `scripts/qa-walk.py` a chiudere quel buco, e raggiungere
+due volte un host dual-boot per due domande è spreco: entrambi gli helper accettano `--walk`.
+
+```console
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh --walk
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> --walk
+```
+
+La walk gira dentro la stessa sessione, dopo il renderer, sullo stesso display: lì `--display`
+significa il compositor vero, quindi i widget li costruisce il plugin di piattaforma reale e non
+quello offscreen. Sull'host arriva come una riga in più del payload — `systemd-run --user --scope` su
+Linux, il task `schtasks` una tantum su Windows — e i suoi artefatti (`walk.json` più uno screenshot
+per passo) tornano in `artifacts/qa/remote-<os>-<timestamp>/`.
+
+Due regole rendono il giro leggibile invece che ambiguo:
+
+- il codice di uscita del renderer viene catturato **prima** che parta la walk e resta il contratto
+  del payload, così un renderer rosso non viene mai riportato come walk verde e viceversa. Linux lo
+  tiene in `visual` ed esce con quello; Windows mette `%ERRORLEVEL%` in `VISUAL_RC` e scrive quello
+  nel file `.rc`;
+- una walk che non esce `0` fa fallire il giro con `walk FAILED (exit N: <detail>)` ed exit 1,
+  nominando il passo che si è rotto. Gli artefatti vengono comunque scaricati, perché lo screenshot
+  del passo fallito è la prova.
+
+`--walk` richiede il checkout — un build impacchettato non porta nessun albero `scripts/` — quindi
+`--walk --binary` viene rifiutato in locale con exit 1 prima di caricare qualsiasi cosa. Un render
+di routine non paga mai la walk: senza il flag il payload non nomina affatto `qa-walk.py`.
+
 ## Codici di uscita e motivi PENDING
 
 Entrambi gli script seguono la convenzione del progetto: `0` PASS, `3` PENDING, `1` errore

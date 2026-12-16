@@ -123,6 +123,37 @@ The code is checked locally before anything is uploaded, against the shipped cat
 `unknown locale 'xx-XX' (shipped: …)`, exit 1, and never a `dump failed` on the host. Without
 `--locale` the run says `locale: (whole matrix)` and renders everything.
 
+## The scripted walk rides in the same round
+
+Level 3 proves the pixels. It does not prove that the widgets behind them still work: a renderer
+draws fixed sample content, so a button that lost its handler or a tab that no longer constructs
+renders perfectly. `scripts/qa-walk.py` is what closes that gap, and reaching a dual-boot host twice
+for two questions is waste, so both helpers take `--walk`:
+
+```console
+$ BUILD_HOST_LINUX=<linux-host> scripts/visual-remote-linux.sh --walk
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> --walk
+```
+
+The walk runs inside the same session, after the renderer, on the same display: `--display` there
+means the real compositor, so the widgets are built by the real platform plugin and not by the
+offscreen one. It arrives on the host as one more line of the payload — `systemd-run --user --scope`
+on Linux, the one-shot `schtasks` task on Windows — and its artifacts (`walk.json` plus one
+screenshot per step) travel back into `artifacts/qa/remote-<os>-<timestamp>/`.
+
+Two rules make the round readable instead of ambiguous:
+
+- the renderer's exit code is captured **before** the walk runs and stays the payload's contract, so
+  a red renderer is never reported as a green walk and vice versa. Linux keeps it in `visual` and
+  exits with it; Windows captures `%ERRORLEVEL%` into `VISUAL_RC` and writes that to the `.rc` file;
+- a walk that does not exit `0` fails the round with `walk FAILED (exit N: <detail>)` and exit 1,
+  naming the step that broke. The artifacts are pulled back anyway, because the failing step's
+  screenshot is the evidence.
+
+`--walk` needs the checkout — a packaged build ships no `scripts/` tree — so `--walk --binary` is
+refused locally with exit 1 before anything is uploaded. A routine render never pays for the walk:
+without the flag the payload does not mention `qa-walk.py` at all.
+
 ## Exit codes and PENDING reasons
 
 Both scripts follow the project convention: `0` PASS, `3` PENDING, `1` a setup error.

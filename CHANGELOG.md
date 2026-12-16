@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Level 3 now drives the widgets, not only the renderer, in the same round on the host.** The
+  visual gate draws fixed sample content, so a control that lost its handler renders perfectly and
+  the desktop run still says PASS. `scripts/visual-remote-linux.sh --walk` and
+  `scripts/visual-remote-win.sh --walk` append `scripts/qa-walk.py --display` to the payload that
+  already runs inside the logged-in session — the same `systemd-run --user --scope` on Linux, the
+  same one-shot `schtasks` task on Windows — so one connection to a dual-boot host answers both
+  questions: the pixels it renders and the widgets it drives. The renderer's exit code is captured
+  before the walk starts and stays the payload's contract, and a walk that does not exit `0` fails
+  the round naming the step, so a green walk can never mask a red render. `walk.json` and one
+  screenshot per step come back into `artifacts/qa/remote-<os>-<timestamp>/`; `--walk --binary` is
+  refused locally because a packaged build ships no `scripts/` tree. Closes #70.
 - **The coach now reads what the frame shows, not only how much of it moved.** `{{observation}}`
   said out loud that the app did not extract any text, so every tick started from a percentage of
   changed pixels and the coach could not tell that the quest log it was looking at was the same one

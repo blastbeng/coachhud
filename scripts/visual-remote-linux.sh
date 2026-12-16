@@ -4,10 +4,16 @@
 #   BUILD_HOST_LINUX=<user>@<linux-host> scripts/visual-remote-linux.sh
 #   scripts/visual-remote-linux.sh --host <user>@<linux-host> --build-dir '$HOME/coachhud-build' --dry-run
 #   scripts/visual-remote-linux.sh --binary '$HOME/coachhud-build/dist/coachhud/coachhud'
+#   scripts/visual-remote-linux.sh --walk
 #
 # Without --binary the renderer runs from the checkout's venv, which is the routine level 3.
 # With --binary it runs the packaged executable instead (`<binary> --visual-check --display`),
 # which is how the artifact a user downloads is proven to draw on a real session.
+#
+# With --walk the same session also drives `scripts/qa-walk.py --display`: level 3 renders
+# the pixels, and the walk is what proves the widgets behind them still work on a real
+# compositor. Its `walk.json` and its step screenshots travel back with the visual dump, so
+# one round on the host answers both questions.
 #
 # Why a user scope: an SSH login has no session bus and no XDG_RUNTIME_DIR, so a Qt process
 # started there reaches neither the X11 display nor the Wayland compositor and renders
@@ -33,19 +39,22 @@ REPO=${LINUX_REPO:-}
 OUT=${VISUAL_OUT_DIR:-}
 LOCALE=${VISUAL_LOCALE:-}
 BINARY=${VISUAL_BINARY:-}
+QA_OUT=${QA_WALK_OUT_DIR:-}
 TIMEOUT=240
 DRY_RUN=0
 PULL=0
+WALK=0
 
 usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--repo DIR]
                                      [--out DIR] [--locale CODE] [--timeout SECONDS]
-                                     [--binary PATH] [--pull] [--dry-run]
+                                     [--binary PATH] [--walk] [--pull] [--dry-run]
 
   --pull     fast-forward the remote checkout before rendering (never installs anything)
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
+  --walk     also drive scripts/qa-walk.py in the same session (needs the checkout)
 USAGE
     exit 1
 }
@@ -91,6 +100,10 @@ while [ "$#" -gt 0 ]; do
             PULL=1
             shift
             ;;
+        --walk)
+            WALK=1
+            shift
+            ;;
         --dry-run)
             DRY_RUN=1
             shift
@@ -100,6 +113,14 @@ while [ "$#" -gt 0 ]; do
             ;;
     esac
 done
+
+# The walk drives the write-through UI of the checkout: a packaged build ships no scripts/
+# tree, so `--binary --walk` is a contradiction to refuse here rather than to discover on
+# the host, where it would look like a rendering failure.
+if [ "$WALK" -eq 1 ] && [ -n "$BINARY" ]; then
+    echo "visual-remote-linux: --walk needs the checkout; run it without --binary" >&2
+    exit 1
+fi
 
 pending() {
     # One enumerated PENDING reason, printed verbatim, then exit 3.
@@ -194,6 +215,7 @@ fi
 ENV_FILE="$REPO/visual-env.sh"
 RUN_FILE="$REPO/visual-run.sh"
 DUMP_DIR="$REPO/visual-remote"
+WALK_DIR="$REPO/qa-walk-remote"
 
 # Payload 1: say where the display is. logind knows the graphical session even when SSH
 # does not, and an X11 session and a Wayland one answer with different variables.
@@ -260,6 +282,27 @@ renderer_line() {
     fi
 }
 
+#: The walk lines of payload 2, empty unless --walk asked for them. The walk runs after the
+#: renderer and never hides its exit code: the round reports the renderer's code and the
+#: walk's separately, so a red renderer is never masked by a green walk.
+walk_lines() {
+    [ "$WALK" -eq 1 ] || return 0
+    cat <<EOF
+rm -rf $WALK_DIR
+if .venv/bin/python scripts/qa-walk.py --display --out $WALK_DIR; then
+    walk=0
+else
+    walk=\$?
+fi
+steps=0
+if [ -f $WALK_DIR/walk.json ]; then
+    steps=\$(grep -c '"step":' $WALK_DIR/walk.json || true)
+fi
+echo "WALK_RC=\$walk"
+echo "WALK_STEPS=\$steps"
+EOF
+}
+
 # Payload 2: the renderer the gate uses, on the real display, into a folder of its own.
 render_run() {
     cat <<EOF
@@ -268,7 +311,11 @@ render_run() {
 set -eu
 cd $REPO
 rm -rf $DUMP_DIR
-$(renderer_line)
+# The renderer's own failure is kept, not propagated: the walk still has to run so one
+# round on the host answers both questions, and the code comes back as VISUAL_RC below.
+if $(renderer_line); then visual=0; else visual=\$?; fi
+$(walk_lines)
+exit \$visual
 EOF
 }
 
@@ -277,6 +324,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'repo: %s\n' "$REPO"
     printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
     printf 'renderer: %s\n' "$(renderer_line)"
+    printf 'walk: %s\n' "$([ "$WALK" -eq 1 ] && echo "scripts/qa-walk.py --display, pulled into ${QA_OUT:-artifacts/qa/remote-linux-<timestamp>}" || echo no)"
     printf 'session: logind, user scope through systemd-run --user --scope\n'
     printf -- '--- %s ---\n' "$(basename "$ENV_FILE")"
     render_env
@@ -291,6 +339,7 @@ if [ -z "$HOST" ]; then
 fi
 
 [ -n "$OUT" ] || OUT="$ROOT/artifacts/visual/remote-linux-$(date +%Y%m%d-%H%M%S)"
+[ -n "$QA_OUT" ] || QA_OUT="$ROOT/artifacts/qa/remote-linux-$(date +%Y%m%d-%H%M%S)"
 
 SSH_OPTS="-o UserKnownHostsFile=$HOME/.ssh/known_hosts_coachhud_linux \
 -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=accept-new \
@@ -322,6 +371,7 @@ fi
 ENV_FILE="$REPO/visual-env.sh"
 RUN_FILE="$REPO/visual-run.sh"
 DUMP_DIR="$REPO/visual-remote"
+WALK_DIR="$REPO/qa-walk-remote"
 
 if [ -n "$BINARY" ]; then
     # A packaged build needs no venv: the executable is the renderer. A path that is not
@@ -344,7 +394,7 @@ fi
 ENV_PAYLOAD=$(mktemp)
 RUN_PAYLOAD=$(mktemp)
 cleanup() {
-    remote "rm -f $ENV_FILE $RUN_FILE && rm -rf $DUMP_DIR" >/dev/null 2>&1 || true
+    remote "rm -f $ENV_FILE $RUN_FILE && rm -rf $DUMP_DIR $WALK_DIR" >/dev/null 2>&1 || true
     rm -f "$ENV_PAYLOAD" "$RUN_PAYLOAD"
 }
 trap 'cleanup' EXIT INT TERM
@@ -415,6 +465,35 @@ rm -rf "$STAGE"
 pngs=$(find "$OUT" -name '*.png' -type f | wc -l | tr -d ' ')
 if [ "$pngs" -eq 0 ]; then
     pending "dump failed (the renderer wrote no PNG)"
+fi
+
+# The walk's folder travels back exactly like the renderer's: staged first, so a half-copied
+# run never lands in the artifact root, and pulled even when the walk failed so the evidence
+# of the failing step is on disk where the report can quote it.
+if [ "$WALK" -eq 1 ]; then
+    walk_rc=$(printf '%s\n' "$render_result" | sed -n 's/^WALK_RC=//p' | tail -n 1)
+    walk_steps=$(printf '%s\n' "$render_result" | sed -n 's/^WALK_STEPS=//p' | tail -n 1)
+    [ -n "$walk_steps" ] || walk_steps=0
+
+    QA_STAGE="$QA_OUT.stage"
+    rm -rf "$QA_STAGE"
+    mkdir -p "$QA_STAGE" "$(dirname "$QA_OUT")"
+    # shellcheck disable=SC2086
+    if ! scp -r $SSH_OPTS "$HOST:$WALK_DIR" "$QA_STAGE/" >/dev/null 2>&1; then
+        rm -rf "$QA_STAGE"
+        echo "visual-remote-linux: the walk folder could not be copied back from $HOST:$WALK_DIR" >&2
+        exit 1
+    fi
+    rm -rf "$QA_OUT"
+    mv "$QA_STAGE/qa-walk-remote" "$QA_OUT"
+    rm -rf "$QA_STAGE"
+
+    if [ "$walk_rc" != "0" ]; then
+        detail=$(sed -n 's/^.*"detail": "\(.*\)",\{0,1\}$/\1/p' "$QA_OUT/walk.json" 2>/dev/null | head -n 1)
+        printf '%s\n' "visual-remote-linux: walk FAILED (exit ${walk_rc:-unknown})${detail:+: $detail}" >&2
+        exit 1
+    fi
+    printf 'visual-remote-linux: walk PASS (%s steps) in %s\n' "$walk_steps" "$QA_OUT"
 fi
 
 printf '%s\n' "$render_result" | sed -n '/baseline difference/p'
