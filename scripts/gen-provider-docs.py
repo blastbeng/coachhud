@@ -42,9 +42,11 @@ flags and documentation link live in `coachhud/catalog/providers/*.toml`. Adding
 provider is one data file, not code — only the four request families
 (`openai_compatible`, `anthropic`, `gemini`, `bedrock`) have adapters.
 
-- Vision and embeddings are never assumed: the catalog states them per provider.
+- Vision, embeddings and speech are never assumed: the catalog states them per provider.
   Vision is required, so an entry that reports `no` is listed with that reason and
-  cannot be activated: CoachHUD has nothing to coach from without the screen.
+  cannot be activated: CoachHUD has nothing to coach from without the screen. `tts` says
+  whether the provider serves `/audio/speech`, which is what `delivery.tts_engine = provider`
+  needs; `unknown` means it has to be tried once.
 - Run `coachhud --providers` to print the same matrix from the running build.
 - Tier C providers are off by default and carry a warning; they are best-effort
   and may stop working without notice.
@@ -74,12 +76,13 @@ def _matrix(catalog: list[ProviderSpec]) -> list[str]:
     lines = [
         "## Capability matrix",
         "",
-        "| id | tier | family | vision | embeddings | state | default model |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| id | tier | family | vision | embeddings | tts | state | default model |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for spec in catalog:
         lines.append(
-            f"| `{spec.id}` | {spec.tier} | `{spec.family}` | {spec.vision} | {spec.embeddings} | {_state(spec)} | `{spec.default_model}` |"
+            f"| `{spec.id}` | {spec.tier} | `{spec.family}` | {spec.vision} | {spec.embeddings} | "
+            f"{spec.tts} | {_state(spec)} | `{spec.default_model}` |"
         )
     return lines
 
@@ -93,7 +96,7 @@ def _section(spec: ProviderSpec) -> list[str]:
         + (f" (environment variable `{spec.api_key_env}`)" if spec.api_key_env else ""),
         f"- Base URL: `{spec.base_url or '(built from region)'}`",
         f"- Capabilities: vision {spec.vision}, streaming {spec.streaming}, embeddings "
-        f"{spec.embeddings}",
+        f"{spec.embeddings}, speech {spec.tts}",
         f"- Models: {_models(spec)}",
         f"- Docs: <{spec.docs_url}>",
     ]

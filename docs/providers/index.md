@@ -7,62 +7,64 @@ flags and documentation link live in `coachhud/catalog/providers/*.toml`. Adding
 provider is one data file, not code — only the four request families
 (`openai_compatible`, `anthropic`, `gemini`, `bedrock`) have adapters.
 
-- Vision and embeddings are never assumed: the catalog states them per provider.
+- Vision, embeddings and speech are never assumed: the catalog states them per provider.
   Vision is required, so an entry that reports `no` is listed with that reason and
-  cannot be activated: CoachHUD has nothing to coach from without the screen.
+  cannot be activated: CoachHUD has nothing to coach from without the screen. `tts` says
+  whether the provider serves `/audio/speech`, which is what `delivery.tts_engine = provider`
+  needs; `unknown` means it has to be tried once.
 - Run `coachhud --providers` to print the same matrix from the running build.
 - Tier C providers are off by default and carry a warning; they are best-effort
   and may stop working without notice.
 
 ## Capability matrix
 
-| id | tier | family | vision | embeddings | state | default model |
-| --- | --- | --- | --- | --- | --- | --- |
-| `alibaba-dashscope` | A | `openai_compatible` | yes | yes | on | `qwen-plus` |
-| `anthropic` | A | `anthropic` | yes | no | on | `claude-3-5-sonnet-latest` |
-| `anthropic-compatible` | B | `anthropic` | unknown | no | on | `custom-model` |
-| `atlas-cloud` | B | `openai_compatible` | unknown | no | on | `meta-llama/Llama-3.3-70B-Instruct` |
-| `auggie-sdk` | C | `openai_compatible` | unknown | no | off by default | `auggie-default` |
-| `azure-openai` | A | `openai_compatible` | yes | yes | on | `gpt-4o-mini` |
-| `bedrock` | A | `bedrock` | yes | no | on | `anthropic.claude-3-5-sonnet-20240620-v1:0` |
-| `cerebras` | A | `openai_compatible` | no | no | on | `llama3.3-70b` |
-| `claude-agent-sdk` | C | `anthropic` | yes | no | off by default | `claude-3-5-sonnet-latest` |
-| `clinepass` | C | `openai_compatible` | unknown | no | off by default | `cline-default` |
-| `cursor-sdk` | C | `openai_compatible` | unknown | no | off by default | `cursor-default` |
-| `deepseek` | A | `openai_compatible` | no | no | on | `deepseek-chat` |
-| `gemini` | A | `gemini` | yes | yes | on | `gemini-2.0-flash` |
-| `github-copilot` | C | `openai_compatible` | yes | no | off by default | `openai/gpt-4o` |
-| `gpustack` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `groq` | A | `openai_compatible` | unknown | no | on | `llama-3.3-70b-versatile` |
-| `litellm` | B | `openai_compatible` | unknown | yes | on | `hybrid-model` |
-| `litellm-hybrid` | B | `openai_compatible` | yes | yes | on | `hybrid-model` |
-| `llamacpp` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `llamacpp-managed` | B | `openai_compatible` | unknown | unknown | on | `managed` |
-| `llamaswap` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `lmstudio` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `localai` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `minimax` | A | `openai_compatible` | unknown | no | on | `MiniMax-Text-01` |
-| `mistral` | A | `openai_compatible` | yes | yes | on | `pixtral-large-latest` |
-| `moonshot` | A | `openai_compatible` | yes | no | on | `moonshot-v1-8k` |
-| `morse` | B | `openai_compatible` | unknown | no | on | `deepseek-v3` |
-| `neuralwatt` | B | `openai_compatible` | unknown | no | on | `llama-3.3-70b` |
-| `ollama` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `openai` | A | `openai_compatible` | yes | yes | on | `gpt-4o-mini` |
-| `openai-codex-auth` | C | `openai_compatible` | unknown | no | off by default | `gpt-4o-mini` |
-| `openai-compatible` | B | `openai_compatible` | unknown | unknown | on | `custom-model` |
-| `opencode-free` | B | `openai_compatible` | unknown | no | on | `kimi-k3` |
-| `opencode-go` | B | `openai_compatible` | unknown | no | on | `kimi-k3` |
-| `opencode-zen` | B | `openai_compatible` | unknown | no | on | `kimi-k3` |
-| `openllm` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `openrouter` | B | `openai_compatible` | yes | no | on | `openai/gpt-4o` |
-| `perplexity` | A | `openai_compatible` | no | no | on | `sonar` |
-| `requesty` | B | `openai_compatible` | yes | no | on | `openai/gpt-4o` |
-| `synthetic` | B | `openai_compatible` | unknown | no | on | `syn:large:text` |
-| `together` | A | `openai_compatible` | yes | yes | on | `meta-llama/Llama-3.3-70B-Instruct-Turbo` |
-| `vertex-ai` | A | `gemini` | yes | yes | on | `gemini-2.0-flash` |
-| `vllm` | B | `openai_compatible` | unknown | unknown | on | `local-model` |
-| `xai` | A | `openai_compatible` | yes | no | on | `grok-2-vision-1212` |
-| `zai` | A | `openai_compatible` | yes | yes | on | `glm-4-plus` |
+| id | tier | family | vision | embeddings | tts | state | default model |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `alibaba-dashscope` | A | `openai_compatible` | yes | yes | unknown | on | `qwen-plus` |
+| `anthropic` | A | `anthropic` | yes | no | no | on | `claude-3-5-sonnet-latest` |
+| `anthropic-compatible` | B | `anthropic` | unknown | no | unknown | on | `custom-model` |
+| `atlas-cloud` | B | `openai_compatible` | unknown | no | unknown | on | `meta-llama/Llama-3.3-70B-Instruct` |
+| `auggie-sdk` | C | `openai_compatible` | unknown | no | unknown | off by default | `auggie-default` |
+| `azure-openai` | A | `openai_compatible` | yes | yes | yes | on | `gpt-4o-mini` |
+| `bedrock` | A | `bedrock` | yes | no | no | on | `anthropic.claude-3-5-sonnet-20240620-v1:0` |
+| `cerebras` | A | `openai_compatible` | no | no | no | on | `llama3.3-70b` |
+| `claude-agent-sdk` | C | `anthropic` | yes | no | unknown | off by default | `claude-3-5-sonnet-latest` |
+| `clinepass` | C | `openai_compatible` | unknown | no | unknown | off by default | `cline-default` |
+| `cursor-sdk` | C | `openai_compatible` | unknown | no | unknown | off by default | `cursor-default` |
+| `deepseek` | A | `openai_compatible` | no | no | no | on | `deepseek-chat` |
+| `gemini` | A | `gemini` | yes | yes | unknown | on | `gemini-2.0-flash` |
+| `github-copilot` | C | `openai_compatible` | yes | no | unknown | off by default | `openai/gpt-4o` |
+| `gpustack` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `groq` | A | `openai_compatible` | unknown | no | yes | on | `llama-3.3-70b-versatile` |
+| `litellm` | B | `openai_compatible` | unknown | yes | unknown | on | `hybrid-model` |
+| `litellm-hybrid` | B | `openai_compatible` | yes | yes | unknown | on | `hybrid-model` |
+| `llamacpp` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `llamacpp-managed` | B | `openai_compatible` | unknown | unknown | unknown | on | `managed` |
+| `llamaswap` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `lmstudio` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `localai` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `minimax` | A | `openai_compatible` | unknown | no | unknown | on | `MiniMax-Text-01` |
+| `mistral` | A | `openai_compatible` | yes | yes | unknown | on | `pixtral-large-latest` |
+| `moonshot` | A | `openai_compatible` | yes | no | unknown | on | `moonshot-v1-8k` |
+| `morse` | B | `openai_compatible` | unknown | no | unknown | on | `deepseek-v3` |
+| `neuralwatt` | B | `openai_compatible` | unknown | no | unknown | on | `llama-3.3-70b` |
+| `ollama` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `openai` | A | `openai_compatible` | yes | yes | yes | on | `gpt-4o-mini` |
+| `openai-codex-auth` | C | `openai_compatible` | unknown | no | unknown | off by default | `gpt-4o-mini` |
+| `openai-compatible` | B | `openai_compatible` | unknown | unknown | unknown | on | `custom-model` |
+| `opencode-free` | B | `openai_compatible` | unknown | no | unknown | on | `kimi-k3` |
+| `opencode-go` | B | `openai_compatible` | unknown | no | unknown | on | `kimi-k3` |
+| `opencode-zen` | B | `openai_compatible` | unknown | no | unknown | on | `kimi-k3` |
+| `openllm` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `openrouter` | B | `openai_compatible` | yes | no | unknown | on | `openai/gpt-4o` |
+| `perplexity` | A | `openai_compatible` | no | no | no | on | `sonar` |
+| `requesty` | B | `openai_compatible` | yes | no | unknown | on | `openai/gpt-4o` |
+| `synthetic` | B | `openai_compatible` | unknown | no | unknown | on | `syn:large:text` |
+| `together` | A | `openai_compatible` | yes | yes | unknown | on | `meta-llama/Llama-3.3-70B-Instruct-Turbo` |
+| `vertex-ai` | A | `gemini` | yes | yes | unknown | on | `gemini-2.0-flash` |
+| `vllm` | B | `openai_compatible` | unknown | unknown | unknown | on | `local-model` |
+| `xai` | A | `openai_compatible` | yes | no | unknown | on | `grok-2-vision-1212` |
+| `zai` | A | `openai_compatible` | yes | yes | unknown | on | `glm-4-plus` |
 
 ## Tier A — official APIs
 
@@ -73,7 +75,7 @@ Documented, first-party API keys.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `DASHSCOPE_API_KEY`)
 - Base URL: `https://dashscope.aliyuncs.com/compatible-mode/v1`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech unknown
 - Models: `qwen-plus` (default) — vision: no; `qwen-vl-max` — vision: yes
 - Docs: <https://www.alibabacloud.com/help/en/model-studio>
 
@@ -84,7 +86,7 @@ Official DashScope OpenAI-compatible endpoint. Qwen-VL models accept images.
 - Family: `anthropic` · Tier A · on
 - Auth: `api_key` (environment variable `ANTHROPIC_API_KEY`)
 - Base URL: `https://api.anthropic.com/v1`
-- Capabilities: vision yes, streaming native, embeddings no
+- Capabilities: vision yes, streaming native, embeddings no, speech no
 - Models: `claude-3-5-sonnet-latest` (default) — vision: yes; `claude-3-5-haiku-latest` — vision: yes
 - Docs: <https://docs.anthropic.com/en/api/messages>
 
@@ -95,7 +97,7 @@ Official API key. Images are sent as base64 blocks; the system prompt is a separ
 - Family: `openai_compatible` · Tier A · on
 - Auth: `azure_api_key` (environment variable `AZURE_OPENAI_API_KEY`)
 - Base URL: `https://example.openai.azure.com`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech yes
 - Models: `gpt-4o-mini` (default) — vision: yes; `gpt-4o` — vision: yes
 - Docs: <https://learn.microsoft.com/azure/ai-services/openai/reference>
 
@@ -106,7 +108,7 @@ Azure sends the key as an api-key header and needs provider.api_version. Set pro
 - Family: `bedrock` · Tier A · on
 - Auth: `aws_sigv4` (environment variable `AWS_ACCESS_KEY_ID`)
 - Base URL: `(built from region)`
-- Capabilities: vision yes, streaming aggregated, embeddings no
+- Capabilities: vision yes, streaming aggregated, embeddings no, speech no
 - Models: `anthropic.claude-3-5-sonnet-20240620-v1:0` (default) — vision: yes; `anthropic.claude-3-haiku-20240307-v1:0` — vision: yes
 - Docs: <https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModel.html>
 
@@ -117,7 +119,7 @@ Signed with AWS SigV4 using the standard credential environment variables. The e
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `CEREBRAS_API_KEY`)
 - Base URL: `https://api.cerebras.ai/v1`
-- Capabilities: vision no, streaming native, embeddings no
+- Capabilities: vision no, streaming native, embeddings no, speech no
 - Models: `llama3.3-70b` (default) — vision: no; `llama3.1-8b` — vision: no
 - Docs: <https://inference-docs.cerebras.ai>
 
@@ -128,7 +130,7 @@ Official API key. Text-only models.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `DEEPSEEK_API_KEY`)
 - Base URL: `https://api.deepseek.com/v1`
-- Capabilities: vision no, streaming native, embeddings no
+- Capabilities: vision no, streaming native, embeddings no, speech no
 - Models: `deepseek-chat` (default) — vision: no; `deepseek-reasoner` — vision: no
 - Docs: <https://api-docs.deepseek.com>
 
@@ -139,7 +141,7 @@ Official API key. The listed models are text-only, so CoachHUD lists them with t
 - Family: `gemini` · Tier A · on
 - Auth: `api_key` (environment variable `GEMINI_API_KEY`)
 - Base URL: `https://generativelanguage.googleapis.com/v1beta`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech unknown
 - Models: `gemini-2.0-flash` (default) — vision: yes; `gemini-1.5-flash` — vision: yes
 - Docs: <https://ai.google.dev/gemini-api/docs>
 
@@ -150,7 +152,7 @@ Official API key sent as the key query parameter. Images are inline_data parts.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `GROQ_API_KEY`)
 - Base URL: `https://api.groq.com/openai/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech yes
 - Models: `llama-3.3-70b-versatile` (default) — vision: no; `llama-3.2-11b-vision-preview` — vision: yes
 - Docs: <https://console.groq.com/docs>
 
@@ -161,7 +163,7 @@ Official API key. Vision depends on the model you pick.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `MINIMAX_API_KEY`)
 - Base URL: `https://api.minimax.io/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `MiniMax-Text-01` (default) — vision: no; `abab6.5s-chat` — vision: unknown
 - Docs: <https://www.minimax.io/platform/document>
 
@@ -172,7 +174,7 @@ Official API key. Vision depends on the model.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `MISTRAL_API_KEY`)
 - Base URL: `https://api.mistral.ai/v1`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech unknown
 - Models: `pixtral-large-latest` (default) — vision: yes; `mistral-large-latest` — vision: unknown
 - Docs: <https://docs.mistral.ai/api>
 
@@ -183,7 +185,7 @@ Official API key. Pixtral models accept images.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `MOONSHOT_API_KEY`)
 - Base URL: `https://api.moonshot.cn/v1`
-- Capabilities: vision yes, streaming native, embeddings no
+- Capabilities: vision yes, streaming native, embeddings no, speech unknown
 - Models: `moonshot-v1-8k` (default) — vision: no; `kimi-latest` — vision: yes
 - Docs: <https://platform.moonshot.cn/docs>
 
@@ -194,7 +196,7 @@ Official API key. kimi-latest accepts images.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `OPENAI_API_KEY`)
 - Base URL: `https://api.openai.com/v1`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech yes
 - Models: `gpt-4o-mini` (default) — vision: yes; `gpt-4o` — vision: yes
 - Docs: <https://platform.openai.com/docs/api-reference/chat>
 
@@ -205,7 +207,7 @@ Official platform API key. Model presets are starting points: any model id the a
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `PERPLEXITY_API_KEY`)
 - Base URL: `https://api.perplexity.ai`
-- Capabilities: vision no, streaming native, embeddings no
+- Capabilities: vision no, streaming native, embeddings no, speech no
 - Models: `sonar` (default) — vision: no; `sonar-pro` — vision: no
 - Docs: <https://docs.perplexity.ai/api-reference>
 
@@ -216,7 +218,7 @@ Official API key. Text-only, web-grounded models.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `TOGETHER_API_KEY`)
 - Base URL: `https://api.together.xyz/v1`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech unknown
 - Models: `meta-llama/Llama-3.3-70B-Instruct-Turbo` (default) — vision: unknown; `meta-llama/Llama-3.2-11B-Vision-Instruct-Turbo` — vision: yes
 - Docs: <https://docs.together.ai>
 
@@ -227,7 +229,7 @@ Official API key. Model ids are the host's full names.
 - Family: `gemini` · Tier A · on
 - Auth: `gcp_service_account` (environment variable `GOOGLE_APPLICATION_CREDENTIALS`)
 - Base URL: `https://us-central1-aiplatform.googleapis.com`
-- Capabilities: vision yes, streaming aggregated, embeddings yes
+- Capabilities: vision yes, streaming aggregated, embeddings yes, speech unknown
 - Models: `gemini-2.0-flash` (default) — vision: yes; `gemini-1.5-pro` — vision: yes
 - Docs: <https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/inference>
 
@@ -238,7 +240,7 @@ Service-account credentials via GOOGLE_APPLICATION_CREDENTIALS. The token must a
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `XAI_API_KEY`)
 - Base URL: `https://api.x.ai/v1`
-- Capabilities: vision yes, streaming native, embeddings no
+- Capabilities: vision yes, streaming native, embeddings no, speech unknown
 - Models: `grok-2-vision-1212` (default) — vision: yes; `grok-beta` — vision: unknown
 - Docs: <https://docs.x.ai>
 
@@ -249,7 +251,7 @@ Official API key. Grok vision models accept images.
 - Family: `openai_compatible` · Tier A · on
 - Auth: `api_key` (environment variable `ZAI_API_KEY`)
 - Base URL: `https://open.bigmodel.cn/api/paas/v4`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech unknown
 - Models: `glm-4-plus` (default) — vision: no; `glm-4v-plus` — vision: yes
 - Docs: <https://docs.z.ai>
 
@@ -264,7 +266,7 @@ Gateways, routers and local servers that speak one of the request families.
 - Family: `anthropic` · Tier B · on
 - Auth: `api_key` (environment variable `COACH_API_KEY`)
 - Base URL: `https://example.com/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `custom-model` (default) — vision: unknown
 - Docs: <https://docs.anthropic.com/en/api/messages>
 
@@ -275,7 +277,7 @@ Any server that speaks the Anthropic Messages API. Set provider.base_url and pro
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `ATLAS_CLOUD_API_KEY`)
 - Base URL: `https://api.atlascloud.ai/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `meta-llama/Llama-3.3-70B-Instruct` (default) — vision: unknown
 - Docs: <https://www.atlascloud.ai/docs/models/llm>
 
@@ -286,7 +288,7 @@ OpenAI-compatible gateway; pick any model id from its /models list.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:80/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://docs.gpustack.ai>
 
@@ -297,7 +299,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `COACH_API_KEY`)
 - Base URL: `http://127.0.0.1:4000/v1`
-- Capabilities: vision unknown, streaming native, embeddings yes
+- Capabilities: vision unknown, streaming native, embeddings yes, speech unknown
 - Models: `hybrid-model` (default) — vision: unknown
 - Docs: <https://docs.litellm.ai/docs/proxy/quick_start>
 
@@ -308,7 +310,7 @@ Point provider.base_url at your own LiteLLM proxy. The default is a local instan
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `COACH_API_KEY`)
 - Base URL: `http://127.0.0.1:4000/v1`
-- Capabilities: vision yes, streaming native, embeddings yes
+- Capabilities: vision yes, streaming native, embeddings yes, speech unknown
 - Models: `hybrid-model` (default) — vision: yes
 - Docs: <https://docs.litellm.ai/docs/proxy/quick_start>
 
@@ -319,7 +321,7 @@ Local gateway used by --doctor --live and the end-to-end vision test. Point prov
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:8080/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://github.com/ggml-org/llama.cpp/blob/master/examples/server/README.md>
 
@@ -330,7 +332,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `managed_loopback`
 - Base URL: `http://127.0.0.1:0/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `managed` (default) — vision: unknown
 - Docs: <https://github.com/ggml-org/llama.cpp/blob/master/examples/server/README.md>
 
@@ -341,7 +343,7 @@ The llama-server CoachHUD runs itself. The base URL, the port and the ephemeral 
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:8081/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://github.com/mostlygeek/llama-swap>
 
@@ -352,7 +354,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:1234/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://lmstudio.ai/docs/app/api>
 
@@ -363,7 +365,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:8080/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://localai.io/docs/>
 
@@ -374,7 +376,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `MORSE_API_KEY`)
 - Base URL: `https://inference.trymorse.ai/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `deepseek-v3` (default) — vision: unknown
 - Docs: <https://trymorse.ai/inference/docs>
 
@@ -385,7 +387,7 @@ OpenAI-compatible inference gateway for open-weight models.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `NEURALWATT_API_KEY`)
 - Base URL: `https://api.neuralwatt.com/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `llama-3.3-70b` (default) — vision: unknown
 - Docs: <https://docs.neuralwatt.com/api/overview>
 
@@ -396,7 +398,7 @@ OpenAI-compatible endpoint with per-request energy metrics.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:11434/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://github.com/ollama/ollama/blob/main/docs/api.md>
 
@@ -407,7 +409,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `COACH_API_KEY`)
 - Base URL: `https://example.com/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `custom-model` (default) — vision: unknown
 - Docs: <https://platform.openai.com/docs/api-reference/chat>
 
@@ -418,7 +420,7 @@ Any server that speaks the OpenAI chat API. Set provider.base_url and provider.m
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `OPENCODE_API_KEY`)
 - Base URL: `https://opencode.ai/inference/openai/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `kimi-k3` (default) — vision: unknown
 - Docs: <https://opencode.ai/docs/console/api/inference/>
 
@@ -429,7 +431,7 @@ Free models are only served inside OpenCode; other clients receive HTTP 403. Off
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `OPENCODE_API_KEY`)
 - Base URL: `https://opencode.ai/inference/openai/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `kimi-k3` (default) — vision: unknown
 - Docs: <https://opencode.ai/docs/providers/>
 
@@ -440,7 +442,7 @@ Go subscription plan. Best-effort: the subscription may change how model ids and
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `OPENCODE_API_KEY`)
 - Base URL: `https://opencode.ai/inference/openai/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `kimi-k3` (default) — vision: unknown
 - Docs: <https://opencode.ai/docs/console/api/inference/>
 
@@ -451,7 +453,7 @@ OpenAI-compatible Console inference with a personal or service-account key.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:3000/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://github.com/bentoml/OpenLLM>
 
@@ -462,7 +464,7 @@ Local server on the default port; no API key required.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `OPENROUTER_API_KEY`)
 - Base URL: `https://openrouter.ai/api/v1`
-- Capabilities: vision yes, streaming native, embeddings no
+- Capabilities: vision yes, streaming native, embeddings no, speech unknown
 - Models: `openai/gpt-4o` (default) — vision: yes; `anthropic/claude-3.5-sonnet` — vision: yes
 - Docs: <https://openrouter.ai/docs>
 
@@ -473,7 +475,7 @@ Gateway with many upstream providers. Model ids use the provider/model form.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `REQUESTY_API_KEY`)
 - Base URL: `https://router.requesty.ai/v1`
-- Capabilities: vision yes, streaming native, embeddings no
+- Capabilities: vision yes, streaming native, embeddings no, speech unknown
 - Models: `openai/gpt-4o` (default) — vision: yes
 - Docs: <https://docs.requesty.ai>
 
@@ -484,7 +486,7 @@ Routing gateway. Model ids use the provider/model form.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `api_key` (environment variable `SYNTHETIC_API_KEY`)
 - Base URL: `https://api.synthetic.new/v1`
-- Capabilities: vision unknown, streaming native, embeddings no
+- Capabilities: vision unknown, streaming native, embeddings no, speech unknown
 - Models: `syn:large:text` (default) — vision: unknown
 - Docs: <https://dev.synthetic.new/docs/api/getting-started>
 
@@ -495,7 +497,7 @@ OpenAI-compatible gateway. Model ids carry a syn: or hf: prefix.
 - Family: `openai_compatible` · Tier B · on
 - Auth: `none`
 - Base URL: `http://127.0.0.1:8000/v1`
-- Capabilities: vision unknown, streaming native, embeddings unknown
+- Capabilities: vision unknown, streaming native, embeddings unknown, speech unknown
 - Models: `local-model` (default) — vision: unknown
 - Docs: <https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html>
 
@@ -510,7 +512,7 @@ Experimental bridges to subscriptions that have no public API contract. Off by d
 - Family: `openai_compatible` · Tier C · off by default
 - Auth: `oauth_documented` (environment variable `AUGMENT_API_KEY`)
 - Base URL: `https://api.augmentcode.com`
-- Capabilities: vision unknown, streaming aggregated, embeddings no
+- Capabilities: vision unknown, streaming aggregated, embeddings no, speech unknown
 - Models: `auggie-default` (default) — vision: unknown
 - Docs: <https://docs.augmentcode.com>
 
@@ -521,7 +523,7 @@ Experimental. Auggie SDK has no public chat endpoint; placeholder entry, off by 
 - Family: `anthropic` · Tier C · off by default
 - Auth: `oauth_documented` (environment variable `ANTHROPIC_API_KEY`)
 - Base URL: `https://api.anthropic.com/v1`
-- Capabilities: vision yes, streaming aggregated, embeddings no
+- Capabilities: vision yes, streaming aggregated, embeddings no, speech unknown
 - Models: `claude-3-5-sonnet-latest` (default) — vision: yes
 - Docs: <https://docs.anthropic.com/en/api/agent-sdk/overview>
 
@@ -532,7 +534,7 @@ Experimental. The SDK runs locally and subscription auth is undocumented for thi
 - Family: `openai_compatible` · Tier C · off by default
 - Auth: `oauth_documented` (environment variable `CLINE_API_KEY`)
 - Base URL: `https://api.cline.bot`
-- Capabilities: vision unknown, streaming aggregated, embeddings no
+- Capabilities: vision unknown, streaming aggregated, embeddings no, speech unknown
 - Models: `cline-default` (default) — vision: unknown
 - Docs: <https://docs.cline.bot>
 
@@ -543,7 +545,7 @@ Experimental. Cline is an agent, not a public chat endpoint; placeholder entry, 
 - Family: `openai_compatible` · Tier C · off by default
 - Auth: `oauth_documented` (environment variable `CURSOR_API_KEY`)
 - Base URL: `https://api.cursor.com`
-- Capabilities: vision unknown, streaming aggregated, embeddings no
+- Capabilities: vision unknown, streaming aggregated, embeddings no, speech unknown
 - Models: `cursor-default` (default) — vision: unknown
 - Docs: <https://docs.cursor.com>
 
@@ -554,7 +556,7 @@ Experimental. Cursor is an IDE/SDK without a public chat endpoint; this entry is
 - Family: `openai_compatible` · Tier C · off by default
 - Auth: `oauth_documented` (environment variable `GITHUB_TOKEN`)
 - Base URL: `https://models.github.ai/inference`
-- Capabilities: vision yes, streaming aggregated, embeddings no
+- Capabilities: vision yes, streaming aggregated, embeddings no, speech unknown
 - Models: `openai/gpt-4o` (default) — vision: yes
 - Docs: <https://docs.github.com/en/github-models>
 
@@ -565,7 +567,7 @@ Experimental. Uses a GitHub token against GitHub Models, not a Copilot subscript
 - Family: `openai_compatible` · Tier C · off by default
 - Auth: `oauth_documented` (environment variable `OPENAI_API_KEY`)
 - Base URL: `https://api.openai.com/v1`
-- Capabilities: vision unknown, streaming aggregated, embeddings no
+- Capabilities: vision unknown, streaming aggregated, embeddings no, speech unknown
 - Models: `gpt-4o-mini` (default) — vision: unknown
 - Docs: <https://platform.openai.com/docs>
 

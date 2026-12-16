@@ -14,6 +14,7 @@ notes = "Official API key. Text-only models."
 vision = "no"
 streaming = "native"
 embeddings = "no"
+tts = "no"  # no speech endpoint
 
 [[models]]
 id = "llama3.3-70b"

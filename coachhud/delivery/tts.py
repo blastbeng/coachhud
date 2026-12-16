@@ -379,6 +379,11 @@ class OpenAISpeaker:
     def endpoint(self) -> tuple[str, dict[str, str]]:
         """Return the speech URL and headers, or explain what is missing."""
         spec = self._spec()
+        if spec is not None and spec.tts == "no":
+            raise DeliveryError(
+                f"provider {spec.id!r} does not serve /audio/speech: choose a provider "
+                "that does, or set delivery.tts_backend = system"
+            )
         base = str(self.config.get("provider.base_url", "") or "").strip()
         if not base and spec is not None:
             base = spec.base_url.strip()

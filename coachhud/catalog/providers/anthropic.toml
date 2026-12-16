@@ -16,6 +16,7 @@ anthropic-version = "2023-06-01"
 vision = "yes"
 streaming = "native"
 embeddings = "no"
+tts = "no"  # no speech endpoint in the Messages API
 
 [[models]]
 id = "claude-3-5-sonnet-latest"

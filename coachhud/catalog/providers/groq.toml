@@ -14,6 +14,7 @@ notes = "Official API key. Vision depends on the model you pick."
 vision = "unknown"
 streaming = "native"
 embeddings = "no"
+tts = "yes"  # /openai/v1/audio/speech, documented
 
 [[models]]
 id = "llama-3.3-70b-versatile"

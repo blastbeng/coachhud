@@ -13,6 +13,7 @@ notes = "Official API key. Text-only, web-grounded models."
 vision = "no"
 streaming = "native"
 embeddings = "no"
+tts = "no"  # no speech endpoint
 
 [[models]]
 id = "sonar"

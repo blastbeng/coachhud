@@ -115,7 +115,10 @@ Due backend, entrambi fire-and-forget: l'app non si blocca mai.
   Linux). Nessuna rete, nessuna chiave.
 - `openai` — una `POST {base_url}/audio/speech` compatibile OpenAI sul provider configurato, con
   `tts_model`, `tts_voice` e `tts_rate` nella richiesta. Il WAV viene scritto in un file
-  temporaneo, riprodotto in modo asincrono e cancellato.
+  temporaneo, riprodotto in modo asincrono e cancellato. Il catalogo dichiara la voce per ogni
+  provider (`yes`, `no`, `unknown`, visibile in `coachhud --providers`): un provider che riporta
+  `no` viene rifiutato con il suo id e la correzione prima di qualsiasi richiesta, invece di
+  fallire con un HTTP 404 a metà frase.
 
 `tts_rate` e `tts_volume` vengono mappati sulla scala di ogni backend. Il mute è immediato:
 svuota la coda e ferma la frase in corso. Se non c'è una voce o un lettore audio disponibile, il

@@ -14,6 +14,7 @@ notes = "Official API key. The listed models are text-only, so CoachHUD lists th
 vision = "no"
 streaming = "native"
 embeddings = "no"
+tts = "no"  # no speech endpoint
 
 [[models]]
 id = "deepseek-chat"

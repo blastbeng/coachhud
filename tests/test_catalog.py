@@ -60,6 +60,27 @@ def test_litellm_hybrid_is_the_vision_test_profile() -> None:
     assert spec.api_key_env == "COACH_API_KEY"
 
 
+def test_speech_is_declared_never_assumed() -> None:
+    catalog = load_catalog()
+    for spec in catalog.values():
+        assert spec.tts in {"yes", "no", "unknown"}, spec.id
+    assert get_spec("openai").tts == "yes"
+    assert get_spec("azure-openai").tts == "yes"
+    assert get_spec("groq").tts == "yes"
+    assert get_spec("anthropic").tts == "no"
+    assert get_spec("litellm").tts == "unknown"
+
+
+def test_a_bogus_speech_state_is_rejected(tmp_path) -> None:
+    body = GOOD.format(id="example").replace(
+        'embeddings = "no"', 'embeddings = "no"\ntts = "maybe"', 1
+    )
+    path = _write(tmp_path, "example", body)
+    with pytest.raises(CatalogError) as error:
+        load_toml(path)
+    assert "capabilities.tts" in str(error.value)
+
+
 def test_catalog_ids_are_sorted_and_unique() -> None:
     ids = catalog_ids()
     assert list(ids) == sorted(ids)

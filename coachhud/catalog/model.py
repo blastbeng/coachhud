@@ -67,6 +67,7 @@ class ProviderSpec:
     vision: str = "unknown"
     streaming: str = "native"
     embeddings: str = "no"
+    tts: str = "unknown"
     docs_url: str = ""
     notes: str = ""
     source: str = ""
@@ -113,6 +114,7 @@ class ProviderSpec:
             "vision": self.vision,
             "streaming": self.streaming,
             "embeddings": self.embeddings,
+            "tts": self.tts,
             "models": [preset.id for preset in self.models],
             "default_model": self.default_model,
             "docs_url": self.docs_url,

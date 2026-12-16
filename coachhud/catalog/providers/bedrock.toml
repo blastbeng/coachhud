@@ -14,6 +14,7 @@ notes = "Signed with AWS SigV4 using the standard credential environment variabl
 vision = "yes"
 streaming = "aggregated"
 embeddings = "no"
+tts = "no"  # InvokeModel only, no /audio/speech
 
 [[models]]
 id = "anthropic.claude-3-5-sonnet-20240620-v1:0"

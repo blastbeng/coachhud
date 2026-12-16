@@ -154,6 +154,16 @@ def test_openai_speech_needs_a_base_url() -> None:
     assert "provider.base_url" in str(error.value)
 
 
+def test_a_provider_without_speech_is_reported_before_the_request() -> None:
+    config = _speech_config()
+    config.set("provider.id", "deepseek")
+    speaker = OpenAISpeaker(config, client=httpx.Client(), player=lambda path: "unused")
+    with pytest.raises(DeliveryError) as error:
+        speaker.speak("hello")
+    assert "deepseek" in str(error.value)
+    assert "delivery.tts_backend = system" in str(error.value)
+
+
 def test_openai_speech_caps_the_spoken_text() -> None:
     captured: dict[str, str] = {}
 

@@ -36,6 +36,7 @@ OPTIONAL_KEYS = (
     "vision",
     "streaming",
     "embeddings",
+    "tts",
     "notes",
 )
 
@@ -108,10 +109,13 @@ def load_toml(path: Path) -> ProviderSpec:
     vision = str(capabilities.get("vision", data.get("vision", "unknown")))
     streaming = str(capabilities.get("streaming", data.get("streaming", "native")))
     embeddings = str(capabilities.get("embeddings", data.get("embeddings", "no")))
+    tts = str(capabilities.get("tts", data.get("tts", "unknown")))
     if vision not in CAPABILITY_STATES:
         _problem(problems, path, f"capabilities.vision {vision!r} is not yes/no/unknown")
     if embeddings not in CAPABILITY_STATES:
         _problem(problems, path, f"capabilities.embeddings {embeddings!r} is not yes/no/unknown")
+    if tts not in CAPABILITY_STATES:
+        _problem(problems, path, f"capabilities.tts {tts!r} is not yes/no/unknown")
     if streaming not in STREAMING_STATES:
         _problem(problems, path, f"capabilities.streaming {streaming!r} is not native/aggregated")
 
@@ -138,6 +142,7 @@ def load_toml(path: Path) -> ProviderSpec:
         vision=vision,
         streaming=streaming,
         embeddings=embeddings,
+        tts=tts,
         docs_url=docs_url,
         notes=_string(data, "notes", problems, path),
         source=str(path),

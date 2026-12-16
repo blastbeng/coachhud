@@ -14,6 +14,7 @@ notes = "Azure sends the key as an api-key header and needs provider.api_version
 vision = "yes"
 streaming = "native"
 embeddings = "yes"
+tts = "yes"  # /audio/speech, documented
 
 [[models]]
 id = "gpt-4o-mini"

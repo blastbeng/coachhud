@@ -114,7 +114,10 @@ Two backends, both fire-and-forget so the app never stalls:
   `spd-say` on Linux). No network, no key.
 - `openai` — an OpenAI-compatible `POST {base_url}/audio/speech` on the provider you configured,
   with `tts_model`, `tts_voice` and `tts_rate` in the request. The WAV is written to a temporary
-  file, played asynchronously and deleted.
+  file, played asynchronously and deleted. The catalog states speech per provider (`yes`, `no`,
+  `unknown`, visible in `coachhud --providers`): a provider that reports `no` is refused with its
+  id and the fix before any request is made, instead of failing HTTP 404 in the middle of a
+  sentence.
 
 `tts_rate` and `tts_volume` map onto each backend's scale. Muting is instant: it drops the
 queue and stops the current sentence. If no voice or no audio player is available, the channel

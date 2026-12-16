@@ -107,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--providers",
         action="store_true",
-        help="list the provider catalog: id, tier, vision, embeddings, state",
+        help="list the provider catalog: id, tier, vision, embeddings, tts, state",
     )
     parser.add_argument(
         "--gui",
@@ -443,6 +443,7 @@ def _provider_rows(catalog: list[ProviderSpec]) -> list[tuple[str, ...]]:
             spec.tier,
             spec.vision,
             spec.embeddings,
+            spec.tts,
             "off" if spec.off_by_default else "on",
             spec.family,
             spec.default_model,
@@ -453,7 +454,16 @@ def _provider_rows(catalog: list[ProviderSpec]) -> list[tuple[str, ...]]:
 
 def _print_providers() -> None:
     """Print the provider catalog as a plain-text capability matrix."""
-    headers = ("id", "tier", "vision", "embeddings", "state", "family", "default model")
+    headers = (
+        "id",
+        "tier",
+        "vision",
+        "embeddings",
+        "tts",
+        "state",
+        "family",
+        "default model",
+    )
     rows = _provider_rows(list(specs()))
     widths = [
         max(len(header), *(len(row[index]) for row in rows)) for index, header in enumerate(headers)
