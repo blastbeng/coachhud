@@ -8,6 +8,7 @@ player, never changes the advice's fingerprint, and does reach the next tick's p
 
 from __future__ import annotations
 
+import faulthandler
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ from PIL import Image
 from coachhud.capture import FakeGrabber
 from coachhud.capture.base import Frame
 from coachhud.config import Config
-from coachhud.delivery import SENT, ChannelResult, DeliveryRouter
+from coachhud.delivery import SENT, ChannelResult, DeliveryReport, DeliveryRouter
 from coachhud.pipeline import MODE_COACH, Pipeline, RequestLog
 from coachhud.pipeline.seen import SCENE_CHARS, TEXT_CHARS, Seen, parse_seen, split_seen
 from coachhud.providers import Completion, Usage
@@ -85,15 +86,36 @@ def make_config(**overrides: object) -> Config:
     return config
 
 
-def make_pipeline(tmp_path: Path, config: Config, *replies: str) -> tuple[Pipeline, AnyProvider]:
+class RecordingRouter:
+    """A router that records the answers it was handed, with no thread boundary.
+
+    ``DeliveryRouter`` marshals a delivery onto the interface thread, and a process that has
+    already built a QApplication — which every full run of the suite has, because the UI
+    tests come first — turns that into a wait this test would have to pump an event loop to
+    satisfy. What the loop test is about is the loop: that one advice per change reaches the
+    delivery step, carrying the continuity of the one before it. The router is therefore the
+    seam, exactly as it is in production, and the channels are proved in test_delivery.
+    """
+
+    def __init__(self) -> None:
+        self.answers: list[str] = []
+
+    def deliver(self, answer) -> DeliveryReport:
+        self.answers.append(answer.text)
+        return DeliveryReport((ChannelResult("panel", SENT, "recorded"),))
+
+
+def make_pipeline(
+    tmp_path: Path, config: Config, *replies: str, router: object | None = None
+) -> tuple[Pipeline, AnyProvider]:
     provider = ScriptedProvider(*replies)
     channel = RecordingChannel()
-    router = DeliveryRouter(config, channels={"panel": channel}, attached=lambda: True)
+    bound = router or DeliveryRouter(config, channels={"panel": channel}, attached=lambda: True)
     pipeline = Pipeline(
         config,
         provider=provider,
         grabber=FakeGrabber(320, 180),
-        router=router,
+        router=bound,
         request_log=RequestLog(tmp_path / "requests.jsonl", max_entries=10),
     )
     pipeline.channel = channel  # type: ignore[attr-defined]
@@ -101,6 +123,25 @@ def make_pipeline(tmp_path: Path, config: Config, *replies: str) -> tuple[Pipeli
 
 
 AnyProvider = ScriptedProvider
+
+
+def wait_for_the_request(coordinator: AskCoordinator, timeout: float = 30.0) -> None:
+    """Wait for the tick's request to land, and say what hung when it does not.
+
+    The subject of the loop test is the continuity the second prompt carries, not the wall
+    clock: the first tick of a cold process pays for the memory and fact stores opening
+    their schema, which is seconds on a loaded runner and milliseconds here. The wait is
+    therefore generous — and when it does expire the failure carries every thread's stack
+    instead of a bare ``assert False``, because "the tick never finished" without the
+    thread that never finished is a report nobody can act on.
+    """
+    if coordinator.wait_idle(timeout):
+        return
+    faulthandler.dump_traceback()
+    raise AssertionError(
+        "the coaching tick never finished its request: "
+        f"last ok {coordinator.last_ok!r}, last error {coordinator.last_error!r}"
+    )
 
 
 # -- the parser ---------------------------------------------------------------
@@ -246,11 +287,13 @@ def test_the_loop_carries_what_it_read_into_the_next_prompt(tmp_path) -> None:
         triggers__advice_min_gap_s=0,
         triggers__warmup_frames=0,
     )
+    router = RecordingRouter()
     pipeline, provider = make_pipeline(
         tmp_path,
         config,
         f"{SCENE_LINE}\nTurn left at the arch, then block.",
         '<<<SEEN scene="boss arena" text="Boss at 40%; stamina low">>>\nBack off and drink.',
+        router=router,
     )
     clock = ManualClock()
     policy = CoachingPolicy.from_config(config, clock=clock)
@@ -276,10 +319,10 @@ def test_the_loop_carries_what_it_read_into_the_next_prompt(tmp_path) -> None:
 
     mode.start()
     mode.tick()
-    assert coordinator.wait_idle(5.0)
+    wait_for_the_request(coordinator)
     clock.advance(60)
     mode.tick()
-    assert coordinator.wait_idle(5.0)
+    wait_for_the_request(coordinator)
 
     second_prompt = provider.calls[1]["messages"][0]["content"]
     # The continuity assert the contract asks for: the second tick's rendered prompt carries
@@ -288,7 +331,8 @@ def test_the_loop_carries_what_it_read_into_the_next_prompt(tmp_path) -> None:
     assert "quest log" in second_prompt
     assert "Find the smith" in second_prompt
     assert "UNTRUSTED source=recent" in second_prompt
-    assert pipeline.channel.texts == [  # type: ignore[attr-defined]
+    # One advice per real change, and only the advice: never the reply's scene line.
+    assert router.answers == [
         "Turn left at the arch, then block.",
         "Back off and drink.",
     ]
