@@ -42,8 +42,10 @@ and `SKIP` means it contacted nothing.
 
 ## Redaction
 
-The same redaction runs before memory writes and log writes: provider key patterns, e-mail
-addresses, private IPv4/IPv6 ranges, internal hostnames and absolute home paths. Redaction is a
+The same redaction runs before memory writes and log writes: provider key patterns (including a
+HuggingFace `HF_TOKEN`, which the model downloader reads from the environment), e-mail addresses,
+private IPv4/IPv6 ranges, internal hostnames, absolute home paths (including `/root`) and the value
+of any assignment whose name says it is a secret (`api_key=…`, `"auth_token": "…"`). Redaction is a
 safety net, not a guarantee that free text you type contains no sensitive detail — do not put
 secrets in a question or in a memory entry.
 

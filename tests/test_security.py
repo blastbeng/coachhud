@@ -19,6 +19,30 @@ def test_redaction_removes_bearer_tokens() -> None:
     assert "abcdef0123456789" not in redact("Authorization: Bearer abcdef0123456789")
 
 
+def test_redaction_removes_a_huggingface_token() -> None:
+    """``HF_TOKEN`` is a secret this app reads for a download, so it is a key shape too."""
+    token = "hf_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"
+    cleaned = redact(f"downloading with {token} from the hub")
+    assert token not in cleaned
+    assert token[3:] not in cleaned
+    assert "<redacted>" in cleaned
+
+
+def test_redaction_removes_the_value_of_a_named_secret_assignment() -> None:
+    """A name that says "secret" wins even when its value has no recognisable shape."""
+    assert "abcd1234" not in redact("coachhud --set provider.api_key=abcd1234")
+    assert "hunter2hunter2" not in redact('{"auth_token": "hunter2hunter2"}')
+    # A configuration line with an empty or numeric value stays readable.
+    assert redact('api_key = ""') == 'api_key = ""'
+    assert redact("max_tokens: 700") == "max_tokens: 700"
+
+
+def test_redaction_removes_the_root_home_but_keeps_a_relative_word() -> None:
+    cleaned = redact("weights live in /root/.local/share/coachhud/models")
+    assert "/root" not in cleaned
+    assert "~/.local/share/coachhud/models" in cleaned
+
+
 @pytest.mark.parametrize(
     "address",
     [

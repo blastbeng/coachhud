@@ -45,9 +45,12 @@ segnala crash. `--doctor --live` contatta un provider o un backend solo quando g
 ## Redazione
 
 La stessa redazione gira prima delle scritture in memoria e nei log: pattern di chiavi dei
-provider, indirizzi e-mail, intervalli IPv4/IPv6 privati, hostname interni e percorsi home assoluti.
-La redazione è una rete di sicurezza, non una garanzia che un testo libero scritto da te non
-contenga dettagli sensibili — non mettere segreti in una domanda o in una voce di memoria.
+provider (compreso `HF_TOKEN` di HuggingFace, che il downloader dei modelli legge dall'ambiente),
+indirizzi e-mail, intervalli IPv4/IPv6 privati, hostname interni, percorsi home assoluti (compreso
+`/root`) e il valore di ogni assegnazione il cui nome dice che è un segreto (`api_key=…`,
+`"auth_token": "…"`). La redazione è una rete di sicurezza, non una garanzia che un testo libero
+scritto da te non contenga dettagli sensibili — non mettere segreti in una domanda o in una voce di
+memoria.
 
 ## Controlli della memoria
 

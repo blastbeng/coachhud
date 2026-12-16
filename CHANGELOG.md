@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Redaction now covers the HuggingFace token, `/root` and a named secret assignment.** Three
+  shapes reached a log or a memory entry unchanged. `HF_TOKEN` is a real secret this app reads from
+  the environment for a model download, and it matched none of the key shapes, so a line quoting it
+  would have survived intact. `/root` is the home of the root user and only `/home/<name>` and
+  `X:\Users\<name>` were masked, which matters for a packaged build or a service started as root.
+  And a value whose own name says it is a secret (`--set provider.api_key=…`,
+  `{"auth_token": "…"}`) survived whenever it did not happen to look like one of the known shapes.
+  `coachhud/security/redaction.py` handles all three: a quoted value keeps its quotes so the record
+  stays readable, while an empty or numeric value (`api_key = ""`, `max_tokens: 700`) is left alone
+  so a configuration line does not become noise. Documented in `docs/privacy.md` and its Italian
+  page; asserted by `tests/test_security.py::test_redaction_removes_a_huggingface_token`,
+  `…::test_redaction_removes_the_value_of_a_named_secret_assignment` and
+  `…::test_redaction_removes_the_root_home_but_keeps_a_relative_word`.
+
 ### Changed
 
 - **A toast shows one or two lines, which is the brevity its channel was always meant to have.**
