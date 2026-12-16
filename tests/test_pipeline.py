@@ -374,6 +374,25 @@ def test_an_override_saved_before_fingerprints_falls_back_to_its_version(tmp_pat
     assert effective_prompt(config).updated
 
 
+def test_an_override_written_by_set_is_stamped_with_the_default_it_saw(tmp_path) -> None:
+    # `--set prompt.override=…` writes the text alone. Stamping it is what makes the
+    # notice cheap to trust: without it the same text means two different things
+    # depending on how it was written.
+    from coachhud.pipeline.store import stamp_written_overrides
+
+    config = Config.defaults()
+    config.set("prompt.override", "Mine {{question}}")
+    assert stamp_written_overrides(config)
+    assert config.data["prompt"]["override_version"]
+    assert not effective_prompt(config).updated
+
+    # A row that already records an older default keeps its evidence: restamping would
+    # erase the notice the user is owed.
+    config.data["prompt"]["override_default_sha"] = "0000000000000000"
+    assert not stamp_written_overrides(config)
+    assert effective_prompt(config).updated
+
+
 def test_diff_shows_the_override_and_reset_clears_every_layer(tmp_path) -> None:
     path = tmp_path / "config.toml"
     config = Config.defaults()

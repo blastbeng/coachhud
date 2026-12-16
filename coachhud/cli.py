@@ -1485,6 +1485,12 @@ def main(argv: list[str] | None = None) -> int:
             for assignment in args.assignments:
                 path, raw = _split_assignment(assignment)
                 config.set(path, _typed_value(raw))
+            # A prompt written by --set is an override like any other: give it the same
+            # record of the default it was saved against, so the "default updated" notice
+            # answers for the text and not for the version number.
+            from coachhud.pipeline.store import stamp_written_overrides
+
+            stamp_written_overrides(config)
             config.require_valid()
             saved = config.save(args.config)
         except ConfigError as exc:

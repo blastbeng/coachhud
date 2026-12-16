@@ -122,6 +122,45 @@ def prompt_diff(config: Config, *, context_lines: int = 3) -> str:
     return "\n".join(diff)
 
 
+def stamp_written_overrides(config: Config) -> bool:
+    """Record the default's fingerprint on an override that was written raw.
+
+    ``--set prompt.override=…`` writes the text and nothing else. Without the stamp the
+    options screen can only compare versions, so it claims the default moved after any
+    release. A row that already carries a version or a fingerprint is left alone: that is
+    evidence about an older default, and rewriting it would erase the notice.
+    """
+    sha = default_fingerprint()
+    rows: list[tuple[str, str, str, dict[str, object]]] = [
+        (
+            "override",
+            "override_version",
+            "override_default_sha",
+            config.data.setdefault("prompt", {}),
+        )
+    ]
+    for profile in (config.data.get("profiles") or {}).values():
+        if isinstance(profile, dict):
+            rows.append(
+                (
+                    "prompt_override",
+                    "prompt_override_version",
+                    "prompt_override_default_sha",
+                    profile,
+                )
+            )
+    stamped = False
+    for text_key, version_key, sha_key, row in rows:
+        if not str(row.get(text_key, "") or "").strip():
+            continue
+        if str(row.get(version_key, "") or "") or str(row.get(sha_key, "") or ""):
+            continue
+        row[version_key] = __version__
+        row[sha_key] = sha
+        stamped = True
+    return stamped
+
+
 def set_prompt(
     config: Config,
     text: str,
@@ -170,4 +209,5 @@ __all__ = [
     "prompt_diff",
     "reset_prompt",
     "set_prompt",
+    "stamp_written_overrides",
 ]
