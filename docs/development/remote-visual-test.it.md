@@ -99,6 +99,37 @@ impossibile, glifo assente dal font.
 
 Solo il livello 1 (offscreen, in CI) può bloccare un merge.
 
+## Da dove viene una baseline
+
+Una baseline ha nome `{surface}-{locale}-{platform_tag}.png`, dove il tag è
+`{sys.platform}-{machine}` (`linux-aarch64`, `win32-AMD64`, `linux-x86_64`). Font, DPI e hinting
+appartengono all'architettura, quindi un render viene confrontato solo sull'host che ha prodotto il
+riferimento: un host senza baseline per il proprio tag non confronta nulla e passa sui soli controlli
+intrinseci. È corretto, e ora la run lo dice in una riga invece di nasconderlo:
+
+```console
+visual-check: diffed 30 of 30 image(s) against linux-aarch64
+visual-check: OK
+```
+
+```console
+visual-check: 30 of 30 image(s) have no win32-AMD64 baseline, so they were checked for
+blankness, contrast and tofu only — no diff ran
+visual-check: this host has no win32-AMD64 baseline yet: render one with --update-baseline on the
+reference desktop and commit it (docs/development/remote-visual-test.md)
+```
+
+Le regole della cartella:
+
+- solo `en`, `it` e la pseudo-locale `en-XA` vengono confrontate — una traduzione spedita è verificata,
+  mai confrontata, quindi aggiungere una lingua non costa nessuna immagine;
+- l'insieme si produce con `scripts/visual-check.py --update-baseline` **offscreen** sul desktop di
+  riferimento a 1920×1080 e scala 100%, poi si committa in `tests/visual/baseline/`;
+- rigenerare un'immagine richiede una giustificazione nel messaggio di commit, perché cambiare un
+  riferimento ritira in silenzio la regressione che proteggeva;
+- una run che scrive baseline stampa `wrote N baseline image(s) for <tag>` e va rivista come diff di
+  immagini, mai mergiata alla cieca.
+
 ## Una lingua alla volta
 
 La run predefinita disegna tutta la matrice: ogni locale spedita, poi la pseudo-locale. È la cosa

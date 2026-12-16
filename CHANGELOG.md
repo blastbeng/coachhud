@@ -41,6 +41,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The visual gate says how many images it actually compared.** A baseline is keyed by
+  `{platform}-{machine}`, so a run on a host that has none — the Windows one, the Ubuntu x86_64
+  one, the Xvfb job — compared nothing and passed on the intrinsic checks alone. The only signal
+  was thirty identical `no baseline for …, comparison skipped` lines buried in a hundred, and a
+  rendering regression that only appears at a real DPI would have passed with them. The run now
+  ends with one line: `diffed 30 of 30 image(s) against <tag>`, or `N of M image(s) have no <tag>
+  baseline … no diff ran` plus, on a display run, the command that produces one.
+  `docs/development/remote-visual-test.md` (EN+IT) states the rule the folder follows: only `en`,
+  `it` and `en-XA` are diffed, the set is rendered offscreen on the reference desktop at
+  1920×1080 and 100% scaling, and regenerating an image needs a justification in the commit
+  message.
+- **The label gate finds the catalogs with a path join.** `tests/qa/test_qa_labels.py` built the
+  catalogue directory by replacing `"config/schema.py"` inside `schema.__file__`, which on the
+  Windows runner comes back with backslashes: the replace matched nothing and three assertions
+  tried to open `…/config/schema.py/en.json`. `Path(schema.__file__).parent.parent / "i18n"` holds
+  on every platform.
 - **The replay tool and the Wayland decoder are declared where the brief puts them.** `ffmpeg`
   is the only way a gameplay video becomes the PNG sequence `scripts/coach-replay.py` reads, and
   the brief names it as an optional system package; it was installed on the development machine

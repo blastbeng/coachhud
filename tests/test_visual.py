@@ -303,6 +303,29 @@ def test_the_packaged_build_reaches_the_same_renderer(tmp_path) -> None:
         assert (out / "en" / f"{name}.png").is_file(), name
 
 
+def test_a_run_with_no_baseline_says_so_instead_of_skipping_silently(capsys) -> None:
+    """Level 3 on a host without baselines compares nothing: the run must admit it."""
+    module = _visual_module()
+    args = type("Args", (), {"display": True})()
+    module._report_baselines("win32-AMD64", {"compared": 0, "written": 0, "skipped": 30}, args)
+    printed = capsys.readouterr().out
+    assert "30 of 30 image(s) have no win32-AMD64 baseline" in printed
+    assert "no diff ran" in printed
+    assert "--update-baseline" in printed
+    assert "docs/development/remote-visual-test.md" in printed
+    assert "diffed" not in printed
+
+
+def test_a_run_that_diffed_says_how_many(capsys) -> None:
+    """The offscreen gate on the reference host reports its real number, not the skip."""
+    module = _visual_module()
+    args = type("Args", (), {"display": False})()
+    module._report_baselines("linux-aarch64", {"compared": 30, "written": 0, "skipped": 0}, args)
+    printed = capsys.readouterr().out
+    assert "diffed 30 of 30 image(s) against linux-aarch64" in printed
+    assert "no diff ran" not in printed
+
+
 def test_a_visual_option_without_the_flag_is_a_usage_error() -> None:
     """`--visual-out` alone must not start a render the caller did not ask for."""
     from coachhud.cli import EXIT_USAGE, main

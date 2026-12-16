@@ -528,9 +528,14 @@ def main(argv: list[str] | None = None) -> int:
     _assert_the_pseudo_locale_reached_the_widgets(per_locale, failures, args.locale is None)
 
     screen = _screen_size()
+    counts: dict[str, int] = {"compared": 0, "written": 0, "skipped": 0}
     for code in _baselined_locales():
         for name, image in (per_locale.get(code) or {}).items():
-            _compare_with_baseline(code, name, image, platform_tag, screen, args, failures)
+            outcome = _compare_with_baseline(
+                code, name, image, platform_tag, screen, args, failures
+            )
+            counts[outcome] = counts.get(outcome, 0) + 1
+    _report_baselines(platform_tag, counts, args)
 
     if failures:
         for failure in failures:
@@ -578,18 +583,22 @@ def _compare_with_baseline(
     screen: tuple[int, int] | None,
     args: argparse.Namespace,
     failures: list[str],
-) -> None:
-    """Diff one render against ``{surface}-{locale}-{platform}.png``, or write it."""
+) -> str:
+    """Diff one render against ``{surface}-{locale}-{platform}.png``, or write it.
+
+    Returns what happened — ``written``, ``skipped`` or ``compared`` — so the caller can
+    state at the end of the run how many images were really diffed. A skip that only ever
+    appears as one line among sixty is a comparison nobody notices was missing.
+    """
     label = f"{code}/{name}"
     baseline = BASELINES / f"{name}-{code}-{platform_tag}.png"
     if args.update_baseline:
         BASELINES.mkdir(parents=True, exist_ok=True)
         image.save(str(baseline))
         print(f"{label}: baseline written to {baseline.relative_to(ROOT)}")
-        return
+        return "written"
     if not baseline.exists():
-        print(f"{label}: no baseline for {platform_tag}, comparison skipped")
-        return
+        return "skipped"
     from PIL import Image
 
     # Baselines are rendered offscreen. On a real display the fonts, the DPI and the font
@@ -605,7 +614,7 @@ def _compare_with_baseline(
                 print(f"{label}: {message} (a real display, reported not failed)")
             else:
                 failures.append(message)
-            return
+            return "compared"
     expected = _signature_from_file(baseline)
     difference = sum(abs(a - b) for a, b in zip(_signature(image), expected, strict=False)) / len(
         expected
@@ -617,6 +626,38 @@ def _compare_with_baseline(
             print(f"{label}: {message} (a real display, reported not failed)")
         else:
             failures.append(message)
+    return "compared"
+
+
+def _report_baselines(platform_tag: str, counts: dict[str, int], args) -> None:
+    """State how many renders were diffed, so a skipped comparison is never silent.
+
+    Baselines are keyed by ``{platform}-{machine}``: a run on a host that has none — the
+    Windows one, the Ubuntu x86_64 one, the Xvfb job — compares nothing and passes on the
+    intrinsic checks alone. That is correct, and it must be readable in one line instead of
+    hidden in sixty.
+    """
+    total = sum(counts.values())
+    if not total:
+        return
+    if counts.get("written"):
+        print(f"visual-check: wrote {counts['written']} baseline image(s) for {platform_tag}")
+    if counts.get("compared"):
+        print(
+            f"visual-check: diffed {counts['compared']} of {total} image(s) against {platform_tag}"
+        )
+    skipped = counts.get("skipped", 0)
+    if skipped:
+        print(
+            f"visual-check: {skipped} of {total} image(s) have no {platform_tag} baseline, "
+            "so they were checked for blankness, contrast and tofu only — no diff ran"
+        )
+        if args.display:
+            print(
+                f"visual-check: this host has no {platform_tag} baseline yet: render one with "
+                "--update-baseline on the reference desktop and commit it "
+                "(docs/development/remote-visual-test.md)"
+            )
 
 
 def _strings_of(code: str) -> dict[str, str]:

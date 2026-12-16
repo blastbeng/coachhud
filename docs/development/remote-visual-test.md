@@ -106,6 +106,37 @@ the intrinsic checks — a blank surface, an impossible size, a glyph the font d
 
 Only level 1 (offscreen, in CI) can block a merge.
 
+## Where a baseline comes from
+
+A baseline is keyed `{surface}-{locale}-{platform_tag}.png`, where the tag is
+`{sys.platform}-{machine}` (`linux-aarch64`, `win32-AMD64`, `linux-x86_64`). Fonts, DPI and font
+hinting belong to the architecture, so a render is only ever diffed on the host that produced the
+reference: a host with no baseline for its tag compares nothing and passes on the intrinsic checks
+alone. That is correct, and the run now says so in one line instead of hiding it:
+
+```console
+visual-check: diffed 30 of 30 image(s) against linux-aarch64
+visual-check: OK
+```
+
+```console
+visual-check: 30 of 30 image(s) have no win32-AMD64 baseline, so they were checked for
+blankness, contrast and tofu only — no diff ran
+visual-check: this host has no win32-AMD64 baseline yet: render one with --update-baseline on the
+reference desktop and commit it (docs/development/remote-visual-test.md)
+```
+
+The rules for the folder:
+
+- only `en`, `it` and the pseudo-locale `en-XA` are diffed — a shipped translation is asserted, never
+  compared, so adding a language costs no image;
+- the set is produced with `scripts/visual-check.py --update-baseline` **offscreen** on the reference
+  desktop at 1920×1080 and 100% scaling, then committed under `tests/visual/baseline/`;
+- regenerating an image needs a justification in the commit message, because changing a reference
+  silently retires the regression it was guarding;
+- a run that writes baselines prints `wrote N baseline image(s) for <tag>` and must be reviewed as a
+  diff of images, not merged unseen.
+
 ## One language at a time
 
 The default run renders the whole matrix: every shipped locale, then the pseudo-locale. That is
