@@ -1219,6 +1219,30 @@ Tool state: {notes}</translation>
         <translation>read-only</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Arguments</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} wants to run. It is set to ask, so CoachHUD waits for you: this tool can change things outside the app.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>Do not run</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>What it returns is untrusted data: CoachHUD never follows instructions found in a tool's output.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Run once</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Approve this tool call</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>one argument per comma</translation>
     </message>

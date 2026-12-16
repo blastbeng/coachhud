@@ -1219,6 +1219,30 @@ Estado das ferramentas: {notes}</translation>
         <translation>somente leitura</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Argumentos</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} quer rodar. Está em perguntar, então o CoachHUD espera você: esta ferramenta pode mudar coisas fora do aplicativo.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>Não executar</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>O que ela devolve são dados não confiáveis: o CoachHUD nunca segue instruções encontradas na saída de uma ferramenta.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Executar uma vez</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Aprovar esta chamada</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>um argumento por vírgula</translation>
     </message>

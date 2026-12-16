@@ -1219,6 +1219,30 @@ Stato degli strumenti: {notes}</translation>
         <translation>sola lettura</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Argomenti</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} vuole essere eseguito. È impostato su chiedi, quindi CoachHUD aspetta te: questo strumento può cambiare cose fuori dall'app.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>Non eseguire</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>Quello che restituisce è dato non fidato: CoachHUD non segue mai istruzioni trovate nell'output di uno strumento.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Esegui una volta</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Approva questa chiamata</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>un argomento per virgola</translation>
     </message>

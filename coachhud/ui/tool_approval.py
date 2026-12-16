@@ -32,7 +32,9 @@ try:  # pragma: no cover - import guard for the headless gates
         QWidget,
     )
 except ImportError as exc:  # pragma: no cover
-    raise ImportError("the tool approval dialog needs PySide6; install the runtime dependencies") from exc
+    raise ImportError(
+        "the tool approval dialog needs PySide6; install the runtime dependencies"
+    ) from exc
 
 #: How much of the arguments' text the dialog shows. The call itself is capped too, but
 #: a long blob would make the window unreadable and push the buttons off screen.

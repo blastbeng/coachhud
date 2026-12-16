@@ -143,6 +143,21 @@ the values — the duration, the result size and whether it was truncated. The w
 passes through runtime redaction, so a key or a private address that slipped into a field is
 removed before it is written.
 
+## Approving a call
+
+An `ask`-policy tool never runs on its own. The request stops and a dialog names the server, the
+tool and the arguments it is about to receive — redacted with the same rules as the log, and
+truncated at 1200 characters — with `Run once` and `Do not run`, the second one set as the
+default, so a stray Enter is a refusal. There is no "allow always" in the dialog: a tool that
+should stop asking is an `auto` policy chosen in the matrix, with the confirmation that comes with
+it.
+
+The answer belongs to the request that asked: one call at a time, and a dialog nobody answers is a
+refusal after two minutes rather than a request that hangs. A coaching tick is not your turn — it
+may search and read memory, and a tool that needs approval simply does not run, so the advice is
+produced without it and the notes say `mcp: <server>/<tool> needs your approval before it runs`.
+Nothing is approved on your behalf while the coach is talking.
+
 ## Limits and manual checks
 
 - Discovery is cached until you refresh it; a restart clears it.

@@ -1227,6 +1227,30 @@
         <translation>только чтение</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Аргументы</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} хочет выполниться. Для него задан режим «спрашивать», поэтому CoachHUD ждёт вашего ответа: этот инструмент может менять что-то вне приложения.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>Не выполнять</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>То, что он возвращает, — недоверенные данные: CoachHUD никогда не выполняет инструкции, найденные в выводе инструмента.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Выполнить один раз</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Подтвердить вызов инструмента</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>один аргумент на запятую</translation>
     </message>

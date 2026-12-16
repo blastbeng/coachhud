@@ -143,6 +143,22 @@ un breve digest — mai i valori — la durata, la dimensione del risultato e se
 L'intero record passa comunque dalla redazione a runtime, quindi una chiave o un indirizzo
 privato finito in un campo viene rimosso prima di essere scritto.
 
+## Approvare una chiamata
+
+Uno strumento con policy `ask` non parte mai da solo. La richiesta si ferma e una finestra dice il
+server, lo strumento e gli argomenti che sta per ricevere — redatti con le stesse regole del log e
+troncati a 1200 caratteri — con `Esegui una volta` e `Non eseguire`, il secondo impostato come
+predefinito, così un Invio di troppo è un rifiuto. Non esiste un "consenti sempre" nella finestra:
+uno strumento che non deve più chiedere è una policy `auto` scelta nella matrice, con la conferma
+che comporta.
+
+La risposta appartiene alla richiesta che l'ha formulata: una chiamata alla volta, e una finestra
+che nessuno apre è un rifiuto dopo due minuti invece di una richiesta appesa. Un tick di coaching
+non è il tuo turno — può cercare sul web e leggere la memoria, e uno strumento che richiede
+approvazione semplicemente non parte, quindi il consiglio viene prodotto senza e le note dicono
+`mcp: <server>/<tool> needs your approval before it runs`. Nulla viene approvato al posto tuo
+mentre il coach parla.
+
 ## Limiti e controlli manuali
 
 - La scoperta resta in cache finché non la aggiorni; un riavvio la azzera.

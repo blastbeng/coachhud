@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An `ask`-policy MCP tool can be approved, and a coaching tick never approves one.** Every MCP
+  tool starts at `ask`, which is the posture the contract asks for — and there was no way to say
+  yes: the pipeline built its `MCPManager` without an approver, so each call was refused before it
+  ran and the only way to use a tool was to set it to `auto`. The window now supplies the answer
+  (`MainWindow.approve_tool`): the ask thread posts the request to the interface thread and waits,
+  the dialog names the server, the tool and the arguments it is about to receive — redacted with the
+  same rules as the log and truncated at 1200 characters — and `Do not run` is the default, so a
+  stray Enter refuses. A coaching tick is not a user turn: it may search and read memory, and the
+  approver is bypassed for every mode but `ask`, so the advice is produced without the tool and the
+  notes say so. A dialog nobody answers is a refusal after two minutes, never a hung request.
+  Closing the window now also stops the MCP servers the pipeline started, which used to survive as
+  orphan child processes. Closes #27 and the *MCP client / default posture* clause.
+
 ### Added
 
 - **The coach now reads what the frame shows, not only how much of it moved.** `{{observation}}`

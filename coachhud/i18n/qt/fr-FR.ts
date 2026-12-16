@@ -1219,6 +1219,30 @@
         <translation>lecture seule</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Arguments</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} veut s'exécuter. Cet outil est réglé sur demander, donc CoachHUD attend ta réponse : il peut modifier des choses hors de l'application.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>Ne pas exécuter</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>Ce qu'il renvoie est une donnée non fiable : CoachHUD ne suit jamais les instructions trouvées dans la sortie d'un outil.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Exécuter une fois</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Approuver cet appel d'outil</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>un argument par virgule</translation>
     </message>

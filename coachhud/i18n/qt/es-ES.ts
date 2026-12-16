@@ -1219,6 +1219,30 @@ Estado de las herramientas: {notes}</translation>
         <translation>solo lectura</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Argumentos</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} quiere ejecutarse. Está en preguntar, así que CoachHUD espera tu respuesta: esta herramienta puede cambiar cosas fuera de la aplicación.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>No ejecutar</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>Lo que devuelve son datos no confiables: CoachHUD nunca sigue instrucciones que encuentre en la salida de una herramienta.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Ejecutar una vez</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Aprobar esta llamada</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>un argumento por coma</translation>
     </message>

@@ -391,6 +391,20 @@
     - tests/test_mcp.py::test_a_denied_tool_cannot_be_called_even_by_name
     - tests/test_mcp.py::test_ask_without_an_approver_is_refused_and_logged
 
+- id: mcp.approval
+  name: An ask-policy tool shows its call and runs only when the player allows it
+  milestone: M12
+  state: works
+  tests:
+    - tests/test_tool_approval.py::test_the_dialog_shows_the_tool_and_its_arguments
+    - tests/test_tool_approval.py::test_the_safe_answer_is_the_default_one
+    - tests/test_tool_approval.py::test_the_arguments_are_redacted_before_they_are_shown
+    - tests/test_tool_approval.py::test_the_window_hands_the_players_answer_back_to_the_ask
+    - tests/test_tool_approval.py::test_a_coaching_tick_never_approves_a_tool_call
+    - tests/test_tool_approval.py::test_no_approver_means_the_call_is_refused
+    - scripts/qa-walk.py#shell.tool_deny
+    - scripts/qa-walk.py#shell.tool_approve
+
 - id: tts.channel
   name: The voice channel speaks the spoken form and respects mute and off
   milestone: M9

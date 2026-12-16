@@ -13,8 +13,9 @@ shown as plain text, never rendered.
 
 from __future__ import annotations
 
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -113,6 +114,23 @@ Asker = Callable[..., Any]
 StateProvider = Callable[[], Target | None]
 FrameProvider = Callable[[Target], Frame | None]
 PickerFactory = Callable[[], Any]
+#: How the window answers an ``ask``-policy tool call: the tool's name and the arguments
+#: it wants, and whether this one call may run.
+ToolApprover = Callable[[str, Mapping[str, Any]], bool]
+
+#: How long the ask thread waits for the player to answer the approval dialog. A player
+#: who walks away is not an approval: the call is refused and the answer says so.
+APPROVAL_TIMEOUT_S = 120.0
+
+
+class ToolApprovalRequest:
+    """One tool call waiting for the player's answer, handed to the interface thread."""
+
+    def __init__(self, tool: str, arguments: Mapping[str, Any] | None = None) -> None:
+        self.tool = tool
+        self.arguments = dict(arguments or {})
+        self.granted = False
+        self.done = threading.Event()
 
 
 class AskThread(QThread):
@@ -152,6 +170,9 @@ class MainWindow(QWidget):
     #: The stop accelerator fires on the hotkey pump thread; the voice belongs to the
     #: interface thread, so the click is posted here instead of cutting audio in place.
     stop_voice_requested = Signal()
+    #: An ``ask``-policy tool ran on the ask thread; the dialog belongs to the interface
+    #: thread, so the request is posted here and the ask thread waits for the answer.
+    tool_approval_requested = Signal(object)
 
     def __init__(
         self,
@@ -177,6 +198,8 @@ class MainWindow(QWidget):
         coach_probe: Callable[[], Any] | None = None,
         path: str | Path | None = None,
         confirm: Callable[[str, str], bool] | None = None,
+        tool_approver: ToolApprover | None = None,
+        provider_factory: Callable[[], Any] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -225,6 +248,15 @@ class MainWindow(QWidget):
         # of a profile and the switch to an online one ask the same question, and a test
         # injects the answer instead of clicking a modal.
         self._confirm = confirm or self._ask_confirm
+        # A tool set to ``ask`` is refused unless the player says yes, and the question is a
+        # dialog: the answer is the boundary a test or the walkthrough provides, so the flow
+        # is driven without a modal waiting on a human.
+        self._tool_approver = tool_approver
+        self.approval_timeout_s = APPROVAL_TIMEOUT_S
+        # The provider is a process boundary too: the walkthrough and the tests hand over a
+        # scripted one instead of reaching the network. Production leaves this None and the
+        # pipeline resolves the configured provider.
+        self._provider_override = provider_factory
         # Export and import are two file dialogs and nothing else: the choosers are the
         # boundary a test or the walkthrough answers, so the flow is driven through the
         # buttons without a modal on screen.
@@ -287,6 +319,7 @@ class MainWindow(QWidget):
         self.triggered_answered.connect(self._on_answered)
         self.triggered_failed.connect(self._on_failed)
         self.stop_voice_requested.connect(self.stop_speaking)
+        self.tool_approval_requested.connect(self._on_tool_approval_requested)
         self._build_triggers()
 
         self._timer = QTimer(self)
@@ -773,6 +806,39 @@ class MainWindow(QWidget):
         name = str(self.profile_combo.currentData() or "")
         if name:
             self.switch_profile(name)
+
+    def approve_tool(self, tool: str, arguments: Mapping[str, Any] | None = None) -> bool:
+        """Ask the player whether one ``ask``-policy tool call may run.
+
+        The pipeline calls this from the ask thread, so the question is posted to the
+        interface thread and this thread waits for the answer: the dialog must own the
+        interface while it is up. A question nobody answers is a refusal — silence is not
+        approval for code that changes things outside the window.
+        """
+        request = ToolApprovalRequest(tool, arguments)
+        if QThread.currentThread() is self.thread():
+            self._on_tool_approval_requested(request)
+            return request.granted
+        self.tool_approval_requested.emit(request)
+        request.done.wait(self.approval_timeout_s)
+        return request.granted
+
+    def _on_tool_approval_requested(self, request: ToolApprovalRequest) -> None:
+        """Show the approval dialog here, on the thread that owns the widgets."""
+        try:
+            if self._tool_approver is not None:
+                request.granted = bool(self._tool_approver(request.tool, request.arguments))
+            else:
+                from coachhud.ui.tool_approval import ToolApprovalDialog
+
+                request.granted = ToolApprovalDialog.ask(
+                    request.tool, request.arguments, self, translator=self.translator
+                )
+        except Exception:  # a dialog that fails is a refusal, never a licence
+            self._log.exception("the tool approval dialog failed; the call is refused")
+            request.granted = False
+        finally:
+            request.done.set()
 
     def _ask_confirm(self, title: str, body: str) -> bool:  # pragma: no cover - a modal
         """Ask a yes/no question with the shipped button order and the safe default."""
@@ -2044,6 +2110,7 @@ class MainWindow(QWidget):
                 self.config,
                 provider_factory=self._provider_factory(),
                 router=self._delivery,
+                tool_approver=self.approve_tool,
             )
         else:
             # The endpoint of the bundled server changes with every start: resolve it
@@ -2436,6 +2503,8 @@ class MainWindow(QWidget):
         """Return how to build the provider for the next ask, when it is not the catalog's."""
         from coachhud.llamacpp.runtime import is_managed
 
+        if self._provider_override is not None:
+            return self._provider_override
         if not is_managed(self.config):
             return None
         return lambda: self.local_runtime().provider()
@@ -2625,8 +2694,21 @@ class MainWindow(QWidget):
             while self._thread.isRunning() and time.monotonic() < deadline:
                 QApplication.processEvents()
                 self._thread.wait(50)
+        # An MCP server is third-party code in a child process: closing the window must
+        # not leave it running behind an application the player has closed.
+        self._close_mcp()
         # Closing the window must not leave a voice talking to an empty room.
         self._delivery.hide()
+
+    def _close_mcp(self) -> None:
+        """Stop every MCP server the pipeline started; safe when none did."""
+        manager = getattr(self._pipeline, "mcp_if_started", None) if self._pipeline else None
+        if manager is None:
+            return
+        try:
+            manager.close()
+        except Exception:  # a server that will not stop is a log line, not a failed close
+            self._log.exception("closing the MCP servers failed")
 
 
 def attached_state(config: Config) -> StateProvider:
@@ -2656,6 +2738,8 @@ def create_window(
     delivery: Any = None,
     path: str | Path | None = None,
     confirm: Callable[[str, str], bool] | None = None,
+    tool_approver: ToolApprover | None = None,
+    provider_factory: Callable[[], Any] | None = None,
 ) -> MainWindow:
     """Build the window with the live collaborators wired in."""
     return MainWindow(
@@ -2667,6 +2751,8 @@ def create_window(
         delivery=delivery,
         path=path,
         confirm=confirm,
+        tool_approver=tool_approver,
+        provider_factory=provider_factory,
     )
 
 
@@ -2675,6 +2761,8 @@ __all__ = [
     "TAB_KEYS",
     "AskThread",
     "MainWindow",
+    "ToolApprovalRequest",
+    "ToolApprover",
     "attached_state",
     "create_window",
 ]

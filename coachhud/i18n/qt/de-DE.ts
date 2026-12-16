@@ -1219,6 +1219,30 @@ Werkzeugstatus: {notes}</translation>
         <translation>nur lesen</translation>
     </message>
     <message>
+        <source>mcp.approve_arguments</source>
+        <translation>Argumente</translation>
+    </message>
+    <message>
+        <source>mcp.approve_body</source>
+        <translation>{tool} möchte laufen. Der Aufruf steht auf Fragen, also wartet CoachHUD auf dich: dieses Werkzeug kann Dinge außerhalb der App ändern.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_deny</source>
+        <translation>Nicht ausführen</translation>
+    </message>
+    <message>
+        <source>mcp.approve_note</source>
+        <translation>Was es zurückgibt, sind nicht vertrauenswürdige Daten: CoachHUD befolgt nie Anweisungen aus der Ausgabe eines Werkzeugs.</translation>
+    </message>
+    <message>
+        <source>mcp.approve_run</source>
+        <translation>Einmal ausführen</translation>
+    </message>
+    <message>
+        <source>mcp.approve_title</source>
+        <translation>Diesen Werkzeugaufruf bestätigen</translation>
+    </message>
+    <message>
         <source>mcp.args_hint</source>
         <translation>ein Argument pro Komma</translation>
     </message>

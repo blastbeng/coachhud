@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Any
 
 from coachhud import __version__, applog
 from coachhud.capture import (
@@ -235,6 +236,7 @@ class Pipeline:
         memory_store: MemoryStore | None = None,
         fact_store: FactStore | None = None,
         mcp_manager: MCPManager | None = None,
+        tool_approver: Callable[[str, Mapping[str, Any]], bool] | None = None,
         clock: Callable[[], float] = time.monotonic,
         cancel_token: CancelToken | None = None,
     ) -> None:
@@ -250,6 +252,14 @@ class Pipeline:
         self._memory_store = memory_store
         self._fact_store = fact_store
         self._mcp_manager = mcp_manager
+        # The window answers this: a tool set to ``ask`` is third-party code, so it runs
+        # only after the player said yes to this call. Without an approver every such call
+        # is refused, which is the documented posture for a headless run.
+        self._tool_approver = tool_approver
+        # The entry point of the request in flight. A coaching tick is not a user turn: it
+        # may search and read memory, and it never approves a tool call on the player's
+        # behalf, so the approver is bypassed for every mode but ``ask``.
+        self._mode = MODE_ASK
         self._clock = clock
         self._lock = threading.Lock()
         # One token for the life of the pipeline, cleared at the start of every ask: the
@@ -332,8 +342,32 @@ class Pipeline:
     def mcp(self) -> MCPManager:
         """Return the MCP manager, built on first use."""
         if self._mcp_manager is None:
-            self._mcp_manager = MCPManager(self.config)
+            self._mcp_manager = MCPManager(self.config, approver=self._approve_tool)
         return self._mcp_manager
+
+    @property
+    def mcp_if_started(self) -> MCPManager | None:
+        """Return the MCP manager when a request already built one, never building it.
+
+        Closing the window uses this: an app that never offered a tool must not spawn a
+        third-party server on its way out just to shut it down.
+        """
+        return self._mcp_manager
+
+    def _approve_tool(self, binding: object, arguments: Mapping[str, Any]) -> bool:
+        """Answer one ``ask``-policy call from the player, never from the coach.
+
+        The manager asks this before it runs a tool whose policy is ``ask``. A tick has no
+        player behind it, so it refuses and the answer says the tool was not run; an ask
+        reaches the window, which shows the dialog and returns the answer.
+        """
+        if self._tool_approver is None or self._mode != MODE_ASK:
+            return False
+        tool = str(getattr(binding, "key", "") or getattr(binding, "tool", "") or "")
+        try:
+            return bool(self._tool_approver(tool, dict(arguments or {})))
+        except Exception:  # an approver that fails is a refusal, not a licence
+            return False
 
     @property
     def last(self) -> AskOutcome | None:
@@ -471,6 +505,9 @@ class Pipeline:
             log.error("ask failed: %s: %s", type(exc).__name__, exc)
             raise
         finally:
+            # Back to the neutral entry point: the approver consults this, and a finished
+            # tick must not leave the next refusal looking like a coaching decision.
+            self._mode = MODE_ASK
             self._lock.release()
 
     def _run(
@@ -500,6 +537,7 @@ class Pipeline:
         if mode not in MODES:
             notes.append(f"mode: {mode!r} is not one of {', '.join(MODES)}; treated as ask")
             mode = MODE_ASK
+        self._mode = mode
         profile = self.config.profile()
         game = str(profile.get("game", "") or self.config.active_profile)
         channel, max_lines = channel_line_limit(self.config)
@@ -607,7 +645,9 @@ class Pipeline:
         mcp_on = mcp_enabled(self.config) if tools is None else bool(tools)
         if mcp_on:
             try:
-                manager = self._mcp_manager or MCPManager(self.config)
+                # The manager is built here once and carries the approval rule: building
+                # a second one without it would refuse every ``ask`` tool silently.
+                manager = self.mcp
                 bindings = manager.bindings()
             except MCPConfigError as exc:
                 notes.append(f"mcp: unusable configuration ({exc})")

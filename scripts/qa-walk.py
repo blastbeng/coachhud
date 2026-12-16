@@ -56,6 +56,16 @@ HISTORY_QUESTION = "Which relic should I keep for the next boss?"
 
 #: How long one asynchronous step may take before the walk calls it a failure.
 TIMEOUT_MS = 15000
+#: The tool step is the one that pays for the fixture MCP server: the first call in the
+#: process spawns it and finishes the handshake, which is seconds of work before the
+#: approval dialog can even appear. Rendered as wall clock it is not the subject of the
+#: step — the dialog and the policy are — so it gets its own, larger budget.
+TOOL_STEP_TIMEOUT_MS = 60000
+
+#: The question the tool step asks. The fixture tool echoes its argument, so the answer
+#: either carries the sentence the tool returned (allowed) or the note that it never ran.
+TOOL_QUESTION = "Use the fixture tool and tell me what it said."
+TOOL_ARGUMENT = "the walk asked for this"
 
 
 class WalkError(RuntimeError):
@@ -85,6 +95,83 @@ class EndlessVoice:
 
     def busy(self) -> bool:
         return self._speaking
+
+
+class ToolCallingProvider:
+    """The offline provider for the tool step: it asks for one tool, then answers.
+
+    It is the process boundary the walk substitutes (like the echo provider and the fake
+    capture backend): the pipeline, the MCP manager and the approval dialog it drives are
+    the real ones, and no network is involved.
+    """
+
+    family = "walkthrough-tools"
+    id = "walkthrough-tools"
+    model = "walkthrough-tools"
+
+    def __init__(self, tool: str) -> None:
+        from coachhud.providers import Capabilities
+
+        self.tool = tool
+        self.capabilities = Capabilities(vision="yes", streaming="aggregated", embeddings="no")
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "family": self.family,
+            "model": self.model,
+            "vision": "yes",
+            "embeddings": "no",
+            "offline": True,
+        }
+
+    def list_models(self) -> list[str]:
+        return [self.model]
+
+    def complete(
+        self,
+        messages: Any,
+        images: Any = None,
+        tools: Any = None,
+        params: Any = None,
+    ) -> Any:
+        """Ask for the tool once, then answer with what the tool returned."""
+        from coachhud.providers import Completion, ToolCall, Usage
+
+        tool_messages = [m for m in messages if m.get("role") == "tool"]
+        if tools and not tool_messages:
+            return Completion(
+                text="",
+                tool_calls=(
+                    ToolCall(id="walk-call-1", name=self.tool, arguments={"text": TOOL_ARGUMENT}),
+                ),
+                usage=Usage(12, 1),
+                model=self.model,
+            )
+        said = str(tool_messages[-1].get("content", "")) if tool_messages else ""
+        return Completion(
+            text=f"[walk-tools] the tool answered: {said}",
+            usage=Usage(20, 8),
+            model=self.model,
+        )
+
+
+class SwapProvider:
+    """The provider slot the walk hands the pipeline, replaced for one step at a time.
+
+    Everything else stays offline through the echo provider; the tool step needs a model
+    that asks for a tool, and the pipeline must resolve it per request exactly as it does
+    a bundled local server.
+    """
+
+    def __init__(self, config: Any) -> None:
+        self.config = config
+        self.current: Any = None
+
+    def __call__(self) -> Any:
+        from coachhud.providers.echo import EchoProvider
+
+        return self.current or EchoProvider(self.config)
 
 
 @dataclass
@@ -229,11 +316,11 @@ class Walk:
         if combo.currentData() != value:
             raise WalkError(f"the keyboard selection left {combo.currentData()!r}, not {value!r}")
 
-    def wait_for(self, condition: Any, description: str) -> None:
+    def wait_for(self, condition: Any, description: str, timeout_ms: int = TIMEOUT_MS) -> None:
         """Spin the event loop until ``condition`` is true, or fail with the reason."""
         waited = 0
         while not condition():
-            if waited >= TIMEOUT_MS:
+            if waited >= timeout_ms:
                 raise WalkError(f"timed out waiting for {description}")
             self.app.processEvents()
             self.qtest.qWait(25)
@@ -534,11 +621,15 @@ class Walk:
         )
         # The confirmation of a destructive change is a modal, so the walk answers it the
         # way a user would: yes. It is the dialog boundary, not a widget under test.
+        # The provider slot: every ask resolves it, so one step can hand the pipeline a
+        # model that asks for a tool without touching the rest of the walk.
+        swap = SwapProvider(config)
         window = create_window(
             config,
             path=path,
             delivery=delivery,
             confirm=lambda title, body: True,
+            provider_factory=swap,
         )
         window.show()
         self.settle(120)
@@ -623,6 +714,8 @@ class Walk:
             "the per-request search switch turns off and on and the notes name the tool state",
             window,
         )
+
+        self.approve_a_tool_from_the_window(window, swap)
 
         # The optional accelerator and timer are extra: the page must be able to start
         # and stop continuous mode, and it must still read "Start" when it is off.
@@ -746,6 +839,121 @@ class Walk:
         self.settle(80)
         if window.config.get("delivery.coach_muted"):
             raise WalkError("clearing the box did not let the coach speak there again")
+
+    def approve_a_tool_from_the_window(self, window: Any, swap: SwapProvider) -> None:
+        """One ``ask``-policy tool call, answered twice: refused once, allowed once.
+
+        The tool is the fixture stdio server, so nothing third-party runs; the model that
+        asks for it is the walk's own provider. What the step proves is the product part:
+        the question appears, the arguments are shown, and the answer the player gives is
+        the one the pipeline acts on.
+        """
+        from coachhud.mcpclient import tool_key
+
+        fixture = ROOT / "tests" / "fixtures" / "fake_mcp_server.py"
+        if not fixture.is_file():
+            raise WalkError(f"the fixture MCP server is missing: {fixture}")
+
+        # The server is configured on its own screen, through the fields a user fills in.
+        self.open_section(window, "mcp")
+        page = window.mcp_settings
+        if not page.enabled.isChecked():
+            self.click_checkbox(page.enabled)
+        self.click(page.add_button)
+        self.type_text(page.server_field, "fixture")
+        self.type_text(page.command, sys.executable)
+        self.type_text(page.args, str(fixture))
+        if not page.enable_server.isChecked():
+            self.click_checkbox(page.enable_server)
+        self.click(window.settings_dialog.save_button)
+        self.settle(120)
+        servers = window.config.get("mcp.servers") or []
+        if "fixture" not in [str(server.get("id", "")) for server in servers]:
+            raise WalkError(f"the MCP page did not store the server: {servers!r}")
+        self.record(
+            "shell.mcp_server",
+            "mouse",
+            "the MCP page adds the fixture server, enables it and Save stores it",
+            window.settings_dialog,
+        )
+        self.click(window.settings_dialog.close_button)
+
+        # The per-request switch is on the window, so the walk turns it on by clicking it.
+        if not window.toggle_tools.isChecked():
+            self.click_checkbox(window.toggle_tools)
+        if not window.toggles()["tools"]:
+            raise WalkError("the tools switch did not turn the tool family on for the next ask")
+        swap.current = ToolCallingProvider(tool_key("fixture", "echo"))
+        try:
+            for accept in (False, True):
+                self._answer_one_tool_ask(window, accept)
+        finally:
+            # Back to the offline echo provider for the rest of the walk, and the tool
+            # family off again so no later step offers tools the fixture no longer needs.
+            swap.current = None
+            if window.toggle_tools.isChecked():
+                self.click_checkbox(window.toggle_tools)
+
+    def _answer_one_tool_ask(self, window: Any, accept: bool) -> None:
+        """Ask once and answer the approval dialog with the mouse."""
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+
+        from coachhud.ui.tool_approval import ToolApprovalDialog
+
+        shown: list[str] = []
+
+        def answer() -> None:
+            dialog = QApplication.activeModalWidget()
+            if dialog is None:
+                QTimer.singleShot(25, answer)
+                return
+            if not isinstance(dialog, ToolApprovalDialog):
+                shown.append(f"unexpected modal: {type(dialog).__name__}")
+                return
+            shown.append(dialog.arguments.toPlainText())
+            self.click(dialog.run_button if accept else dialog.deny_button)
+
+        QTimer.singleShot(25, answer)
+        self.type_text(window.question, TOOL_QUESTION)
+        self.click(window.ask_button)
+        thread = window._thread
+        if thread is None:
+            raise WalkError("the Ask button started no request for the tool step")
+        self.wait_for(
+            lambda: not thread.isRunning(),
+            "the answer to the tool question",
+            TOOL_STEP_TIMEOUT_MS,
+        )
+        if not shown:
+            raise WalkError("an ask-policy tool ran without asking the player")
+        if len(shown) != 1:
+            raise WalkError(f"the tool step saw {shown!r}")
+        if TOOL_ARGUMENT not in shown[0]:
+            raise WalkError(f"the dialog does not show the call's arguments: {shown[0]!r}")
+
+        text = window.answer.toPlainText()
+        status = window.ask_status.text()
+        if accept:
+            if TOOL_ARGUMENT not in text:
+                raise WalkError(f"the approved call did not reach the answer: {text[:90]!r}")
+            self.record(
+                "shell.tool_approve",
+                "mouse",
+                "an ask-policy tool runs once the player clicks Run once, and its output is used",
+                window,
+            )
+            return
+        if TOOL_ARGUMENT in text:
+            raise WalkError("a refused tool call ran anyway")
+        if "needs your approval" not in status:
+            raise WalkError(f"the refusal is not named in the notes: {status[:120]!r}")
+        self.record(
+            "shell.tool_deny",
+            "mouse",
+            "a refused ask-policy tool is not run and the answer says so",
+            window,
+        )
 
     def transfer_configuration(self, window: Any) -> None:
         """Export the configuration, edit the file, import it back, then reset.
