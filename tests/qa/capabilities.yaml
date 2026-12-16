@@ -692,12 +692,15 @@
     - scripts/qa-walk.py#shell.config_reset
 
 - id: capture.probe_consent_ui
-  name: The probe allowlist and its consent have a control in the window
+  name: The probe allowlist and its consent are controls in the window, and both are written
   milestone: M5
-  state: missing
-  issue: 14
+  state: works
   tests:
     - tests/test_ui_main.py::test_probing_a_window_the_user_confirmed_reports_the_line
+    - tests/test_ui_main.py::test_the_probe_allowlist_is_a_control_and_save_writes_what_it_shows
+    - tests/test_ui_main.py::test_withdrawing_the_probe_consent_is_one_click_and_is_written
+    - tests/test_probe.py::test_an_allowlist_entry_is_a_name_and_never_a_path_or_a_glob
+    - tests/test_probe.py::test_a_hand_written_allowlist_is_filtered_by_the_same_rule
 
 - id: remote.probe_linux
   name: scripts/probe-remote-linux.sh, the Linux half of the harness carve-out

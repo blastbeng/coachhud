@@ -263,8 +263,52 @@ Tool state: {notes}</translation>
         <translation>Probe capture…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Probe allowlist</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Entries that narrow the list: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} is already on the list.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>No entry: every ordinary window is offered.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>The probe offers only windows whose process name or title contains one of these entries. Leave it empty and every ordinary window that passes the filters is offered; the choice is still yours.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} is not a process name or a window title: write the name without a path or a wildcard.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Remove selected</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>{entry} was removed from the list.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>Which window should the probe read once?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>No live capture probe was confirmed on this machine yet: the first run shows the notice.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>A live capture probe was confirmed on this machine, and it is saved: every run still asks which window.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@ Tool state: {notes}</translation>
     <message>
         <source>capture.probe_none</source>
         <translation>No window to probe: open an application window on this desktop first.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Withdraw consent</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>The consent was withdrawn: the next probe shows the notice again.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Saved: the probe consent and the allowlist are in the configuration.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

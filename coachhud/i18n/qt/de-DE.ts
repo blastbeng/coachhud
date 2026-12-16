@@ -263,8 +263,52 @@ Werkzeugstatus: {notes}</translation>
         <translation>Aufnahme testen…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Probe-Allowlist</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Einträge, die die Liste einschränken: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} steht bereits in der Liste.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>Kein Eintrag: jedes gewöhnliche Fenster wird angeboten.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>Die Probe bietet nur Fenster an, deren Prozessname oder Titel einen dieser Einträge enthält. Bleibt die Liste leer, wird jedes gewöhnliche Fenster angeboten, das die Filter besteht; die Wahl bleibt trotzdem deine.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} ist kein Prozessname und kein Fenstertitel: schreibe den Namen ohne Pfad und ohne Platzhalter.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Auswahl entfernen</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>{entry} wurde aus der Liste entfernt.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>Welches Fenster soll der Test einmalig lesen?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>Auf dieser Maschine wurde noch keine Live-Aufnahmeprobe bestätigt: der erste Lauf zeigt den Hinweis.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>Auf dieser Maschine wurde eine Live-Aufnahmeprobe bestätigt, und sie ist gespeichert: jeder Lauf fragt trotzdem nach dem Fenster.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>capture.probe_none</source>
         <translation>Kein Fenster für den Test: Öffne zuerst ein Anwendungsfenster auf diesem Desktop.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Einwilligung zurückziehen</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>Die Einwilligung wurde zurückgezogen: die nächste Probe zeigt den Hinweis erneut.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Gespeichert: Einwilligung und Liste stehen in der Konfiguration.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

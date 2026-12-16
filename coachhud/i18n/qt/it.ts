@@ -263,8 +263,52 @@ Stato degli strumenti: {notes}</translation>
         <translation>Prova la cattura…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Lista del probe</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Aggiungi</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Voci che restringono la lista: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} è già nella lista.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>Nessuna voce: viene offerta ogni finestra ordinaria.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>Il probe offre solo le finestre il cui nome di processo o titolo contiene una di queste voci. Se la lasci vuota vengono offerte tutte le finestre ordinarie che superano i filtri; la scelta resta comunque tua.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} non è un nome di processo né un titolo di finestra: scrivi il nome senza percorso e senza caratteri jolly.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Rimuovi selezionata</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>{entry} è stato rimosso dalla lista.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>Quale finestra deve leggere la prova, una volta sola?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>Su questa macchina non è ancora stato confermato nessun probe di cattura live: la prima esecuzione mostra l'avviso.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>Su questa macchina è stato confermato un probe di cattura live, ed è salvato: ogni esecuzione chiede comunque quale finestra.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>capture.probe_none</source>
         <translation>Nessuna finestra da provare: apri prima una finestra applicativa su questo desktop.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Revoca il consenso</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>Il consenso è stato revocato: il prossimo probe mostra di nuovo l'avviso.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Salvato: il consenso del probe e la lista sono nella configurazione.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

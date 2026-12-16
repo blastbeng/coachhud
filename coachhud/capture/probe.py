@@ -195,6 +195,25 @@ def looks_like_game(target: Target) -> bool:
     return target.width >= 320 and target.height >= 200
 
 
+def clean_allowlist_entry(text: str) -> tuple[str, str]:
+    """Return one allowlist entry in its stored form, and the rule it breaks.
+
+    The allowlist holds process names and title substrings, matched case-insensitively
+    against the window. It is not a path and not a glob: an entry with a separator or a
+    wildcard would be stored and then match nothing for the rest of the profile's life,
+    which is a silence nobody can debug. So it is refused, with the reason the page turns
+    into a sentence, and the same rule filters a hand-written ``config.toml``.
+    """
+    value = text.strip().strip("\"'").strip()
+    if not value:
+        return "", "empty"
+    if "/" in value or "\\" in value:
+        return "", "path"
+    if any(token in value for token in ("*", "?", "[")):
+        return "", "wildcard"
+    return value, ""
+
+
 def candidates_of(
     targets: Iterable[Target],
     *,
@@ -206,7 +225,15 @@ def candidates_of(
     purpose; when it is not empty, only matching windows survive. Anti-cheat
     windows are dropped first and reported as one quiet note.
     """
-    wanted = [item.strip().casefold() for item in allowlist if item.strip()]
+    wanted = [
+        cleaned.casefold()
+        for cleaned in (clean_allowlist_entry(item)[0] for item in allowlist)
+        if cleaned
+    ]
+    # An allowlist the user wrote stays a filter even when every entry is junk: widening
+    # the list to every window because a typo was dropped would offer more than was asked
+    # for, which is the one direction a probe must never move in by itself.
+    restricting = bool(wanted) or any(str(item).strip() for item in allowlist)
     usable = filter_targets(targets, include_minimized=False)
     kept: list[Candidate] = []
     notes: list[str] = []
@@ -216,7 +243,7 @@ def candidates_of(
             notes.append(f"skipped {process}: a kernel anti-cheat owns that window")
             _LOGGER.info("capture-probe: skipping anti-cheat window %s", process)
             continue
-        if wanted:
+        if restricting:
             haystack = f"{target.process} {target.title} {target.window_class}".casefold()
             if not any(item in haystack for item in wanted):
                 continue
@@ -487,6 +514,7 @@ __all__ = [
     "ProbeError",
     "ProbeResult",
     "candidates_of",
+    "clean_allowlist_entry",
     "is_anti_cheat",
     "is_own_window",
     "is_system_window",

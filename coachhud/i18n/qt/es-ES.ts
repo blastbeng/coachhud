@@ -263,8 +263,52 @@ Estado de las herramientas: {notes}</translation>
         <translation>Probar la captura…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Lista del probe</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Añadir</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Entradas que restringen la lista: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} ya está en la lista.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>Sin entradas: se ofrece toda ventana normal.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>El probe solo ofrece las ventanas cuyo nombre de proceso o título contiene una de estas entradas. Si la dejas vacía se ofrece toda ventana normal que pase los filtros; la elección sigue siendo tuya.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} no es un nombre de proceso ni un título de ventana: escribe el nombre sin ruta y sin comodines.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Quitar la seleccionada</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>Se quitó {entry} de la lista.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>¿Qué ventana debe leer la prueba una sola vez?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>En esta máquina todavía no se confirmó ningún probe de captura en vivo: la primera ejecución muestra el aviso.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>En esta máquina se confirmó un probe de captura en vivo, y está guardado: cada ejecución sigue preguntando qué ventana.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>capture.probe_none</source>
         <translation>No hay ninguna ventana que probar: abre antes una ventana de aplicación en este escritorio.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Retirar el consentimiento</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>El consentimiento se retiró: el próximo probe vuelve a mostrar el aviso.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Guardado: el consentimiento del probe y la lista están en la configuración.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

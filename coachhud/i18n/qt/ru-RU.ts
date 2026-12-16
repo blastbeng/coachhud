@@ -263,8 +263,52 @@
         <translation>Проверить захват…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Список проб</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Записей, сужающих список: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} уже есть в списке.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>Нет записей: предлагается любое обычное окно.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>Проба предлагает только окна, в названии процесса или заголовке которых есть одна из этих записей. Если оставить список пустым, предлагается любое обычное окно, прошедшее фильтры; выбор всё равно за вами.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} — это не имя процесса и не заголовок окна: напишите имя без пути и без подстановочных знаков.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Удалить выбранное</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>{entry} удалено из списка.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>Какое окно проверить один раз?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>На этой машине живая проба захвата ещё не подтверждена: при первом запуске появится уведомление.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>На этой машине подтверждена живая проба захвата, и она сохранена: каждый запуск всё равно спрашивает, какое окно.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@
     <message>
         <source>capture.probe_none</source>
         <translation>Нет окна для проверки: сначала откройте окно приложения на этом рабочем столе.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Отозвать согласие</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>Согласие отозвано: следующая проба снова покажет уведомление.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Сохранено: согласие на пробу и список находятся в конфигурации.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

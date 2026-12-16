@@ -263,8 +263,52 @@ Estado das ferramentas: {notes}</translation>
         <translation>Testar a captura…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Lista do probe</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Adicionar</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Entradas que restringem a lista: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} já está na lista.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>Nenhuma entrada: toda janela comum é oferecida.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>O probe só oferece as janelas cujo nome de processo ou título contém uma destas entradas. Se ficar vazia, toda janela comum que passar pelos filtros é oferecida; a escolha continua sendo sua.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} não é um nome de processo nem um título de janela: escreva o nome sem caminho e sem curinga.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Remover a selecionada</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>{entry} foi removido da lista.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>Qual janela o teste deve ler uma única vez?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>Nenhum probe de captura ao vivo foi confirmado nesta máquina ainda: a primeira execução mostra o aviso.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>Nesta máquina um probe de captura ao vivo foi confirmado, e está salvo: cada execução ainda pergunta qual janela.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>capture.probe_none</source>
         <translation>Nenhuma janela para testar: abra antes uma janela de aplicativo nesta área de trabalho.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Retirar o consentimento</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>O consentimento foi retirado: o próximo probe mostra o aviso de novo.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Salvo: o consentimento do probe e a lista estão na configuração.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

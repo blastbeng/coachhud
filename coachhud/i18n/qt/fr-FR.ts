@@ -263,8 +263,52 @@
         <translation>Tester la capture…</translation>
     </message>
     <message>
+        <source>capture.probe_allowlist</source>
+        <translation>Liste du probe</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_count</source>
+        <translation>Entrées qui restreignent la liste : {count}.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_duplicate</source>
+        <translation>{entry} est déjà dans la liste.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_empty</source>
+        <translation>Aucune entrée : toute fenêtre ordinaire est proposée.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_hint</source>
+        <translation>Le probe ne propose que les fenêtres dont le nom de processus ou le titre contient l'une de ces entrées. Laisse la liste vide et toute fenêtre ordinaire qui passe les filtres est proposée ; le choix reste le tien.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_invalid</source>
+        <translation>{entry} n'est pas un nom de processus ni un titre de fenêtre : écris le nom sans chemin et sans joker.</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_remove</source>
+        <translation>Retirer la sélection</translation>
+    </message>
+    <message>
+        <source>capture.probe_allowlist_removed</source>
+        <translation>{entry} a été retiré de la liste.</translation>
+    </message>
+    <message>
         <source>capture.probe_ask</source>
         <translation>Quelle fenêtre le test doit-il lire une seule fois ?</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_off</source>
+        <translation>Aucun probe de capture en direct n'a encore été confirmé sur cette machine : la première exécution affiche l'avertissement.</translation>
+    </message>
+    <message>
+        <source>capture.probe_consent_on</source>
+        <translation>Un probe de capture en direct a été confirmé sur cette machine, et il est enregistré : chaque exécution demande encore quelle fenêtre.</translation>
     </message>
     <message>
         <source>capture.probe_hint</source>
@@ -273,6 +317,18 @@
     <message>
         <source>capture.probe_none</source>
         <translation>Aucune fenêtre à tester : ouvrez d'abord une fenêtre d'application sur ce bureau.</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoke</source>
+        <translation>Retirer le consentement</translation>
+    </message>
+    <message>
+        <source>capture.probe_revoked</source>
+        <translation>Le consentement a été retiré : le prochain probe affiche de nouveau l'avertissement.</translation>
+    </message>
+    <message>
+        <source>capture.probe_saved</source>
+        <translation>Enregistré : le consentement du probe et la liste sont dans la configuration.</translation>
     </message>
     <message>
         <source>capture.probe_title</source>

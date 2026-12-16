@@ -66,6 +66,7 @@ from coachhud.ui.local_model_page import LocalModelPage
 from coachhud.ui.log_panel import LogPanel
 from coachhud.ui.mcp_settings import MCPSettings
 from coachhud.ui.memory_settings import MemoryBrowser, MemorySettings
+from coachhud.ui.probe_allowlist import ProbeSettings
 from coachhud.ui.profiles_page import ProfilesPage
 from coachhud.ui.prompt_editor import PromptEditor
 from coachhud.ui.provider_settings import ProviderSettings
@@ -993,6 +994,14 @@ class MainWindow(QWidget):
             parent=self,
             theme=resolve_theme(str(self.config.get("app.theme", "") or ""))[0],
         )
+        # The allowlist and the consent are the two saved settings the probe reads, so the
+        # page that offers the probe is the page that shows them.
+        self.probe_settings = ProbeSettings(
+            self.config,
+            translator=self.translator,
+            parent=self,
+        )
+        self.probe_settings.consent_changed.connect(self.persist_probe_state)
         capture_page = self._build_capture_page()
 
         self.overlay_form = SettingsForm(
@@ -1168,6 +1177,7 @@ class MainWindow(QWidget):
             self.capture_form,
             self.capture_identity_form,
             self.redaction_editor,
+            self.probe_settings,
             self.overlay_form,
             self.popup_form,
             self.voice_form,
@@ -1217,6 +1227,15 @@ class MainWindow(QWidget):
         attach_body.addWidget(attach_title)
         attach_body.addWidget(attach_hint)
         attach_body.addLayout(attach_actions)
+        probe_title = QLabel(self.translator.text("capture.probe_allowlist"), attach_card)
+        probe_title.setProperty("role", "muted")
+        probe_hint = QLabel(self.translator.text("capture.probe_allowlist_hint"), attach_card)
+        probe_hint.setWordWrap(True)
+        probe_hint.setProperty("role", "muted")
+        attach_body.addWidget(probe_title)
+        attach_body.addWidget(probe_hint)
+        self.probe_settings.setMaximumWidth(640)
+        attach_body.addWidget(self.probe_settings)
 
         quality_card = QFrame(page)
         quality_card.setObjectName("card")
@@ -1933,10 +1952,32 @@ class MainWindow(QWidget):
             consented=True,
         )
         self.config.set("capture.probe_consent", True)
+        self.persist_probe_state()
         self._report_capture(result.line())
         self._log.info("capture probe: %s", result.line())
         self.refresh_state()
         return result
+
+    def persist_probe_state(self, granted: bool = True) -> bool:
+        """Write the probe consent and the allowlist the page now shows.
+
+        Consent is a state, not a pending edit: the confirmation just happened, and a
+        window that kept it in memory would ask the same question on the next start while
+        the documentation promised it had been stored. Both keys are written together,
+        because they are what ``--doctor`` and ``run_probe`` read.
+        """
+        self.probe_settings.apply_to_config(self.config)
+        try:
+            saved = self.config.save(self.path)
+        except (ConfigError, OSError) as exc:
+            self.probe_settings.status.setText(self.translator.text("save.failed", detail=str(exc)))
+            self._log.error("probe consent not saved: %s", exc)
+            return False
+        self._log.info("probe consent %s, saved to %s", granted, saved)
+        if granted:
+            # A withdrawal already said what it did; a grant says where it was stored.
+            self.probe_settings.status.setText(self.translator.text("capture.probe_saved"))
+        return True
 
     def detach_window(self) -> Config:
         """Forget the attached window; nothing is captured until another is picked."""

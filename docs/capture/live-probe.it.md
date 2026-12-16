@@ -39,6 +39,13 @@ titolo e vengono offerte solo le finestre corrispondenti. Lasciandola vuota veng
 tutte le finestre applicative ordinarie che hanno passato i filtri qui sopra, e la scelta resta
 tua.
 
+La pagina Finestra tiene quella lista come elenco a cui aggiungi e da cui togli con il mouse, e
+rifiuta una voce che è un percorso (`/usr/bin/xterm`, `C:\Windows\notepad.exe`) o un carattere
+jolly (`note*`): verrebbero salvate e poi non corrisponderebbero a nulla per tutta la vita del
+profilo. Una voce con i due punti va bene — i titoli dei giochi li usano. Un `config.toml`
+scritto a mano passa dalla stessa regola, e una lista che resta senza voci utilizzabili resta un
+filtro che non offre nulla invece di allargarsi da sola a ogni finestra.
+
 Limite onesto: la prova vede il proprietario di una finestra, non un driver caricato. Un gioco
 che non mostra mai un processo di anti-cheat non è distinguibile a questo livello da un gioco
 che non ne ha, quindi le regole del fair play valgono comunque per te: prova un gioco
@@ -183,7 +190,10 @@ reale. Registra che l'hai letto con:
 coachhud --set capture.probe_consent=true
 ```
 
-La pagina Finestra salva lo stesso flag quando confermi lì una prova. È una presa d'atto, non
-una licenza a catturare da sola: ogni esecuzione richiede comunque una finestra che hai
+La pagina Finestra salva lo stesso flag quando confermi lì una prova, e lo scrive subito invece
+che al prossimo Salva: l'esecuzione che ha dato il consenso è quella che lo registra. La stessa
+pagina mostra lo stato a parole, offre **Revoca il consenso** con un clic e scrive la revoca
+allo stesso modo — la prova successiva mostra di nuovo l'avviso. Il consenso è una presa d'atto,
+non una licenza a catturare da sola: ogni esecuzione richiede comunque una finestra che hai
 nominato. `coachhud --doctor` riporta la presa d'atto e l'allowlist che applicherebbe, così una
 domanda di supporto su una prova parte dalla stessa riga che hai già.

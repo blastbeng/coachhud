@@ -476,6 +476,9 @@ def test_probing_a_window_the_user_confirmed_reports_the_line(app, tmp_path, mon
     assert seen["window"] == GAME.handle
     assert window.capture_status.text() == "capture-probe: PASS (window: PathOfExileSteam.exe)"
     assert window.config.get("capture.probe_consent") is True
+    # Consent is a state, not a pending edit: the run that granted it also wrote it, so the
+    # documentation's promise that the page stores the flag is now true.
+    assert load(tmp_path / "config.toml").get("capture.probe_consent") is True
 
 
 def test_cancelling_the_probe_dialog_captures_nothing(app, tmp_path, monkeypatch) -> None:
@@ -492,6 +495,68 @@ def test_cancelling_the_probe_dialog_captures_nothing(app, tmp_path, monkeypatch
     )
     assert window.probe_capture() is None
     assert called == []
+
+
+def test_the_probe_allowlist_is_a_control_and_save_writes_what_it_shows(app, tmp_path) -> None:
+    """The allowlist used to be a TOML edit only: typing in the page is the whole point."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window = make_window(tmp_path)
+    page = window.probe_settings
+    assert page.entries() == ()
+    assert page.status.text() == "No entry: every ordinary window is offered."
+
+    QTest.keyClicks(page.input, "notepad")
+    QTest.mouseClick(page.add_button, Qt.MouseButton.LeftButton)
+    assert page.entries() == ("notepad",)
+    assert page.status.text() == "Entries that narrow the list: 1."
+
+    # A path is refused where it is typed, with the sentence that says what to write.
+    QTest.keyClicks(page.input, "/usr/bin/xterm")
+    QTest.mouseClick(page.add_button, Qt.MouseButton.LeftButton)
+    assert page.entries() == ("notepad",)
+    assert "/usr/bin/xterm" in page.status.text()
+
+    # The same entry twice is one entry, not two.
+    QTest.keyClicks(page.input, "Notepad")
+    QTest.mouseClick(page.add_button, Qt.MouseButton.LeftButton)
+    assert page.entries() == ("notepad",)
+    assert "Notepad" in page.status.text()
+
+    assert window.save() is not None
+    assert load(tmp_path / "config.toml").get("capture.probe_allowlist") == ["notepad"]
+
+    page.list.setCurrentRow(0)
+    QTest.mouseClick(page.remove_button, Qt.MouseButton.LeftButton)
+    assert page.entries() == ()
+    assert "notepad" in page.status.text()
+    window.save()
+    assert load(tmp_path / "config.toml").get("capture.probe_allowlist") == []
+
+
+def test_withdrawing_the_probe_consent_is_one_click_and_is_written(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window = make_window(tmp_path)
+    page = window.probe_settings
+    assert page.revoke_button.isEnabled() is False
+    assert page.consent.text().startswith("No live capture probe was confirmed")
+
+    window.config.set("capture.probe_consent", True)
+    page.load_from_config(window.config)
+    assert page.revoke_button.isEnabled() is True
+    assert page.consent.text().startswith("A live capture probe was confirmed")
+
+    QTest.mouseClick(page.revoke_button, Qt.MouseButton.LeftButton)
+
+    assert window.config.get("capture.probe_consent") is False
+    assert page.revoke_button.isEnabled() is False
+    assert page.status.text() == (
+        "The consent was withdrawn: the next probe shows the notice again."
+    )
+    assert load(tmp_path / "config.toml").get("capture.probe_consent") is False
 
 
 def test_the_memory_tab_shows_what_was_stored(app, tmp_path) -> None:

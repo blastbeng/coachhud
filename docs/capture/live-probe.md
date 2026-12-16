@@ -37,6 +37,13 @@ and drops:
 it and only matching windows are offered. Leaving it empty offers every ordinary application
 window that passed the filters above, and the choice is still yours.
 
+The Window page holds that allowlist as a list you add to and remove from with the mouse, and
+it refuses an entry that is a path (`/usr/bin/xterm`, `C:\Windows\notepad.exe`) or a wildcard
+(`note*`): those would be stored and then match nothing for the rest of the profile's life. An
+entry with a colon is fine — game titles use them. A hand-written `config.toml` goes through
+the same rule, and an allowlist that survives with no usable entry stays a filter that offers
+nothing rather than widening to every window on its own.
+
 Honest limit: the probe sees a window owner, not a loaded driver. A game that never shows an
 anti-cheat process cannot be told apart from a game without one at this level, so the fair-play
 rules still apply to you: probe a single-player game, and read [Fair play](../fair-play.md).
@@ -179,7 +186,10 @@ that you read it with:
 coachhud --set capture.probe_consent=true
 ```
 
-The Window page stores the same flag when you confirm a probe there. It is an
-acknowledgement, not a licence to capture by itself: every run still needs a window you named.
+The Window page stores the same flag when you confirm a probe there, and it writes it at once
+rather than on the next Save: the run that granted the consent is the run that records it. The
+same page shows the state in words, offers **Withdraw consent** in one click, and writes the
+withdrawal the same way — the next probe shows the notice again. Consent is an acknowledgement,
+not a licence to capture by itself: every run still needs a window you named.
 `coachhud --doctor` reports the acknowledgement and the allowlist it would apply, so a support
 question about a probe starts from the same line you already have.

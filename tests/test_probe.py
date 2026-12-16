@@ -16,6 +16,7 @@ from coachhud.capture.probe import (
     ANTI_CHEAT_PROCESSES,
     Candidate,
     candidates_of,
+    clean_allowlist_entry,
     is_anti_cheat,
     looks_like_game,
     pick_candidate,
@@ -121,6 +122,32 @@ def test_an_allowlist_narrows_the_candidates_to_what_the_user_chose() -> None:
     assert [candidate.target.handle for candidate in candidates] == [GAME.handle]
     candidates, _ = candidates_of([GAME, other], allowlist=["Code"])
     assert [candidate.target.handle for candidate in candidates] == [other.handle]
+
+
+def test_an_allowlist_entry_is_a_name_and_never_a_path_or_a_glob() -> None:
+    """The page refuses junk at entry time, so a typo cannot silence the probe for months."""
+    assert clean_allowlist_entry("notepad") == ("notepad", "")
+    assert clean_allowlist_entry("  Path of Exile 2  ") == ("Path of Exile 2", "")
+    assert clean_allowlist_entry('"xterm"') == ("xterm", "")
+    assert clean_allowlist_entry("POE 2: Act 2") == ("POE 2: Act 2", "")
+    assert clean_allowlist_entry("") == ("", "empty")
+    assert clean_allowlist_entry("   ") == ("", "empty")
+    assert clean_allowlist_entry("/usr/bin/xterm") == ("", "path")
+    assert clean_allowlist_entry("C:\\Windows\\notepad.exe") == ("", "path")
+    assert clean_allowlist_entry("note*") == ("", "wildcard")
+    assert clean_allowlist_entry("note?") == ("", "wildcard")
+    assert clean_allowlist_entry("[A]rena") == ("", "wildcard")
+
+
+def test_a_hand_written_allowlist_is_filtered_by_the_same_rule() -> None:
+    """A wildcard in config.toml used to match nothing in silence; it is ignored, not obeyed."""
+    other = Target(handle="fake:3001", title="Editor", process="code", width=900, height=700)
+    candidates, _ = candidates_of([GAME, other], allowlist=["*"])
+    assert candidates == []
+    candidates, _ = candidates_of([GAME, other], allowlist=["/usr/bin/fakegame"])
+    assert candidates == []
+    candidates, _ = candidates_of([GAME, other], allowlist=["fakegame"])
+    assert [candidate.target.handle for candidate in candidates] == [GAME.handle]
 
 
 def test_pick_candidate_by_handle_first_then_substring() -> None:

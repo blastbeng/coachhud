@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The probe allowlist and its consent are controls.** `capture.probe_allowlist` could only be
+  edited by hand in `config.toml`, and the consent could only ever be turned *on* — in memory, so
+  the next start asked again while the documentation said the page had stored it. The Window page
+  now lists the allowlist with **Add** / **Remove selected**, refuses a path or a wildcard where it
+  is typed, shows the consent as a state and writes both keys the moment they change, with
+  **Withdraw consent** in one click. A hand-written allowlist goes through the same rule, and one
+  that survives with no usable entry stays a filter that offers nothing instead of widening to
+  every window. Closes #14.
 - **`llamacpp.binary.update` drives a real update.** The policy was stored and never acted on.
   `--llamacpp update` now opens with a check — it compares the published build with the one on
   disk, prints the answer and exits `3` when the build is already current — and the Local model page
