@@ -182,6 +182,7 @@ device_policy = "auto"
 device_index = -1
 tensor_split = []
 vram_headroom_mb = 2048
+coexistence = true
 port = 0
 startup_timeout_s = 60
 idle_unload_s = 0

@@ -163,13 +163,21 @@ def test_windows_capture_converts_a_frame_and_stops_the_session() -> None:
     assert stopped == ["stopped"]
 
 
-def test_windows_capture_times_out_with_a_useful_message() -> None:
+def test_windows_capture_times_out_with_a_message_that_names_the_window() -> None:
+    """A grab that produced no frame says which window and how long it waited.
+
+    The cause is no longer guessed from the wording: a minimized window and an exclusive
+    fullscreen one are typed by the backend from the real geometry (``failed_grab_error``),
+    and this fake handle is neither, so what remains is the honest generic sentence.
+    """
     grabber = WindowsCaptureGrabber(
         TARGET, timeout_s=0.01, capture_factory=lambda _target: _FakeCapture(None, [])
     )
     with pytest.raises(CaptureError) as error:
         grabber.grab()
-    assert "exclusive fullscreen" in str(error.value)
+    message = str(error.value)
+    assert "no frame from 'Game'" in message
+    assert "0.0s" in message
 
 
 def test_windows_capture_needs_a_target() -> None:

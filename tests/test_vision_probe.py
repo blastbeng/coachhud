@@ -1,0 +1,231 @@
+"""An unknown vision capability is probed once at activation, with a generated image.
+
+The clause is ``vision: no`` is a typed error, ``unknown`` is *probed once, then decided*.
+These tests pin the three verdicts, the fact that the image which travels is a tiny
+generated PNG and never a screenshot, that a failed probe caches nothing, and that the
+answer is remembered per provider and model so the pipeline asks exactly once.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+
+import httpx
+import pytest
+
+from coachhud.config import Config
+from coachhud.pipeline import Pipeline
+from coachhud.providers import Capabilities, Completion, ProviderConfigError, Usage
+from coachhud.providers.registry import create
+from coachhud.providers.transport import HttpTransport
+from coachhud.providers.vision import (
+    PROBE_PROMPT,
+    cached_vision,
+    ensure_vision,
+    probe_image,
+    probe_vision,
+    remember_vision,
+    vision_key,
+)
+
+KEY = vision_key("openai-compatible", "custom-model")
+
+
+def custom_config(**overrides: object) -> Config:
+    """Return a configuration for the one catalog row whose vision state is ``unknown``."""
+    config = Config.defaults()
+    config.data["provider"]["id"] = "openai-compatible"
+    config.data["provider"]["api_key"] = "test-key-not-real"
+    config.data["provider"]["model"] = "custom-model"
+    for key, value in overrides.items():
+        config.data["provider"][key] = value
+    return config
+
+
+def transport(
+    response: httpx.Response, *, seen: dict | None = None, calls: list | None = None
+) -> HttpTransport:
+    """Return a transport that answers with ``response`` and records the request body."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen["url"] = str(request.url)
+            seen["body"] = json.loads(request.content)
+        if calls is not None:
+            calls.append(request)
+        return response
+
+    return HttpTransport(httpx.Client(transport=httpx.MockTransport(handler)), jitter=lambda: 0.0)
+
+
+def chat_response(text: str = "red") -> dict:
+    return {
+        "model": "custom-model",
+        "choices": [{"message": {"content": text}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 9, "completion_tokens": 1},
+    }
+
+
+# --------------------------------------------------------------- the probe itself
+def test_the_probe_image_is_a_tiny_generated_png_and_not_a_screenshot() -> None:
+    from PIL import Image
+
+    payload = probe_image()
+    assert payload.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(payload) < 2_000
+    assert Image.open(io.BytesIO(payload)).size == (8, 8)
+
+
+def test_the_cache_key_names_the_provider_and_the_model() -> None:
+    assert vision_key("openai", "gpt-4o-mini") == "openai:gpt-4o-mini"
+    assert vision_key("openai", "gpt-4o") != vision_key("openai", "gpt-4o-mini")
+
+
+def test_a_model_that_answers_the_image_is_vision_yes_and_the_image_really_travelled() -> None:
+    seen: dict = {}
+    provider = create(custom_config(), transport=transport(httpx.Response(200, json=chat_response()), seen=seen))
+
+    state, detail = probe_vision(provider)
+
+    assert (state, detail) == ("yes", "")
+    message = seen["body"]["messages"][0]
+    assert message["content"][0]["type"] == "image_url"
+    assert message["content"][0]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert message["content"][1]["text"] == PROBE_PROMPT
+
+
+def test_an_answer_that_refuses_the_image_is_vision_no() -> None:
+    refusal = {"error": {"message": "This model does not support image input"}}
+    provider = create(custom_config(), transport=transport(httpx.Response(400, json=refusal)))
+
+    state, detail = probe_vision(provider)
+
+    assert state == "no"
+    assert "image" in detail.lower()
+
+
+def test_an_unrelated_failure_is_unknown_and_never_a_text_only_verdict() -> None:
+    provider = create(
+        custom_config(),
+        transport=transport(httpx.Response(401, json={"error": {"message": "invalid api key"}})),
+    )
+
+    state, _detail = probe_vision(provider)
+
+    assert state == "unknown"
+
+
+def test_a_provider_without_a_complete_call_is_unknown() -> None:
+    state, detail = probe_vision(object())
+    assert state == "unknown"
+    assert "complete" in detail
+
+
+# -------------------------------------------------------------------- the store
+def test_a_verdict_is_remembered_and_an_unknown_is_never_stored() -> None:
+    config = custom_config()
+    assert cached_vision(config, KEY) == "unknown"
+
+    remember_vision(config, KEY, "no")
+    assert cached_vision(config, KEY) == "no"
+
+    remember_vision(config, KEY, "unknown")
+    assert cached_vision(config, KEY) == "no"
+
+    remember_vision(config, vision_key("openai-compatible", "other"), "yes")
+    assert cached_vision(config, KEY) == "no"
+    assert cached_vision(config, vision_key("openai-compatible", "other")) == "yes"
+
+
+def test_a_remembered_verdict_outranks_the_unknown_capability() -> None:
+    config = custom_config()
+    config.set("provider.vision_probed", {KEY: "no"})
+
+    provider = create(config, transport=transport(httpx.Response(200, json=chat_response())))
+
+    assert provider.capabilities.vision == "no"
+    assert provider.text_only is True
+
+
+# ------------------------------------------------------ the activation chokepoint
+class ScriptedVisionProvider:
+    """A provider whose capability the catalog left open and that answers on demand."""
+
+    id = "openai-compatible"
+    model = "custom-model"
+    label = "Custom model"
+    text_only = False
+
+    def __init__(self, *, vision: str = "unknown", refuses_images: bool = False) -> None:
+        self.capabilities = Capabilities(vision=vision, streaming="native", embeddings="unknown")
+        self.refuses_images = refuses_images
+        self.calls: list[list] = []
+
+    def complete(self, messages, images=None, tools=None, params=None):
+        self.calls.append(list(images or []))
+        if self.refuses_images:
+            from coachhud.providers import ProviderRequestError
+
+            raise ProviderRequestError("400: does not support image input")
+        return Completion(text="red", usage=Usage(5, 1), latency_ms=1, model="custom-model")
+
+
+def test_a_text_only_model_is_refused_at_activation_before_any_request() -> None:
+    provider = ScriptedVisionProvider(vision="no")
+
+    with pytest.raises(ProviderConfigError) as error:
+        ensure_vision(custom_config(), provider)
+
+    assert "image" in str(error.value)
+    assert provider.calls == []
+
+
+def test_a_confirmed_capability_costs_no_probe() -> None:
+    provider = ScriptedVisionProvider(vision="yes")
+    assert ensure_vision(custom_config(), provider) == "yes"
+    assert provider.calls == []
+
+
+def test_an_unknown_capability_is_probed_once_and_the_answer_is_kept() -> None:
+    config = custom_config()
+    provider = ScriptedVisionProvider()
+
+    assert ensure_vision(config, provider) == "yes"
+    assert len(provider.calls) == 1
+    assert cached_vision(config, KEY) == "yes"
+
+    # The second activation of the same provider and model reads the stored verdict and
+    # sends nothing: the probe is a fact about the model, not a per-request handshake.
+    assert ensure_vision(config, ScriptedVisionProvider()) == "yes"
+
+
+def test_a_probe_that_says_no_refuses_activation_and_is_remembered() -> None:
+    config = custom_config()
+
+    with pytest.raises(ProviderConfigError):
+        ensure_vision(config, ScriptedVisionProvider(refuses_images=True))
+
+    assert cached_vision(config, KEY) == "no"
+
+
+def test_the_pipeline_probes_at_activation_and_never_on_a_second_request() -> None:
+    config = custom_config()
+    provider = ScriptedVisionProvider()
+    pipeline = Pipeline(config, provider_factory=lambda: provider)
+
+    assert pipeline.provider is provider
+    assert len(provider.calls) == 1
+    assert provider.calls[0], "the probe must carry the generated image"
+
+    pipeline.reset_provider()
+    assert pipeline.provider is provider
+    assert len(provider.calls) == 1
+
+
+def test_the_pipeline_refuses_a_text_only_model_with_a_typed_error() -> None:
+    config = custom_config()
+    pipeline = Pipeline(config, provider_factory=lambda: ScriptedVisionProvider(vision="no"))
+
+    with pytest.raises(ProviderConfigError):
+        _ = pipeline.provider

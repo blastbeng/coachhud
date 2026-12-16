@@ -99,9 +99,12 @@ def test_every_map_of_strings_is_owned_by_a_dedicated_screen(app) -> None:
         for field in section.fields
         if field.kind == "map_str"
     }
-    # One entry today; a second one needs a screen of its own, and this assertion is the
-    # place where that decision gets made instead of a generic line edit appearing.
-    assert tables == {("delivery", "tts_voices")}
+    # A table that a user edits needs a screen of its own, and this assertion is the place
+    # where that decision gets made instead of a generic line edit appearing.
+    # `provider.vision_probed` is the one exception and it is not a knob: it is the cache
+    # the activation probe writes (``provider:model`` → yes/no), so a screen to edit it would
+    # be a screen for state nobody should type. Its own gate is the probe test suite.
+    assert tables == {("delivery", "tts_voices"), ("provider", "vision_probed")}
 
     config = Config.defaults()
     config.set("delivery.tts_voices", {"it": "Alice"})
