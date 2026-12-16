@@ -44,7 +44,9 @@ profile with its game name, its `context` flag and which one is active, and it c
 - create a profile from a name (`a-z`, `0-9`, `-`, `_`; the game name is optional and follows the
   name until you change it);
 - rename one (the `default` profile cannot be renamed — it is the fallback every unknown name
-  resolves to);
+  resolves to). A rename moves the profile's memory and its learned facts to the new key with one
+  line in the log, because the game namespace *is* the profile id: see
+  [Memory](memory/index.md) and [Learning](learning/index.md);
 - remove one (the `default` profile and the active profile cannot be removed; deleting another
   profile never changes what is captured);
 - set `context` to `singleplayer` or `online` — picking `online` first asks for confirmation and

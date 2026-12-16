@@ -122,8 +122,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--game",
-        metavar="NAME",
-        help="with --learned: read the facts of this game instead of the active profile's",
+        metavar="ID",
+        help="with --learned: read the facts of that profile id instead of the active one",
     )
     parser.add_argument(
         "--dump-theme",
@@ -537,10 +537,12 @@ def _print_triggers(config: Config) -> int:
 
 
 def _print_learned(config: Config, game: str | None = None) -> int:
-    """Print the facts the coach learned for this game and this session.
+    """Print the facts the coach learned for this profile and this session.
 
     The list is meant to be read by the player: what was learned, from which source, how
-    old it is. Learning off is a skip with the reason, never an error.
+    old it is. The game namespace is the profile id, so ``--game`` names a profile and
+    the session facts of the running app are not reachable from another process.
+    Learning off is a skip with the reason, never an error.
     """
     from coachhud.memory import FactStore, learning_enabled
 
@@ -549,7 +551,17 @@ def _print_learned(config: Config, game: str | None = None) -> int:
             "learning is disabled in this configuration (learning.enabled = false)", file=sys.stderr
         )
         return EXIT_PENDING
-    store = FactStore(config, game=game)
+    if game:
+        available = ", ".join(sorted(config.profiles())) or "none"
+        if game not in config.profiles():
+            print(
+                f"no profile {game!r}: a game's facts are keyed by its profile id "
+                f"(available: {available})",
+                file=sys.stderr,
+            )
+            return EXIT_GATE_FAILED
+        config.activate_profile(game)
+    store = FactStore(config)
     try:
         print(store.describe())
         facts = store.facts()

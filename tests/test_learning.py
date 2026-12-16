@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from coachhud.capture import FakeGrabber
-from coachhud.cli import EXIT_OK, EXIT_PENDING, main
+from coachhud.cli import EXIT_GATE_FAILED, EXIT_OK, EXIT_PENDING, main
 from coachhud.config import Config, load
 from coachhud.memory import FactError, FactStore, learning_enabled, ownership_of
 from coachhud.memory.facts import OWNERSHIP_KEY, SCOPE_GAME, SCOPE_SESSION
@@ -299,12 +299,17 @@ def test_the_correction_survives_a_restart_inside_the_same_game(tmp_path) -> Non
 
 
 def test_a_fact_never_leaks_into_another_game(tmp_path) -> None:
+    """The namespace is the profile id, so another game is another profile — not a label."""
     config = make_config(tmp_path)
-    first = FactStore(config, game="Path of Exile 2")
+    config.set("profiles.other.game", "Another Game")
+    first = FactStore(config)
     first.correct_ownership("minions", "mine")
+    assert first.game_key() == "default"
     first.close()
 
-    other = FactStore(config, game="Another Game")
+    config.activate_profile("other")
+    other = FactStore(config)
+    assert other.game_key() == "other"
     assert other.facts() == []
     assert other.render() == ""
     other.close()
@@ -435,6 +440,31 @@ def test_the_cli_lists_what_the_coach_learned(tmp_path, capsys) -> None:
     assert "entity.ownership:minions" in output
     assert "mine" in output
     assert "user-corrected" in output
+
+
+def test_the_cli_reads_the_facts_of_the_profile_it_is_given(tmp_path, capsys) -> None:
+    """``--game`` names a profile id: the namespace is the profile, not a label."""
+    config = make_config(tmp_path)
+    config.set("profiles.other.game", "Another Game")
+    path = config.save(tmp_path / "config.toml")
+    mine = FactStore(load(path))
+    mine.correct_ownership("minions", "mine")
+    mine.close()
+
+    assert main(["--config", str(path), "--learned", "--game", "other"]) == EXIT_OK
+    assert "nothing learned yet" in capsys.readouterr().out
+    assert main(["--config", str(path), "--learned", "--game", "default"]) == EXIT_OK
+    assert "entity.ownership:minions" in capsys.readouterr().out
+
+
+def test_the_cli_refuses_a_game_that_is_not_a_profile(tmp_path, capsys) -> None:
+    config = make_config(tmp_path)
+    path = config.save(tmp_path / "config.toml")
+
+    assert (
+        main(["--config", str(path), "--learned", "--game", "Path of Exile 2"]) == EXIT_GATE_FAILED
+    )
+    assert "keyed by its profile id" in capsys.readouterr().err
 
 
 def test_the_cli_reports_learning_off_as_a_skip(tmp_path, capsys) -> None:

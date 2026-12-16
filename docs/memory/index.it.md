@@ -46,16 +46,27 @@ export COACH_CHROMA_URL="http://<chroma-url>:8000"
 
 | Collezione | Contiene | Richiamata |
 | --- | --- | --- |
-| `game:<gioco>` | le lezioni che hai insegnato al coach su quel gioco | sempre, a ogni richiesta |
+| `game:<id-profilo>` | le lezioni che hai insegnato al coach su quel gioco | sempre, a ogni richiesta |
 | `session:<profilo>:<esecuzione>` | i consigli già dati in questa sessione | sempre, a ogni richiesta |
 | `global` | preferenze valide ovunque | quando è elencata |
-| `profile` | quello che il modello ha imparato sul gioco attivo (alias di `profile:<nome>`) | quando è elencata |
 
 Le prime due non sono configurazione: sono la memoria del coach di *questo gioco* e di *questa
 sessione*, quindi vengono lette a ogni richiesta e messe per prime. `memory.collections` decide le
 collezioni extra richiamate insieme a loro. `memory.weights` porta una collezione sopra un'altra
-(`global=1.5`, `profile=0.8`); una collezione non elencata vale 1.0 e un peso 0 la toglie
+(`global=1.5`, `game=0.8`); una collezione non elencata vale 1.0 e un peso 0 la toglie
 dall'ordinamento.
+
+L'`<id-profilo>` è la chiave del profilo, non il nome del gioco. È questo che tiene separati due
+profili dello stesso titolo — "Path of Exile 2 — mischia" e "Path of Exile 2 — incantatore" sono
+due namespace, quindi una correzione fatta in uno non è un fatto dell'altro — e il nome del gioco
+resta un'etichetta che puoi cambiare senza toccare ciò che il coach ha imparato. Rinominare un
+profilo sposta memoria e fatti imparati sulla nuova chiave, con una riga nel log.
+
+Due chiavi delle release precedenti vengono lette una volta e poi mai più scritte:
+`profile:<nome>` (prima della 1.26) e `game:<nome-gioco>` (fino alla 1.26). Le loro voci sono
+spostate in `game:<id-profilo>` alla prima apertura dello store e il log dice quante. `profile` e
+`game` restano accettate come alias ovunque si scriva un nome di collezione, così uno script o un
+export vecchio continua a funzionare.
 
 ## Il coach impara dalla sessione
 
@@ -66,7 +77,7 @@ Insegnarglielo una volta lo risolve per sempre:
 1. Scrivi la correzione in **Insegna al coach** sotto la risposta — "quelle quattro creature
    piccole intorno a me sono i miei minion" — e premi il pulsante (o Invio).
 2. Diventa un fatto imparato per questo gioco e, con la memoria attiva, anche una nota in
-   `game:<gioco>`, con il prefisso *The player told you, about …*, redatta e deduplicata sul
+   `game:<id-profilo>`, con il prefisso *The player told you, about …*, redatta e deduplicata sul
    contenuto.
 3. Dalla richiesta successiva il fatto viene iniettato **ogni volta** nel blocco `{{learned}}`,
    senza aspettare di essere simile alla domanda, e un consiglio che lo contraddice viene
@@ -90,7 +101,7 @@ gioco come ogni altra voce.
 | `memory.db_path` | vuoto | file del database; vuoto usa la cartella dati |
 | `memory.top_k` | `5` | memorie iniettate per richiesta |
 | `memory.min_similarity` | `0.2` | soglia di somiglianza per un risultato |
-| `memory.collections` | `["global", "profile"]` | collezioni richiamate |
+| `memory.collections` | `["global", "game"]` | collezioni richiamate |
 | `memory.weights` | `[]` | ordinamento `nome=peso` |
 | `memory.max_entries` | `5000` | tetto per collezione, le più vecchie escono |
 | `memory.ttl_days` | `30` | elimina le voci più vecchie; 0 le tiene |
@@ -102,7 +113,7 @@ gioco come ogni altra voce.
 La scheda Memoria modifica le stesse chiavi e aggiunge un browser su ciò che è salvato: filtra per
 testo, cambia collezione, elimina una voce o tutte, cancella tutto, esporta e importa JSON, più un
 indicatore di dimensione. "Cosa il modello ha ricordato di questo gioco" è quel browser con la
-collezione `profile` selezionata.
+collezione `game` selezionata.
 
 ### Il limite di 30 giorni, e perché un aggiornamento non cancella alle tue spalle
 

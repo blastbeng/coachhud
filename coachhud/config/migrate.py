@@ -90,11 +90,43 @@ def _v3_to_v4(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _v4_to_v5(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 5 = the recalled game collection is ``game``, not ``profile``.
+
+    Until 1.26 the recalled collections named the active profile's notes ``profile``,
+    which is the legacy ``profile:<name>`` key: the blueprint allows one naming only —
+    ``global``, ``game:<profile-id>`` and ``session``. The alias is still accepted when a
+    file, an export or a script names it, and it resolves to the game collection, but it
+    is never written again; this migration rewrites the stored value so a dump has one
+    spelling.
+    """
+    memory = raw.get("memory")
+    if not isinstance(memory, dict):
+        return raw
+    collections = memory.get("collections")
+    if isinstance(collections, list):
+        memory["collections"] = [
+            "game" if str(name).strip() == "profile" else name for name in collections
+        ]
+    weights = memory.get("weights")
+    if isinstance(weights, list):
+        rewritten: list[str] = []
+        for entry in weights:
+            name, separator, value = str(entry).partition("=")
+            if separator and name.strip() == "profile":
+                rewritten.append(f"game={value}")
+            else:
+                rewritten.append(str(entry))
+        memory["weights"] = rewritten
+    return raw
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     0: _v0_to_v1,
     1: _v1_to_v2,
     2: _v2_to_v3,
     3: _v3_to_v4,
+    4: _v4_to_v5,
 }
 
 

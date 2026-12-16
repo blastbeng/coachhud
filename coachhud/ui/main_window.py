@@ -637,6 +637,37 @@ class MainWindow(QWidget):
         self.profile_combo.blockSignals(False)
         return rows
 
+    def move_profile_knowledge(self, old: str, new: str) -> int:
+        """Move the memory and the learned facts to a renamed profile's new key.
+
+        The game namespace is the profile id, so a rename is a new namespace: without
+        this move the lessons the player taught would stay under the old key and never
+        be read again. Both stores are opened on their own, so a backend that is off or
+        unavailable leaves the rename intact and only the log line behind.
+        """
+        from coachhud.memory import FactStore, MemoryError
+
+        moved = 0
+        try:
+            store = (self._memory_store_factory or (lambda: MemoryStore(self.config)))()
+            try:
+                moved += store.move_game(old, new)
+            finally:
+                store.close()
+        except (MemoryError, OSError) as exc:
+            self._log.info("the memory of %r was not moved to %r: %s", old, new, exc)
+        try:
+            facts = FactStore(self.config)
+            try:
+                moved += facts.move_game(old, new)
+            finally:
+                facts.close()
+        except (OSError, ValueError) as exc:
+            self._log.info("the facts of %r were not moved to %r: %s", old, new, exc)
+        if moved:
+            self._log.info("%d entries of %r now live under %r", moved, old, new)
+        return moved
+
     def switch_profile(self, name: str) -> str:
         """Make a profile active, persist it and re-apply the configuration to the window.
 
@@ -934,6 +965,7 @@ class MainWindow(QWidget):
         )
         self.profiles_page.changed.connect(self.refresh_config_preview)
         self.profiles_page.switchRequested.connect(self.switch_profile)
+        self.profiles_page.renamed.connect(self.move_profile_knowledge)
 
         self.prompt_editor = PromptEditor(
             self.config, translator=self.translator, path=self.path, parent=self

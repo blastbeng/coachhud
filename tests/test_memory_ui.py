@@ -101,7 +101,7 @@ def test_unchecking_a_collection_removes_it_from_the_recall(app, tmp_path) -> No
         if item.text() == "global":
             item.setCheckState(Qt.CheckState.Unchecked)
     target = panel.apply_to_config()
-    assert target.get("memory.collections") == ["profile"]
+    assert target.get("memory.collections") == ["game"]
 
 
 def test_a_weight_is_written_only_when_it_is_not_one(app, tmp_path) -> None:
@@ -159,7 +159,7 @@ def test_browser_deletes_the_selected_rows(app, tmp_path) -> None:
 def test_browser_delete_all_clears_the_collection(app, tmp_path) -> None:
     store = make_store(tmp_path)
     store.remember("global note", collection="global")
-    store.remember("profile note")
+    store.remember("game note")
     browser = memory_settings.MemoryBrowser(store)
     browser.collection.setCurrentText("global")
     assert browser.delete_all() == 1

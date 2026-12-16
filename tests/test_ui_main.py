@@ -889,6 +889,47 @@ def test_switching_to_a_profile_that_does_not_exist_says_so_instead_of_raising(
 
 
 # ---------------------------------------------------- the coach can be taught (M11)
+def test_renaming_a_profile_through_the_window_moves_its_lessons(app, tmp_path) -> None:
+    """The game namespace is the profile id: a rename must carry the lessons with it."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.memory import FactStore, MemoryStore
+
+    window = make_window(tmp_path)
+    window.config.set("memory.enabled", True)
+    window.config.set("memory.db_path", str(tmp_path / "memory.db"))
+    window.config.set("learning.db_path", str(tmp_path / "learning.db"))
+    window.config.require_valid()
+    page = window.profiles_page
+    QTest.keyClicks(page.name_edit, "arpg")
+    QTest.mouseClick(page.create_button, Qt.MouseButton.LeftButton)
+    assert window.switch_profile("arpg") == "arpg"
+
+    store = MemoryStore(window.config)
+    store.remember_teaching("those four minions are mine")
+    facts = FactStore(window.config)
+    facts.correct_ownership("minions", "mine")
+    assert [entry.text for entry in store.entries("game:arpg")]
+
+    page.refresh("arpg")
+    page._select("arpg")
+    QTest.keyClicks(page.rename_edit, "sample-arpg")
+    QTest.mouseClick(page.rename_button, Qt.MouseButton.LeftButton)
+
+    assert window.config.active_profile == "sample-arpg"
+    assert store.entries("game:arpg") == []
+    moved = MemoryStore(window.config)
+    assert [entry.collection for entry in moved.entries()] == ["game:sample-arpg"]
+    assert next(entry.text for entry in moved.entries()).endswith("those four minions are mine")
+    learned = FactStore(window.config)
+    assert learned.lookup("entity.ownership:minions") is not None
+    learned.close()
+    moved.close()
+    store.close()
+    facts.close()
+
+
 def test_teaching_the_coach_stores_the_lesson_for_this_game(app, tmp_path) -> None:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
@@ -912,7 +953,7 @@ def test_teaching_the_coach_stores_the_lesson_for_this_game(app, tmp_path) -> No
     store = MemoryStore(window.config)
     lessons = store.teachings()
     store.close()
-    assert [hit.entry.collection for hit in lessons] == ["game:path-of-exile-2"]
+    assert [hit.entry.collection for hit in lessons] == ["game:default"]
     assert "those four minions are mine" in lessons[0].entry.text
 
 

@@ -44,7 +44,9 @@ Elenca ogni profilo con il nome del gioco, il flag `context` e quale è attivo, 
 - creare un profilo da un nome (`a-z`, `0-9`, `-`, `_`; il nome del gioco è facoltativo e segue il
   nome finché non lo cambi);
 - rinominarne uno (il profilo `default` non si può rinominare — è il fallback in cui finisce ogni
-  nome sconosciuto);
+  nome sconosciuto). La rinomina sposta memoria e fatti imparati del profilo sulla nuova chiave con
+  una riga nel log, perché il namespace del gioco *è* l'id del profilo: vedi
+  [Memoria](memory/index.md) e [Apprendimento](learning/index.md);
 - rimuoverne uno (il profilo `default` e quello attivo non si possono rimuovere; eliminare un
   altro profilo non cambia mai cosa viene catturato);
 - impostare `context` a `singleplayer` o `online` — scegliere `online` chiede prima conferma e

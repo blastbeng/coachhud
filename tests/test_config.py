@@ -183,6 +183,28 @@ def test_the_retired_theme_id_is_migrated_everywhere_it_can_appear() -> None:
     assert migrated["delivery"]["toast_theme"] == "high-contrast"
 
 
+def test_the_recalled_profile_collection_is_migrated_to_the_game_one() -> None:
+    """The blueprint allows one naming: ``global``, ``game:<profile-id>`` and ``session``.
+
+    Until 1.26 the recalled collections named the active profile's notes ``profile``, the
+    legacy ``profile:<name>`` key. The alias is still accepted when a file or a script uses
+    it, and it is never written again: the stored value is rewritten here, weights included.
+    """
+    migrated = migrate(
+        {
+            "schema_version": 4,
+            "memory": {"collections": ["global", "profile"], "weights": ["profile=0.8"]},
+        }
+    )
+    assert migrated["schema_version"] == SCHEMA_VERSION
+    assert migrated["memory"]["collections"] == ["global", "game"]
+    assert migrated["memory"]["weights"] == ["game=0.8"]
+
+
+def test_the_factory_configuration_recalls_the_game_not_the_profile() -> None:
+    assert Config.defaults().get("memory.collections") == ["global", "game"]
+
+
 def test_the_factory_configuration_applies_its_ttl_immediately() -> None:
     config = Config.defaults()
     assert config.get("memory.ttl_days") == 30

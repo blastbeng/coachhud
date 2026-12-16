@@ -13,7 +13,7 @@ from typing import Any
 from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
 from coachhud.i18n import available_languages
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 
@@ -826,8 +826,8 @@ SECTIONS: tuple[Section, ...] = (
             Field(
                 "collections",
                 "list_str",
-                ["global", "profile"],
-                "Collections recalled, in order; 'profile' means the active profile.",
+                ["global", "game"],
+                "Collections recalled, in order; 'game' means the active game profile.",
             ),
             Field(
                 "weights",

@@ -17,7 +17,9 @@ al provider che hai scelto, esattamente come il resto dell'app.
 
 Un nuovo bersaglio o un nuovo gioco apre una nuova sessione e chiude la precedente. Due giochi
 diversi non condividono mai lo stesso namespace: un fatto imparato in un profilo di gioco non viene
-mai iniettato per un altro.
+mai iniettato per un altro. Il namespace è la chiave del profilo, quindi due profili dello stesso
+titolo sono due giochi per il coach, e il nome che dai a un gioco è solo la sua etichetta:
+modificarlo, o rinominare il profilo, sposta i fatti invece di lasciarli orfani.
 
 ## Due sorgenti, entrambe fidate
 

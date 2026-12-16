@@ -27,11 +27,12 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import sqlite3
 import time
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,8 @@ from coachhud.config import Config
 from coachhud.memory.base import age_label, content_hash, normalise_text
 from coachhud.memory.store import PROCESS_SESSION_ID, slug_of
 from coachhud.security.redaction import redact
+
+log = logging.getLogger(__name__)
 
 SCOPE_SESSION = "session"
 SCOPE_GAME = "game"
@@ -205,8 +208,13 @@ class FactStore:
         return str(self.config.profile().get("game", "") or "") or self.profile()
 
     def game_key(self) -> str:
-        """Return the scope key of this game, the same one the memory collections use."""
-        return slug_of(self.game_name())
+        """Return the scope key of this game: its profile id, never its display name.
+
+        The game's name is a label the player edits, so two profiles of one title would
+        share every fact and renaming the label would orphan them. The profile key is
+        unique, validated and stable, which is the ``game:<profile-id>`` naming.
+        """
+        return slug_of(self.profile())
 
     def session_key(self) -> str:
         """Return the scope key of this sitting: profile plus the process session."""
@@ -260,8 +268,8 @@ class FactStore:
         except sqlite3.Error as exc:  # pragma: no cover - a corrupt file is reported
             self.state = f"unavailable ({exc})"
             return
-        for row in rows:
-            fact = Fact(
+        loaded = [
+            Fact(
                 id=row[0],
                 scope=row[1],
                 scope_key=row[2],
@@ -273,9 +281,73 @@ class FactStore:
                 created_at=float(row[8]),
                 updated_at=float(row[9]),
             )
-            if self._is_session(fact) and not self._persist_session:
+            for row in rows
+            if not (row[1] == SCOPE_SESSION and not self._persist_session)
+        ]
+        # Two passes: a row already stored under the new key has to be visible before an
+        # older row for the same subject is adopted, whatever order SQLite returns them in.
+        for fact in loaded:
+            adopted = self._adopt_legacy(fact)
+            if adopted is not None:
+                self._rows[(adopted.scope, adopted.scope_key, adopted.key)] = adopted
+
+    def _legacy_game_key(self) -> str:
+        """Return the game scope key an older release wrote, or the current one."""
+        return slug_of(self.game_name())
+
+    def _adopt_legacy(self, fact: Fact) -> Fact | None:
+        """Move a fact written under the game's *name* to this profile's key.
+
+        Until 1.26 the durable scope was keyed by the game's name, which made two
+        profiles of one title share every correction. The row is moved once, here, on
+        load, with one line in the log; the old key is never written again. The fact
+        already stored under the new key wins, because it was written later.
+        """
+        legacy = self._legacy_game_key()
+        if fact.scope != SCOPE_GAME or fact.scope_key != legacy or legacy == self.game_key():
+            return fact
+        target = self.game_key()
+        if (SCOPE_GAME, target, fact.key) in self._rows:
+            self._remove(fact)
+            return None
+        moved = replace(fact, scope_key=target)
+        self._remove(fact)
+        self._write(moved)
+        log.info(
+            "learning: fact %r moved from game:%s to game:%s; the old key is never written again",
+            fact.key,
+            legacy,
+            target,
+        )
+        return moved
+
+    def move_game(self, old_id: str, new_id: str) -> int:
+        """Move every durable fact of one game id to another; return the count moved.
+
+        A profile rename moves its configuration key, which is the game id: without
+        this the learned facts would stay under the old key and never be read again.
+        """
+        source = slug_of(old_id)
+        target = slug_of(new_id)
+        if source == target:
+            return 0
+        moved = 0
+        for (scope, key, field), fact in list(self._rows.items()):
+            if scope == SCOPE_SESSION and key.startswith(f"{source}:"):
+                new_key = f"{target}:{key.split(':', 1)[1]}"
+            elif scope == SCOPE_GAME and key == source:
+                new_key = target
+            else:
                 continue
-            self._rows[(fact.scope, fact.scope_key, fact.key)] = fact
+            self._remove(fact)
+            if (scope, new_key, field) in self._rows:
+                continue
+            shifted = replace(fact, id=uuid.uuid4().hex, scope_key=new_key)
+            self._write(shifted)
+            moved += 1
+        if moved:
+            log.info("learning: %d facts moved from game:%s to game:%s", moved, source, target)
+        return moved
 
     def _is_session(self, fact: Fact) -> bool:
         """Return True when the fact belongs to a sitting, not to the game."""

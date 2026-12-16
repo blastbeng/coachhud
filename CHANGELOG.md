@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A game's memory belongs to its profile, not to the name typed in it.** The durable collection
+  and the learned facts were keyed by the game's *display name*, so two profiles of one title —
+  "Path of Exile 2 — melee" and "Path of Exile 2 — caster" — shared every correction, and editing
+  the name orphaned what the coach had learned. The namespace is now the profile id, exactly as the
+  blueprint's `game:<profile-id>` says, and the name is only a label. Renaming a profile moves its
+  notes and its facts to the new key with one line in the log instead of leaving them behind.
+- **One naming for collections.** `memory.collections` shipped `["global", "profile"]`, the legacy
+  `profile:<name>` key the blueprint retired: the recalled set is now `global`, `game` and
+  `session`. A configuration written by an older release is migrated on load (weights included),
+  `profile` is still accepted as an alias wherever a collection is named so an old script or export
+  keeps working, and nothing writes the old key again. Entries stored under `profile:<name>` or
+  under `game:<game-name>` are adopted into `game:<profile-id>` the first time the store opens, at
+  no cost when there is nothing to move. The memory browser's `session` filter now selects this
+  sitting instead of an empty collection named "session".
+- **`--learned --game` names a profile id, and only a real one.** The flag used to switch the
+  namespace by typing a game name, which is no longer a namespace at all: it now takes the profile
+  id, says which ids exist when it is given something else, and exits `1` instead of printing
+  another profile's facts under the wrong label.
+- **Only the entries the player taught are injected unconditionally.** The game collection also
+  holds ordinary notes an explicit write lands in, so `teachings()` filters on the recorded kind
+  instead of treating every row there as ground truth; the rest is still recalled by similarity.
+
 ## [1.25.0] - 2026-12-16
 
 ### Added

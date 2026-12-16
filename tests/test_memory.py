@@ -74,10 +74,15 @@ def test_parse_weights_skips_junk_and_clamps() -> None:
     assert weights == {"global": 1.5, "session": 0.0, "profile:aeldari": 0.25}
 
 
-def test_resolve_collection_expands_the_profile_alias() -> None:
-    assert resolve_collection("profile", "default") == "profile:default"
-    assert resolve_collection("", "work") == "profile:work"
+def test_resolve_collection_expands_the_game_alias() -> None:
+    assert resolve_collection("game", "work") == "game:work"
+    assert resolve_collection("", "work") == "game:work"
     assert resolve_collection("global", "work") == "global"
+
+
+def test_the_legacy_profile_alias_now_names_the_game_collection() -> None:
+    assert resolve_collection("profile", "work") == "game:work"
+    assert resolve_collection("profile", "work", "poe2") == "game:poe2"
 
 
 def test_age_label_steps_through_the_units() -> None:
@@ -161,7 +166,7 @@ def test_memory_enabled_follows_safe_mode(tmp_path: Path) -> None:
 def test_remember_recall_and_forget_round_trip(tmp_path: Path) -> None:
     store = make_store(tmp_path)
     entry = store.remember("the alpha opener beats the beta wall")
-    assert entry.collection == "profile:default"
+    assert entry.collection == "game:default"
     hits = store.recall("which opener beats the beta wall")
     assert hits and hits[0].entry.text == entry.text
     assert 0.0 < hits[0].score <= 1.0
@@ -262,13 +267,13 @@ def test_eviction_keeps_the_newest_entries(tmp_path: Path) -> None:
 
 
 def test_weights_can_remove_a_collection_from_the_ranking(tmp_path: Path) -> None:
-    store = make_store(tmp_path, collections=["global", "profile"], weights=["global=0"])
+    store = make_store(tmp_path, collections=["global", "game"], weights=["global=0"])
     store.remember("the alpha opener", collection="global")
     hits = store.recall("the alpha opener")
     assert hits == []
-    store.remember("the alpha opener", collection="profile")
+    store.remember("the alpha opener", collection="game")
     hits = store.recall("the alpha opener")
-    assert [hit.entry.collection for hit in hits] == ["profile:default"]
+    assert [hit.entry.collection for hit in hits] == ["game:default"]
 
 
 def test_recall_only_reads_the_selected_collections(tmp_path: Path) -> None:
@@ -276,7 +281,9 @@ def test_recall_only_reads_the_selected_collections(tmp_path: Path) -> None:
     store.remember("global note about the opener", collection="global")
     store.remember("session note about the opener", collection="session")
     hits = store.recall("opener", collections=["session"])
-    assert [hit.entry.collection for hit in hits] == ["session"]
+    # The session alias means *this* sitting, which is the collection advice is written
+    # to; it is never a bare collection named "session".
+    assert [hit.entry.collection for hit in hits] == [store.session_collection()]
 
 
 def test_the_prompt_rendering_carries_collection_and_age(tmp_path: Path) -> None:
@@ -339,7 +346,7 @@ def test_stats_describe_the_store(tmp_path: Path) -> None:
     stats = store.stats()
     assert stats.backend == "sqlite"
     assert stats.entries == 1
-    assert "profile:default" in stats.collections
+    assert "game:default" in stats.collections
     assert "local hashing" in stats.embedder
     assert "sqlite" in stats.describe()
     assert stats.size_bytes > 0
@@ -501,7 +508,7 @@ def test_chroma_backend_creates_the_collection_and_queries_it() -> None:
     assert seen[1]["method"] == "POST" and seen[1]["path"] == "/api/v1/collections"
     assert any(item["path"].endswith("/upsert") for item in seen)
     upsert = next(item for item in seen if item["path"].endswith("/upsert"))
-    assert upsert["body"]["metadatas"][0]["collection"] == "profile:default"
+    assert upsert["body"]["metadatas"][0]["collection"] == "game:default"
     assert upsert["body"]["embeddings"][0]
 
     query = next(item for item in seen if item["path"].endswith("/query"))
@@ -562,10 +569,11 @@ def test_build_backend_chroma_without_a_url_fails(tmp_path: Path, monkeypatch) -
 def test_the_session_and_the_game_are_always_recalled_first(tmp_path) -> None:
     store = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
     assert store.session_collection() == "session:default:s1"
-    assert store.game_collection() == "game:path-of-exile-2"
+    # The namespace is the profile id, not the game's display name.
+    assert store.game_collection() == "game:default"
     collections = store.collections()
-    assert collections[:2] == ["session:default:s1", "game:path-of-exile-2"]
-    assert "global" in collections and "profile:default" in collections
+    assert collections[:2] == ["session:default:s1", "game:default"]
+    assert "global" in collections
 
 
 def test_the_game_collection_falls_back_to_the_profile_name(tmp_path) -> None:
@@ -574,10 +582,26 @@ def test_the_game_collection_falls_back_to_the_profile_name(tmp_path) -> None:
     assert store.game_collection() == "game:default"
 
 
+def test_two_profiles_of_one_title_never_share_a_collection(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("profiles.melee.game", "Path of Exile 2")
+    config.set("profiles.caster.game", "Path of Exile 2")
+    melee = MemoryStore(config, session_id="s1")
+    melee.remember_teaching("those four minions are mine")
+    config.activate_profile("caster")
+    caster = MemoryStore(config, session_id="s1")
+    assert melee.game_collection() == "game:default"
+    assert caster.game_collection() == "game:caster"
+    # The correction made in one profile is not a fact of the other one.
+    assert caster.teachings() == []
+    melee.close()
+    caster.close()
+
+
 def test_a_lesson_lives_in_the_game_collection_and_survives_a_new_run(tmp_path) -> None:
     first = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
     entry = first.remember_teaching("the four small creatures around me are my minions")
-    assert entry.collection == "game:path-of-exile-2"
+    assert entry.collection == "game:default"
     assert entry.meta["kind"] == "teaching"
     assert "my minions" in entry.text
     assert entry.text.startswith("The player told you, about Path of Exile 2:")
@@ -613,4 +637,4 @@ def test_autocapture_advice_stays_in_the_sitting(tmp_path) -> None:
     store = MemoryStore(make_config(tmp_path), game="Path of Exile 2", session_id="s1")
     store.remember("Q: what now?\nA: take the left corridor", collection=store.session_collection())
     assert store.entries("session:default:s1")
-    assert store.entries("profile:default") == []
+    assert store.entries("game:default") == []

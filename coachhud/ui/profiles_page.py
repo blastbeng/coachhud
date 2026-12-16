@@ -61,6 +61,9 @@ class ProfilesPage(QWidget):
 
     changed = Signal()
     switchRequested = Signal(str)
+    #: Emitted with (old key, new key) after a rename, so the window can move the
+    #: knowledge that is keyed by the profile id instead of orphaning it.
+    renamed = Signal(str, str)
 
     def __init__(
         self,
@@ -327,6 +330,7 @@ class ProfilesPage(QWidget):
         self.status.setText(
             self.translator.text("profiles.renamed", old=profile.name, new=moved.name)
         )
+        self.renamed.emit(profile.name, moved.name)
         self.changed.emit()
         return moved.name
 

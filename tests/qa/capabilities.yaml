@@ -467,6 +467,23 @@
   tests:
     - tests/test_learning.py::test_the_correction_survives_a_restart_inside_the_same_game
     - tests/test_learning.py::test_a_fact_never_leaks_into_another_game
+    - tests/test_memory.py::test_two_profiles_of_one_title_never_share_a_collection
+
+- id: memory.game_namespace
+  name: A game's memory is keyed by the profile id, and the old keys are adopted once
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_memory.py::test_two_profiles_of_one_title_never_share_a_collection
+    - tests/test_memory_namespace.py::test_the_legacy_profile_collection_is_adopted_once_and_never_written_again
+    - tests/test_memory_namespace.py::test_the_old_game_name_collection_is_adopted
+    - tests/test_memory_namespace.py::test_the_adoption_keeps_one_copy_when_the_text_is_already_there
+    - tests/test_memory_namespace.py::test_a_durable_fact_keyed_by_the_game_name_moves_to_the_profile_key
+    - tests/test_memory_namespace.py::test_renaming_a_profile_moves_its_memory_and_its_facts
+    - tests/test_memory_namespace.py::test_every_scope_key_is_the_profile_id_and_session_keys_follow_it
+    - tests/test_ui_main.py::test_renaming_a_profile_through_the_window_moves_its_lessons
+    - tests/test_ui_profiles.py::test_a_rename_tells_the_window_both_keys_so_the_knowledge_can_move
+    - tests/test_config.py::test_the_recalled_profile_collection_is_migrated_to_the_game_one
 
 - id: learning.panel
   name: The Learned panel and the correction action on a past advisory in the history

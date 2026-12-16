@@ -50,7 +50,7 @@ NOTICE = (
     "as prompt text to the provider you chose."
 )
 
-COLLECTION_CHOICES = ("global", "profile", "session")
+COLLECTION_CHOICES = ("global", "game", "session")
 
 
 class MemorySettings(QWidget):

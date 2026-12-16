@@ -180,6 +180,21 @@ def test_renaming_through_the_widget_moves_the_row_and_follows_the_active_profil
     assert "sample-arpg" in row_names(page)[1]  # the fallback stays first
 
 
+def test_a_rename_tells_the_window_both_keys_so_the_knowledge_can_move(app) -> None:
+    """The game namespace is the profile id, so a rename has to be announced with both."""
+    page = make_page()
+    page.config.set("profiles.arpg.game", "Sample ARPG")
+    page.refresh()
+    page._select("arpg")
+    announced: list[tuple[str, str]] = []
+    page.renamed.connect(lambda old, new: announced.append((old, new)))
+
+    QTest.keyClicks(page.rename_edit, "sample-arpg")
+    QTest.mouseClick(page.rename_button, Qt.MouseButton.LeftButton)
+
+    assert announced == [("arpg", "sample-arpg")]
+
+
 def test_use_asks_the_window_to_switch_instead_of_writing_the_file(app) -> None:
     page = make_page()
     page.config.set("profiles.arpg.game", "Sample ARPG")

@@ -17,6 +17,9 @@ you selected, exactly like the rest of the app.
 
 A new target or a new game starts a new session and the previous one is closed. Two different
 games never share a namespace: a fact learned in a game profile is never injected for another one.
+The namespace is the profile's key, so two profiles of the same title are two games as far as the
+coach is concerned, and the name you give a game is only its label — editing it, or renaming the
+profile, moves the facts instead of orphaning them.
 
 ## Two sources, both trusted
 

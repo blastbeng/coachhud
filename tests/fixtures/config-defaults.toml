@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 5
 active_profile = "default"
 
 [app]
@@ -136,7 +136,7 @@ chroma_url_env = "COACH_CHROMA_URL"
 top_k = 5
 min_similarity = 0.2
 autocapture = true
-collections = ["global", "profile"]
+collections = ["global", "game"]
 weights = []
 max_entries = 5000
 ttl_days = 30

@@ -45,16 +45,27 @@ export COACH_CHROMA_URL="http://<chroma-url>:8000"
 
 | Collection | Holds | Recalled |
 | --- | --- | --- |
-| `game:<game>` | the lessons you taught the coach about that game | always, every ask |
+| `game:<profile-id>` | the lessons you taught the coach about that game | always, every ask |
 | `session:<profile>:<run>` | the advice it already gave in this sitting | always, every ask |
 | `global` | preferences that apply everywhere | when listed |
-| `profile` | what the model learned about the active game (alias for `profile:<name>`) | when listed |
 
 The first two are not configuration: they are the coach's memory of *this game* and of *this
 sitting*, so they are read on every ask and listed first. `memory.collections` decides the extra
 collections recalled alongside them. `memory.weights` ranks one collection above another
-(`global=1.5`, `profile=0.8`); an unlisted collection counts as 1.0 and a weight of 0 removes it
-from the ranking.
+(`global=1.5`, `game=0.8`); an unlisted collection counts as 1.0 and a weight of 0 removes it from
+the ranking.
+
+The `<profile-id>` is the key of the profile, not the game's name. That is what keeps two profiles
+of the same title apart — "Path of Exile 2 — melee" and "Path of Exile 2 — caster" are two
+namespaces, so a correction made in one is not a fact of the other — and the game's name stays a
+label you can edit without touching what the coach learned. Renaming a profile moves its memory and
+its learned facts to the new key, with one line in the log.
+
+Two keys from older releases are read once and then never written again: `profile:<name>` (before
+1.26) and `game:<game-name>` (up to 1.26). Their entries are moved into `game:<profile-id>` the
+first time the app opens the store, and the log says how many moved. `profile` and `game` are still
+accepted as aliases wherever a collection name is written, so an old script or an old export keeps
+working.
 
 ## The coach learns from the session
 
@@ -88,7 +99,7 @@ collection like any other entry.
 | `memory.db_path` | empty | database file; empty uses the data folder |
 | `memory.top_k` | `5` | memories injected per request |
 | `memory.min_similarity` | `0.2` | similarity floor for a hit |
-| `memory.collections` | `["global", "profile"]` | recalled collections |
+| `memory.collections` | `["global", "game"]` | recalled collections |
 | `memory.weights` | `[]` | `name=weight` ranking |
 | `memory.max_entries` | `5000` | per-collection cap, oldest evicted |
 | `memory.ttl_days` | `30` | drop entries older than this; 0 keeps them |
@@ -100,7 +111,7 @@ collection like any other entry.
 The Memory tab edits the same keys and adds a browser over what is stored: filter by text,
 switch collection, delete one entry or all of them, delete everything, export and import JSON,
 and a size indicator. "What the model remembered about this game" is just that browser with the
-`profile` collection selected.
+`game` collection selected.
 
 ### The 30-day limit, and why an upgrade never deletes behind your back
 
