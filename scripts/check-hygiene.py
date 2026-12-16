@@ -329,7 +329,7 @@ def main() -> int:
         files = tracked_files()
     except (OSError, subprocess.CalledProcessError) as exc:  # pragma: no cover - env issue
         print(f"check-hygiene: cannot list files: {exc}", file=sys.stderr)
-        return 2
+        return 1
 
     for rel in files:
         for reason in check_path(rel):

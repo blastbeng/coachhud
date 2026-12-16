@@ -66,6 +66,10 @@ test equivalente esistente invece di aggiungerne uno quasi duplicato.
 - Il contenuto pubblico passa `scripts/check-hygiene.py`: niente IP privati, hostname, percorsi
   utente, chiavi, simboli di sintesi input o manomissione di processi, nessuna richiesta di
   elevazione.
+- Ogni script risponde con uno di tre codici di uscita: `0` pass / dovuto, `3` in attesa / saltato /
+  non dovuto con il motivo su stderr, `1` tutto il resto, un flag sbagliato compreso. `argparse`
+  risponderebbe `2` per conto suo; `coachhud/cli.py` lo rimappa e `tests/test_exit_codes.py`
+  fallisce se uno script reintroduce il quarto codice.
 
 ## Documentazione
 

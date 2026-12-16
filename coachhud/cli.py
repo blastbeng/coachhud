@@ -33,11 +33,11 @@ from coachhud.providers.registry import available_ids
 
 EXIT_OK = 0
 EXIT_GATE_FAILED = 1
-EXIT_USAGE = 2
+#: A bad argument is an error, like every other failure: the project uses one code for it,
+#: so a caller never has to know that argparse would answer ``2`` on its own.
+EXIT_USAGE = EXIT_GATE_FAILED
 #: ``PENDING`` in the report vocabulary: the check could not run here (no footage, no
 #: model installed). It is neither a pass nor a failure, which is why it has its own code.
-EXIT_PENDING = 3
-#: The project convention for "skipped / pending / not due", distinct from an error.
 EXIT_PENDING = 3
 
 DESCRIPTION = """\
@@ -83,9 +83,21 @@ examples:
 """
 
 
+class _Parser(argparse.ArgumentParser):
+    """An argument parser whose usage errors follow the project's exit codes.
+
+    argparse answers ``2`` on its own, which is a fourth code nothing else in the project
+    uses; a bad argument is an error like any other, so it leaves through ``EXIT_USAGE``.
+    """
+
+    def error(self, message: str) -> None:  # pragma: no cover - the exit is the assertion
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser (kept separate so tests can inspect it)."""
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="coachhud",
         description=DESCRIPTION,
         epilog=EPILOG,

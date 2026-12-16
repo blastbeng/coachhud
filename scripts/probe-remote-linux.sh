@@ -50,7 +50,7 @@ usage: scripts/probe-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--rep
   --match   the substring the probe looks for (default: xterm on X11, portal:screen on Wayland)
   --pull    fast-forward the remote checkout before probing (never installs anything)
 USAGE
-    exit 2
+    exit 1
 }
 
 while [ "$#" -gt 0 ]; do

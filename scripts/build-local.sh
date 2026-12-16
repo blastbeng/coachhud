@@ -24,10 +24,10 @@ case "$(uname -s)" in
         ;;
     Darwin*)
         echo "build-local: macOS is not a supported release target" >&2
-        exit 2
+        exit 1
         ;;
     *)
         echo "build-local: unsupported platform $(uname -s)" >&2
-        exit 2
+        exit 1
         ;;
 esac

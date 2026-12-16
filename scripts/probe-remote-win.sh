@@ -24,7 +24,7 @@ usage: scripts/probe-remote-win.sh [--host USER@HOST] [--build-dir DIR] [--windo
                                    [--match SUBSTRING] [--task NAME] [--timeout SECONDS]
                                    [--dry-run]
 USAGE
-    exit 2
+    exit 1
 }
 
 HOST=${BUILD_HOST_WIN:-${BUILD_HOST:-}}
@@ -80,7 +80,7 @@ done
 case "$TASK" in
     '' | *[!A-Za-z0-9._-]*)
         echo "probe-remote-win: invalid task name '$TASK'" >&2
-        exit 2
+        exit 1
         ;;
 esac
 

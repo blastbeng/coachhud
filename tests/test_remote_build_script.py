@@ -148,13 +148,13 @@ def test_the_windows_dry_run_renders_the_payload_that_already_exists(tmp_path) -
 
 def test_an_unknown_platform_is_a_usage_error(tmp_path) -> None:
     completed = _run(tmp_path, "macos")
-    assert completed.returncode == 2
+    assert completed.returncode == 1
     assert "usage: scripts/build-remote.sh win|linux|auto" in completed.stderr
 
 
 def test_an_invalid_ref_is_rejected_before_anything_runs(tmp_path) -> None:
     completed = _run(tmp_path, "linux", "--ref", "main;rm -rf /")
-    assert completed.returncode == 2
+    assert completed.returncode == 1
     assert "invalid ref" in completed.stderr
 
 

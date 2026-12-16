@@ -64,6 +64,10 @@ equivalent test instead of adding a near-duplicate.
   `scripts/check-hygiene.py` fails on a spawn call anywhere else.
 - Public content passes `scripts/check-hygiene.py`: no private IPs, hostnames, user paths, keys,
   input-synthesis or process-tampering symbols, no elevation request.
+- Every script answers with one of three exit codes: `0` pass / due, `3` pending / skipped / not
+  due with the reason on stderr, `1` everything else, a mistyped flag included. `argparse` would
+  answer `2` on its own; `coachhud/cli.py` remaps it, and `tests/test_exit_codes.py` fails when a
+  script reintroduces the fourth code.
 
 ## Documentation
 

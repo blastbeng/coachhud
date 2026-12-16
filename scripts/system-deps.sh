@@ -36,13 +36,13 @@ case "${1:---check}" in
         ;;
     *)
         echo "system-deps: unknown mode '$1' (use --check, --optional, --list or --install)" >&2
-        exit 2
+        exit 1
         ;;
 esac
 
 if [ ! -f "$MANIFEST" ]; then
     echo "system-deps: manifest not found: $MANIFEST" >&2
-    exit 2
+    exit 1
 fi
 
 # The manifest is Linux-only by nature: elsewhere this is a no-op report, not a failure.
@@ -90,7 +90,7 @@ awk -F'#' -v default_group=required '
 
 if [ ! -s "$listing" ]; then
     echo "system-deps: the manifest names no package" >&2
-    exit 2
+    exit 1
 fi
 
 installed_version() {

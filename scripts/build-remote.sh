@@ -33,7 +33,7 @@ usage: scripts/build-remote.sh win|linux|auto [--ref REF] [--dry-run]
 
   --dry-run  print the host and the payload, upload nothing
 USAGE
-    exit 2
+    exit 1
 }
 
 [ "$#" -ge 1 ] || usage
@@ -64,7 +64,7 @@ done
 case "$REF" in
     *[!A-Za-z0-9._/-]*)
         echo "build-remote: invalid ref '$REF'" >&2
-        exit 2
+        exit 1
         ;;
 esac
 

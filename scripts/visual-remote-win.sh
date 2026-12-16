@@ -45,7 +45,7 @@ usage: scripts/visual-remote-win.sh [--host USER@HOST] [--build-dir DIR] [--out 
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
 USAGE
-    exit 2
+    exit 1
 }
 
 while [ "$#" -gt 0 ]; do
@@ -102,14 +102,14 @@ done
 case "$TASK" in
     '' | *[!A-Za-z0-9._-]*)
         echo "visual-remote-win: invalid task name '$TASK'" >&2
-        exit 2
+        exit 1
         ;;
 esac
 
 case "$LOCALE" in
     *[!A-Za-z0-9-]*)
         echo "visual-remote-win: invalid locale '$LOCALE'" >&2
-        exit 2
+        exit 1
         ;;
 esac
 

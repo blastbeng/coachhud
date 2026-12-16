@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
         target = parse_version(args.version)
     except ValueError as exc:
         print(f"bump: {exc}", file=sys.stderr)
-        return 2
+        return 1
 
     pyproject_text = PYPROJECT.read_text(encoding="utf-8")
     current = read_version(pyproject_text)
@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
             f"bump: {args.version} is not newer than the current {current}",
             file=sys.stderr,
         )
-        return 2
+        return 1
 
     PYPROJECT.write_text(
         bump_pyproject(pyproject_text, args.version), encoding="utf-8", newline="\n"

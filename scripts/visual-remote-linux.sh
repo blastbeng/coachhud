@@ -47,7 +47,7 @@ usage: scripts/visual-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--re
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
 USAGE
-    exit 2
+    exit 1
 }
 
 while [ "$#" -gt 0 ]; do
@@ -110,7 +110,7 @@ pending() {
 case "$LOCALE" in
     *[!A-Za-z0-9-]*)
         echo "visual-remote-linux: invalid locale '$LOCALE'" >&2
-        exit 2
+        exit 1
         ;;
 esac
 

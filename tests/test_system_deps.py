@@ -257,7 +257,7 @@ def test_non_linux_is_not_applicable(tmp_path: Path) -> None:
 def test_unknown_mode_is_rejected(tmp_path: Path) -> None:
     env, _ = _harness(tmp_path, installed={})
     result = _run(["--frobnicate"], env)
-    assert result.returncode == 2
+    assert result.returncode == 1
     assert "unknown mode" in result.stderr
 
 
