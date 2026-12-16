@@ -73,6 +73,18 @@ utente come lo esegue una persona:
   memoria, il foglio di stile dopo un cambio tema, il file di configurazione dopo un salvataggio;
 - nessun passo chiama un servizio per produrre lo stato che poi verifica.
 
+Il ciclo di coaching non viene spento per la passeggiata: attaccare una finestra lo arma
+davvero, come per il giocatore. La passeggiata scripta invece i *frame* — il grabber è un
+confine di processo come il provider — e tiene ferma l'immagine finché i passi di coaching
+non chiedono un cambio, così "nessun cambio visivo, nessun consiglio" è vero per costruzione
+mentre il consiglio che arriva è prodotto dal ciclo vero, attraverso l'unica pipeline, sul
+pannello. I tre passi che seguono dimostrano ciò che il prodotto promette:
+`shell.coach_armed` (l'attacco ha armato il coach e non ha ancora chiesto nulla),
+`shell.coach_advice` (un frame cambiato dà un consiglio, e il prompt del secondo tick porta
+il primo consiglio) e `shell.coach_pause` (un click sospende con la sua ragione tipizzata,
+mentre è in pausa non si cattura e non si chiede nulla, un click riprende e cancella la
+pausa memorizzata).
+
 ```sh
 make qa                                  # offscreen, artifacts/qa/
 python scripts/qa-walk.py --display      # livello 2, sul display attivo

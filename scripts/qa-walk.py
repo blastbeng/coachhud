@@ -61,11 +61,21 @@ TIMEOUT_MS = 15000
 #: approval dialog can even appear. Rendered as wall clock it is not the subject of the
 #: step — the dialog and the policy are — so it gets its own, larger budget.
 TOOL_STEP_TIMEOUT_MS = 60000
+#: The coaching steps wait on the real tick scheduler, so they need more room than a click.
+COACH_STEP_TIMEOUT_MS = 30000
 
 #: The question the tool step asks. The fixture tool echoes its argument, so the answer
 #: either carries the sentence the tool returned (allowed) or the note that it never ran.
 TOOL_QUESTION = "Use the fixture tool and tell me what it said."
 TOOL_ARGUMENT = "the walk asked for this"
+
+#: The two advisories the coaching step is answered with. The second one names the first
+#: on purpose: the walk asserts that the prompt of the second tick carries the first
+#: advisory, which is the continuity the coach has to have and the duplication it must not.
+COACH_ADVICE = (
+    "Walk left past the arch, then take the stairs.",
+    "The arch you just passed had the marker: turn back and take the right lane.",
+)
 
 
 class WalkError(RuntimeError):
@@ -156,12 +166,86 @@ class ToolCallingProvider:
         )
 
 
+class CoachFrames:
+    """The frame the coaching loop reads, scripted by the walk.
+
+    Attaching a window arms the coach for real, so the loop ticks through the whole
+    walkthrough. Its frames are the walk's to script — the grabber is a process boundary
+    like the provider — and the script is "one still frame until the coaching step says
+    otherwise": the quiet half of the contract (no visual change, no advice) is then true
+    by construction, and an advisory can only appear where the walk expects one. The
+    still frame is the last one handed out, so stopping the change never fabricates a
+    change of its own.
+    """
+
+    def __init__(self) -> None:
+        from coachhud.capture import FakeGrabber
+
+        self.change = False
+        self.grabs = 0
+        self._last: Any = None
+        self._still = FakeGrabber()
+        self._mover = FakeGrabber(animate=True)
+
+    def __call__(self) -> Any:
+        self.grabs += 1
+        if self.change or self._last is None:
+            self._last = (self._mover if self.change else self._still).grab()
+        return self._last
+
+
+class CoachProvider:
+    """A scripted model for the coaching steps: two distinct advisories, prompts kept.
+
+    The scripted answers are what makes the continuity assert possible from the walk: the
+    second answer is only different from the first if the prompt carried the first, and
+    the walk reads the prompt the real pipeline rendered instead of trusting a flag.
+    """
+
+    family = "walkthrough-coach"
+    id = "walkthrough-coach"
+    model = "walkthrough-coach"
+
+    def __init__(self) -> None:
+        from coachhud.providers import Capabilities
+
+        self.prompts: list[str] = []
+        self.capabilities = Capabilities(vision="yes", streaming="aggregated", embeddings="no")
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "family": self.family,
+            "model": self.model,
+            "vision": "yes",
+            "embeddings": "no",
+            "offline": True,
+        }
+
+    def list_models(self) -> list[str]:
+        return [self.model]
+
+    def complete(
+        self,
+        messages: Any,
+        images: Any = None,
+        tools: Any = None,
+        params: Any = None,
+    ) -> Any:
+        """Answer with the scripted advisory for this call and keep the prompt it saw."""
+        from coachhud.providers import Completion, Usage
+
+        self.prompts.append("\n".join(str(m.get("content", "")) for m in messages))
+        index = min(len(self.prompts), len(COACH_ADVICE)) - 1
+        return Completion(text=COACH_ADVICE[index], usage=Usage(40, 12), model=self.model)
+
+
 class SwapProvider:
     """The provider slot the walk hands the pipeline, replaced for one step at a time.
 
     Everything else stays offline through the echo provider; the tool step needs a model
-    that asks for a tool, and the pipeline must resolve it per request exactly as it does
-    a bundled local server.
+    that asks for a tool, the coaching step a model with two scripted advisories, and the
+    pipeline must resolve them per request exactly as it does a bundled local server.
     """
 
     def __init__(self, config: Any) -> None:
@@ -361,10 +445,14 @@ class Walk:
         # must prove that an ask completes without a provider, and it must stay offline.
         config.set("search.chain", [])
         config.set("delivery.channels", ["panel", "tts"])
-        # The coach is on by default, but a timer firing during a scripted walk is
-        # exactly the non-determinism a walk cannot have: the walk drives the switch
-        # itself on the Triggers page and asserts the state it produces.
-        config.set("coach.enabled", False)
+        # The coach keeps its shipped default, which is on: attaching a window has to arm it
+        # and that is a step of its own. What changes here is only the cadence — a shipped
+        # 4 s tick with a 45 s floor would make the walk listen for a minute — and the
+        # frames, which the walk script holds still until the coaching step asks for a
+        # change. Determinism comes from the scripted frames, not from switching the
+        # product's main feature off.
+        config.set("coach.tick_interval_s", 1)
+        config.set("coach.advice_min_gap_s", 1)
         config.require_valid()
         self.notes.append(
             "boundary fakes: echo provider, fake capture backend, empty search chain, "
@@ -632,12 +720,17 @@ class Walk:
         # The provider slot: every ask resolves it, so one step can hand the pipeline a
         # model that asks for a tool without touching the rest of the walk.
         swap = SwapProvider(config)
+        # The grabber is the other boundary: the coaching loop reads one frame per tick and
+        # the walk decides whether that frame changed. Without it the window would capture
+        # the real screen, which no gate is allowed to do.
+        frames = CoachFrames()
         window = create_window(
             config,
             path=path,
             delivery=delivery,
             confirm=lambda title, body: True,
             provider_factory=swap,
+            coach_probe=frames,
         )
         window.show()
         self.settle(120)
@@ -651,6 +744,7 @@ class Walk:
         )
 
         self.pick_window(window)
+        self.arm_the_coach(window, frames, swap)
         self.enable_voice(window)
 
         self.type_text(window.question, QUESTION)
@@ -725,40 +819,37 @@ class Walk:
 
         self.approve_a_tool_from_the_window(window, swap)
 
-        # The optional accelerator and timer are extra: the page must be able to start
-        # and stop continuous mode, and it must still read "Start" when it is off.
+        # The coaching page is the same single control seen from the settings, and the
+        # coach is already watching: attaching the window armed it, and nothing has
+        # stopped it since. So the walk proves what the daily screen promises here too —
+        # one click pauses with a typed reason, the next one resumes — instead of
+        # starting something that never stopped.
         self.open_section(window, "coach")
         button = window.trigger_continuous_button
-        self.click(button)
         if window.trigger.continuous.state != RUNNING:
-            raise WalkError("the continuous button did not start the timer")
+            raise WalkError("the coach was not watching when its own page opened")
         if button.text() != window.translator.text("coach.stop"):
-            raise WalkError(f"the button still reads {button.text()!r} after starting")
-        running = window.translator.text("coach.continuous_armed", asks=0, suppressed=0, dropped=0)
-        if window.trigger_continuous_state.text() != running:
-            raise WalkError(
-                f"the page does not report the armed state: "
-                f"{window.trigger_continuous_state.text()!r}"
-            )
+            raise WalkError(f"the button reads {button.text()!r} while the coach is watching")
+        watching = window.trigger_continuous_state.text()
+        if not watching or watching == window.translator.text("coach.start"):
+            raise WalkError(f"the page does not report the armed state: {watching!r}")
         self.click(button)
         if window.trigger.continuous.state != PAUSED:
             raise WalkError("the continuous button did not pause the coach")
-        paused = window.translator.text(
-            "coach.continuous_paused_reason",
-            reason=window.pause_text("user paused"),
-            asks=0,
-        )
-        if window.trigger_continuous_state.text() != paused:
-            raise WalkError(
-                f"the page does not name the typed pause reason: "
-                f"{window.trigger_continuous_state.text()!r}"
-            )
+        paused = window.trigger_continuous_state.text()
+        if window.pause_text("user paused") not in paused:
+            raise WalkError(f"the page does not name the typed pause reason: {paused!r}")
         if button.text() != window.translator.text("coach.start"):
             raise WalkError("the button did not come back to Start")
+        self.click(button)
+        if window.trigger.continuous.state != RUNNING:
+            raise WalkError("the second click did not resume the coach")
+        if window.trigger_continuous_state.text() == paused:
+            raise WalkError("the page still reports the pause after resuming")
         self.record(
             "shell.triggers",
             "mouse",
-            "the Triggers page starts and stops the optional timer through its own button",
+            "the coaching page pauses the watching coach with its reason and resumes it",
             window.settings_dialog,
         )
         self.mute_the_coach_on_one_channel(window)
@@ -1140,6 +1231,123 @@ class Walk:
         self.record(
             "shell.picker", "mouse", "filter, select and attach a window in the real picker", window
         )
+
+    def arm_the_coach(self, window: Any, frames: Any, swap: Any) -> None:
+        """Attach, then leave it alone: the coach has to start talking on its own.
+
+        This is the product, so the walk proves it where the player sees it: the attach
+        arms the loop with no question asked, a change in the scripted frames produces one
+        advisory on the panel, the next one is written on top of the first (the prompt of
+        the second tick carries the first advisory), and the single control on the bar
+        pauses the loop — nothing is captured and nothing is asked while it is paused —
+        and resumes it.
+        """
+        from PySide6.QtWidgets import QApplication
+
+        from coachhud.triggers import PAUSED, RUNNING
+
+        self.wait_for(
+            lambda: window.trigger is not None and window.trigger.continuous.state == RUNNING,
+            "attaching the window to arm the coach",
+        )
+        status = window.trigger.continuous.status()
+        if status.asks:
+            raise WalkError("attaching the window asked something before any change was seen")
+        if window.last_advice_record() is not None:
+            raise WalkError("the coach advised before the screen had changed")
+        if window.coach_button.text() != window.translator.text("coach.stop"):
+            raise WalkError(
+                f"the control reads {window.coach_button.text()!r} while the coach is watching"
+            )
+        if not window.coach_state.isVisible() or not window.coach_state.text():
+            raise WalkError("the coaching indicator is not on screen with its state")
+        self.record(
+            "shell.coach_armed",
+            "mouse",
+            "attaching a window arms the coach by itself and the indicator says so",
+            window,
+        )
+
+        coach = CoachProvider()
+        swap.current = coach
+        frames.change = True
+        self.wait_for(
+            lambda: window.last_advice_record() is not None,
+            "the first advisory from a changed frame",
+            COACH_STEP_TIMEOUT_MS,
+        )
+        first = window.last_advice_record() or {}
+        if COACH_ADVICE[0] not in str(first.get("answer") or ""):
+            raise WalkError(f"the first advisory reads {str(first.get('answer'))[:90]!r}")
+        panels = [
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if widget.objectName() == "panel" and widget.isVisible()
+        ]
+        if not panels:
+            raise WalkError("the advisory reached no channel: no panel is on screen")
+        self.wait_for(
+            lambda: COACH_ADVICE[0] in panels[0].label.text(), "the advisory to reach the panel"
+        )
+        self.wait_for(
+            lambda: len(coach.prompts) >= 2,
+            "a second tick after the next change",
+            COACH_STEP_TIMEOUT_MS,
+        )
+        if COACH_ADVICE[0] not in coach.prompts[1]:
+            raise WalkError(
+                "the second tick did not carry the first advisory, so it cannot build on it"
+            )
+        self.wait_for(
+            lambda: COACH_ADVICE[1] in str((window.last_advice_record() or {}).get("answer") or ""),
+            "the second advisory",
+            COACH_STEP_TIMEOUT_MS,
+        )
+        self.wait_for(
+            lambda: COACH_ADVICE[1] in panels[0].label.text(), "the second advisory on the panel"
+        )
+        self.record(
+            "shell.coach_advice",
+            "mouse",
+            "a changed frame gives one advisory on the panel and the next one builds on it",
+            panels[0],
+        )
+
+        # The pause is the one control the daily screen promises: one click, nothing
+        # captured, nothing asked, a typed reason on the indicator.
+        frames.change = False
+        spoken = len(coach.prompts)
+        grabs = frames.grabs
+        self.click(window.coach_button)
+        if window.trigger.continuous.state != PAUSED:
+            raise WalkError("the pause control did not pause the coach")
+        reason = window.pause_text(window.trigger.continuous.status().reason)
+        if not reason or reason not in window.coach_state.text():
+            raise WalkError(
+                f"the indicator does not name the pause: {window.coach_state.text()[:90]!r}"
+            )
+        if window.config.active_profile not in (window.config.get("coach.paused_profiles") or []):
+            raise WalkError("the pause was not remembered for the profile")
+        self.settle(2500)
+        if frames.grabs != grabs:
+            raise WalkError("the coach captured a frame while it was paused")
+        if len(coach.prompts) != spoken:
+            raise WalkError("the coach asked the model while it was paused")
+        self.click(window.coach_button)
+        if window.trigger.continuous.state != RUNNING:
+            raise WalkError("the second click did not resume the coach")
+        if window.config.active_profile in (window.config.get("coach.paused_profiles") or []):
+            raise WalkError("resuming left the profile marked as paused")
+        self.record(
+            "shell.coach_pause",
+            "mouse",
+            "one click pauses the coach, captures and asks nothing, and one click resumes it",
+            window,
+        )
+        # Back to the offline echo provider and a still screen: the rest of the walk asks
+        # its own questions, and a coach that kept talking over them would be the failure
+        # mode the contract calls out.
+        swap.current = None
 
     def browse_memory(self, window: Any) -> None:
         """Open the memory page and list what the answer just recorded."""

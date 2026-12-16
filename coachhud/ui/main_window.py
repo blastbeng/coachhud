@@ -2814,6 +2814,7 @@ def create_window(
     confirm: Callable[[str, str], bool] | None = None,
     tool_approver: ToolApprover | None = None,
     provider_factory: Callable[[], Any] | None = None,
+    coach_probe: Callable[[], Any] | None = None,
 ) -> MainWindow:
     """Build the window with the live collaborators wired in."""
     return MainWindow(
@@ -2827,6 +2828,7 @@ def create_window(
         confirm=confirm,
         tool_approver=tool_approver,
         provider_factory=provider_factory,
+        coach_probe=coach_probe,
     )
 
 

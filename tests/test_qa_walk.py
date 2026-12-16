@@ -118,3 +118,41 @@ def test_a_failed_walk_names_where_it_stopped(app: Any, tmp_path: Path) -> None:
     module._report(out, walk, status="pass")
     payload = json.loads((out / "walk.json").read_text("utf-8"))
     assert "after" not in payload and "detail" not in payload
+
+
+def test_the_scripted_frames_change_only_when_the_walk_asks(app: Any) -> None:
+    """Attaching arms a real loop, so its frames are the walk's to script.
+
+    The loop ticks through the whole walkthrough; if the frames drifted on their own an
+    advisory could land in a step that does not expect one, and the quiet half of the
+    coaching contract — no visual change, no advice — could not be asserted at all. The
+    counter is what the pause step reads to prove nothing was captured.
+    """
+    module = walk_module("qa_walk_frames_under_test")
+    frames = module.CoachFrames()
+
+    still = frames()
+    again = frames()
+    assert again.image.tobytes() == still.image.tobytes(), "a still screen drifted on its own"
+    assert frames.grabs == 2, "the walk cannot count grabs it did not see"
+
+    frames.change = True
+    moving = frames()
+    assert moving.image.tobytes() != still.image.tobytes(), "a change the walk asked for was silent"
+
+    frames.change = False
+    back = frames()
+    assert back.image.tobytes() == moving.image.tobytes(), "stopping the change fabricated one"
+
+
+def test_the_scripted_model_answers_two_advisories_and_keeps_each_prompt(app: Any) -> None:
+    """The second advisory is only meaningful if the prompt carried the first one."""
+    module = walk_module("qa_walk_provider_under_test")
+    coach = module.CoachProvider()
+
+    first = coach.complete([{"role": "user", "content": "first"}], images=[b"png"])
+    second = coach.complete([{"role": "user", "content": "second"}], images=[b"png"])
+
+    assert first.text == module.COACH_ADVICE[0]
+    assert second.text == module.COACH_ADVICE[1]
+    assert coach.prompts == ["first", "second"], "the walk reads the prompt the pipeline rendered"

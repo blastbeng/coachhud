@@ -24,6 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The walkthrough switched the main feature off, so nothing walked it.** `scripts/qa-walk.py`
+  shipped with `coach.enabled = false` and a step that pressed the timer button, which is the
+  opposite of the clause it was supposed to prove: *arming on attach with no ask at all*. The walk
+  now keeps the shipped default, hands the window a scripted grabber (`coach_probe`) so the frames
+  are the walk's to hold still or change, and asserts the loop where the player sees it —
+  `shell.coach_armed` (the attach arms the coach, the indicator names the state, nothing was asked
+  and nothing was captured before a change), `shell.coach_advice` (a changed frame gives exactly one
+  advisory on the panel, and the prompt of the second tick carries the first advisory, so continuity
+  is read from the rendered prompt and not from a flag), `shell.coach_pause` (one click pauses with
+  its typed reason, no grab and no request while paused, the flag is persisted per profile, one
+  click resumes) — and `shell.triggers` becomes pause/resume on the settings page instead of
+  starting something that never stopped. Inventoried as `coaching.armed_on_attach`; the walk is now
+  42 steps, 8 of them keyboard-driven.
+
 - **Offline parity was asserted, never proved: no test ran the loop on the bundled engine.**
   The brief asks for *offline parity PASS* and for "the offline script runs against the fake
   llama-server with zero network calls", but every loop test replaced the provider with an

@@ -973,6 +973,17 @@
     - tests/test_cli_profiles.py::test_a_malformed_profiles_action_is_a_usage_error
     - tests/test_cli_profiles.py::test_the_window_and_the_command_share_one_move
 
+- id: coaching.armed_on_attach
+  name: Attaching a window arms the coach by itself, it advises with no question asked, and one click pauses it
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_coach_starts_itself_and_the_button_silences_it
+    - tests/test_profiles.py::test_an_online_profile_keeps_the_coach_armed_instead_of_switching_it_off
+    - scripts/qa-walk.py#shell.coach_armed
+    - scripts/qa-walk.py#shell.coach_advice
+    - scripts/qa-walk.py#shell.coach_pause
+
 - id: coaching.continuity
   name: A coaching tick sees this frame, the earlier observations and the advice it already gave
   milestone: M7

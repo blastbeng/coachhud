@@ -70,6 +70,17 @@ performs the user flow the way a user does:
   application stylesheet after a theme change, the configuration file after a save;
 - no step calls a service to produce the state it then asserts.
 
+The coaching loop is not switched off for the walk: attaching a window arms it for real,
+exactly as it does for the player. The walk scripts the *frames* instead — the grabber is a
+process boundary like the provider — and holds the screen still until the coaching steps ask
+for a change, so "no visual change, no advice" is true by construction while the advisory
+that does arrive is produced by the real loop, through the one pipeline, onto the panel. The
+three steps that follow prove what the product promises: `shell.coach_armed` (the attach
+armed the coach and it has asked nothing yet), `shell.coach_advice` (one changed frame gives
+one advisory, and the prompt of the second tick carries the first advisory) and
+`shell.coach_pause` (one click pauses with its typed reason, nothing is captured and nothing
+is asked while paused, one click resumes and clears the remembered pause).
+
 ```sh
 make qa                                  # offscreen, artifacts/qa/
 python scripts/qa-walk.py --display      # level 2, on the running display
