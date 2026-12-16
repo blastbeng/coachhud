@@ -45,6 +45,14 @@ from coachhud.triggers.linux_hotkey import (
     x11_modifiers,
 )
 
+#: The five grab tests below bind through a stand-in libX11, and ``bind()`` still refuses to run
+#: where the platform cannot have the grab at all: on Windows the accelerator is ``RegisterHotKey``
+#: and asserting an X11 grab there would prove the fake, not the product.
+LINUX_ONLY = pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="the X11 grab is a libX11 call: Windows binds with RegisterHotKey",
+)
+
 
 # --------------------------------------------------------------------------- stand-in libX11
 class FakeXlib:
@@ -132,6 +140,7 @@ def test_the_grab_covers_caps_lock_and_num_lock_too() -> None:
     )
 
 
+@LINUX_ONLY
 def test_binding_grabs_the_combination_on_the_root_window_and_releases_it_on_unbind() -> None:
     lib = FakeXlib()
     backend = _x11(lib)
@@ -152,6 +161,7 @@ def test_binding_grabs_the_combination_on_the_root_window_and_releases_it_on_unb
     assert lib.closed == 1, "the display connection is closed, so the game gets the key back"
 
 
+@LINUX_ONLY
 def test_a_press_of_the_grabbed_key_runs_the_callback() -> None:
     lib = FakeXlib()
     backend = _x11(lib)
@@ -168,6 +178,7 @@ def test_a_press_of_the_grabbed_key_runs_the_callback() -> None:
     assert lib.events == 1
 
 
+@LINUX_ONLY
 def test_a_combination_another_program_owns_is_a_message_not_a_crash() -> None:
     # Xlib reports XGrabKey failures asynchronously and the default handler kills the process:
     # the error trap turns BadAccess into a sentence.
@@ -184,6 +195,7 @@ def test_a_combination_another_program_owns_is_a_message_not_a_crash() -> None:
     assert lib.closed == 1
 
 
+@LINUX_ONLY
 def test_a_display_that_cannot_be_opened_names_the_session_it_needs() -> None:
     lib = FakeXlib(display=None)
     backend = _x11(lib)
@@ -197,6 +209,7 @@ def test_a_display_that_cannot_be_opened_names_the_session_it_needs() -> None:
     assert "graphical session" in str(raised.value)
 
 
+@LINUX_ONLY
 def test_a_layout_without_that_key_says_so_instead_of_grabbing_keycode_zero() -> None:
     lib = FakeXlib(keycode=0)
     backend = _x11(lib)
