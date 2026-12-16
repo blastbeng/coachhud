@@ -49,6 +49,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QListWidgetItem,
         QProgressBar,
         QPushButton,
+        QSpinBox,
         QStackedWidget,
         QVBoxLayout,
         QWidget,
@@ -602,6 +603,56 @@ class OnboardingWizard(QDialog):
         page, layout = self._page("onboarding.delivery.title", "onboarding.delivery.body")
         self.channels = ChannelList(self.config, translator=self.translator, parent=page)
         layout.addWidget(self.channels)
+
+        # Cadence is the other half of "how the coach talks to me": the channel list says
+        # where the advice appears, these two say how often the app looks and how often it is
+        # allowed to speak. They show the values the configuration already holds — the
+        # factory defaults on a first run — so a player who leaves them alone gets the slow
+        # tick, and a player who wants a coach that reacts faster does not have to find the
+        # settings dialog to say so.
+        effective = self.config.effective()
+        cadence = QFrame(page)
+        cadence.setObjectName("onboardingCadence")
+        body = QVBoxLayout(cadence)
+        body.setContentsMargins(12, 10, 12, 10)
+        body.setSpacing(8)
+        heading = QLabel(self.translator.text("onboarding.delivery.cadence"), cadence)
+        heading.setProperty("role", "strong")
+        body.addWidget(heading)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(6)
+
+        self.interval = QSpinBox(cadence)
+        self.interval.setObjectName("onboardingInterval")
+        self.interval.setRange(1, 600)
+        self.interval.setValue(int(effective.get("triggers.continuous_interval_s", 4) or 4))
+        interval_label = QLabel(self.translator.text("onboarding.delivery.interval"), cadence)
+        interval_label.setWordWrap(True)
+        interval_label.setBuddy(self.interval)
+
+        self.gap = QSpinBox(cadence)
+        self.gap.setObjectName("onboardingGap")
+        self.gap.setRange(0, 3600)
+        self.gap.setValue(int(effective.get("triggers.advice_min_gap_s", 45) or 45))
+        gap_label = QLabel(self.translator.text("onboarding.delivery.gap"), cadence)
+        gap_label.setWordWrap(True)
+        gap_label.setBuddy(self.gap)
+
+        grid.addWidget(interval_label, 0, 0)
+        grid.addWidget(self.interval, 0, 1)
+        grid.addWidget(gap_label, 1, 0)
+        grid.addWidget(self.gap, 1, 1)
+        grid.setColumnStretch(0, 1)
+        body.addLayout(grid)
+
+        hint = QLabel(self.translator.text("onboarding.delivery.cadence_hint"), cadence)
+        hint.setProperty("role", "muted")
+        hint.setWordWrap(True)
+        body.addWidget(hint)
+
+        layout.addWidget(cadence)
         layout.addStretch(1)
         return page
 
@@ -1078,6 +1129,11 @@ class OnboardingWizard(QDialog):
 
         channels = self.channels.checked() or [FIRST_ATTACHMENT]
         target.set("delivery.channels", channels)
+        # Cadence is a coaching key, not a delivery one, but it is answered on the delivery
+        # step: the pace of the advice belongs with the place it appears, and a first run
+        # that leaves it alone keeps the factory values it was shown.
+        target.set("triggers.continuous_interval_s", self.interval.value())
+        target.set("triggers.advice_min_gap_s", self.gap.value())
         if not target.get("app.safe_mode"):
             target.set("search.enabled", self.search.isChecked())
             # The guided field is the one place a fresh install can give search a backend:

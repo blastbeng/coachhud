@@ -27,7 +27,10 @@ The first start is a short walkthrough on big cards, and it writes nothing until
    *Test connection*, and the environment variable that wins when it is set. The key goes to the
    OS keyring, never into the configuration file.
 5. **Window** — the attachable windows, refreshed on demand.
-6. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard.
+6. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard, and
+   the **cadence**: how many seconds between two looks at the window (4 by default) and the
+   minimum seconds between two pieces of advice (45 by default). Both are floors, not a
+   schedule — the coach still says nothing while the screen is unchanged.
 7. **Built-in tools** — web search and memory, both **on** by default, with what each one does and
    what leaves the machine, one click to switch either off; MCP tools stay off until you add a
    server, because they run third-party code. The step also says what *on* means right now: a fresh

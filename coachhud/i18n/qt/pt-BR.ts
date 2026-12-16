@@ -1751,6 +1751,22 @@ Estado das ferramentas: {notes}</translation>
         <translation>Como os conselhos chegam até você. Nenhum canal tira o foco da janela anexada.</translation>
     </message>
     <message>
+        <source>onboarding.delivery.cadence</source>
+        <translation>Cadência</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.cadence_hint</source>
+        <translation>Os dois números são um piso, não um horário: o coach só fala quando a tela mudou e o conselho é novo.</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.gap</source>
+        <translation>Segundos mínimos entre dois conselhos</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.interval</source>
+        <translation>Segundos entre duas olhadas na janela</translation>
+    </message>
+    <message>
         <source>onboarding.delivery.title</source>
         <translation>Entrega</translation>
     </message>

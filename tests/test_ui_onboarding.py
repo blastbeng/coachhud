@@ -491,6 +491,28 @@ def test_the_delivery_page_requires_one_channel(app, tmp_path) -> None:
     assert "at least one channel" in wizard.status.text()
 
 
+def test_the_delivery_page_offers_the_cadence_and_writes_what_was_chosen(app, tmp_path) -> None:
+    """The first run answers "how often does it talk?" — the brief's coaching cadence step.
+
+    The two numbers are the real keys, not copies: the page opens on the values the
+    configuration already holds, and finishing writes what the player left there.
+    """
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, DELIVERY)
+    assert wizard.interval.value() == config.get("triggers.continuous_interval_s") == 4
+    assert wizard.gap.value() == config.get("triggers.advice_min_gap_s") == 45
+
+    # Typed into the spin boxes the way a player would, not assigned to the configuration.
+    wizard.interval.setValue(2)
+    wizard.gap.setValue(90)
+    assert wizard.next_page() is True
+    walk_to(wizard, TOOLS)
+    assert wizard.finish() is True
+
+    assert config.get("triggers.continuous_interval_s") == 2
+    assert config.get("triggers.advice_min_gap_s") == 90
+
+
 def test_finishing_the_local_branch_needs_no_key_and_writes_the_bundled_model(
     app, tmp_path
 ) -> None:

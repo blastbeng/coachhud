@@ -1751,6 +1751,22 @@ Stato degli strumenti: {notes}</translation>
         <translation>Come ti arriva il consiglio. Nessun canale toglie il focus alla finestra agganciata.</translation>
     </message>
     <message>
+        <source>onboarding.delivery.cadence</source>
+        <translation>Cadenza</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.cadence_hint</source>
+        <translation>Entrambi i numeri sono un minimo, non un orario: il coach parla solo quando lo schermo è cambiato e il consiglio è nuovo.</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.gap</source>
+        <translation>Secondi minimi fra due consigli</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.interval</source>
+        <translation>Secondi fra due sguardi alla finestra</translation>
+    </message>
+    <message>
         <source>onboarding.delivery.title</source>
         <translation>Consegna</translation>
     </message>

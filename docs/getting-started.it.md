@@ -30,7 +30,10 @@ concludi:
    chiave mascherata, *Prova connessione* e la variabile d'ambiente che ha la precedenza. La chiave
    va nel keyring di sistema, mai nel file di configurazione.
 5. **Finestra** — le finestre agganciabili, aggiornate su richiesta.
-6. **Consegna** — almeno un canale: pannello overlay, toast, voce, cronologia, appunti.
+6. **Consegna** — almeno un canale: pannello overlay, toast, voce, cronologia, appunti, e la
+   **cadenza**: quanti secondi fra due sguardi alla finestra (4 per default) e i secondi
+   minimi fra due consigli (45 per default). Sono entrambi un minimo, non un orario: il
+   coach tace comunque finché lo schermo non cambia.
 7. **Strumenti integrati** — ricerca web e memoria, entrambe **attive** per default, con quello che
    fanno e cosa esce dalla macchina, e un clic per spegnere l'una o l'altra; gli strumenti MCP
    restano spenti finché non aggiungi un server, perché eseguono codice di terzi.

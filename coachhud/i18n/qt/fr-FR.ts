@@ -1751,6 +1751,22 @@
         <translation>Comment les conseils vous parviennent. Aucun canal ne prend le focus à la fenêtre attachée.</translation>
     </message>
     <message>
+        <source>onboarding.delivery.cadence</source>
+        <translation>Cadence</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.cadence_hint</source>
+        <translation>Les deux nombres sont un plancher, pas un horaire : le coach ne parle que si l'écran a changé et que le conseil est nouveau.</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.gap</source>
+        <translation>Secondes minimales entre deux conseils</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.interval</source>
+        <translation>Secondes entre deux regards sur la fenêtre</translation>
+    </message>
+    <message>
         <source>onboarding.delivery.title</source>
         <translation>Diffusion</translation>
     </message>

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The first run asks how often the coach speaks.** The delivery step listed the channels and
+  stopped there, so the cadence the brief puts in the same sentence — *"delivery channel choice →
+  coaching cadence"* — was only reachable by finding the settings screen afterwards, and the two
+  numbers that decide whether this coach is calm or chatty shipped unseen. The step now carries a
+  **Cadence** block with *seconds between two looks at the window* (4) and *minimum seconds between
+  two pieces of advice* (45), opened on the values the configuration already holds and written on
+  finish, plus one line saying both are a floor and not a schedule. The page renders in all seven
+  Tier 1 languages, `tests/test_ui_onboarding.py` drives the spin boxes and asserts the two keys
+  are written, and `tests/qa/capabilities.yaml` inventories the step.
+
 ### Fixed
 
 - **A settings row whose key names an acronym reads as one.** The schema-driven forms built every

@@ -1751,6 +1751,22 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wie die Ratschläge zu dir kommen. Kein Kanal nimmt dem angehängten Fenster den Fokus.</translation>
     </message>
     <message>
+        <source>onboarding.delivery.cadence</source>
+        <translation>Takt</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.cadence_hint</source>
+        <translation>Beide Zahlen sind eine Untergrenze, kein Zeitplan: der Coach spricht nur, wenn sich das Bild geändert hat und der Rat neu ist.</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.gap</source>
+        <translation>Mindestsekunden zwischen zwei Ratschlägen</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.interval</source>
+        <translation>Sekunden zwischen zwei Blicken auf das Fenster</translation>
+    </message>
+    <message>
         <source>onboarding.delivery.title</source>
         <translation>Ausgabe</translation>
     </message>

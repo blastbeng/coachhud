@@ -1807,6 +1807,22 @@
         <translation>Как советы доходят до вас. Ни один канал не забирает фокус у присоединённого окна.</translation>
     </message>
     <message>
+        <source>onboarding.delivery.cadence</source>
+        <translation>Ритм</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.cadence_hint</source>
+        <translation>Оба числа — нижняя граница, а не расписание: тренер говорит только когда экран изменился и совет новый.</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.gap</source>
+        <translation>Минимум секунд между двумя советами</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.interval</source>
+        <translation>Секунд между двумя взглядами на окно</translation>
+    </message>
+    <message>
         <source>onboarding.delivery.title</source>
         <translation>Доставка</translation>
     </message>

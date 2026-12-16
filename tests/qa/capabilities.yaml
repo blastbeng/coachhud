@@ -23,6 +23,13 @@
     - tests/test_ui_onboarding.py::test_it_will_not_leave_the_first_page_until_the_notice_is_accepted
     - scripts/qa-walk.py#onboarding.fair_play_guard
 
+- id: onboarding.cadence
+  name: The first run asks how often the coach looks and how often it may speak
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_delivery_page_offers_the_cadence_and_writes_what_was_chosen
+
 - id: onboarding.builtin_tools_disclosure
   name: Search and memory disclosed and switchable in one click, MCP off
   milestone: M13

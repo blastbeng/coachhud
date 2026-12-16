@@ -1751,6 +1751,22 @@ Tool state: {notes}</translation>
         <translation>How the advice reaches you. No channel takes focus from the attached window.</translation>
     </message>
     <message>
+        <source>onboarding.delivery.cadence</source>
+        <translation>Cadence</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.cadence_hint</source>
+        <translation>Both numbers are a floor, not a schedule: the coach speaks only when the screen has changed and the advice is new.</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.gap</source>
+        <translation>Minimum seconds between two pieces of advice</translation>
+    </message>
+    <message>
+        <source>onboarding.delivery.interval</source>
+        <translation>Seconds between two looks at the window</translation>
+    </message>
+    <message>
         <source>onboarding.delivery.title</source>
         <translation>Delivery</translation>
     </message>
