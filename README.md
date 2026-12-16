@@ -115,6 +115,24 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
 - Not a cloud service: no sign-up, no subscription, no analytics, no ads.
 - Not a plugin platform for arbitrary in-process code.
 
+## Defaults
+
+A fresh install works without a configuration pass: the coach is armed, the built-in tools are on,
+and nothing that runs third-party code is enabled.
+
+| What | Factory default |
+| --- | --- |
+| Continuous coaching (`coach.enabled`) | **on**, armed on every profile — `singleplayer` and `online` alike |
+| Cadence (`coach.tick_interval_s`, `coach.advice_min_gap_s`, `coach.frames_per_minute`) | a look every 4 s, at most one advice every 45 s, at most 6 frames per minute to a remote model |
+| Delivery (`delivery.channels`) | the click-through overlay panel, 6 lines, top-right; toast, voice, history and clipboard are one switch away |
+| Voice (`delivery.tts_enabled`) | off until you enable it |
+| Web search (`search.enabled`) | **on**; says `needs setup` until a SearXNG instance or a keyed engine is configured, and the advice is produced without it |
+| Memory (`memory.enabled`) | **on**, local `sqlite-vec`, autocapture of short redacted summaries, 30-day TTL |
+| Learning (`coach.learning.enabled`, `coach.session_persist`) | **on**; session facts stay in memory and are not written to disk unless you ask for it |
+| MCP (`mcp.enabled`) | **off** until you add and enable a server, because a server is third-party code |
+| Theme (`app.theme`) | `coachhud-dark` |
+| Interface language (`app.language`) | `en` in the factory configuration; the first run offers every shipped catalog and picks your system language when there is one |
+
 ## Install
 
 ### Windows 10/11
