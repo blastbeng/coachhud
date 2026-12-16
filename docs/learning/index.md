@@ -76,14 +76,21 @@ flips silently between ticks.
 The overlay is click-through by contract, so it never receives a click. The correction happens
 where input is allowed:
 
-1. **Teach the coach** under the answer: type the sentence, press the button. It becomes a
+1. **Correct a past advice in the History panel.** Select the advice, name the entities it talked
+   about (a build that tracks them prefills the field), choose *this game* or *this session*, and
+   press `Mine`, `Enemy` or `Neutral`. `Ignore this advice` records that the advice itself was wrong,
+   which is not an ownership label: `unknown` means the tracker could not tell, `Ignore` means the
+   coach was wrong.
+2. **Teach the coach** under the answer: type the sentence, press the button. It becomes a
    `user-corrected` game fact and, when memory is on, a memory note as well, so it is findable by
    similarity too. With memory off the fact is still stored and the app says so.
-2. `coachhud --learned` prints every fact with its scope, source and age.
-3. Forgetting: `learning.db` is one file next to the memory database, and the same store exposes
-   forget-one, forget-this-session, forget-this-game and export/import JSON.
+3. **What the coach learned**, under the Learning switches on the Coaching screen, lists every fact
+   with its source and its age: edit the value, forget one fact, forget this session, forget this
+   game, export or import JSON.
+4. `coachhud --learned` prints the same list, with its scope, source and age.
 
-Correcting costs a sentence, never a pause: the coach keeps reading the screen while you type.
+Correcting costs a sentence and never a pause: the coach keeps reading the screen while you type,
+and a contradicted advice is suppressed from the next tick.
 
 ## Settings
 

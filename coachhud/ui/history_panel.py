@@ -20,13 +20,16 @@ from typing import Any
 from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
+from coachhud.memory import FactError, FactStore, content_hash
 from coachhud.prompts import MODE_ASK, MODE_COACH
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
     from PySide6.QtGui import QFont, QGuiApplication
     from PySide6.QtWidgets import (
+        QComboBox,
         QFileDialog,
+        QGroupBox,
         QHBoxLayout,
         QLabel,
         QLineEdit,
@@ -92,6 +95,8 @@ class HistoryPanel(QWidget):
 
     #: Emitted after the stored answers changed, so the window can refresh its badges.
     changed = Signal()
+    #: Emitted with the sentence to show after a correction was stored as a learned fact.
+    corrected = Signal(str)
 
     def __init__(
         self,
@@ -99,6 +104,7 @@ class HistoryPanel(QWidget):
         *,
         store: HistoryStore | None = None,
         store_factory: Callable[[], HistoryStore] | None = None,
+        facts_factory: Callable[[], FactStore] | None = None,
         save_chooser: Callable[[str, str, str], str | None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -106,6 +112,8 @@ class HistoryPanel(QWidget):
         self.translator = translator or make_translator("en")
         self._store = store
         self._store_factory = store_factory
+        self._facts_factory = facts_factory
+        self._facts: FactStore | None = None
         self._save_chooser = save_chooser
         self._records: list[dict[str, Any]] = []
         self._armed = False
@@ -171,6 +179,54 @@ class HistoryPanel(QWidget):
         columns.addWidget(self.list, 0)
         columns.addWidget(self.preview, 1)
 
+        # The overlay is click-through by contract and never receives this click: the
+        # correction happens here, where input is allowed, and it becomes a learned fact.
+        self.correct_box = QGroupBox(self.translator.text("history.correct_title"), self)
+        self.correct_box.setObjectName("historyCorrect")
+        self.correct_box.setToolTip(self.translator.text("history.correct_hint"))
+        self.correct_subject = QLineEdit(self.correct_box)
+        self.correct_subject.setObjectName("historyCorrectSubject")
+        self.correct_subject.setPlaceholderText(self.translator.text("history.correct_subject"))
+        self.correct_subject.setClearButtonEnabled(True)
+        self.correct_scope = QComboBox(self.correct_box)
+        self.correct_scope.setObjectName("historyCorrectScope")
+        self.correct_scope.addItem(self.translator.text("learning.scope_game"), "game")
+        self.correct_scope.addItem(self.translator.text("learning.scope_session"), "session")
+        self.correct_buttons: dict[str, QPushButton] = {}
+        correct_row = QHBoxLayout()
+        correct_row.setSpacing(8)
+        correct_row.addWidget(self.correct_subject, 1)
+        correct_row.addWidget(self.correct_scope)
+        for ownership, key in (
+            ("mine", "history.correct_mine"),
+            ("enemy", "history.correct_enemy"),
+            ("neutral", "history.correct_neutral"),
+        ):
+            button = QPushButton(self.translator.text(key), self.correct_box)
+            button.setObjectName(f"historyCorrect{ownership.capitalize()}")
+            button.setToolTip(self.translator.text("history.correct_hint"))
+            button.clicked.connect(lambda _checked=False, label=ownership: self.correct(label))
+            self.correct_buttons[ownership] = button
+            correct_row.addWidget(button)
+        self.correct_ignore = QPushButton(self.translator.text("history.correct_ignore"))
+        self.correct_ignore.setObjectName("historyCorrectIgnore")
+        self.correct_ignore.clicked.connect(self.reject_advice)
+        correct_row.addWidget(self.correct_ignore)
+        self.correct_subject_hint = QLabel(
+            self.translator.text("history.correct_hint"), self.correct_box
+        )
+        self.correct_subject_hint.setProperty("role", "muted")
+        self.correct_subject_hint.setWordWrap(True)
+        box_layout = QVBoxLayout(self.correct_box)
+        box_layout.setContentsMargins(10, 8, 10, 10)
+        box_layout.addWidget(self.correct_subject_hint)
+        box_layout.addLayout(correct_row)
+
+        self.correct_status = QLabel(self)
+        self.correct_status.setObjectName("historyCorrectStatus")
+        self.correct_status.setProperty("role", "muted")
+        self.correct_status.setWordWrap(True)
+
         self.status = QLabel(self)
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
@@ -182,6 +238,8 @@ class HistoryPanel(QWidget):
         layout.addWidget(hint)
         layout.addLayout(actions)
         layout.addLayout(columns, 1)
+        layout.addWidget(self.correct_box)
+        layout.addWidget(self.correct_status)
         layout.addWidget(self.status)
         self.setMinimumHeight(240)
         self.refresh()
@@ -295,7 +353,132 @@ class HistoryPanel(QWidget):
         lines.extend(["", str(record.get("answer") or "").strip()])
         body = "\n".join(lines).strip()
         self.preview.setPlainText(body)
+        # A record that carries entity names prefills the subject: the correction is then
+        # select the advisory, pick whose they are. Without them the field stays as typed.
+        entities = record.get("entities")
+        if isinstance(entities, list) and entities and not self.correct_subject.text().strip():
+            self.correct_subject.setText(str(entities[0]))
         return body
+
+    # ------------------------------------------------------------ correction
+    def facts(self) -> FactStore:
+        """Return the learned-fact store the correction writes to."""
+        if self._facts is None:
+            if self._facts_factory is None:
+                raise FactError("the history panel has no fact store to correct into")
+            self._facts = self._facts_factory()
+        return self._facts
+
+    def reset_facts(self) -> None:
+        """Drop the cached fact store, so the next correction reads the configured one."""
+        if self._facts is not None:
+            self._facts.close()
+        self._facts = None
+
+    def correction_subject(self) -> str:
+        """Return the subject the player is correcting, or the record's own suggestion.
+
+        A record written by a build that tracks entities carries their names, and the
+        first one is used when the player has not typed anything: that is the two-click
+        path. Without them the field is the only source, and an empty one says so.
+        """
+        typed = self.correct_subject.text().strip()
+        if typed:
+            return typed
+        record = self.selected_record() or {}
+        entities = record.get("entities")
+        if isinstance(entities, list) and entities:
+            return str(entities[0]).strip()
+        return ""
+
+    def correction_evidence(self, record: dict[str, Any], ownership: str) -> str:
+        """Return the evidence stored with the fact: the advisory it corrects."""
+        stamp = str(record.get("time") or "").strip()
+        advice = " ".join(str(record.get("answer") or "").split())[:160]
+        head = f"the player corrected the advice of {stamp}" if stamp else "the player corrected"
+        wanted = (
+            f"ownership {ownership}: {head} ({advice})"
+            if advice
+            else f"ownership {ownership}: {head}"
+        )
+        return wanted
+
+    def correct(self, ownership: str) -> str:
+        """Store the player's correction as a scoped fact; return the sentence shown."""
+        text = self.translator.text
+        record = self.selected_record()
+        if record is None:
+            self.correct_status.setText(text("history.correct_needs_selection"))
+            return ""
+        subject = self.correction_subject()
+        if not subject:
+            self.correct_status.setText(text("history.correct_need_subject"))
+            self.correct_subject.setFocus()
+            return ""
+        scope = str(self.correct_scope.currentData() or "game")
+        try:
+            store = self.facts()
+            fact = store.correct_ownership(
+                subject,
+                ownership,
+                scope=scope,
+                evidence=self.correction_evidence(record, ownership),
+            )
+            game = store.game_name()
+        except (FactError, OSError) as exc:
+            message = text("history.correct_failed", detail=str(exc))
+            self.correct_status.setText(message)
+            return ""
+        if fact is None:
+            message = text("history.correct_failed", detail=text("learning.title").lower())
+            self.correct_status.setText(message)
+            return ""
+        message = text("history.correct_stored", game=game, subject=subject, ownership=ownership)
+        self.correct_status.setText(message)
+        self.correct_subject.clear()
+        self.corrected.emit(message)
+        return message
+
+    def reject_advice(self) -> str:
+        """Record that the selected advice was wrong, so the coach can stop repeating it.
+
+        This is not an ownership label: ``unknown`` is an honest "the tracker could not
+        tell", while this says the advice itself was wrong. It is a fact like any other,
+        with a source and a scope, and the Learned panel can show and forget it.
+        """
+        text = self.translator.text
+        record = self.selected_record()
+        if record is None:
+            self.correct_status.setText(text("history.correct_needs_selection"))
+            return ""
+        advice = " ".join(str(record.get("answer") or "").split())
+        if not advice:
+            self.correct_status.setText(text("history.correct_needs_selection"))
+            return ""
+        scope = str(self.correct_scope.currentData() or "game")
+        try:
+            store = self.facts()
+            fact = store.learn(
+                f"advice.rejected:{content_hash(advice)[:8]}",
+                advice[:120],
+                scope=scope,
+                source="user-corrected",
+                evidence=self.correction_evidence(record, "rejected"),
+                weight=1.5,
+            )
+            game = store.game_name()
+        except (FactError, OSError) as exc:
+            message = text("history.correct_failed", detail=str(exc))
+            self.correct_status.setText(message)
+            return ""
+        if fact is None:
+            message = text("history.correct_failed", detail=text("learning.title").lower())
+            self.correct_status.setText(message)
+            return ""
+        message = text("history.correct_rejected", game=game)
+        self.correct_status.setText(message)
+        self.corrected.emit(message)
+        return message
 
     # ---------------------------------------------------------------- actions
     def copy(self) -> str:

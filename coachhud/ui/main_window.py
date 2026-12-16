@@ -54,6 +54,7 @@ from coachhud.triggers import (
 )
 from coachhud.ui.form import ChannelList, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
+from coachhud.ui.learned_panel import LearnedPanel
 from coachhud.ui.local_model_page import LocalModelPage
 from coachhud.ui.log_panel import LogPanel
 from coachhud.ui.mcp_settings import MCPSettings
@@ -207,6 +208,9 @@ class MainWindow(QWidget):
         self._export_chooser: Callable[[str, str, str], str | None] | None = None
         self._import_chooser: Callable[[str, str, str], str | None] | None = None
         self._editors: list[Any] = []
+        # The learned facts have one owner too: the correction written from the history
+        # panel and the list on the coaching screen must read the same rows.
+        self._fact_store: Any = None
         self._tool_states: dict[str, ToolState] | None = None
         self._sheet = ""
         self._log = applog.logger(__name__)
@@ -233,9 +237,15 @@ class MainWindow(QWidget):
         # The answers are already on disk: this is the window on that file. It reads the
         # store only when it is opened or refreshed, so a closed panel costs nothing.
         self.history_panel = HistoryPanel(
-            self.translator, store_factory=self.history_store, parent=self
+            self.translator,
+            store_factory=self.history_store,
+            facts_factory=self.fact_store,
+            parent=self,
         )
         self.history_panel.setVisible(False)
+        # A correction is a fact the player can see immediately: the learned list on the
+        # coaching screen refreshes without a save or a restart.
+        self.history_panel.corrected.connect(self._on_correction)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -709,6 +719,19 @@ class MainWindow(QWidget):
         """Return the store the history panel reads, capped as the configuration says."""
         return HistoryStore(max_entries=int(self.config.get("delivery.history_max_entries", 500)))
 
+    def fact_store(self) -> Any:
+        """Return the learned-fact store the history panel and the learned panel share.
+
+        One object per window: the correction written from the history panel and the list
+        shown on the coaching screen read the same in-memory rows, so a correction appears
+        without a restart.
+        """
+        from coachhud.memory import FactStore
+
+        if self._fact_store is None:
+            self._fact_store = FactStore(self.config)
+        return self._fact_store
+
     def toggle_history(self, visible: bool | None = None) -> bool:
         """Show or hide the stored answers; return whether they are visible."""
         wanted = (not self.history_panel.isVisible()) if visible is None else bool(visible)
@@ -954,6 +977,12 @@ class MainWindow(QWidget):
         triggers_layout.addWidget(learning_title)
         self.learning_form.setMaximumWidth(640)
         triggers_layout.addWidget(self.learning_form)
+        # What was actually learned, next to the switches: a fact the player cannot see is
+        # a fact they cannot correct, and the correction is what makes the coach useful.
+        self.learned_panel = LearnedPanel(
+            self.translator, store_factory=self.fact_store, parent=triggers_page
+        )
+        triggers_layout.addWidget(self.learned_panel)
         triggers_layout.addStretch(1)
 
         self.theme_editor = ThemeEditor(self.config, translator=self.translator, parent=self)
@@ -1207,9 +1236,16 @@ class MainWindow(QWidget):
         return box
 
     def _on_section_changed(self, key: str) -> None:
-        """Load what was stored the moment the Memory page is opened, not before."""
+        """Load what was stored the moment its page is opened, not before."""
         if key == "memory":
             self.memory_browser.refresh()
+        elif key == "triggers":
+            self.learned_panel.refresh()
+
+    def _on_correction(self, message: str) -> None:
+        """Repaint the learned list after a correction, and say what was stored."""
+        self.learned_panel.refresh()
+        self._log.info("the player corrected the coach: %s", message)
 
     def _wrapped(self, form: QWidget, title: str) -> QWidget:
         """Put one form on a card, on a page that scrolls instead of growing the dialog."""
@@ -2186,6 +2222,14 @@ class MainWindow(QWidget):
         self.memory_browser.reset_store()
         # The history cap is a saved setting too, and the panel applies it on its next read.
         self.history_panel.reset_store()
+        # Learning scope, caps and the fact database path are saved settings: the fact store
+        # is reopened, so a correction is never written into the previous profile's file.
+        if self._fact_store is not None:
+            self._fact_store.close()
+            self._fact_store = None
+        self.history_panel.reset_facts()
+        self.learned_panel.reset_store()
+        self.learned_panel.refresh()
         # Tool availability is a property of the configuration: resolve it again now, so
         # the badges stop saying what the file no longer says.
         self.tool_states(refresh=True)

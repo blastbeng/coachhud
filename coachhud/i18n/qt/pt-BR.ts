@@ -395,6 +395,54 @@ Estado das ferramentas: {notes}</translation>
         <translation>Copia a resposta selecionada como texto simples.</translation>
     </message>
     <message>
+        <source>history.correct_enemy</source>
+        <translation>Inimigos</translation>
+    </message>
+    <message>
+        <source>history.correct_failed</source>
+        <translation>A correção não foi salva: {detail}</translation>
+    </message>
+    <message>
+        <source>history.correct_hint</source>
+        <translation>A sobreposição nunca recebe um clique, então a correção acontece aqui. Nomeie as entidades das quais o conselho falava, diga uma vez de quem são, e o coach não discutirá mais.</translation>
+    </message>
+    <message>
+        <source>history.correct_ignore</source>
+        <translation>Ignorar este conselho</translation>
+    </message>
+    <message>
+        <source>history.correct_mine</source>
+        <translation>Meus</translation>
+    </message>
+    <message>
+        <source>history.correct_need_subject</source>
+        <translation>Diga a quais entidades se refere e depois escolha de quem são.</translation>
+    </message>
+    <message>
+        <source>history.correct_needs_selection</source>
+        <translation>Selecione um conselho primeiro.</translation>
+    </message>
+    <message>
+        <source>history.correct_neutral</source>
+        <translation>Neutros</translation>
+    </message>
+    <message>
+        <source>history.correct_rejected</source>
+        <translation>Marcado como errado para {game}: o coach não repetirá esse conselho.</translation>
+    </message>
+    <message>
+        <source>history.correct_stored</source>
+        <translation>Aprendido para {game}: {subject} agora são {ownership}.</translation>
+    </message>
+    <message>
+        <source>history.correct_subject</source>
+        <translation>Quais entidades? (os quatro lacaios)</translation>
+    </message>
+    <message>
+        <source>history.correct_title</source>
+        <translation>Corrigir este conselho</translation>
+    </message>
+    <message>
         <source>history.count</source>
         <translation>{count} respostas, {size} no disco</translation>
     </message>
@@ -523,12 +571,84 @@ Estado das ferramentas: {notes}</translation>
         <translation>Janela anexada</translation>
     </message>
     <message>
+        <source>learning.column_age</source>
+        <translation>Idade</translation>
+    </message>
+    <message>
+        <source>learning.column_fact</source>
+        <translation>Fato</translation>
+    </message>
+    <message>
+        <source>learning.column_scope</source>
+        <translation>Escopo</translation>
+    </message>
+    <message>
+        <source>learning.column_source</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>learning.empty</source>
+        <translation>Nada aprendido ainda. Uma correção sua, ou algo que o rastreador estabeleceu entre quadros, aparece aqui.</translation>
+    </message>
+    <message>
+        <source>learning.filter</source>
+        <translation>Filtrar os fatos mostrados abaixo</translation>
+    </message>
+    <message>
+        <source>learning.forget_scope</source>
+        <translation>Esquecer para sempre cada fato deste escopo.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten</source>
+        <translation>Esquecidos: {count} fato(s).</translation>
+    </message>
+    <message>
+        <source>learning.no_selection</source>
+        <translation>Selecione um fato primeiro.</translation>
+    </message>
+    <message>
+        <source>learning.panel_hint</source>
+        <translation>Cada fato que o coach carrega sobre este jogo e esta sessão, com a fonte e a idade. Edite um, esqueça um ou esqueça um escopo inteiro: o próximo prompt lê o que restou.</translation>
+    </message>
+    <message>
+        <source>learning.panel_title</source>
+        <translation>O que o coach aprendeu</translation>
+    </message>
+    <message>
+        <source>learning.save</source>
+        <translation>Salvar o novo valor</translation>
+    </message>
+    <message>
+        <source>learning.saved</source>
+        <translation>Atualizado: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>learning.scope_all</source>
+        <translation>Os dois escopos</translation>
+    </message>
+    <message>
+        <source>learning.scope_game</source>
+        <translation>Este jogo</translation>
+    </message>
+    <message>
+        <source>learning.scope_session</source>
+        <translation>Esta sessão</translation>
+    </message>
+    <message>
+        <source>learning.shown</source>
+        <translation>{shown} fato(s); {stats}</translation>
+    </message>
+    <message>
         <source>learning.teach_stored</source>
         <translation>Aprendido para {game}: o coach não vai repetir isso.</translation>
     </message>
     <message>
         <source>learning.title</source>
         <translation>Aprendizado</translation>
+    </message>
+    <message>
+        <source>learning.unavailable</source>
+        <translation>Não foi possível ler os fatos aprendidos: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>

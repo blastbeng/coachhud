@@ -177,7 +177,12 @@ class Walk:
         """Click one row of an item view, at the coordinates the layout gave it."""
         from PySide6.QtCore import Qt
 
-        item = view.topLevelItem(row) if hasattr(view, "topLevelItem") else view.item(row)
+        if hasattr(view, "topLevelItem"):  # QTreeWidget
+            item = view.topLevelItem(row)
+        elif hasattr(view, "rowCount"):  # QTableWidget: the click lands on its first column
+            item = view.item(row, 0)
+        else:  # QListWidget
+            item = view.item(row)
         if item is None:
             raise WalkError(f"row {row} is not in the list")
         rect = view.visualItemRect(item)
@@ -584,6 +589,7 @@ class Walk:
 
         self.browse_memory(window)
         self.browse_history(window)
+        self.learn_from_history(window)
 
         self.open_section(window, "theme")
         started = window.styleSheet()
@@ -850,6 +856,44 @@ class Walk:
             "copies and exports it",
             panel,
         )
+
+    def learn_from_history(self, window: Any) -> None:
+        """Correct a past advice in the History panel and read the fact in the Learned list.
+
+        This is the loop the product is built around, driven the way a player does it: the
+        overlay is click-through, so the correction is a row and a button here, and the
+        effect to assert is the fact in the list, not an internal call.
+        """
+        panel = window.history_panel
+        if not panel.isVisible():
+            self.click(window.history_button)
+        if panel.list.count() == 0:
+            raise WalkError("the history has no stored advice to correct")
+        self.click_item(panel.list, 0)
+        self.type_text(panel.correct_subject, "the four minions")
+        self.click(panel.correct_buttons["mine"])
+        if "the four minions" not in panel.correct_status.text():
+            raise WalkError(f"the correction said {panel.correct_status.text()[:80]!r}")
+
+        self.open_section(window, "triggers")
+        learned = window.learned_panel
+        self.click(learned.refresh_button)
+        if learned.table.rowCount() == 0:
+            raise WalkError("the Learned list shows no fact after a correction")
+        rows = [learned.table.item(row, 0).text() for row in range(learned.table.rowCount())]
+        if not any("the-four-minions = mine" in text for text in rows):
+            raise WalkError(f"the correction is not in the Learned list: {rows[:2]}")
+        self.click_item(learned.table, 0)
+        self.click(learned.forget_button)
+        if learned.table.rowCount() != 0:
+            raise WalkError("Forget selected left the fact in the list")
+        self.record(
+            "shell.learning",
+            "mouse",
+            "a correction made on a stored advice becomes a fact the Learned list shows and forgets",
+            learned,
+        )
+        self.click(window.settings_dialog.close_button)
 
     def switch_profile(self, window: Any) -> None:
         """Create a game profile on its screen and switch to it from the footer.

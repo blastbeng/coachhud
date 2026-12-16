@@ -395,6 +395,54 @@
         <translation>Copier la réponse sélectionnée en texte brut.</translation>
     </message>
     <message>
+        <source>history.correct_enemy</source>
+        <translation>Ennemis</translation>
+    </message>
+    <message>
+        <source>history.correct_failed</source>
+        <translation>La correction n'a pas été enregistrée : {detail}</translation>
+    </message>
+    <message>
+        <source>history.correct_hint</source>
+        <translation>La superposition ne reçoit jamais de clic, donc la correction se fait ici. Nommez les entités dont parlait le conseil, dites une fois à qui elles sont, et le coach ne discutera plus.</translation>
+    </message>
+    <message>
+        <source>history.correct_ignore</source>
+        <translation>Ignorer ce conseil</translation>
+    </message>
+    <message>
+        <source>history.correct_mine</source>
+        <translation>À moi</translation>
+    </message>
+    <message>
+        <source>history.correct_need_subject</source>
+        <translation>Dites de quelles entités il s'agit, puis choisissez à qui elles sont.</translation>
+    </message>
+    <message>
+        <source>history.correct_needs_selection</source>
+        <translation>Sélectionnez d'abord un conseil.</translation>
+    </message>
+    <message>
+        <source>history.correct_neutral</source>
+        <translation>Neutres</translation>
+    </message>
+    <message>
+        <source>history.correct_rejected</source>
+        <translation>Marqué comme faux pour {game} : le coach ne répétera pas ce conseil.</translation>
+    </message>
+    <message>
+        <source>history.correct_stored</source>
+        <translation>Appris pour {game} : {subject} sont désormais {ownership}.</translation>
+    </message>
+    <message>
+        <source>history.correct_subject</source>
+        <translation>Quelles entités ? (les quatre serviteurs)</translation>
+    </message>
+    <message>
+        <source>history.correct_title</source>
+        <translation>Corriger ce conseil</translation>
+    </message>
+    <message>
         <source>history.count</source>
         <translation>{count} réponses, {size} sur le disque</translation>
     </message>
@@ -523,12 +571,84 @@
         <translation>Fenêtre attachée</translation>
     </message>
     <message>
+        <source>learning.column_age</source>
+        <translation>Âge</translation>
+    </message>
+    <message>
+        <source>learning.column_fact</source>
+        <translation>Fait</translation>
+    </message>
+    <message>
+        <source>learning.column_scope</source>
+        <translation>Périmètre</translation>
+    </message>
+    <message>
+        <source>learning.column_source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>learning.empty</source>
+        <translation>Rien n'a encore été appris. Une correction de votre part, ou ce que le tracker a établi entre les images, apparaît ici.</translation>
+    </message>
+    <message>
+        <source>learning.filter</source>
+        <translation>Filtrer les faits affichés ci-dessous</translation>
+    </message>
+    <message>
+        <source>learning.forget_scope</source>
+        <translation>Oublier définitivement chaque fait de ce périmètre.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten</source>
+        <translation>Oubliés : {count} fait(s).</translation>
+    </message>
+    <message>
+        <source>learning.no_selection</source>
+        <translation>Sélectionnez d'abord un fait.</translation>
+    </message>
+    <message>
+        <source>learning.panel_hint</source>
+        <translation>Chaque fait que le coach porte sur ce jeu et cette session, avec sa source et son âge. Modifiez-en un, oubliez-en un, ou oubliez tout un périmètre : le prochain prompt lit ce qui reste.</translation>
+    </message>
+    <message>
+        <source>learning.panel_title</source>
+        <translation>Ce que le coach a appris</translation>
+    </message>
+    <message>
+        <source>learning.save</source>
+        <translation>Enregistrer la nouvelle valeur</translation>
+    </message>
+    <message>
+        <source>learning.saved</source>
+        <translation>Mis à jour : {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>learning.scope_all</source>
+        <translation>Les deux périmètres</translation>
+    </message>
+    <message>
+        <source>learning.scope_game</source>
+        <translation>Ce jeu</translation>
+    </message>
+    <message>
+        <source>learning.scope_session</source>
+        <translation>Cette session</translation>
+    </message>
+    <message>
+        <source>learning.shown</source>
+        <translation>{shown} fait(s) ; {stats}</translation>
+    </message>
+    <message>
         <source>learning.teach_stored</source>
         <translation>Appris pour {game} : le coach ne le répétera plus.</translation>
     </message>
     <message>
         <source>learning.title</source>
         <translation>Apprentissage</translation>
+    </message>
+    <message>
+        <source>learning.unavailable</source>
+        <translation>Les faits appris n'ont pas pu être lus : {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>

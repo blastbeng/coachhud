@@ -444,13 +444,18 @@
 - id: learning.panel
   name: The Learned panel and the correction action on a past advisory in the history
   milestone: M11
-  state: missing
-  issue: 71
+  state: works
   tests:
-    # The store, the prompt block and the CLI ship today; the "What the coach learned" panel
-    # with edit/forget per item and the "correct" action on a stored advisory do not.
+    - tests/test_ui_learned.py::test_correcting_a_past_advice_stores_a_fact_the_learned_list_shows
+    - tests/test_ui_learned.py::test_the_scope_of_a_correction_is_the_one_the_player_picked
+    - tests/test_ui_learned.py::test_a_record_that_carries_entities_prefills_the_subject
+    - tests/test_ui_learned.py::test_ignoring_an_advice_is_a_fact_with_its_own_key
+    - tests/test_ui_learned.py::test_editing_a_fact_changes_the_value_the_prompt_will_carry
+    - tests/test_ui_learned.py::test_forgetting_one_fact_removes_it_from_the_list
+    - tests/test_ui_learned.py::test_forgetting_a_scope_keeps_the_other_one
+    - tests/test_ui_learned.py::test_export_and_import_round_trip_through_files
     - tests/test_learning.py::test_the_cli_lists_what_the_coach_learned
-    - tests/test_ui_main.py::test_teaching_the_coach_stores_the_lesson_for_this_game
+    - scripts/qa-walk.py#shell.learning
 
 - id: triggers.hotkey_and_continuous
   name: The coach runs by default, the accelerator is optional, and one switch silences both

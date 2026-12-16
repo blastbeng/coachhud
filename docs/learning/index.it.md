@@ -76,14 +76,21 @@ cambia mai in silenzio tra un tick e l'altro.
 L'overlay è click-through per contratto, quindi non riceve mai un click. La correzione avviene dove
 l'input è permesso:
 
-1. **Insegna al coach**, sotto la risposta: scrivi la frase e premi il pulsante. Diventa un fatto
+1. **Correggi un consiglio passato dal pannello Cronologia.** Seleziona il consiglio, nomina le
+   entità di cui parlava (una build che le traccia precompila il campo), scegli *questo gioco* o
+   *questa sessione* e premi `Miei`, `Nemici` o `Neutri`. `Ignora questo consiglio` registra che il
+   consiglio stesso era sbagliato: non è un'etichetta di proprietà — `unknown` significa che il
+   tracker non ha potuto capire, `Ignora` significa che il coach ha sbagliato.
+2. **Insegna al coach**, sotto la risposta: scrivi la frase e premi il pulsante. Diventa un fatto
    `user-corrected` di gioco e, con la memoria attiva, anche una nota, così è trovabile per
    similarità. Con la memoria spenta il fatto viene comunque salvato e l'app lo dice.
-2. `coachhud --learned` stampa ogni fatto con ambito, sorgente ed età.
-3. Per dimenticare: `learning.db` è un file accanto al database della memoria, e lo stesso store
-   espone dimentica-uno, dimentica-questa-sessione, dimentica-questo-gioco ed export/import JSON.
+3. **Cosa ha imparato il coach**, sotto gli interruttori di Apprendimento nella schermata Coaching,
+   elenca ogni fatto con sorgente ed età: modifica il valore, dimentica un fatto, dimentica questa
+   sessione, dimentica questo gioco, esporta o importa JSON.
+4. `coachhud --learned` stampa la stessa lista, con ambito, sorgente ed età.
 
-Correggere costa una frase, mai una pausa: il coach continua a leggere lo schermo mentre scrivi.
+Correggere costa una frase e mai una pausa: il coach continua a leggere lo schermo mentre scrivi,
+e un consiglio contraddetto viene soppresso dal tick successivo.
 
 ## Impostazioni
 

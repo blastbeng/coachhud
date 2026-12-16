@@ -395,6 +395,54 @@
         <translation>Скопировать выбранный ответ как обычный текст.</translation>
     </message>
     <message>
+        <source>history.correct_enemy</source>
+        <translation>Враги</translation>
+    </message>
+    <message>
+        <source>history.correct_failed</source>
+        <translation>Исправление не сохранено: {detail}</translation>
+    </message>
+    <message>
+        <source>history.correct_hint</source>
+        <translation>Оверлей никогда не принимает клик, поэтому исправление делается здесь. Назовите сущности, о которых говорил совет, один раз укажите, чьи они, и тренер больше не будет спорить.</translation>
+    </message>
+    <message>
+        <source>history.correct_ignore</source>
+        <translation>Игнорировать этот совет</translation>
+    </message>
+    <message>
+        <source>history.correct_mine</source>
+        <translation>Мои</translation>
+    </message>
+    <message>
+        <source>history.correct_need_subject</source>
+        <translation>Укажите, о каких сущностях речь, затем выберите, чьи они.</translation>
+    </message>
+    <message>
+        <source>history.correct_needs_selection</source>
+        <translation>Сначала выберите совет.</translation>
+    </message>
+    <message>
+        <source>history.correct_neutral</source>
+        <translation>Нейтральные</translation>
+    </message>
+    <message>
+        <source>history.correct_rejected</source>
+        <translation>Отмечено как неверное для {game}: тренер не повторит этот совет.</translation>
+    </message>
+    <message>
+        <source>history.correct_stored</source>
+        <translation>Запомнено для {game}: {subject} теперь {ownership}.</translation>
+    </message>
+    <message>
+        <source>history.correct_subject</source>
+        <translation>Какие сущности? (четверо слуг)</translation>
+    </message>
+    <message>
+        <source>history.correct_title</source>
+        <translation>Исправить этот совет</translation>
+    </message>
+    <message>
         <source>history.count</source>
         <translation>{count} ответов, {size} на диске</translation>
     </message>
@@ -523,12 +571,84 @@
         <translation>Присоединённое окно</translation>
     </message>
     <message>
+        <source>learning.column_age</source>
+        <translation>Возраст</translation>
+    </message>
+    <message>
+        <source>learning.column_fact</source>
+        <translation>Факт</translation>
+    </message>
+    <message>
+        <source>learning.column_scope</source>
+        <translation>Область</translation>
+    </message>
+    <message>
+        <source>learning.column_source</source>
+        <translation>Источник</translation>
+    </message>
+    <message>
+        <source>learning.empty</source>
+        <translation>Пока ничего не изучено. Ваше исправление или то, что трекер установил между кадрами, появится здесь.</translation>
+    </message>
+    <message>
+        <source>learning.filter</source>
+        <translation>Фильтр фактов, показанных ниже</translation>
+    </message>
+    <message>
+        <source>learning.forget_scope</source>
+        <translation>Навсегда забыть каждый факт этой области.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten</source>
+        <translation>Забыто: {count} факт(ов).</translation>
+    </message>
+    <message>
+        <source>learning.no_selection</source>
+        <translation>Сначала выберите факт.</translation>
+    </message>
+    <message>
+        <source>learning.panel_hint</source>
+        <translation>Каждый факт, который тренер несёт об этой игре и этом сеансе, с источником и возрастом. Измените один, забудьте один или забудьте всю область: следующий промпт прочитает то, что осталось.</translation>
+    </message>
+    <message>
+        <source>learning.panel_title</source>
+        <translation>Чему научился тренер</translation>
+    </message>
+    <message>
+        <source>learning.save</source>
+        <translation>Сохранить новое значение</translation>
+    </message>
+    <message>
+        <source>learning.saved</source>
+        <translation>Обновлено: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>learning.scope_all</source>
+        <translation>Обе области</translation>
+    </message>
+    <message>
+        <source>learning.scope_game</source>
+        <translation>Эта игра</translation>
+    </message>
+    <message>
+        <source>learning.scope_session</source>
+        <translation>Этот сеанс</translation>
+    </message>
+    <message>
+        <source>learning.shown</source>
+        <translation>{shown} факт(ов); {stats}</translation>
+    </message>
+    <message>
         <source>learning.teach_stored</source>
         <translation>Выучено для {game}: тренер больше не повторит это.</translation>
     </message>
     <message>
         <source>learning.title</source>
         <translation>Обучение</translation>
+    </message>
+    <message>
+        <source>learning.unavailable</source>
+        <translation>Не удалось прочитать изученные факты: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>

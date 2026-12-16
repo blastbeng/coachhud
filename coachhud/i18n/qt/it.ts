@@ -395,6 +395,54 @@ Stato degli strumenti: {notes}</translation>
         <translation>Copia la risposta selezionata come testo semplice.</translation>
     </message>
     <message>
+        <source>history.correct_enemy</source>
+        <translation>Nemici</translation>
+    </message>
+    <message>
+        <source>history.correct_failed</source>
+        <translation>La correzione non è stata salvata: {detail}</translation>
+    </message>
+    <message>
+        <source>history.correct_hint</source>
+        <translation>L'overlay non riceve mai un clic, quindi la correzione si fa qui. Nomina le entità di cui parlava il consiglio, di' una volta di chi sono, e il coach non discuterà più.</translation>
+    </message>
+    <message>
+        <source>history.correct_ignore</source>
+        <translation>Ignora questo consiglio</translation>
+    </message>
+    <message>
+        <source>history.correct_mine</source>
+        <translation>Miei</translation>
+    </message>
+    <message>
+        <source>history.correct_need_subject</source>
+        <translation>Di' a quali entità si riferisce, poi scegli di chi sono.</translation>
+    </message>
+    <message>
+        <source>history.correct_needs_selection</source>
+        <translation>Seleziona prima un consiglio.</translation>
+    </message>
+    <message>
+        <source>history.correct_neutral</source>
+        <translation>Neutri</translation>
+    </message>
+    <message>
+        <source>history.correct_rejected</source>
+        <translation>Segnato come sbagliato per {game}: il coach non ripeterà quel consiglio.</translation>
+    </message>
+    <message>
+        <source>history.correct_stored</source>
+        <translation>Imparato per {game}: ora {subject} sono {ownership}.</translation>
+    </message>
+    <message>
+        <source>history.correct_subject</source>
+        <translation>Quali entità? (i quattro servitori)</translation>
+    </message>
+    <message>
+        <source>history.correct_title</source>
+        <translation>Correggi questo consiglio</translation>
+    </message>
+    <message>
         <source>history.count</source>
         <translation>{count} risposte, {size} su disco</translation>
     </message>
@@ -523,12 +571,84 @@ Stato degli strumenti: {notes}</translation>
         <translation>Finestra agganciata</translation>
     </message>
     <message>
+        <source>learning.column_age</source>
+        <translation>Età</translation>
+    </message>
+    <message>
+        <source>learning.column_fact</source>
+        <translation>Fatto</translation>
+    </message>
+    <message>
+        <source>learning.column_scope</source>
+        <translation>Ambito</translation>
+    </message>
+    <message>
+        <source>learning.column_source</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>learning.empty</source>
+        <translation>Non ha ancora imparato nulla. Una tua correzione, o qualcosa che il tracker ha stabilito tra i fotogrammi, compare qui.</translation>
+    </message>
+    <message>
+        <source>learning.filter</source>
+        <translation>Filtra i fatti mostrati sotto</translation>
+    </message>
+    <message>
+        <source>learning.forget_scope</source>
+        <translation>Dimentica per sempre ogni fatto di questo ambito.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten</source>
+        <translation>Dimenticati: {count} fatto/i.</translation>
+    </message>
+    <message>
+        <source>learning.no_selection</source>
+        <translation>Seleziona prima un fatto.</translation>
+    </message>
+    <message>
+        <source>learning.panel_hint</source>
+        <translation>Ogni fatto che il coach porta con sé su questo gioco e su questa sessione, con la fonte e l'età. Modificane uno, dimenticane uno, o dimentica un intero ambito: il prossimo prompt legge quello che resta.</translation>
+    </message>
+    <message>
+        <source>learning.panel_title</source>
+        <translation>Cosa ha imparato il coach</translation>
+    </message>
+    <message>
+        <source>learning.save</source>
+        <translation>Salva il nuovo valore</translation>
+    </message>
+    <message>
+        <source>learning.saved</source>
+        <translation>Aggiornato: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>learning.scope_all</source>
+        <translation>Entrambi gli ambiti</translation>
+    </message>
+    <message>
+        <source>learning.scope_game</source>
+        <translation>Questo gioco</translation>
+    </message>
+    <message>
+        <source>learning.scope_session</source>
+        <translation>Questa sessione</translation>
+    </message>
+    <message>
+        <source>learning.shown</source>
+        <translation>{shown} fatto/i; {stats}</translation>
+    </message>
+    <message>
         <source>learning.teach_stored</source>
         <translation>Imparato per {game}: il coach non lo ripeterà.</translation>
     </message>
     <message>
         <source>learning.title</source>
         <translation>Apprendimento</translation>
+    </message>
+    <message>
+        <source>learning.unavailable</source>
+        <translation>Non è stato possibile leggere i fatti imparati: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>

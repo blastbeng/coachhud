@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The correction has a face: History corrects, the Learned panel shows.** The overlay is
+  click-through by contract, so a correction needed somewhere input is allowed and the facts the
+  prompt carries needed to be visible. The History panel now has a correction row under the stored
+  advice — name the entities, pick *this game* or *this session*, press Mine / Enemy / Neutral, or
+  *Ignore this advice*, which records that the advice itself was wrong (not `unknown`, which means
+  the tracker could not tell). Every correction becomes a `user-corrected` fact with the advisory as
+  its evidence, so the next tick is checked against it. Under the Learning switches, "What the coach
+  learned" lists every fact with its source and its age, edits a value, forgets one fact, forgets a
+  session or a game, and exports or imports the set. Both screens share one fact store per window, so
+  a correction appears without a restart. The walkthrough gained `shell.learning` and drives both
+  with synthesized mouse events.
+
 - **A frozen-defaults gate.** `tests/fixtures/config-defaults.toml` is the factory tree byte for
   byte, and `tests/test_config.py` compares against it, so changing a default is now a deliberate
   line in a reviewed diff instead of a side effect. The defaults the contract names by hand —
@@ -25,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`capture.grabbers.DEFAULT_MAX_WIDTH`) that the schema, the portal, the replay backend, the
   factory and the probe all share instead of five literals, it never upscales, and
   docs/capture/index states the token-versus-legibility trade with the measurement behind it.
+
+- **The docs gate mistook a Python constant for a configuration key.** Naming
+  `capture.grabbers.DEFAULT_MAX_WIDTH` in the changelog starts with a real section and made
+  `docs-check.py` report an invented key, so the gate was red on main. A token whose leading
+  segments name a module inside the package is now recognised as a code reference; an invented key
+  still fails.
 
 ## [1.23.0] - 2026-12-16
 

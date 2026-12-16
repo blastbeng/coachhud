@@ -395,6 +395,54 @@ Tool state: {notes}</translation>
         <translation>Copy the selected answer as plain text.</translation>
     </message>
     <message>
+        <source>history.correct_enemy</source>
+        <translation>Enemy</translation>
+    </message>
+    <message>
+        <source>history.correct_failed</source>
+        <translation>The correction was not stored: {detail}</translation>
+    </message>
+    <message>
+        <source>history.correct_hint</source>
+        <translation>The overlay never takes a click, so the correction happens here. Name the entities the advice talked about, say once whose they are, and the coach will not argue again.</translation>
+    </message>
+    <message>
+        <source>history.correct_ignore</source>
+        <translation>Ignore this advice</translation>
+    </message>
+    <message>
+        <source>history.correct_mine</source>
+        <translation>Mine</translation>
+    </message>
+    <message>
+        <source>history.correct_need_subject</source>
+        <translation>Say which entities this is about, then pick whose they are.</translation>
+    </message>
+    <message>
+        <source>history.correct_needs_selection</source>
+        <translation>Select an advice first.</translation>
+    </message>
+    <message>
+        <source>history.correct_neutral</source>
+        <translation>Neutral</translation>
+    </message>
+    <message>
+        <source>history.correct_rejected</source>
+        <translation>Marked as wrong for {game}: the coach will not repeat that advice.</translation>
+    </message>
+    <message>
+        <source>history.correct_stored</source>
+        <translation>Learned for {game}: {subject} are {ownership} now.</translation>
+    </message>
+    <message>
+        <source>history.correct_subject</source>
+        <translation>Which entities? (the four minions)</translation>
+    </message>
+    <message>
+        <source>history.correct_title</source>
+        <translation>Correct this advice</translation>
+    </message>
+    <message>
         <source>history.count</source>
         <translation>{count} answers, {size} on disk</translation>
     </message>
@@ -523,12 +571,84 @@ Tool state: {notes}</translation>
         <translation>Attached window</translation>
     </message>
     <message>
+        <source>learning.column_age</source>
+        <translation>Age</translation>
+    </message>
+    <message>
+        <source>learning.column_fact</source>
+        <translation>Fact</translation>
+    </message>
+    <message>
+        <source>learning.column_scope</source>
+        <translation>Scope</translation>
+    </message>
+    <message>
+        <source>learning.column_source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>learning.empty</source>
+        <translation>Nothing learned yet. A correction from you, or something the tracker established across frames, appears here.</translation>
+    </message>
+    <message>
+        <source>learning.filter</source>
+        <translation>Filter the facts shown below</translation>
+    </message>
+    <message>
+        <source>learning.forget_scope</source>
+        <translation>Forget every fact of this scope, for good.</translation>
+    </message>
+    <message>
+        <source>learning.forgotten</source>
+        <translation>Forgotten: {count} fact(s).</translation>
+    </message>
+    <message>
+        <source>learning.no_selection</source>
+        <translation>Select a fact first.</translation>
+    </message>
+    <message>
+        <source>learning.panel_hint</source>
+        <translation>Every fact the coach carries about this game and this sitting, with its source and its age. Edit one, forget one, or forget a whole scope: the next prompt reads what is left.</translation>
+    </message>
+    <message>
+        <source>learning.panel_title</source>
+        <translation>What the coach learned</translation>
+    </message>
+    <message>
+        <source>learning.save</source>
+        <translation>Save the new value</translation>
+    </message>
+    <message>
+        <source>learning.saved</source>
+        <translation>Updated: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>learning.scope_all</source>
+        <translation>Both scopes</translation>
+    </message>
+    <message>
+        <source>learning.scope_game</source>
+        <translation>This game</translation>
+    </message>
+    <message>
+        <source>learning.scope_session</source>
+        <translation>This session</translation>
+    </message>
+    <message>
+        <source>learning.shown</source>
+        <translation>{shown} fact(s); {stats}</translation>
+    </message>
+    <message>
         <source>learning.teach_stored</source>
         <translation>Learned for {game}: the coach will not repeat that.</translation>
     </message>
     <message>
         <source>learning.title</source>
         <translation>Learning</translation>
+    </message>
+    <message>
+        <source>learning.unavailable</source>
+        <translation>The learned facts could not be read: {detail}</translation>
     </message>
     <message>
         <source>local.backend</source>
