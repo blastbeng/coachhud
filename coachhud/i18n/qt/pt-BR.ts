@@ -2676,7 +2676,7 @@ Estado das ferramentas: {notes}</translation>
     </message>
     <message>
         <source>profiles.confirm_online_body</source>
-        <translation>“{name}” começará com o modo contínuo desligado e será excluído de toda validação automática. Perguntar em intervalos num jogo competitivo é a automação que o CoachHUD não faz. Você ainda pode perguntar quando quiser.</translation>
+        <translation>“{name}” mantém o coach ativo como qualquer perfil, mostra um aviso único sobre os termos do jogo e fica excluído de toda validação automática. O coach aconselha e nunca joga, e os termos do jogo continuam sendo sua responsabilidade.</translation>
     </message>
     <message>
         <source>profiles.confirm_online_title</source>
@@ -2736,7 +2736,7 @@ Estado das ferramentas: {notes}</translation>
     </message>
     <message>
         <source>profiles.online_warning</source>
-        <translation>“{name}” é um perfil online: o modo contínuo fica desligado e o jogo é excluído de toda validação automática. Você ainda pode perguntar quando quiser.</translation>
+        <translation>“{name}” é um perfil online: o modo contínuo continua ligado e o jogo fica excluído de toda validação automática. O coach aconselha e nunca joga, e os termos do jogo continuam sendo sua responsabilidade.</translation>
     </message>
     <message>
         <source>profiles.remove</source>

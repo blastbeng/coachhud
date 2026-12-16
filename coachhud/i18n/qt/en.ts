@@ -2676,7 +2676,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>profiles.confirm_online_body</source>
-        <translation>“{name}” will start with continuous mode off and will be excluded from every automated validation. Re-asking on a timer in a competitive game is the automation CoachHUD does not do. You can still ask whenever you want.</translation>
+        <translation>“{name}” keeps the coach armed like every profile, shows a one-time warning about the game’s terms and is excluded from every automated validation. The coach advises and never plays, and the terms of the game remain your responsibility.</translation>
     </message>
     <message>
         <source>profiles.confirm_online_title</source>
@@ -2736,7 +2736,7 @@ Tool state: {notes}</translation>
     </message>
     <message>
         <source>profiles.online_warning</source>
-        <translation>“{name}” is an online profile: continuous mode is off and the game is excluded from every automated validation. You can still ask whenever you want.</translation>
+        <translation>“{name}” is an online profile: continuous mode stays on and the game is excluded from every automated validation. The coach advises and never plays, and the terms of the game remain your responsibility.</translation>
     </message>
     <message>
         <source>profiles.remove</source>

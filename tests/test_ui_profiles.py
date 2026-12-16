@@ -124,7 +124,7 @@ def test_an_accepted_online_choice_sets_the_flag_and_shows_the_warning(app) -> N
 
     assert page.config.get("profiles.default.context") == "online"
     assert not page.warning.isHidden()
-    assert "continuous mode is off" in page.warning.text()
+    assert "continuous mode stays on" in page.warning.text()
     assert "Online" in page.list.item(0, 1).text()
 
 

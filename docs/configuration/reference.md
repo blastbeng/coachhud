@@ -281,7 +281,7 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `profiles.<name>.game` | string | `""` | Human name of the game this profile is for. |
-| `profiles.<name>.context` | enum (`singleplayer`, `online`) | `"singleplayer"` | Play context; online starts with continuous mode disabled and a warning. |
+| `profiles.<name>.context` | enum (`singleplayer`, `online`) | `"singleplayer"` | Play context; online keeps the coach armed, shows a one-time warning about the game's terms and is excluded from every automated validation. |
 | `profiles.<name>.prompt_override` | string | `""` | System prompt for this profile; empty inherits the global override or the default. |
 | `profiles.<name>.prompt_override_version` | string | `""` | App version that saved the profile override. |
 | `profiles.<name>.search` | enum (`inherit`, `on`, `off`) | `"inherit"` | Web search for this profile: follow the global switch, force it on, or force it off. |

@@ -2676,7 +2676,7 @@
     </message>
     <message>
         <source>profiles.confirm_online_body</source>
-        <translation>« {name} » démarrera avec le mode continu désactivé et sera exclu de toute validation automatique. Redemander à intervalle régulier dans un jeu compétitif est l'automatisation que CoachHUD refuse. Vous pouvez toujours poser une question quand vous voulez.</translation>
+        <translation>« {name} » garde le coach actif comme tout profil, affiche une fois un avertissement sur les conditions du jeu et reste exclu de toute validation automatique. Le coach conseille et ne joue jamais, et les conditions du jeu restent votre responsabilité.</translation>
     </message>
     <message>
         <source>profiles.confirm_online_title</source>
@@ -2736,7 +2736,7 @@
     </message>
     <message>
         <source>profiles.online_warning</source>
-        <translation>« {name} » est un profil en ligne : le mode continu est désactivé et le jeu est exclu de toute validation automatique. Vous pouvez toujours poser une question quand vous voulez.</translation>
+        <translation>« {name} » est un profil en ligne : le mode continu reste actif et le jeu est exclu de toute validation automatique. Le coach conseille et ne joue jamais, et les conditions du jeu restent votre responsabilité.</translation>
     </message>
     <message>
         <source>profiles.remove</source>

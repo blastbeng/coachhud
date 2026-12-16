@@ -1217,7 +1217,8 @@ PROFILE_FIELDS: tuple[Field, ...] = (
         "context",
         "enum",
         "singleplayer",
-        "Play context; online starts with continuous mode disabled and a warning.",
+        "Play context; online keeps the coach armed, shows a one-time warning about the "
+        "game's terms and is excluded from every automated validation.",
         choices=PROFILE_CONTEXTS,
     ),
     Field(

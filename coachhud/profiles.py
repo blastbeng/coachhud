@@ -7,7 +7,8 @@ memory) stays shared. That is what keeps one attached window and one set of chan
 what makes switching a profile a cheap, honest operation instead of a second configuration.
 
 ``context`` is the fair-play lever, so this module is the only place that writes it: an
-``online`` profile starts with continuous mode off, is excluded from every automated
+``online`` profile keeps the coach armed — it is the main feature and the app never switches
+it off — shows a one-time warning about the game's terms, is excluded from every automated
 validation, and the screen asks for confirmation before the flag is set.
 
 The functions here are pure configuration edits: no Qt, no disk. The window applies them to

@@ -2676,7 +2676,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>profiles.confirm_online_body</source>
-        <translation>«{name}» empezará con el modo continuo desactivado y quedará excluido de toda validación automática. Preguntar cada cierto tiempo en un juego competitivo es la automatización que CoachHUD no hace. Puedes preguntar cuando quieras.</translation>
+        <translation>«{name}» mantiene el coach activo como cualquier perfil, muestra un aviso único sobre las condiciones del juego y queda excluido de toda validación automática. El coach aconseja y nunca juega, y las condiciones del juego siguen siendo tu responsabilidad.</translation>
     </message>
     <message>
         <source>profiles.confirm_online_title</source>
@@ -2736,7 +2736,7 @@ Estado de las herramientas: {notes}</translation>
     </message>
     <message>
         <source>profiles.online_warning</source>
-        <translation>«{name}» es un perfil en línea: el modo continuo está desactivado y el juego queda excluido de toda validación automática. Puedes preguntar cuando quieras.</translation>
+        <translation>«{name}» es un perfil en línea: el modo continuo sigue activo y el juego queda excluido de toda validación automática. El coach aconseja y nunca juega, y las condiciones del juego siguen siendo tu responsabilidad.</translation>
     </message>
     <message>
         <source>profiles.remove</source>

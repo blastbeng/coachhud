@@ -2676,7 +2676,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>profiles.confirm_online_body</source>
-        <translation>„{name}“ startet mit ausgeschaltetem Dauerbetrieb und wird von jeder automatischen Prüfung ausgeschlossen. Zeitgesteuertes Nachfragen in einem Wettkampfspiel ist die Automatisierung, die CoachHUD nicht macht. Fragen kannst du jederzeit.</translation>
+        <translation>„{name}“ behält den Coach wie jedes Profil eingeschaltet, zeigt einmalig einen Hinweis auf die Bedingungen des Spiels und wird von jeder automatischen Prüfung ausgeschlossen. Der Coach rät und spielt nie, und für die Bedingungen des Spiels bist du verantwortlich.</translation>
     </message>
     <message>
         <source>profiles.confirm_online_title</source>
@@ -2736,7 +2736,7 @@ Werkzeugstatus: {notes}</translation>
     </message>
     <message>
         <source>profiles.online_warning</source>
-        <translation>„{name}“ ist ein Online-Profil: der Dauerbetrieb ist aus und das Spiel ist von jeder automatischen Prüfung ausgeschlossen. Fragen kannst du jederzeit.</translation>
+        <translation>„{name}“ ist ein Online-Profil: der Dauerbetrieb bleibt an und das Spiel ist von jeder automatischen Prüfung ausgeschlossen. Der Coach rät und spielt nie, und für die Bedingungen des Spiels bist du verantwortlich.</translation>
     </message>
     <message>
         <source>profiles.remove</source>

@@ -2676,7 +2676,7 @@ Stato degli strumenti: {notes}</translation>
     </message>
     <message>
         <source>profiles.confirm_online_body</source>
-        <translation>«{name}» partirà con la modalità continua spenta e sarà escluso da ogni validazione automatica. Richiedere a intervalli in un gioco competitivo è l'automazione che CoachHUD non fa. Puoi comunque chiedere quando vuoi.</translation>
+        <translation>«{name}» tiene il coach attivo come ogni profilo, mostra un avviso una volta sola sui termini del gioco e resta escluso da ogni validazione automatica. Il coach consiglia e non gioca mai, e i termini del gioco restano una tua responsabilità.</translation>
     </message>
     <message>
         <source>profiles.confirm_online_title</source>
@@ -2736,7 +2736,7 @@ Stato degli strumenti: {notes}</translation>
     </message>
     <message>
         <source>profiles.online_warning</source>
-        <translation>«{name}» è un profilo online: la modalità continua è spenta e il gioco è escluso da ogni validazione automatica. Puoi comunque chiedere quando vuoi.</translation>
+        <translation>«{name}» è un profilo online: la modalità continua resta attiva e il gioco è escluso da ogni validazione automatica. Il coach consiglia e non gioca mai, e i termini del gioco restano una tua responsabilità.</translation>
     </message>
     <message>
         <source>profiles.remove</source>

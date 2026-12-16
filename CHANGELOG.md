@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The online-profile copy no longer promises that the coach switches itself off.** The contract
+  says an `online` profile *keeps continuous coaching armed — it is the main feature and it is
+  never disabled by the app* — and the code has behaved that way for several releases: the loop
+  runs, the window shows the risk warning and the profile is excluded from automated validation.
+  The strings did not: `profiles.online_warning` said "continuous mode is off" and
+  `profiles.confirm_online_body` said the profile "will start with continuous mode off", in all
+  seven shipped catalogues, and the schema description (and therefore
+  `docs/configuration/reference.md`) said "online starts with continuous mode disabled". A player
+  reading the warning was told the opposite of what the app does, about the main feature. All
+  seven Tier 1 catalogues, the schema description, `coachhud/profiles.py` and the regenerated
+  reference now say that the coach stays armed, advises and never plays, and that the game's
+  terms remain the player's responsibility. Proved by
+  `tests/test_profiles.py::test_no_shipped_catalogue_promises_that_an_online_profile_turns_the_coach_off`
+  (one marker per catalogue and per string), by
+  `tests/test_profiles.py::test_an_online_profile_keeps_the_coach_armed_instead_of_switching_it_off`
+  (the flag and `effective()` keep `coach.enabled` true) and by
+  `tests/test_profiles.py::test_the_schema_description_of_the_context_says_the_coach_stays_armed`.
+
 ## [1.33.0] - 2026-12-16
 
 ### Fixed

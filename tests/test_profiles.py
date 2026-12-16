@@ -195,3 +195,50 @@ def test_a_profile_round_trips_through_the_file_and_stays_active(tmp_path) -> No
     assert loaded.active_profile == "arpg"
     assert find(loaded, "arpg").online
     assert find(loaded, "arpg").game == "Sample ARPG"
+
+
+#: What each shipped catalogue must say about an online profile: the coach stays armed.
+#: The contract is explicit — "online keeps continuous coaching armed — it is the main
+#: feature and it is never disabled by the app" — so a translation that promises the
+#: opposite is a defect, not a wording choice. One marker per string, because the
+#: confirmation and the profile banner phrase it differently in most languages.
+ARMED_MARKER: dict[str, tuple[str, str]] = {
+    "en": ("keeps the coach armed", "stays on"),
+    "it": ("tiene il coach attivo", "resta attiva"),
+    "de-DE": ("behält den Coach", "bleibt an"),
+    "fr-FR": ("garde le coach actif", "reste actif"),
+    "es-ES": ("mantiene el coach activo", "sigue activo"),
+    "pt-BR": ("mantém o coach ativo", "continua ligado"),
+    "ru-RU": ("оставляет коуч включённым", "остаётся включённым"),
+}
+
+
+def test_an_online_profile_keeps_the_coach_armed_instead_of_switching_it_off() -> None:
+    article = config()
+    create(article, "ranked", game="Sample ARPG", context="online")
+
+    assert find(article, "ranked").online
+    assert article.get("coach.enabled") is True
+    assert article.effective().get("coach.enabled") is True
+
+
+def test_no_shipped_catalogue_promises_that_an_online_profile_turns_the_coach_off() -> None:
+    from coachhud.i18n import available_languages, translator
+
+    shipped = sorted(code for code in available_languages() if code in ARMED_MARKER)
+    assert shipped == sorted(ARMED_MARKER), f"a shipped Tier 1 catalogue lost its marker: {shipped}"
+    for code in shipped:
+        page = translator(code)
+        in_body, in_warning = ARMED_MARKER[code]
+        warning = page.text("profiles.online_warning", name="Sample ARPG")
+        body = page.text("profiles.confirm_online_body", name="Sample ARPG")
+        assert in_warning in warning, (code, warning)
+        assert in_body in body, (code, body)
+
+
+def test_the_schema_description_of_the_context_says_the_coach_stays_armed() -> None:
+    from coachhud.config.schema import PROFILE_FIELDS
+
+    field = next(item for item in PROFILE_FIELDS if item.name == "context")
+    assert "keeps the coach armed" in field.doc
+    assert "disabled" not in field.doc
