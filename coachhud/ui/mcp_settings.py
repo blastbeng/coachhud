@@ -132,6 +132,7 @@ class MCPSettings(QWidget):
         config: Config | None = None,
         *,
         manager: MCPManager | None = None,
+        manager_factory: Callable[[], MCPManager | None] | None = None,
         discoverer: Discoverer | None = None,
         tester: Tester | None = None,
         confirmer: Confirmer | None = None,
@@ -143,6 +144,7 @@ class MCPSettings(QWidget):
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
         text = self.translator.text
         self._manager = manager
+        self._manager_factory = manager_factory
         self._discoverer = discoverer
         self._tester = tester
         self._confirmer = confirmer
@@ -330,12 +332,26 @@ class MCPSettings(QWidget):
         """Return the ids of the configured servers, in list order."""
         return [str(server.get("id", "")) for server in self._servers]
 
+    def _manager_of(self) -> MCPManager | None:
+        """Return the manager behind this page, building the app's own one on first use.
+
+        The page is handed a manager (the tests do) or a factory (the window does, and it
+        hands over the one the pipeline itself uses, so the screen and the answer share a
+        single session per server). Without one of the two, ``Test connection`` and
+        ``Refresh tools`` had nothing to talk to and said so, which left two buttons of the
+        MCP screen dead in the shipped application.
+        """
+        if self._manager is None and self._manager_factory is not None:
+            self._manager = self._manager_factory()
+        return self._manager
+
     def badges(self) -> dict[str, str]:
         """Return ``id -> badge`` as the server list shows it, for the tests."""
         states: dict[str, str] = {}
-        if self._manager is not None:
+        manager = self._manager_of()
+        if manager is not None:
             try:
-                states = self._manager.status()
+                states = manager.status()
             except (MCPError, MCPConfigError):
                 states = {}
         return {
@@ -397,11 +413,18 @@ class MCPSettings(QWidget):
             return text("mcp.no_server")
         self._collect(server)
         server_id = str(server.get("id", ""))
-        if self._tester is None:
+        tester = self._tester
+        if tester is None:
+            # No injected tester: the screen tests through the app's own manager, which is
+            # the path a player uses. Only a page with neither falls back to saying so.
+            manager = self._manager_of()
+            if manager is not None:
+                tester = manager.test
+        if tester is None:
             self.status.setText(text("mcp.no_tester"))
             return text("mcp.tester_absent")
         try:
-            detail = self._tester(server_id)
+            detail = tester(server_id)
         except MCPError as exc:
             detail = text("mcp.failed", detail=str(exc))
         self.status.setText(detail)
@@ -416,10 +439,11 @@ class MCPSettings(QWidget):
         self._collect(server)
         server_id = str(server.get("id", ""))
         try:
+            manager = self._manager_of()
             if self._discoverer is not None:
                 tools = list(self._discoverer(server_id))
-            elif self._manager is not None:
-                tools = list(self._manager.discover(server_id, refresh=True))
+            elif manager is not None:
+                tools = list(manager.discover(server_id, refresh=True))
             else:
                 self.status.setText(self.translator.text("mcp.no_manager"))
                 return 0
@@ -482,6 +506,11 @@ class MCPSettings(QWidget):
         except ConfigError as exc:
             self.status.setText(str(exc).splitlines()[0])
             return list(exc.problems)
+        # The table just written is the one the next call must use: a manager that parsed
+        # the previous list is re-read here instead of on the next restart.
+        manager = self._manager_of()
+        if manager is not None:
+            manager.reload()
         self.status.setText(self.translator.text("mcp.saved", count=len(self._servers)))
         self.changed.emit()
         return []

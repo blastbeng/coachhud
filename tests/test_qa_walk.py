@@ -37,18 +37,21 @@ def app() -> Any:
     return existing if existing is not None else QApplication([])
 
 
-def walk_class() -> Any:
+def walk_module(name: str = "qa_walk_under_test") -> Any:
     """Load ``scripts/qa-walk.py``, which is a script and not an importable package module."""
-    spec = importlib.util.spec_from_file_location(
-        "qa_walk_under_test", ROOT / "scripts" / "qa-walk.py"
-    )
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / "qa-walk.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     # Registered before it runs: the module builds a dataclass, and that decorator resolves
     # the class's own module through ``sys.modules``.
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
-    return module.Walk
+    return module
+
+
+def walk_class() -> Any:
+    """Return the walkthrough class itself."""
+    return walk_module().Walk
 
 
 class Receiver(QObject):
@@ -84,3 +87,34 @@ def test_a_wait_delivers_the_signal_the_worker_left_behind(app: Any, tmp_path: P
     assert receiver.seen == ["painted"], (
         "the wait returned before the queued consequence was delivered"
     )
+
+
+def test_a_failed_walk_names_where_it_stopped(app: Any, tmp_path: Path) -> None:
+    """A red walk has to say which step it died after, or the report cannot name it.
+
+    The step that fails leaves no record of its own, so the report carries the last step
+    that passed beside the reason: that pair is what turned ``walk FAILED (exit 1)`` with no
+    reason at all into an answerable failure.
+    """
+    import json
+
+    module = walk_module("qa_walk_report_under_test")
+    out = tmp_path / "out"
+    walk = module.Walk(out, app, QTest)
+
+    module._report(out, walk, status="failed", detail="nothing passed yet")
+    payload = json.loads((out / "walk.json").read_text("utf-8"))
+    assert payload["status"] == "failed"
+    assert payload["detail"] == "nothing passed yet"
+    assert payload["after"] == "the walk had not finished a step"
+
+    walk.steps.append(module.Step("shell.mcp_server", "detail", "mouse", "walk/shot.png"))
+    assert module._last_step(walk) == "shell.mcp_server"
+    module._report(out, walk, status="failed", detail="shell.tool_deny: refused")
+    payload = json.loads((out / "walk.json").read_text("utf-8"))
+    assert payload["after"] == "shell.mcp_server"
+    assert payload["detail"].startswith("shell.tool_deny")
+    # A passing run carries no reason and no "after": silence is not a failure.
+    module._report(out, walk, status="pass")
+    payload = json.loads((out / "walk.json").read_text("utf-8"))
+    assert "after" not in payload and "detail" not in payload

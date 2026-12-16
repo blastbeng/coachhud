@@ -882,6 +882,34 @@ class Walk:
             "the MCP page adds the fixture server, enables it and Save stores it",
             window.settings_dialog,
         )
+
+        # Before a tool is offered to the model, the screen has to prove the server is
+        # reachable and its tools are discovered: those are the two buttons a user presses,
+        # and a `ask`-policy call proves nothing when the tool list was empty all along.
+        self.click(page.test_button)
+        self.wait_for(
+            lambda: "fixture" in page.status.text() and "handshake" in page.status.text(),
+            "Test connection to complete the handshake",
+            TOOL_STEP_TIMEOUT_MS,
+        )
+        self.record(
+            "shell.mcp_test",
+            "mouse",
+            "Test connection completes the fixture server's handshake through the app's manager",
+            page,
+        )
+        self.click(page.tools_button)
+        self.wait_for(
+            lambda: page.tools.rowCount() >= 3,
+            "the tool matrix to list the fixture server's three tools",
+            TOOL_STEP_TIMEOUT_MS,
+        )
+        self.record(
+            "shell.mcp_tools",
+            "mouse",
+            "Refresh tools fills the matrix from the server instead of from the config",
+            page,
+        )
         self.click(window.settings_dialog.close_button)
 
         # The per-request switch is on the window, so the walk turns it on by clicking it.
@@ -933,15 +961,27 @@ class Walk:
             "the answer to the tool question",
             TOOL_STEP_TIMEOUT_MS,
         )
+        text = window.answer.toPlainText()
+        status = window.ask_status.text()
+        step = "shell.tool_approve" if accept else "shell.tool_deny"
         if not shown:
-            raise WalkError("an ask-policy tool ran without asking the player")
+            # Two very different failures used to be one message. A tool that really ran
+            # unapproved is a security defect; a model that was offered no tool at all is a
+            # broken tool list, and saying the first when the second happened sent a whole
+            # session hunting the wrong bug.
+            if TOOL_ARGUMENT in text:
+                raise WalkError(
+                    f"{step}: an ask-policy tool ran without asking the player: {text[:90]!r}"
+                )
+            raise WalkError(
+                f"{step}: no tool was offered to the model, so nothing asked for approval "
+                f"(answer {text[:90]!r}, notes {status[:90]!r})"
+            )
         if len(shown) != 1:
             raise WalkError(f"the tool step saw {shown!r}")
         if TOOL_ARGUMENT not in shown[0]:
             raise WalkError(f"the dialog does not show the call's arguments: {shown[0]!r}")
 
-        text = window.answer.toPlainText()
-        status = window.ask_status.text()
         if accept:
             if TOOL_ARGUMENT not in text:
                 raise WalkError(f"the approved call did not reach the answer: {text[:90]!r}")
@@ -1337,7 +1377,7 @@ def run(out: Path) -> int:
         print(f"qa-walk: SKIPPED (Qt runtime unavailable: {exc})", file=sys.stderr)
         return EXIT_PENDING
     except WalkError as exc:
-        print(f"qa-walk: FAILED ({exc})", file=sys.stderr)
+        print(f"qa-walk: FAILED after {_last_step(walk)} ({exc})", file=sys.stderr)
         _report(out, walk, status="failed", detail=str(exc))
         return EXIT_ERROR
     except Exception as exc:  # an unexpected failure still leaves a readable report
@@ -1350,6 +1390,18 @@ def run(out: Path) -> int:
         shutil.rmtree(workdir, ignore_errors=True)
 
 
+def _last_step(walk: Walk | None) -> str:
+    """Return the last step that passed, so a failure says where it stopped.
+
+    The step that fails has no record of its own — a record is written only once a step
+    has passed — so naming the one before it is the only honest answer, and it is enough:
+    the detail carries the step's own name as well.
+    """
+    if walk is None or not walk.steps:
+        return "the walk had not finished a step"
+    return walk.steps[-1].name
+
+
 def _report(out: Path, walk: Walk | None, *, status: str, detail: str = "") -> None:
     """Write walk.json: the steps that ran, and the reason the walk stopped when it did."""
     payload: dict[str, Any] = {
@@ -1359,6 +1411,7 @@ def _report(out: Path, walk: Walk | None, *, status: str, detail: str = "") -> N
     }
     if detail:
         payload["detail"] = detail
+        payload["after"] = _last_step(walk)
     (out / "walk.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 

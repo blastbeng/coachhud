@@ -181,6 +181,52 @@ def test_the_panel_never_starts_a_server_by_itself(app) -> None:
     assert "no tester is wired" in panel.status.text()
 
 
+def test_the_screen_drives_the_manager_the_window_hands_it(app) -> None:
+    """The shipped window passes a factory; the screen must test, discover and save on it.
+
+    Every other test injects a tester or a discoverer, which is why two dead buttons on
+    the real MCP screen stayed invisible: the application handed the page neither, and
+    ``Test connection`` answered "no tester" while ``Refresh tools`` loaded nothing.
+    """
+    built: list[AppManager] = []
+
+    class AppManager(FakeManager):
+        def __init__(self) -> None:
+            super().__init__("running")
+            self.discoveries = 0
+            self.reloads = 0
+
+        def test(self, server_id: str) -> str:
+            return f"{server_id}: stdio handshake ok, 3 tool(s), 1 read-only"
+
+        def discover(self, server_id: str, *, refresh: bool = False) -> list[DiscoveredTool]:
+            self.discoveries += 1
+            return [
+                DiscoveredTool("echo", "Echo", read_only=True),
+                DiscoveredTool("add_numbers", "Add", read_only=True),
+                DiscoveredTool("always_fail", "Fail", read_only=True),
+            ]
+
+        def reload(self) -> None:
+            self.reloads += 1
+
+    def factory() -> AppManager:
+        manager = AppManager()
+        built.append(manager)
+        return manager
+
+    config = make_config()
+    panel = mcp_settings.MCPSettings(config, manager_factory=factory)
+    assert panel.badges() == {"fake": "running"}
+    assert panel.test_selected() == "fake: stdio handshake ok, 3 tool(s), 1 read-only"
+    assert panel.refresh_tools() == 3
+    assert len(built) == 1, "a click built a second manager instead of reusing the window's"
+    assert built[0].discoveries == 1
+
+    assert panel.apply(config) == []
+    assert built[0].reloads == 1, "a Save left the manager on the previous server table"
+
+
 def test_the_screen_speaks_the_ui_language(app) -> None:
     """A German window gets German buttons, badges and access tags, not the English ones."""
     from coachhud.i18n import translator

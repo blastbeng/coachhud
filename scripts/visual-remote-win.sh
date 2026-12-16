@@ -432,8 +432,18 @@ if [ "$WALK" -eq 1 ]; then
     walk_steps=$(grep -c '"step":' "$QA_OUT/walk.json" 2>/dev/null || true)
     [ -n "$walk_steps" ] || walk_steps=0
     if [ "$walk_rc" != "0" ]; then
-        detail=$(sed -n 's/^.*"detail": "\(.*\)",\{0,1\}$/\1/p' "$QA_OUT/walk.json" 2>/dev/null | head -n 1)
-        printf '%s\n' "visual-remote-win: walk FAILED (exit ${walk_rc:-missing rc})${detail:+: $detail}" >&2
+        # The log is the walk's real output, and cleanup deletes it from the host: it is
+        # written beside the pulled artifacts before the round fails, because a red walk
+        # has to be diagnosable from the report and not from another expensive round.
+        printf '%s\n' "$log" | tr -d '\r' >"$QA_OUT/remote.log"
+        # cmd.exe writes CRLF, and a `$`-anchored pattern never matches with the trailing
+        # CR: a real failure was reported with no reason at all until this strip.
+        detail=$(tr -d '\r' <"$QA_OUT/walk.json" 2>/dev/null \
+            | sed -n 's/^ *"detail": "\(.*\)",\{0,1\}$/\1/p' | head -n 1)
+        after=$(tr -d '\r' <"$QA_OUT/walk.json" 2>/dev/null \
+            | sed -n 's/^ *"after": "\(.*\)",\{0,1\}$/\1/p' | head -n 1)
+        printf '%s\n' "$log" | tr -d '\r' | grep -E 'qa-walk:|Traceback' | tail -n 10 >&2
+        printf '%s\n' "visual-remote-win: walk FAILED (exit ${walk_rc:-missing rc})${after:+ after $after}${detail:+: $detail} (log: $QA_OUT/remote.log)" >&2
         exit 1
     fi
     printf 'visual-remote-win: walk PASS (%s steps) in %s\n' "$walk_steps" "$QA_OUT"

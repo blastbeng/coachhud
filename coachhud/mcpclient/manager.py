@@ -180,6 +180,17 @@ class MCPManager:
         """Return the servers the user enabled."""
         return [spec for spec in self.specs if spec.enabled]
 
+    def reload(self) -> None:
+        """Re-read the server table after the configuration changed under the manager.
+
+        The specs are parsed once and the discoveries are cached against that list, so a
+        Save that adds, edits or removes a server would otherwise leave the screen and the
+        pipeline talking to the previous configuration until the app restarts. Sessions
+        already running are kept: a save must not drop a server the player is using.
+        """
+        self._specs = None
+        self._discovered.clear()
+
     @property
     def budget(self) -> CallBudget:
         """Return the shared hourly budget."""

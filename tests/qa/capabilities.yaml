@@ -449,6 +449,17 @@
     - tests/test_mcp.py::test_a_denied_tool_cannot_be_called_even_by_name
     - tests/test_mcp.py::test_ask_without_an_approver_is_refused_and_logged
 
+- id: mcp.screen
+  name: Test connection and Refresh tools drive the app's own manager, one session per
+    server, and a Save is the table the next call uses
+  milestone: M12
+  state: works
+  tests:
+    - tests/test_mcp_ui.py::test_the_screen_drives_the_manager_the_window_hands_it
+    - tests/test_mcp.py::test_a_reload_rereads_the_server_table_and_keeps_the_sessions
+    - scripts/qa-walk.py#shell.mcp_test
+    - scripts/qa-walk.py#shell.mcp_tools
+
 - id: mcp.approval
   name: An ask-policy tool shows its call and runs only when the player allows it
   milestone: M12

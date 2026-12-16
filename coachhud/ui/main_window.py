@@ -1124,7 +1124,15 @@ class MainWindow(QWidget):
             translator=self.translator,
             parent=self,
         )
-        self.mcp_settings = MCPSettings(self.config, translator=self.translator, parent=self)
+        # The MCP page tests a connection and loads a tool matrix, and both need a manager.
+        # It is handed the pipeline's own, lazily: one session per server for the screen and
+        # the answer alike, and nothing spawned by a dialog that was only opened.
+        self.mcp_settings = MCPSettings(
+            self.config,
+            manager_factory=lambda: self._pipeline_for().mcp,
+            translator=self.translator,
+            parent=self,
+        )
 
         # The profile is the first thing a player changes between games: the list is a page
         # in the dialog, and the same switcher sits in the footer so it stays reachable while
@@ -2724,6 +2732,12 @@ class MainWindow(QWidget):
         # Tool availability is a property of the configuration: resolve it again now, so
         # the badges stop saying what the file no longer says.
         self.tool_states(refresh=True)
+        # The server table is part of that configuration: a Save that added, edited or
+        # removed a server has to be the one the next tool call uses, not the one the
+        # manager parsed when the dialog opened.
+        manager = getattr(self._pipeline, "mcp_if_started", None) if self._pipeline else None
+        if manager is not None:
+            manager.reload()
         # The settings just changed the defaults: the ask switches follow them instead of
         # keeping a state that no longer matches what the app will do.
         self.sync_toggles()

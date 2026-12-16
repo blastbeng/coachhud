@@ -121,6 +121,12 @@ La scheda MCP è un editor vero, non una casella JSON: elenco dei server con bad
 specifici per trasporto con validazione inline, interruttore di abilitazione, modalità di avvio e
 timeout, la matrice degli strumenti con il selettore di policy e i guardrail globali.
 
+"Test connessione" e "Carica strumenti" passano dallo stesso manager che usano le risposte: la
+sessione avviata da un test è quella che riusa la chiamata successiva, non una seconda copia dello
+stesso server. Salvare la schermata rilegge la tabella dei server di quel manager, così la tabella
+appena scritta è quella che risolve la richiesta successiva, senza riavviare l'app. Aprire la
+schermata non avvia nulla: solo i due pulsanti lo fanno.
+
 ## Riga di comando
 
 ```sh

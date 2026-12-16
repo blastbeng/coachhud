@@ -121,6 +121,12 @@ The MCP tab is a real editor, not a JSON box: the server list with status badges
 specific fields with inline validation, the enable toggle, startup mode and timeout, the tool
 matrix with the policy selector, and the global guards.
 
+"Test connection" and "Refresh tools" go through the same manager the answers use, so the
+session a test starts is the session the next tool call reuses instead of a second copy of the
+same server. Saving the screen re-reads that manager's server table: the table you just wrote is
+the one the next request resolves, without restarting the app. Nothing is started by opening the
+screen — only by pressing one of the two buttons.
+
 ## Command line
 
 ```sh

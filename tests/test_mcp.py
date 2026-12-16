@@ -427,6 +427,22 @@ def make_manager(
     )
 
 
+def test_a_reload_rereads_the_server_table_and_keeps_the_sessions(logs: MCPCallLog) -> None:
+    """A Save that edits the table is the table the next call uses, without a restart."""
+    session = FakeSession()
+    config = make_config()
+    manager = MCPManager(config, session_factory=lambda spec: session, call_log=logs)
+    assert [spec.id for spec in manager.specs] == ["fake"]
+    assert manager.discover("fake")
+
+    config.data["mcp"]["servers"] = [server_table(id="second", command="other")]
+    manager.reload()
+
+    assert [spec.id for spec in manager.specs] == ["second"]
+    # The running server is not dropped by a save: only the table is re-read.
+    assert session.running is True
+
+
 def test_a_safe_mode_or_a_disabled_switch_turns_mcp_off() -> None:
     config = make_config()
     assert mcp_enabled(config) is True
