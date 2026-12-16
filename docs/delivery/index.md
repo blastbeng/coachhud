@@ -164,6 +164,20 @@ What an id means depends on the backend, and the backend says so rather than gue
 The language is always sent to the system voice, so even an id the platform does not know
 produces an answer read in the right language instead of the wrong one.
 
+### Hearing the voice before you rely on it
+
+A voice id is a guess until you hear it, so the Voice tab has **Say this**: it reads one sample
+sentence through the same channel the answers use — same backend, same resolved voice, same rate
+and volume, same queue — and says whether it was queued or why it could not be. Cancelling it is
+the ordinary **Stop speaking**, because it is the same worker and not a second player, and a real
+answer replaces the sample exactly like a second answer replaces the first.
+
+The sample is written in the language the voice will read (`app.answer_language`, or the
+interface language), so a voice you audition for Russian is auditioned in Russian instead of in
+English. Nothing is recorded, nothing is sent anywhere the answers do not already go, and the
+button works with the `system` backend and with `needs setup` alike: a refused speech says the
+reason in one line instead of leaving the button looking broken.
+
 ### What the voice reads
 
 The spoken text is its own render, never the panel text: `tts_template` is rendered, then the

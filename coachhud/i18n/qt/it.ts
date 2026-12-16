@@ -2463,6 +2463,26 @@ Stato degli strumenti: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.audition</source>
+        <translation>Pronuncia questa frase</translation>
+    </message>
+    <message>
+        <source>voice.audition_hint</source>
+        <translation>Legge una frase di prova con la voce che risolve questa lingua. Il comando di stop la interrompe, come una risposta.</translation>
+    </message>
+    <message>
+        <source>voice.audition_sent</source>
+        <translation>Sto leggendo la frase di prova: il comando di stop la interrompe.</translation>
+    </message>
+    <message>
+        <source>voice.audition_skipped</source>
+        <translation>Non è stato letto nulla: {reason}</translation>
+    </message>
+    <message>
+        <source>voice.audition_text</source>
+        <translation>Questa è la voce che leggerà i consigli del coach mentre giochi.</translation>
+    </message>
+    <message>
         <source>voice.hint</source>
         <translation>Ogni lingua può avere la sua voce. Vince la lingua esatta, poi la lingua base (ru), poi la voce predefinita. Una riga vuota eredita.</translation>
     </message>

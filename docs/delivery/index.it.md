@@ -165,6 +165,21 @@ Cosa significhi un id dipende dal backend, e il backend lo dice invece di indovi
 La lingua viene sempre passata alla voce di sistema, quindi anche un id che la piattaforma non
 conosce produce una risposta letta nella lingua giusta invece che in quella sbagliata.
 
+### Sentire la voce prima di fidartene
+
+Un id di voce è un'ipotesi finché non la senti, quindi la scheda Voce ha **Pronuncia questa
+frase**: legge una frase di esempio attraverso lo stesso canale delle risposte — stesso backend,
+stessa voce risolta, stesso rate e volume, stessa coda — e dice se è stata messa in coda o
+perché non è stato possibile. Annullarla è l'ordinario **Interrompi lettura**, perché è lo stesso
+worker e non un secondo lettore, e una risposta vera sostituisce l'esempio esattamente come una
+seconda risposta sostituisce la prima.
+
+L'esempio è scritto nella lingua che la voce leggerà (`app.answer_language`, o la lingua
+dell'interfaccia), così una voce provata per il russo viene provata in russo invece che in
+inglese. Nulla viene registrato, nulla viene mandato dove le risposte non vanno già, e il
+pulsante funziona sia con il backend `system` sia con `needs setup`: una sintesi rifiutata dice
+il motivo in una riga invece di lasciare il pulsante come se fosse rotto.
+
 ### Cosa legge la voce
 
 Il testo parlato è un render suo, mai il testo del pannello: viene reso `tts_template` e poi il

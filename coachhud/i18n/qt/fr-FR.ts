@@ -2463,6 +2463,26 @@
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.audition</source>
+        <translation>Faire lire cette phrase</translation>
+    </message>
+    <message>
+        <source>voice.audition_hint</source>
+        <translation>Lit une phrase d'exemple avec la voix résolue pour cette langue. La commande d'arrêt la coupe, comme une réponse.</translation>
+    </message>
+    <message>
+        <source>voice.audition_sent</source>
+        <translation>Lecture de la phrase d'exemple — la commande d'arrêt la coupe.</translation>
+    </message>
+    <message>
+        <source>voice.audition_skipped</source>
+        <translation>Rien n'a été lu : {reason}</translation>
+    </message>
+    <message>
+        <source>voice.audition_text</source>
+        <translation>C'est la voix qui lira les conseils du coach pendant que vous jouez.</translation>
+    </message>
+    <message>
         <source>voice.hint</source>
         <translation>Chaque langue peut avoir sa propre voix. La langue exacte l'emporte, puis la langue de base (ru), puis la voix par défaut. Une ligne vide hérite.</translation>
     </message>

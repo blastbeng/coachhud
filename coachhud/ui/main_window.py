@@ -847,6 +847,10 @@ class MainWindow(QWidget):
         self.stop_speaking_button.setEnabled(speaking)
         return speaking
 
+    def audition_voice(self, text: str) -> Any:
+        """Read one sample sentence through the voice the answers speak with."""
+        return self._delivery.channel("tts").say(text, self.config)
+
     def stop_speaking(self) -> bool:
         """Silence the answer being spoken now; the next answer speaks again."""
         channel = self.speech_channel()
@@ -940,7 +944,14 @@ class MainWindow(QWidget):
         )
         # The per-locale map is not a schema field a generic form can draw: it is a table of
         # locale = voice, and the screen also shows what the chain resolves to right now.
-        self.voice_settings = VoiceSettings(self.config, translator=self.translator, parent=self)
+        # The audition speaks through the window's own channel, so the stop control above
+        # the answer silences the sample exactly like an answer.
+        self.voice_settings = VoiceSettings(
+            self.config,
+            translator=self.translator,
+            speaker=self.audition_voice,
+            parent=self,
+        )
         voice_page = self._build_voice_page()
 
         self.search_settings = SearchSettings(self.config, translator=self.translator, parent=self)

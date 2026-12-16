@@ -11,22 +11,36 @@ subprocess. That is what keeps it usable in the headless gates.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from coachhud.config import Config
-from coachhud.delivery.tts import LINUX_VOICE_TYPES, split_locale, voice_for_locale
+from coachhud.delivery.base import SENT, ChannelResult
+from coachhud.delivery.tts import (
+    LINUX_VOICE_TYPES,
+    create_speaker,
+    split_locale,
+    voice_for_locale,
+)
 from coachhud.i18n import LANGUAGE_LABELS, Translator, available_languages
 from coachhud.i18n import translator as make_translator
 
 try:  # pragma: no cover - import guard for the headless gates
-    from PySide6.QtCore import Signal
+    from PySide6.QtCore import Qt, Signal
     from PySide6.QtWidgets import (
         QFormLayout,
+        QHBoxLayout,
         QLabel,
         QLineEdit,
+        QPushButton,
         QVBoxLayout,
         QWidget,
     )
 except ImportError as exc:  # pragma: no cover
     raise ImportError("the voice settings need PySide6; install the runtime dependencies") from exc
+
+#: What an audition speaks: one fixed, game-free sentence per locale, so a wrong voice or a
+#: wrong accent is heard from this tab instead of in the middle of a match.
+SAMPLE_KEY = "voice.audition_text"
 
 
 class VoiceSettings(QWidget):
@@ -39,11 +53,15 @@ class VoiceSettings(QWidget):
         config: Config | None = None,
         *,
         translator: Translator | None = None,
+        speaker: Callable[[str], ChannelResult] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.config = config or Config.defaults()
         self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        #: The window hands over the channel the answers speak through, so the audition and
+        #: the stop control share one speaker. Without it the tab builds its own.
+        self._speak = speaker or self._speak_here
         text = self.translator.text
 
         self.hint = QLabel(text("voice.hint"))
@@ -67,12 +85,26 @@ class VoiceSettings(QWidget):
         self.preview.setWordWrap(True)
         self.preview.setObjectName("voicePreview")
 
+        self.audition_button = QPushButton(text("voice.audition"), self)
+        self.audition_button.setObjectName("auditionVoiceButton")
+        self.audition_button.setToolTip(text("voice.audition_hint"))
+        self.audition_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.audition_button.clicked.connect(self.audition)
+        self.audition_status = QLabel("", self)
+        self.audition_status.setObjectName("auditionStatus")
+        self.audition_status.setWordWrap(True)
+        audition_row = QHBoxLayout()
+        audition_row.setSpacing(8)
+        audition_row.addWidget(self.audition_button)
+        audition_row.addWidget(self.audition_status, 1)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
         layout.addWidget(self.hint)
         layout.addLayout(self.form)
         layout.addWidget(self.preview)
+        layout.addLayout(audition_row)
         self.load_from_config(self.config)
 
     # ------------------------------------------------------------------ helpers
@@ -104,14 +136,58 @@ class VoiceSettings(QWidget):
             code: line.text().strip() for code, line in self.fields.items() if line.text().strip()
         }
 
+    def _drafted(self) -> Config:
+        """Return the configuration as typed, so the preview and the audition agree."""
+        drafted = Config.defaults()
+        for key in (
+            "app.language",
+            "app.answer_language",
+            "delivery.tts_voice",
+            "delivery.tts_backend",
+            "delivery.tts_rate",
+            "delivery.tts_volume",
+            "delivery.tts_enabled",
+        ):
+            if self.config.get(key, None) is not None:
+                drafted.set(key, self.config.get(key))
+        drafted.set("delivery.tts_voices", self.voices())
+        return drafted
+
     def _refresh_preview(self) -> None:
         """Say what this locale resolves to right now, or why nothing would be spoken."""
-        drafted = Config.defaults()
-        for key in ("app.language", "app.answer_language", "delivery.tts_voice"):
-            drafted.set(key, self.config.get(key, drafted.get(key)))
-        drafted.set("delivery.tts_voices", self.voices())
-        choice = voice_for_locale(drafted, self.answer_locale())
+        choice = voice_for_locale(self._drafted(), self.answer_locale())
         self.preview.setText(self.translator.text("voice.preview", detail=choice.describe()))
+
+    # ------------------------------------------------------------------ audition
+    def sample_text(self) -> str:
+        """Return the sentence an audition reads, in the language the answers use.
+
+        The sample follows the answer language rather than the interface one: the voice
+        is chosen for the answer language, so hearing it read anything else would not
+        prove what the player is about to hear.
+        """
+        return make_translator(self.answer_locale()).text(SAMPLE_KEY)
+
+    def audition(self) -> str:
+        """Read the sample through the configured voice and say what happened."""
+        sample = self.sample_text()
+        result = self._speak(sample)
+        if result.status == SENT:
+            self.audition_status.setText(self.translator.text("voice.audition_sent"))
+        else:
+            self.audition_status.setText(
+                self.translator.text("voice.audition_skipped", reason=result.detail)
+            )
+        return sample
+
+    def _speak_here(self, text: str) -> ChannelResult:
+        """Speak without a channel, for a tab used outside the window (tests, dialogs)."""
+        drafted = self._drafted()
+        if not drafted.get("delivery.tts_enabled"):
+            return ChannelResult("tts", "skipped", "delivery.tts_enabled is off")
+        speaker = create_speaker(drafted, self.answer_locale())
+        speaker.speak(text)
+        return ChannelResult("tts", SENT, speaker.describe())
 
     # ------------------------------------------------------------------ binding
     def load_from_config(self, config: Config) -> None:

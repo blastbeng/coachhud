@@ -258,6 +258,37 @@ class TtsChannel:
             # reason is one line the window can show instead of a voice that never starts.
             self.notice = choice.describe()
             return ChannelResult(self.name, SKIPPED, self.notice)
+        self._enqueue(spoken)
+        detail = f"queued on {self.speaker.describe()}"
+        if self._injected is None:
+            detail = f"queued on {choice.describe()}; {detail}"
+        return ChannelResult(self.name, SENT, detail)
+
+    def say(self, text: str, config: Config | None = None) -> ChannelResult:
+        """Speak one sentence that is not an answer — the Voice tab's audition.
+
+        It goes through this channel's own queue and speaker, so the stop control in the
+        window silences it exactly like an answer and a new answer replaces it. The gates
+        are the answer path's gates: a muted channel or the voice switched off says why
+        instead of speaking, which is what makes the button honest.
+        """
+        live = config or self.config
+        if not live.get("delivery.tts_enabled"):
+            return ChannelResult(self.name, SKIPPED, "delivery.tts_enabled is off")
+        if self._muted:
+            return ChannelResult(self.name, SKIPPED, "muted")
+        spoken = self.spoken(text, live)
+        if not spoken:
+            return ChannelResult(self.name, SKIPPED, "there is nothing to speak")
+        choice = self.voice
+        if self._injected is None and not choice.speaks:
+            self.notice = choice.describe()
+            return ChannelResult(self.name, SKIPPED, self.notice)
+        self._enqueue(spoken)
+        return ChannelResult(self.name, SENT, f"queued on {self.speaker.describe()}")
+
+    def _enqueue(self, spoken: str) -> None:
+        """Replace what is pending with one utterance, on this channel's own worker."""
         with self._lock:
             # A new answer replaces the one being spoken: the panel already shows the new
             # advice, and a queue of old utterances would talk over the game for a minute.
@@ -267,10 +298,6 @@ class TtsChannel:
                 self._thread.start()
             self._idle.clear()
             self._queue.put(spoken)
-        detail = f"queued on {self.speaker.describe()}"
-        if self._injected is None:
-            detail = f"queued on {choice.describe()}; {detail}"
-        return ChannelResult(self.name, SENT, detail)
 
     def spoken(self, text: str, config: Config) -> str:
         """Return the spoken form of one channel render: flat, expanded and capped."""

@@ -478,3 +478,33 @@ def test_report_summary_is_printable() -> None:
     )
     assert report.summary() == "panel: sent, toast: skipped"
     assert report.by_status(SKIPPED)[0].channel == "toast"
+
+
+def test_tts_channel_says_one_sentence_that_is_not_an_answer() -> None:
+    """The Voice tab's audition goes through the same queue, so stop silences it too."""
+    config = make_config(delivery__tts_enabled=True)
+    speaker = SlowSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+    try:
+        result = channel.say("this is the voice", config)
+        assert result.status == SENT
+        assert speaker.started.wait(2.0)
+        speaker.release.set()
+        assert channel.wait_idle(2.0) is True
+        assert speaker.texts == ["this is the voice"]
+    finally:
+        speaker.release.set()
+        channel.close()
+
+
+def test_tts_channel_refuses_to_say_anything_while_off_or_muted() -> None:
+    config = make_config()
+    channel = TtsChannel(config, speaker=SlowSpeaker())
+    try:
+        off = channel.say("sample", config)
+        assert (off.status, "tts_enabled" in off.detail) == (SKIPPED, True)
+        config.set("delivery.tts_enabled", True)
+        channel.mute()
+        assert channel.say("sample", config).status == SKIPPED
+    finally:
+        channel.close()

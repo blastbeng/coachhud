@@ -2511,6 +2511,26 @@
         <translation>с</translation>
     </message>
     <message>
+        <source>voice.audition</source>
+        <translation>Произнести фразу</translation>
+    </message>
+    <message>
+        <source>voice.audition_hint</source>
+        <translation>Читает пробную фразу голосом, выбранным для этого языка. Команда остановки прерывает её, как и ответ.</translation>
+    </message>
+    <message>
+        <source>voice.audition_sent</source>
+        <translation>Читаю пробную фразу — команда остановки прерывает её.</translation>
+    </message>
+    <message>
+        <source>voice.audition_skipped</source>
+        <translation>Ничего не произнесено: {reason}</translation>
+    </message>
+    <message>
+        <source>voice.audition_text</source>
+        <translation>Это голос, который будет читать советы тренера во время игры.</translation>
+    </message>
+    <message>
         <source>voice.hint</source>
         <translation>У каждого языка может быть свой голос. Сначала учитывается точный язык, затем базовый (ru), затем голос по умолчанию. Пустая строка наследует.</translation>
     </message>

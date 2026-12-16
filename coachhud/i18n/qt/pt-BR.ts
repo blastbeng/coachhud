@@ -2463,6 +2463,26 @@ Estado das ferramentas: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.audition</source>
+        <translation>Falar esta frase</translation>
+    </message>
+    <message>
+        <source>voice.audition_hint</source>
+        <translation>Lê uma frase de exemplo com a voz que este idioma resolve. O comando de parar interrompe, como uma resposta.</translation>
+    </message>
+    <message>
+        <source>voice.audition_sent</source>
+        <translation>Lendo a frase de exemplo — o comando de parar interrompe.</translation>
+    </message>
+    <message>
+        <source>voice.audition_skipped</source>
+        <translation>Nada foi falado: {reason}</translation>
+    </message>
+    <message>
+        <source>voice.audition_text</source>
+        <translation>Esta é a voz que vai ler os conselhos do coach enquanto você joga.</translation>
+    </message>
+    <message>
         <source>voice.hint</source>
         <translation>Cada idioma pode ter sua própria voz. Vence o idioma exato, depois o idioma base (ru), depois a voz padrão. Uma linha vazia herda.</translation>
     </message>

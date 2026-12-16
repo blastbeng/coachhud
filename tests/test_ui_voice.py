@@ -21,8 +21,10 @@ except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
 
 from coachhud.config import Config
+from coachhud.delivery.base import SENT, ChannelResult
 from coachhud.i18n import available_languages
-from coachhud.ui.voice_settings import VoiceSettings
+from coachhud.i18n import translator as make_translator
+from coachhud.ui.voice_settings import SAMPLE_KEY, VoiceSettings
 
 
 @pytest.fixture(scope="module")
@@ -111,3 +113,41 @@ def test_the_panel_shows_the_stored_values(app) -> None:
 
     assert panel.fields["it"].text() == "Alice"
     assert panel.voices() == {"it": "Alice", "de-DE": "Katja"}
+
+
+def test_the_audition_button_reads_the_sample_through_the_given_channel(app) -> None:
+    """The Voice tab can be heard before a session: one click, one sample sentence."""
+    spoken: list[str] = []
+
+    def speaker(text: str):
+        spoken.append(text)
+        return ChannelResult("tts", SENT, "the fake voice")
+
+    panel = VoiceSettings(_config(), speaker=speaker)
+    QTest.mouseClick(panel.audition_button, Qt.MouseButton.LeftButton)
+
+    assert spoken == [panel.sample_text()]
+    assert panel.audition_button.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    assert panel.audition_status.text() == panel.translator.text("voice.audition_sent")
+
+
+def test_the_sample_is_in_the_language_the_voice_reads(app) -> None:
+    """The row is chosen for the answer language, so the sample is written in it too."""
+    config = _config()
+    config.set("app.answer_language", "ru-RU")
+    russian = VoiceSettings(config).sample_text()
+    english = VoiceSettings(_config()).sample_text()
+
+    assert russian and russian != english
+    assert russian == make_translator("ru-RU").text(SAMPLE_KEY)
+
+
+def test_a_channel_that_refuses_says_why_instead_of_pretending(app) -> None:
+    """TTS off or a muted channel is a visible reason, never a button that does nothing."""
+    def speaker(text: str):
+        return ChannelResult("tts", "skipped", "delivery.tts_enabled is off")
+
+    panel = VoiceSettings(_config(), speaker=speaker)
+    QTest.mouseClick(panel.audition_button, Qt.MouseButton.LeftButton)
+
+    assert "delivery.tts_enabled is off" in panel.audition_status.text()

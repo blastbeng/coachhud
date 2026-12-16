@@ -2463,6 +2463,26 @@ Werkzeugstatus: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.audition</source>
+        <translation>Probe sprechen</translation>
+    </message>
+    <message>
+        <source>voice.audition_hint</source>
+        <translation>Liest einen Beispielsatz mit der Stimme, die diese Sprache auflöst. Der Stopp-Befehl beendet sie wie eine Antwort.</translation>
+    </message>
+    <message>
+        <source>voice.audition_sent</source>
+        <translation>Der Beispielsatz wird gelesen — der Stopp-Befehl beendet ihn.</translation>
+    </message>
+    <message>
+        <source>voice.audition_skipped</source>
+        <translation>Es wurde nichts gesprochen: {reason}</translation>
+    </message>
+    <message>
+        <source>voice.audition_text</source>
+        <translation>Das ist die Stimme, die die Ratschläge des Coaches vorliest, während du spielst.</translation>
+    </message>
+    <message>
         <source>voice.hint</source>
         <translation>Jede Sprache kann ihre eigene Stimme haben. Zuerst zählt die genaue Sprache, dann die Grundsprache (ru), dann die Standardstimme. Eine leere Zeile erbt.</translation>
     </message>

@@ -2463,6 +2463,26 @@ Tool state: {notes}</translation>
         <translation>s</translation>
     </message>
     <message>
+        <source>voice.audition</source>
+        <translation>Say this</translation>
+    </message>
+    <message>
+        <source>voice.audition_hint</source>
+        <translation>Reads one sample sentence with the voice this language resolves to. The stop control silences it, like an answer.</translation>
+    </message>
+    <message>
+        <source>voice.audition_sent</source>
+        <translation>Reading the sample — the stop control silences it.</translation>
+    </message>
+    <message>
+        <source>voice.audition_skipped</source>
+        <translation>Nothing was spoken: {reason}</translation>
+    </message>
+    <message>
+        <source>voice.audition_text</source>
+        <translation>This is the voice that will read the coach's advice while you play.</translation>
+    </message>
+    <message>
         <source>voice.hint</source>
         <translation>Each language can name its own voice. The exact locale wins, then the base language (ru), then the default voice. A row left empty inherits.</translation>
     </message>
