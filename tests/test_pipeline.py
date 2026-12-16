@@ -662,6 +662,38 @@ def test_the_status_line_names_the_model_without_its_path() -> None:
     assert "Users" not in outcome.describe()
 
 
+def test_the_status_line_speaks_the_ui_language() -> None:
+    """A German window reads a German status line: every word around the numbers is a key."""
+    from coachhud import i18n
+    from coachhud.delivery import Answer
+    from coachhud.pipeline.runner import AskOutcome
+    from coachhud.providers import Completion, Usage
+
+    outcome = AskOutcome(
+        answer=Answer(text="x", provider="echo", model="m"),
+        completion=Completion(text="x", usage=Usage(prompt_tokens=1, completion_tokens=6)),
+        frame_size=(320, 180),
+        searches=("a", "b"),
+        memories=("c",),
+        tool_calls=("d", "e", "f"),
+        elapsed_ms=42,
+    )
+    try:
+        i18n.use("de-DE")
+        line = outcome.describe()
+        assert "Zustellung:" in line
+        assert "2 Suchen" in line
+        assert "1 Erinnerung" in line
+        assert "3 Werkzeugaufrufe" in line
+        assert "7 Tokens" in line  # usage is prompt + completion, as the provider reports it
+        # The data stays as it is: the frame size and the model name are not words.
+        assert "320x180" in line and "echo/m" in line
+        assert "delivery:" not in line and "search(es)" not in line
+    finally:
+        i18n.use("en")
+    assert "delivery:" in outcome.describe()
+
+
 def test_search_tool_result_is_fenced_and_reaches_the_prompt(tmp_path) -> None:
     config = make_config(tmp_path)
     config.set("search.enabled", True)

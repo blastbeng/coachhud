@@ -279,7 +279,7 @@ class SearchSettings(QWidget):
         if bundle.empty:
             notes = "; ".join(bundle.notes) or self.translator.text("search.check_chain")
             return self.translator.text("search.no_hit", notes=notes)
-        return f"search: {bundle.describe()}"
+        return self.translator.text("search.test_ok", detail=bundle.describe())
 
     def clear_cache(self) -> None:
         """Delete the cached queries and report the new size."""

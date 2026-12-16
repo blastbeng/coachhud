@@ -102,6 +102,58 @@
         <translation>Konfigurationsdatei</translation>
     </message>
     <message>
+        <source>answer.calls</source>
+        <translation>, {count} Werkzeugaufrufe</translation>
+    </message>
+    <message>
+        <source>answer.calls_one</source>
+        <translation>, {count} Werkzeugaufruf</translation>
+    </message>
+    <message>
+        <source>answer.head</source>
+        <translation>{provider}/{model} in {elapsed} ms, {tokens}</translation>
+    </message>
+    <message>
+        <source>answer.memories</source>
+        <translation>, {count} Erinnerungen</translation>
+    </message>
+    <message>
+        <source>answer.memories_one</source>
+        <translation>, {count} Erinnerung</translation>
+    </message>
+    <message>
+        <source>answer.no_channel</source>
+        <translation>kein Zustellkanal aktiv</translation>
+    </message>
+    <message>
+        <source>answer.no_frame</source>
+        <translation>kein Bild</translation>
+    </message>
+    <message>
+        <source>answer.searches</source>
+        <translation>, {count} Suchen</translation>
+    </message>
+    <message>
+        <source>answer.searches_one</source>
+        <translation>, {count} Suche</translation>
+    </message>
+    <message>
+        <source>answer.spent</source>
+        <translation>, {budget}</translation>
+    </message>
+    <message>
+        <source>answer.status</source>
+        <translation>{head}, {frame}{tools}, Zustellung: {delivery}{spent}</translation>
+    </message>
+    <message>
+        <source>answer.tokens</source>
+        <translation>{count} Tokens</translation>
+    </message>
+    <message>
+        <source>answer.tokens_one</source>
+        <translation>{count} Token</translation>
+    </message>
+    <message>
         <source>app.mark</source>
         <translation>◈</translation>
     </message>
@@ -136,10 +188,6 @@
     <message>
         <source>ask.correction_subject</source>
         <translation>Welche Einheiten? (die vier Diener)</translation>
-    </message>
-    <message>
-        <source>ask.done</source>
-        <translation>{provider}/{model} in {elapsed} ms, {tokens} Token</translation>
     </message>
     <message>
         <source>ask.empty</source>
@@ -187,6 +235,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Die laufende Anfrage anhalten. Nichts davon wird angezeigt, gesprochen oder gespeichert.</translation>
     </message>
     <message>
+        <source>ask.toggle_hint</source>
+        <translation>{key}: dieser Schalter gilt nur für die nächste Anfrage; in den Einstellungen bleibt der Standard.</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Werkzeuge</translation>
     </message>
@@ -221,6 +273,22 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>badge.window</source>
         <translation>Fenster</translation>
+    </message>
+    <message>
+        <source>budget.exhausted</source>
+        <translation>das Sitzungsbudget ist aufgebraucht: {session}. Erhöhe {tokens_key} oder {requests_key} im Reiter Anbieter, oder starte die App für eine neue Sitzung neu.</translation>
+    </message>
+    <message>
+        <source>budget.session</source>
+        <translation>Sitzung: {tokens}/{token_cap} Tokens, {requests}/{request_cap} Anfragen ({provider})</translation>
+    </message>
+    <message>
+        <source>budget.spend</source>
+        <translation>Tokens: {tokens}, Anfragen: {requests}</translation>
+    </message>
+    <message>
+        <source>budget.unlimited</source>
+        <translation>unbegrenzt</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -1899,6 +1967,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wähle den Dienst, der antwortet. Schlüssel gehen in den Schlüsselbund des Betriebssystems, nie in die Konfigurationsdatei.</translation>
     </message>
     <message>
+        <source>onboarding.provider.item</source>
+        <translation>{label} — {id} (Stufe {tier})</translation>
+    </message>
+    <message>
         <source>onboarding.provider.tier_c</source>
         <translation>Abos der Stufe C sind Best-Effort: Sie nutzen eine Sitzung, die du bereits besitzt, und können ohne Vorwarnung brechen.</translation>
     </message>
@@ -2473,6 +2545,10 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>search.test</source>
         <translation>Suche testen</translation>
+    </message>
+    <message>
+        <source>search.test_ok</source>
+        <translation>Suche: {detail}</translation>
     </message>
     <message>
         <source>search.timeout</source>

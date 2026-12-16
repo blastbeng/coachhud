@@ -102,6 +102,58 @@
         <translation>File di configurazione</translation>
     </message>
     <message>
+        <source>answer.calls</source>
+        <translation>, {count} chiamate agli strumenti</translation>
+    </message>
+    <message>
+        <source>answer.calls_one</source>
+        <translation>, {count} chiamata agli strumenti</translation>
+    </message>
+    <message>
+        <source>answer.head</source>
+        <translation>{provider}/{model} in {elapsed} ms, {tokens}</translation>
+    </message>
+    <message>
+        <source>answer.memories</source>
+        <translation>, {count} ricordi</translation>
+    </message>
+    <message>
+        <source>answer.memories_one</source>
+        <translation>, {count} ricordo</translation>
+    </message>
+    <message>
+        <source>answer.no_channel</source>
+        <translation>nessun canale di consegna attivo</translation>
+    </message>
+    <message>
+        <source>answer.no_frame</source>
+        <translation>nessuna immagine</translation>
+    </message>
+    <message>
+        <source>answer.searches</source>
+        <translation>, {count} ricerche</translation>
+    </message>
+    <message>
+        <source>answer.searches_one</source>
+        <translation>, {count} ricerca</translation>
+    </message>
+    <message>
+        <source>answer.spent</source>
+        <translation>, {budget}</translation>
+    </message>
+    <message>
+        <source>answer.status</source>
+        <translation>{head}, {frame}{tools}, consegna: {delivery}{spent}</translation>
+    </message>
+    <message>
+        <source>answer.tokens</source>
+        <translation>{count} token</translation>
+    </message>
+    <message>
+        <source>answer.tokens_one</source>
+        <translation>{count} token</translation>
+    </message>
+    <message>
         <source>app.mark</source>
         <translation>◈</translation>
     </message>
@@ -136,10 +188,6 @@
     <message>
         <source>ask.correction_subject</source>
         <translation>Quali entità? (i quattro servitori)</translation>
-    </message>
-    <message>
-        <source>ask.done</source>
-        <translation>{provider}/{model} in {elapsed} ms, {tokens} token</translation>
     </message>
     <message>
         <source>ask.empty</source>
@@ -187,6 +235,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Ferma la richiesta in corso. Nulla di ciò che produce viene mostrato, letto o ricordato.</translation>
     </message>
     <message>
+        <source>ask.toggle_hint</source>
+        <translation>{key}: questo interruttore vale solo per la prossima richiesta; nelle impostazioni resta il valore predefinito.</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Strumenti</translation>
     </message>
@@ -221,6 +273,22 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>badge.window</source>
         <translation>Finestra</translation>
+    </message>
+    <message>
+        <source>budget.exhausted</source>
+        <translation>il budget di sessione è esaurito: {session}. Alza {tokens_key} o {requests_key} nella scheda Provider, oppure riavvia l'app per una nuova sessione.</translation>
+    </message>
+    <message>
+        <source>budget.session</source>
+        <translation>sessione: {tokens}/{token_cap} token, {requests}/{request_cap} richieste ({provider})</translation>
+    </message>
+    <message>
+        <source>budget.spend</source>
+        <translation>token: {tokens}, richieste: {requests}</translation>
+    </message>
+    <message>
+        <source>budget.unlimited</source>
+        <translation>illimitato</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -1899,6 +1967,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Scegli il servizio che risponde. Le chiavi finiscono nel portachiavi del sistema operativo, mai nel file di configurazione.</translation>
     </message>
     <message>
+        <source>onboarding.provider.item</source>
+        <translation>{label} — {id} (livello {tier})</translation>
+    </message>
+    <message>
         <source>onboarding.provider.tier_c</source>
         <translation>Gli abbonamenti di tier C sono best effort: riusano una sessione che possiedi già e possono smettere di funzionare senza preavviso.</translation>
     </message>
@@ -2473,6 +2545,10 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>search.test</source>
         <translation>Prova la ricerca</translation>
+    </message>
+    <message>
+        <source>search.test_ok</source>
+        <translation>ricerca: {detail}</translation>
     </message>
     <message>
         <source>search.timeout</source>

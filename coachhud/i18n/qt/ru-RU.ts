@@ -102,6 +102,90 @@
         <translation>Файл конфигурации</translation>
     </message>
     <message>
+        <source>answer.calls</source>
+        <translation>, {count} вызовов инструментов</translation>
+    </message>
+    <message>
+        <source>answer.calls_few</source>
+        <translation>, {count} вызова инструментов</translation>
+    </message>
+    <message>
+        <source>answer.calls_many</source>
+        <translation>, {count} вызовов инструментов</translation>
+    </message>
+    <message>
+        <source>answer.calls_one</source>
+        <translation>, {count} вызов инструмента</translation>
+    </message>
+    <message>
+        <source>answer.head</source>
+        <translation>{provider}/{model} за {elapsed} мс, {tokens}</translation>
+    </message>
+    <message>
+        <source>answer.memories</source>
+        <translation>, {count} воспоминаний</translation>
+    </message>
+    <message>
+        <source>answer.memories_few</source>
+        <translation>, {count} воспоминания</translation>
+    </message>
+    <message>
+        <source>answer.memories_many</source>
+        <translation>, {count} воспоминаний</translation>
+    </message>
+    <message>
+        <source>answer.memories_one</source>
+        <translation>, {count} воспоминание</translation>
+    </message>
+    <message>
+        <source>answer.no_channel</source>
+        <translation>нет активного канала доставки</translation>
+    </message>
+    <message>
+        <source>answer.no_frame</source>
+        <translation>нет кадра</translation>
+    </message>
+    <message>
+        <source>answer.searches</source>
+        <translation>, {count} поисков</translation>
+    </message>
+    <message>
+        <source>answer.searches_few</source>
+        <translation>, {count} поиска</translation>
+    </message>
+    <message>
+        <source>answer.searches_many</source>
+        <translation>, {count} поисков</translation>
+    </message>
+    <message>
+        <source>answer.searches_one</source>
+        <translation>, {count} поиск</translation>
+    </message>
+    <message>
+        <source>answer.spent</source>
+        <translation>, {budget}</translation>
+    </message>
+    <message>
+        <source>answer.status</source>
+        <translation>{head}, {frame}{tools}, доставка: {delivery}{spent}</translation>
+    </message>
+    <message>
+        <source>answer.tokens</source>
+        <translation>{count} токенов</translation>
+    </message>
+    <message>
+        <source>answer.tokens_few</source>
+        <translation>{count} токена</translation>
+    </message>
+    <message>
+        <source>answer.tokens_many</source>
+        <translation>{count} токенов</translation>
+    </message>
+    <message>
+        <source>answer.tokens_one</source>
+        <translation>{count} токен</translation>
+    </message>
+    <message>
         <source>app.mark</source>
         <translation>◈</translation>
     </message>
@@ -136,10 +220,6 @@
     <message>
         <source>ask.correction_subject</source>
         <translation>Какие объекты? (четверо прислужников)</translation>
-    </message>
-    <message>
-        <source>ask.done</source>
-        <translation>{provider}/{model} за {elapsed} мс, токенов: {tokens}</translation>
     </message>
     <message>
         <source>ask.empty</source>
@@ -187,6 +267,10 @@
         <translation>Остановить выполняющийся запрос. Ничего из полученного не показывается, не произносится и не запоминается.</translation>
     </message>
     <message>
+        <source>ask.toggle_hint</source>
+        <translation>{key}: этот переключатель действует только на следующий запрос; в настройках остаётся значение по умолчанию.</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Инструменты</translation>
     </message>
@@ -221,6 +305,22 @@
     <message>
         <source>badge.window</source>
         <translation>Окно</translation>
+    </message>
+    <message>
+        <source>budget.exhausted</source>
+        <translation>бюджет сеанса исчерпан: {session}. Увеличьте {tokens_key} или {requests_key} на вкладке «Поставщик» или перезапустите приложение для нового сеанса.</translation>
+    </message>
+    <message>
+        <source>budget.session</source>
+        <translation>сеанс: {tokens}/{token_cap} токенов, {requests}/{request_cap} запросов ({provider})</translation>
+    </message>
+    <message>
+        <source>budget.spend</source>
+        <translation>токены: {tokens}, запросы: {requests}</translation>
+    </message>
+    <message>
+        <source>budget.unlimited</source>
+        <translation>без ограничений</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -1923,6 +2023,10 @@
         <translation>Выберите сервис, который отвечает. Ключи попадают в связку ключей операционной системы, но никогда в файл конфигурации.</translation>
     </message>
     <message>
+        <source>onboarding.provider.item</source>
+        <translation>{label} — {id} (уровень {tier})</translation>
+    </message>
+    <message>
         <source>onboarding.provider.tier_c</source>
         <translation>Подписки уровня C работают по мере возможности: они используют уже имеющуюся у вас сессию и могут перестать работать без предупреждения.</translation>
     </message>
@@ -2537,6 +2641,10 @@
     <message>
         <source>search.test</source>
         <translation>Проверить поиск</translation>
+    </message>
+    <message>
+        <source>search.test_ok</source>
+        <translation>поиск: {detail}</translation>
     </message>
     <message>
         <source>search.timeout</source>

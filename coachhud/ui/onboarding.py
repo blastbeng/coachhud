@@ -554,7 +554,12 @@ class OnboardingWizard(QDialog):
         page, layout = self._page("onboarding.provider.title", "onboarding.provider.body")
         self.provider = QComboBox(page)
         for spec in self._catalog:
-            self.provider.addItem(f"{spec.label} — {spec.id} (tier {spec.tier})", spec.id)
+            self.provider.addItem(
+                self.translator.text(
+                    "onboarding.provider.item", label=spec.label, id=spec.id, tier=spec.tier
+                ),
+                spec.id,
+            )
         self.provider.currentIndexChanged.connect(self._on_provider_changed)
         self.tier_note = QLabel(page)
         self.tier_note.setWordWrap(True)
@@ -728,7 +733,7 @@ class OnboardingWizard(QDialog):
         if bundle.empty:
             notes = "; ".join(bundle.notes) or self.translator.text("search.check_chain")
             return self.translator.text("search.no_hit", notes=notes)
-        return f"search: {bundle.describe()}"
+        return self.translator.text("search.test_ok", detail=bundle.describe())
 
     # ------------------------------------------------------------- navigation
     @property

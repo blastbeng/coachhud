@@ -628,9 +628,7 @@ class MainWindow(QWidget):
             (self.toggle_memory, "memory.enabled"),
             (self.toggle_tools, "mcp.enabled"),
         ):
-            box.setToolTip(
-                f"{key}: this switch applies to the next ask only; the settings keep the default."
-            )
+            box.setToolTip(self.translator.text("ask.toggle_hint", key=key))
         # Search and memory are on out of the box: the switches have to say so, or the
         # default would be silently overruled by an unchecked box on every ask.
         self.sync_toggles()

@@ -597,11 +597,21 @@ def pause_reason_for_exception(error: BaseException) -> str:
     message mapping, because a provider error is only known by what it says.
     """
     from coachhud.capture.base import ExclusiveFullscreen, TargetNotAttached
+    from coachhud.pipeline.runner import PipelineBudgetSpent
+    from coachhud.providers.budget import BudgetExceeded
 
     if isinstance(error, ExclusiveFullscreen):
         return PAUSE_FULLSCREEN
     if isinstance(error, TargetNotAttached):
         return PAUSE_TARGET_LOST
+    # The budget sentence is translated, so "budget" is not in it in every language: the
+    # refused request is recognised by the exception, and by the one a wrapper keeps as its
+    # cause, never by the words the user reads.
+    cause: BaseException | None = error
+    while cause is not None:
+        if isinstance(cause, (BudgetExceeded, PipelineBudgetSpent)):
+            return PAUSE_BUDGET
+        cause = cause.__cause__
     return pause_reason_for_error(str(error))
 
 

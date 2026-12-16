@@ -114,9 +114,15 @@ class DeliveryReport:
         return tuple(result for result in self.results if result.status == status)
 
     def summary(self) -> str:
-        """Return a one-line, printable summary for the log and the UI."""
+        """Return a one-line, printable summary for the log and the UI.
+
+        A channel name and a status are protocol values and stay as they are; the sentence
+        shown when no channel ran is interface copy, so it comes from the catalogue.
+        """
         if not self.results:
-            return "no delivery channel active"
+            from coachhud import i18n
+
+            return i18n.tr("answer.no_channel")
         parts = [f"{result.channel}: {result.status}" for result in self.results]
         return ", ".join(parts)
 

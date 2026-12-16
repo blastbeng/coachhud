@@ -150,8 +150,7 @@ def test_a_spent_token_cap_refuses_the_next_ask_and_names_the_numbers(tmp_path) 
         pipeline.ask("third", include_frame=False)
 
     message = str(raised.value)
-    assert "20 token(s)" in message
-    assert "30 token(s)" in message
+    assert "30/20 tokens" in message  # spent against the cap, the numbers the user needs
     assert "provider.budget_tokens_per_session" in message
     assert "restart the app" in message
     assert provider.calls == 2  # never a third request, never a silent overrun
@@ -175,7 +174,7 @@ def test_the_request_cap_stops_a_tool_loop_instead_of_overrunning(tmp_path) -> N
     provider = ScriptedProvider(Usage(10, 5), queries=("first",))
     pipeline = make_pipeline(tmp_path, config, provider, search_service=FakeSearch())
 
-    with pytest.raises(PipelineBudgetSpent, match="1 request\\(s\\)"):
+    with pytest.raises(PipelineBudgetSpent, match="1/1 requests"):
         pipeline.ask("search something", include_frame=False)
 
     # One request left the machine: the round the model asked for was never sent.

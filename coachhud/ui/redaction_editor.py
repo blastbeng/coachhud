@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from coachhud import i18n
 from coachhud.capture.base import Frame
 from coachhud.capture.redaction import Mask, parse_masks
 from coachhud.theme import Theme, load_theme
@@ -297,13 +298,13 @@ class RedactionEditor(QWidget):
     def _paint_status(self) -> None:
         masks = self.regions()
         self.canvas.set_masks(masks)
-        if self.translator is None:
-            self.status.setText(f"{len(masks)} region(s) masked")
-            return
+        # A headless run has no translator of its own, and it still reads the catalogue:
+        # an English fallback here would be the one string the pseudo-locale never sees.
+        text = self.translator.text if self.translator is not None else i18n.tr
         if not masks:
-            self.status.setText(self.translator.text("capture.redaction_none"))
+            self.status.setText(text("capture.redaction_none"))
             return
-        self.status.setText(self.translator.text("capture.redaction_count", count=len(masks)))
+        self.status.setText(text("capture.redaction_count", count=len(masks)))
 
 
 __all__ = ["MIN_FRACTION", "MaskCanvas", "RedactionEditor", "mask_fill", "normalise"]

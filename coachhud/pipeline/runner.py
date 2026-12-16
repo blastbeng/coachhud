@@ -164,16 +164,43 @@ class AskOutcome:
         return self.answer.text
 
     def describe(self) -> str:
-        """Return a one-line summary for the CLI and the status bar."""
-        frame = f"{self.frame_size[0]}x{self.frame_size[1]}" if self.frame_size else "no frame"
-        searches = f", {len(self.searches)} search(es)" if self.searches else ""
-        memories = f", {len(self.memories)} recollection(s)" if self.memories else ""
-        calls = f", {len(self.tool_calls)} tool call(s)" if self.tool_calls else ""
-        spent = f", {self.budget}" if self.budget else ""
-        return (
-            f"{self.answer.provider}/{model_label(self.answer.model)} in {self.elapsed_ms} ms, "
-            f"{self.completion.usage.total_tokens} tokens, {frame}{searches}{memories}{calls}, "
-            f"delivery: {self.report.summary()}{spent}"
+        """Return a one-line summary for the CLI and the status bar, in the UI language.
+
+        The counts, the model name and the delivery summary are data; every word around
+        them comes from the catalogue, so a German window reads a German status line
+        instead of the one English sentence that used to sit under a translated tab.
+        """
+        from coachhud import i18n
+
+        head = i18n.tr(
+            "answer.head",
+            provider=self.answer.provider,
+            model=model_label(self.answer.model),
+            elapsed=self.elapsed_ms,
+            tokens=i18n.tr("answer.tokens", count=self.completion.usage.total_tokens),
+        )
+        frame = (
+            f"{self.frame_size[0]}x{self.frame_size[1]}"
+            if self.frame_size
+            else i18n.tr("answer.no_frame")
+        )
+        tools = "".join(
+            i18n.tr(key, count=len(items))
+            for key, items in (
+                ("answer.searches", self.searches),
+                ("answer.memories", self.memories),
+                ("answer.calls", self.tool_calls),
+            )
+            if items
+        )
+        spent = i18n.tr("answer.spent", budget=self.budget) if self.budget else ""
+        return i18n.tr(
+            "answer.status",
+            head=head,
+            frame=frame,
+            tools=tools,
+            delivery=self.report.summary(),
+            spent=spent,
         )
 
     def status_line(self) -> str:

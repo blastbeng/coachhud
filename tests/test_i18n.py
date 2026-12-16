@@ -8,6 +8,7 @@ degrades to English instead of turning a window into a traceback.
 from __future__ import annotations
 
 import json
+import re
 import string
 from pathlib import Path
 
@@ -407,13 +408,29 @@ DATA_VALUES = frozenset(
 )
 
 
+#: A fragment is a word when it holds two letters in a row. ``"search: "`` is prose that
+#: would render in English whatever the locale; ``", "``, ``" — "`` and ``"{width}x{h}"``
+#: are punctuation and data, and translating them would be wrong.
+WORD = re.compile(r"[^\W\d_]{2,}")
+
+
 def _literal_strings(node: object) -> list[str]:
-    """Return the plain string literals inside one call argument."""
+    """Return the plain string literals inside one call argument, f-strings included."""
     import ast
 
     found: list[str] = []
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         found.append(node.value)
+    if isinstance(node, ast.JoinedStr):
+        # An f-string hands the translator nothing, so its constant fragments are the same
+        # hole a literal is: ``setText(f"search: {detail}")`` stayed English in every window.
+        for part in node.values:
+            if (
+                isinstance(part, ast.Constant)
+                and isinstance(part.value, str)
+                and WORD.search(part.value)
+            ):
+                found.append(part.value)
     if isinstance(node, (ast.List, ast.Tuple)):
         for element in node.elts:
             found.extend(_literal_strings(element))
@@ -464,3 +481,8 @@ def test_the_literal_gate_catches_a_new_hardcoded_string() -> None:
 
     good = 'button = QPushButton(text("save.button"))\nstore = QComboBox()\nstore.addItems(["sqlite"])\n'
     assert literal_offenders(good) == []
+
+    # An f-string hands the translator nothing, so its words are the same hole as a literal:
+    # ``f"search: {detail}"`` rendered in English whatever the locale ever asked for.
+    formatted = 'label.setText(f"search: {detail}")\nsize.setText(f"{width}x{height}")\n'
+    assert literal_offenders(formatted) == ["sample.py:1: 'search: '"]

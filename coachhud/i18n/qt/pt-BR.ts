@@ -102,6 +102,58 @@
         <translation>Arquivo de configuração</translation>
     </message>
     <message>
+        <source>answer.calls</source>
+        <translation>, {count} chamadas de ferramenta</translation>
+    </message>
+    <message>
+        <source>answer.calls_one</source>
+        <translation>, {count} chamada de ferramenta</translation>
+    </message>
+    <message>
+        <source>answer.head</source>
+        <translation>{provider}/{model} em {elapsed} ms, {tokens}</translation>
+    </message>
+    <message>
+        <source>answer.memories</source>
+        <translation>, {count} lembranças</translation>
+    </message>
+    <message>
+        <source>answer.memories_one</source>
+        <translation>, {count} lembrança</translation>
+    </message>
+    <message>
+        <source>answer.no_channel</source>
+        <translation>nenhum canal de entrega ativo</translation>
+    </message>
+    <message>
+        <source>answer.no_frame</source>
+        <translation>sem imagem</translation>
+    </message>
+    <message>
+        <source>answer.searches</source>
+        <translation>, {count} buscas</translation>
+    </message>
+    <message>
+        <source>answer.searches_one</source>
+        <translation>, {count} busca</translation>
+    </message>
+    <message>
+        <source>answer.spent</source>
+        <translation>, {budget}</translation>
+    </message>
+    <message>
+        <source>answer.status</source>
+        <translation>{head}, {frame}{tools}, entrega: {delivery}{spent}</translation>
+    </message>
+    <message>
+        <source>answer.tokens</source>
+        <translation>{count} tokens</translation>
+    </message>
+    <message>
+        <source>answer.tokens_one</source>
+        <translation>{count} token</translation>
+    </message>
+    <message>
         <source>app.mark</source>
         <translation>◈</translation>
     </message>
@@ -136,10 +188,6 @@
     <message>
         <source>ask.correction_subject</source>
         <translation>Quais entidades? (os quatro lacaios)</translation>
-    </message>
-    <message>
-        <source>ask.done</source>
-        <translation>{provider}/{model} em {elapsed} ms, {tokens} tokens</translation>
     </message>
     <message>
         <source>ask.empty</source>
@@ -187,6 +235,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Parar a solicitação em andamento. Nada do que ela produz é exibido, falado ou lembrado.</translation>
     </message>
     <message>
+        <source>ask.toggle_hint</source>
+        <translation>{key}: este interruptor vale só para a próxima consulta; as configurações mantêm o padrão.</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Ferramentas</translation>
     </message>
@@ -221,6 +273,22 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>badge.window</source>
         <translation>Janela</translation>
+    </message>
+    <message>
+        <source>budget.exhausted</source>
+        <translation>o orçamento da sessão acabou: {session}. Aumente {tokens_key} ou {requests_key} na aba Provedor, ou reinicie o app para uma nova sessão.</translation>
+    </message>
+    <message>
+        <source>budget.session</source>
+        <translation>sessão: {tokens}/{token_cap} tokens, {requests}/{request_cap} solicitações ({provider})</translation>
+    </message>
+    <message>
+        <source>budget.spend</source>
+        <translation>tokens: {tokens}, solicitações: {requests}</translation>
+    </message>
+    <message>
+        <source>budget.unlimited</source>
+        <translation>ilimitado</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -1899,6 +1967,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Escolha o serviço que responde. As chaves vão para o chaveiro do sistema operacional, nunca para o arquivo de configuração.</translation>
     </message>
     <message>
+        <source>onboarding.provider.item</source>
+        <translation>{label} — {id} (nível {tier})</translation>
+    </message>
+    <message>
         <source>onboarding.provider.tier_c</source>
         <translation>As assinaturas de nível C são de melhor esforço: reutilizam uma sessão que você já possui e podem parar de funcionar sem aviso.</translation>
     </message>
@@ -2473,6 +2545,10 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>search.test</source>
         <translation>Testar a pesquisa</translation>
+    </message>
+    <message>
+        <source>search.test_ok</source>
+        <translation>busca: {detail}</translation>
     </message>
     <message>
         <source>search.timeout</source>

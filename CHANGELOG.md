@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The answer status line and the provider list speak the UI language.** A German window showed a
+  translated tab title over an English status line: `AskOutcome.describe()` — the sentence under the
+  answer, also printed by `--ask` — built itself from `f"… search(es)"`, `f"… recollection(s)"`,
+  `"no frame"` and `delivery:`, and the budget fragment said `session: … requests`, so the whole
+  line stayed English in every locale. Every word now comes from the catalogue (`answer.*` and
+  `budget.*`, with explicit plural forms for Russian), and only the data stays as it is: the model
+  name, the frame size, the counters, the channel statuses. The onboarding provider combo, the search
+  test line and the per-request toggle tooltip had the same hole and are translated too. Two
+  consequences worth naming: the budget-exhausted sentence is now translated, so the typed pause is
+  recognised by the `BudgetExceeded`/`PipelineBudgetSpent` class and by a wrapper's cause, never by
+  the English word `budget` it used to contain — a text match would have turned a spent budget into
+  a generic provider pause in Spanish, Portuguese and Russian; and `tests/test_i18n.py` now flags the
+  constant fragments of an f-string handed to a Qt text call, which is the hole the source gate could
+  not see, so the next `setText(f"search: {detail}")` fails the suite instead of shipping. The dead
+  `ask.done` key is gone. Closes #13.
 - **An `ask`-policy MCP tool can be approved, and a coaching tick never approves one.** Every MCP
   tool starts at `ask`, which is the posture the contract asks for — and there was no way to say
   yes: the pipeline built its `MCPManager` without an approver, so each call was refused before it

@@ -217,6 +217,29 @@ def test_a_failure_maps_to_the_reason_the_indicator_shows() -> None:
     assert pause_reason_for_error("connection reset") == PAUSE_PROVIDER
 
 
+def test_a_budget_pause_is_recognised_by_the_exception_not_by_its_words() -> None:
+    """The refused request is a typed pause in every language, not only in English."""
+    from coachhud import i18n
+    from coachhud.pipeline.runner import PipelineBudgetSpent
+    from coachhud.providers.budget import BudgetExceeded
+
+    try:
+        i18n.use("ru-RU")
+        # The Russian sentence does not contain the word "budget": a text match would turn a
+        # spent budget into a generic provider pause and retry it forever.
+        spent = BudgetExceeded(
+            i18n.tr("budget.exhausted", session="x", tokens_key="a", requests_key="b")
+        )
+        assert "budget" not in str(spent).lower()
+        assert pause_reason_for_exception(spent) == PAUSE_BUDGET
+        assert pause_reason_for_exception(PipelineBudgetSpent(str(spent))) == PAUSE_BUDGET
+        wrapper = PipelineBudgetSpent("wrapped")
+        wrapper.__cause__ = spent
+        assert pause_reason_for_exception(wrapper) == PAUSE_BUDGET
+    finally:
+        i18n.use("en")
+
+
 # ------------------------------------------------------------- the window
 
 

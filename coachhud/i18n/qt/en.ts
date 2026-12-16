@@ -102,6 +102,58 @@
         <translation>Configuration file</translation>
     </message>
     <message>
+        <source>answer.calls</source>
+        <translation>, {count} tool calls</translation>
+    </message>
+    <message>
+        <source>answer.calls_one</source>
+        <translation>, {count} tool call</translation>
+    </message>
+    <message>
+        <source>answer.head</source>
+        <translation>{provider}/{model} in {elapsed} ms, {tokens}</translation>
+    </message>
+    <message>
+        <source>answer.memories</source>
+        <translation>, {count} recollections</translation>
+    </message>
+    <message>
+        <source>answer.memories_one</source>
+        <translation>, {count} recollection</translation>
+    </message>
+    <message>
+        <source>answer.no_channel</source>
+        <translation>no delivery channel active</translation>
+    </message>
+    <message>
+        <source>answer.no_frame</source>
+        <translation>no frame</translation>
+    </message>
+    <message>
+        <source>answer.searches</source>
+        <translation>, {count} searches</translation>
+    </message>
+    <message>
+        <source>answer.searches_one</source>
+        <translation>, {count} search</translation>
+    </message>
+    <message>
+        <source>answer.spent</source>
+        <translation>, {budget}</translation>
+    </message>
+    <message>
+        <source>answer.status</source>
+        <translation>{head}, {frame}{tools}, delivery: {delivery}{spent}</translation>
+    </message>
+    <message>
+        <source>answer.tokens</source>
+        <translation>{count} tokens</translation>
+    </message>
+    <message>
+        <source>answer.tokens_one</source>
+        <translation>{count} token</translation>
+    </message>
+    <message>
         <source>app.mark</source>
         <translation>◈</translation>
     </message>
@@ -136,10 +188,6 @@
     <message>
         <source>ask.correction_subject</source>
         <translation>Which entities? (the four minions)</translation>
-    </message>
-    <message>
-        <source>ask.done</source>
-        <translation>{provider}/{model} in {elapsed} ms, {tokens} tokens</translation>
     </message>
     <message>
         <source>ask.empty</source>
@@ -187,6 +235,10 @@ Tool state: {notes}</translation>
         <translation>Stop the request in flight. Nothing it produces is shown, spoken or remembered.</translation>
     </message>
     <message>
+        <source>ask.toggle_hint</source>
+        <translation>{key}: this switch applies to the next ask only; the settings keep the default.</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Tools</translation>
     </message>
@@ -221,6 +273,22 @@ Tool state: {notes}</translation>
     <message>
         <source>badge.window</source>
         <translation>Window</translation>
+    </message>
+    <message>
+        <source>budget.exhausted</source>
+        <translation>the session budget is spent: {session}. Raise {tokens_key} or {requests_key} in the Provider tab, or restart the app for a new session.</translation>
+    </message>
+    <message>
+        <source>budget.session</source>
+        <translation>session: {tokens}/{token_cap} tokens, {requests}/{request_cap} requests ({provider})</translation>
+    </message>
+    <message>
+        <source>budget.spend</source>
+        <translation>tokens: {tokens}, requests: {requests}</translation>
+    </message>
+    <message>
+        <source>budget.unlimited</source>
+        <translation>unlimited</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -1899,6 +1967,10 @@ Tool state: {notes}</translation>
         <translation>Choose the service that answers. Keys go to the operating-system keyring, never to the configuration file.</translation>
     </message>
     <message>
+        <source>onboarding.provider.item</source>
+        <translation>{label} — {id} (tier {tier})</translation>
+    </message>
+    <message>
         <source>onboarding.provider.tier_c</source>
         <translation>Tier C subscriptions are best effort: they reuse a session you already own and can break without notice.</translation>
     </message>
@@ -2473,6 +2545,10 @@ Tool state: {notes}</translation>
     <message>
         <source>search.test</source>
         <translation>Test search</translation>
+    </message>
+    <message>
+        <source>search.test_ok</source>
+        <translation>search: {detail}</translation>
     </message>
     <message>
         <source>search.timeout</source>

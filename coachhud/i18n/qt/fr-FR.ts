@@ -102,6 +102,58 @@
         <translation>Fichier de configuration</translation>
     </message>
     <message>
+        <source>answer.calls</source>
+        <translation>, {count} appels d'outil</translation>
+    </message>
+    <message>
+        <source>answer.calls_one</source>
+        <translation>, {count} appel d'outil</translation>
+    </message>
+    <message>
+        <source>answer.head</source>
+        <translation>{provider}/{model} en {elapsed} ms, {tokens}</translation>
+    </message>
+    <message>
+        <source>answer.memories</source>
+        <translation>, {count} souvenirs</translation>
+    </message>
+    <message>
+        <source>answer.memories_one</source>
+        <translation>, {count} souvenir</translation>
+    </message>
+    <message>
+        <source>answer.no_channel</source>
+        <translation>aucun canal de remise actif</translation>
+    </message>
+    <message>
+        <source>answer.no_frame</source>
+        <translation>aucune image</translation>
+    </message>
+    <message>
+        <source>answer.searches</source>
+        <translation>, {count} recherches</translation>
+    </message>
+    <message>
+        <source>answer.searches_one</source>
+        <translation>, {count} recherche</translation>
+    </message>
+    <message>
+        <source>answer.spent</source>
+        <translation>, {budget}</translation>
+    </message>
+    <message>
+        <source>answer.status</source>
+        <translation>{head}, {frame}{tools}, remise : {delivery}{spent}</translation>
+    </message>
+    <message>
+        <source>answer.tokens</source>
+        <translation>{count} jetons</translation>
+    </message>
+    <message>
+        <source>answer.tokens_one</source>
+        <translation>{count} jeton</translation>
+    </message>
+    <message>
         <source>app.mark</source>
         <translation>◈</translation>
     </message>
@@ -136,10 +188,6 @@
     <message>
         <source>ask.correction_subject</source>
         <translation>Quelles entités ? (les quatre sbires)</translation>
-    </message>
-    <message>
-        <source>ask.done</source>
-        <translation>{provider}/{model} en {elapsed} ms, {tokens} jetons</translation>
     </message>
     <message>
         <source>ask.empty</source>
@@ -187,6 +235,10 @@
         <translation>Arrêter la requête en cours. Rien de ce qu'elle produit n'est affiché, lu ou mémorisé.</translation>
     </message>
     <message>
+        <source>ask.toggle_hint</source>
+        <translation>{key} : ce bouton ne vaut que pour la prochaine demande ; les réglages gardent la valeur par défaut.</translation>
+    </message>
+    <message>
         <source>ask.tools</source>
         <translation>Outils</translation>
     </message>
@@ -221,6 +273,22 @@
     <message>
         <source>badge.window</source>
         <translation>Fenêtre</translation>
+    </message>
+    <message>
+        <source>budget.exhausted</source>
+        <translation>le budget de session est épuisé : {session}. Augmente {tokens_key} ou {requests_key} dans l'onglet Fournisseur, ou redémarre l'application pour une nouvelle session.</translation>
+    </message>
+    <message>
+        <source>budget.session</source>
+        <translation>session : {tokens}/{token_cap} jetons, {requests}/{request_cap} requêtes ({provider})</translation>
+    </message>
+    <message>
+        <source>budget.spend</source>
+        <translation>jetons : {tokens}, requêtes : {requests}</translation>
+    </message>
+    <message>
+        <source>budget.unlimited</source>
+        <translation>illimité</translation>
     </message>
     <message>
         <source>capture.choose</source>
@@ -1899,6 +1967,10 @@
         <translation>Choisissez le service qui répond. Les clés vont dans le trousseau du système d'exploitation, jamais dans le fichier de configuration.</translation>
     </message>
     <message>
+        <source>onboarding.provider.item</source>
+        <translation>{label} — {id} (niveau {tier})</translation>
+    </message>
+    <message>
         <source>onboarding.provider.tier_c</source>
         <translation>Les abonnements de niveau C sont fournis au mieux : ils réutilisent une session que vous possédez déjà et peuvent cesser de fonctionner sans préavis.</translation>
     </message>
@@ -2473,6 +2545,10 @@
     <message>
         <source>search.test</source>
         <translation>Tester la recherche</translation>
+    </message>
+    <message>
+        <source>search.test_ok</source>
+        <translation>recherche : {detail}</translation>
     </message>
     <message>
         <source>search.timeout</source>

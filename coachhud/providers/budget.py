@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from coachhud import i18n
 from coachhud.config import Config
 from coachhud.providers import ProviderError, Usage
 
@@ -33,7 +34,7 @@ class Spend:
 
     def describe(self) -> str:
         """Return the counters as one readable fragment."""
-        return f"{self.tokens:,} token(s) in {self.requests} request(s)"
+        return i18n.tr("budget.spend", tokens=f"{self.tokens:,}", requests=f"{self.requests:,}")
 
 
 @dataclass
@@ -67,9 +68,9 @@ class SessionBudget:
         """Raise :class:`BudgetExceeded` when the next ask would pass a cap."""
         spent = self.for_provider(provider)
         if self.requests_cap and spent.requests >= self.requests_cap:
-            raise BudgetExceeded(self._message(provider, f"{self.requests_cap:,} request(s)"))
+            raise BudgetExceeded(self._message(provider))
         if self.tokens_cap and spent.tokens >= self.tokens_cap:
-            raise BudgetExceeded(self._message(provider, f"{self.tokens_cap:,} token(s)"))
+            raise BudgetExceeded(self._message(provider))
 
     def record(self, provider: str, usage: Usage | None = None, *, requests: int = 1) -> Spend:
         """Add one completed request, and the usage the provider reported, to the session."""
@@ -82,11 +83,16 @@ class SessionBudget:
     def describe(self, provider: str) -> str:
         """Return the spend of ``provider`` against its caps, for the status line."""
         spent = self.for_provider(provider)
-        tokens = f"{self.tokens_cap:,}" if self.tokens_cap else "unlimited"
-        requests = f"{self.requests_cap:,}" if self.requests_cap else "unlimited"
-        return (
-            f"session: {spent.tokens:,}/{tokens} tokens, "
-            f"{spent.requests:,}/{requests} requests ({provider})"
+        unlimited = i18n.tr("budget.unlimited")
+        tokens = f"{self.tokens_cap:,}" if self.tokens_cap else unlimited
+        requests = f"{self.requests_cap:,}" if self.requests_cap else unlimited
+        return i18n.tr(
+            "budget.session",
+            tokens=f"{spent.tokens:,}",
+            token_cap=tokens,
+            requests=f"{spent.requests:,}",
+            request_cap=requests,
+            provider=provider or "unknown",
         )
 
     def caps(self) -> str:
@@ -103,12 +109,17 @@ class SessionBudget:
     def _cap_text(cap: int, unit: str) -> str:
         return f"{cap:,} {unit}" if cap else f"unlimited {unit}"
 
-    def _message(self, provider: str, cap_text: str) -> str:
-        spent = self.for_provider(provider)
-        return (
-            f"the session budget is spent: {cap_text} with {provider} "
-            f"({spent.describe()}); raise {TOKENS_KEY} or {REQUESTS_KEY} "
-            "in the Provider tab, or restart the app for a new session"
+    def _message(self, provider: str) -> str:
+        """Return why the next request is refused, naming the numbers and the two keys.
+
+        The sentence is translated, so nothing downstream may read it looking for an English
+        word: the budget pause is recognised by the exception class, never by this text.
+        """
+        return i18n.tr(
+            "budget.exhausted",
+            session=self.describe(provider),
+            tokens_key=TOKENS_KEY,
+            requests_key=REQUESTS_KEY,
         )
 
 
