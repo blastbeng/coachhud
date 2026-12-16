@@ -43,6 +43,11 @@ drifts from its reference image. The reference images are
 `--update-baseline` needs a justification in the commit message, and never from a render
 the display clamped.
 
+The main window is rendered twice: idle, and while the voice is speaking. The speaking
+surface drives the real `TtsChannel` over a speaker that stays busy and asks the window to
+paint its own `refresh_speech`, so the "speaking" pill and the Stop button are compared
+against a reference image instead of being trusted to the timer.
+
 A reference image is only meaningful for the machine and Qt build that rendered it, so
 the repository keeps the Linux offscreen set with which the project is developed. Windows
 has no reference image: the one that existed had been rendered by a CI runner whose

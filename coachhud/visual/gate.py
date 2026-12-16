@@ -355,6 +355,66 @@ def _learned_surface(config):
     return panel
 
 
+class _RenderedVoice:
+    """A speaker that stays busy, so the window paints its speaking state.
+
+    The render must not wait for a real voice and must not touch the room: ``speak``
+    records the utterance and reports busy until ``stop``. Nothing here is a second
+    delivery path — the surface uses the real ``TtsChannel`` and the real window.
+    """
+
+    name = "visual"
+
+    def __init__(self) -> None:
+        self._busy = False
+
+    def describe(self) -> str:
+        return "rendered voice (offline)"
+
+    def speak(self, text: str) -> None:
+        self._busy = True
+
+    def stop(self) -> None:
+        self._busy = False
+
+    def busy(self) -> bool:
+        return self._busy
+
+
+def _speaking_surface(config):
+    """The main window while the voice is speaking: the pill and the Stop button.
+
+    The idle window renders neither, so the only pixels a regression could catch were the
+    button's glyphs. The channel here is the real ``TtsChannel`` over a speaker that stays
+    busy, and the state is painted by the window's own ``refresh_speech`` — the same call
+    the timer makes, so this surface cannot drift from what a user sees.
+    """
+    import tempfile
+
+    from coachhud.delivery import DeliveryRouter
+    from coachhud.delivery.router import TtsChannel
+    from coachhud.ui.main_window import create_window
+
+    speaking = _config()
+    speaking.set("app.language", config.get("app.language", "en"))
+    speaking.set("app.theme", config.get("app.theme", ""))
+    speaking.set("delivery.tts_enabled", True)
+    root = Path(tempfile.mkdtemp(prefix="coachhud-visual-speaking-"))
+    _KEEP.append(root)
+    voice = _RenderedVoice()
+    delivery = DeliveryRouter(speaking, channels={"tts": TtsChannel(speaking, speaker=voice)})
+    window = create_window(
+        speaking,
+        window_state=lambda: None,
+        delivery=delivery,
+        path=root / "config.toml",
+    )
+    window.resize(1240, 920)
+    delivery.channel("tts").say(SAMPLE_ANSWER, speaking)
+    window.refresh_speech()
+    return window
+
+
 def _surfaces(config):
     """Build every surface with fixed sample content; return name -> widget."""
     from coachhud.capture import FakeEnumerator
@@ -396,6 +456,7 @@ def _surfaces(config):
 
     return {
         "main-window": window,
+        "main-window-speaking": _speaking_surface(config),
         "settings": settings,
         "local-model": _local_model_surface(config),
         "onboarding": onboarding,
@@ -663,6 +724,7 @@ def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
 #: which is model output and not a translated string, so they are compared elsewhere.
 LOCALISED_SURFACES = (
     "main-window",
+    "main-window-speaking",
     "settings",
     "local-model",
     "onboarding",

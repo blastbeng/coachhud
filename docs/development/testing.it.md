@@ -44,6 +44,12 @@ sono `tests/visual/baseline/{superficie}-{locale}-{piattaforma}.png` ed esistono
 resta piccola. `--update-baseline` richiede una giustificazione nel messaggio di commit, e
 mai da un render che il display ha ridotto.
 
+La finestra principale viene resa due volte: ferma e mentre la voce parla. La superficie
+"che parla" usa il vero `TtsChannel` sopra uno speaker che resta occupato e chiede alla
+finestra di dipingere il proprio `refresh_speech`, così la pillola "sta parlando" e il
+pulsante Stop vengono confrontati con un'immagine di riferimento invece di fidarsi del
+timer.
+
 Un'immagine di riferimento ha senso solo per la macchina e la build di Qt che l'hanno
 prodotta, quindi il repository tiene il set offscreen Linux con cui il progetto viene
 sviluppato. Windows non ha un'immagine di riferimento: quella che c'era era stata prodotta

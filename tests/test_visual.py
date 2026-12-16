@@ -18,7 +18,7 @@ SCRIPT = ROOT / "scripts" / "visual-check.py"
 GATE = ROOT / "coachhud" / "visual" / "gate.py"
 ARTIFACTS = ROOT / "artifacts" / "visual" / "offscreen"
 BASELINE = ROOT / "tests" / "visual" / "baseline"
-SURFACES = ("main-window", "picker", "panel", "toast")
+SURFACES = ("main-window", "main-window-speaking", "picker", "panel", "toast")
 
 
 def _locales() -> tuple[str, ...]:
@@ -151,6 +151,25 @@ def test_an_unknown_locale_is_refused_with_the_list_of_shipped_ones(tmp_path) ->
     assert completed.returncode != 0
     assert "unknown locale" in completed.stderr
     assert "de-DE" in completed.stderr
+
+
+def test_the_speaking_surface_paints_the_pill_and_the_stop_button() -> None:
+    """The idle window renders neither, so a header regression had nothing to catch it."""
+    pytest.importorskip("PySide6")
+    from PIL import Image, ImageChops
+
+    idle = ARTIFACTS / "en" / "main-window.png"
+    speaking = ARTIFACTS / "en" / "main-window-speaking.png"
+    if not idle.exists() or not speaking.exists():
+        pytest.skip("the render has not run in this checkout")
+    with Image.open(idle) as first, Image.open(speaking) as second:
+        assert first.size == second.size, "the two windows are the same window"
+        changed = ImageChops.difference(first.convert("RGB"), second.convert("RGB")).getbbox()
+    assert changed is not None, "the speaking state painted nothing: the pill is missing"
+    # The pill and the Stop button sit in the answer header, in the top band of the card.
+    left, top, right, bottom = changed
+    assert top < 200, f"the change is not in the header: {changed}"
+    assert right - left < 400 and bottom - top < 80, f"the change is too large: {changed}"
 
 
 def test_the_baselines_are_keyed_by_surface_locale_and_platform() -> None:
