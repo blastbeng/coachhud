@@ -433,6 +433,28 @@ class Walk:
             wizard,
         )
 
+        # The other branch of the same line. With a chain configured the identical URL makes
+        # the state ready, and the walk proves it the way the label refreshes in real life:
+        # by typing again, so `textChanged` does the work and no internal call is involved.
+        config.set("search.chain", ["searxng"])
+        self.type_text(wizard.search_url, "https://<searxng-url>")
+        ready_state = wizard.search_state.text()
+        if ready_state == state_before or "searxng" not in ready_state.lower():
+            raise WalkError(f"a configured chain left the state un-ready: {ready_state!r}")
+        self.record(
+            "onboarding.search_ready",
+            "keyboard",
+            "the state line turns into ready and names searxng once search has a chain",
+            wizard,
+        )
+
+        # Put the honest state back: the ask below must still prove that an enabled tool
+        # without a backend completes and reports `needs setup` in its notes.
+        config.set("search.chain", [])
+        self.type_text(wizard.search_url, "https://<searxng-url>")
+        if wizard.search_state.text() != state_before:
+            raise WalkError("the state kept a backend after the chain went away")
+
         self.click(wizard.next_button)
         if not wizard.completed:
             raise WalkError("Finish did not complete the walkthrough")

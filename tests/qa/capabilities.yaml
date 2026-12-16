@@ -42,6 +42,7 @@
     - tests/test_ui_onboarding.py::test_a_failing_search_test_is_a_sentence_not_a_crash
     - tests/test_ui_onboarding.py::test_switching_search_off_on_the_tools_step_says_off
     - scripts/qa-walk.py#onboarding.search_setup
+    - scripts/qa-walk.py#onboarding.search_ready
 
 - id: onboarding.language
   name: Interface language chosen during the walkthrough and stored
