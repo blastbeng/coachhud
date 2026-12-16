@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The voice can be auditioned before you rely on it.** The Voice tab has **Say this**, which reads
+  one sample sentence through the same channel the answers use — same backend, same resolved voice,
+  same rate and volume, same queue — so `Stop speaking` silences it and a real answer replaces it
+  exactly like a second answer. The sample is written in the language the voice will read
+  (`app.answer_language`), and a refused speech says why in one line instead of leaving the button
+  looking broken.
+- **`coachhud --profiles` and `coachhud --profiles rename <old> <new>`.** The game namespace *is* the
+  profile id, so a rename made by hand — editing `[profiles.*]` or `--set` — leaves the memory and
+  the learned facts under an id nothing reads again. The command lists every profile with the
+  namespace it owns, and renames one while moving its knowledge to the new id in the same step. The
+  Profiles page and the command share one function (`coachhud/memory/knowledge.py`), so a rename has
+  one route.
+
+### Fixed
+
+- **A usage error is an error, never a fourth exit code.** `argparse` answers `2` on its own, which
+  swallowed the project's `0`/`1`/`3` vocabulary: a caller had to know that one failure was spelled
+  differently from the others. `coachhud/cli.py` remaps it to `1`, every harness script follows, and
+  `tests/test_exit_codes.py` fails if a literal fourth code comes back.
+
+### Testing
+
+- **A source-level string gate.** No widget text, tooltip, title or placeholder may be a prose
+  literal, and every key the code asks for must exist in the English catalogue — read from the AST,
+  so the gate is not fooled by a comment.
+- **The manual pass is tracked.** `tests/qa/manual.yaml` records the seven things a runner cannot
+  prove (DPI, an overlay over a real window, audible speech, portal consent, a screen reader, the
+  minimum window size, real gameplay cadence), each with a state and — unless it passes — the reason
+  verbatim, so an outstanding item stays visible as outstanding.
+- **`docs/qa/index.md`** (with its Italian twin) maps every layer of proof, the capability ledger and
+  how to read a CI run.
+
 ## [1.26.0] - 2026-12-16
 
 ### Fixed
