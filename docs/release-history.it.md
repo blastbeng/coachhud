@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.23.0](https://github.com/blastbeng/coachhud/releases/tag/v1.23.0) | Coaching | Fatti imparati: per gioco e per sessione, portati da `{{learned}}`, un consiglio che li contraddice viene soppresso, `coachhud --learned` li stampa |
 | [1.22.0](https://github.com/blastbeng/coachhud/releases/tag/v1.22.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.21.1](https://github.com/blastbeng/coachhud/releases/tag/v1.21.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.21.0](https://github.com/blastbeng/coachhud/releases/tag/v1.21.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |

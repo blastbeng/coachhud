@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-16
+
+### Added
+
+- **Learned facts, the coach's memory of what it is looking at.** A correction is no longer a
+  memory note waiting to be similar to a question: it is a fact with a scope (`game` or `session`),
+  a source (`user-corrected` or `observed-by-app`), an age and a weight, stored in its own
+  `learning.db` next to the memory database so it survives the memory backend being off.
+  `coachhud/memory/facts.py` owns the rules: one current value per subject, redaction before every
+  write, a per-game cap, a session TTL, `learning.session_persist = false` by default so a session
+  leaves no trace, forget one / a scope / everything, and export and import JSON.
+- **`{{learned}}`, a prompt variable of its own.** The strongest facts ride in their own block with
+  their scope, source and age, next to `{{memory}}`, and the shipped prompt states the three rules
+  the product stands on: the learned facts are authoritative, `unknown` ownership is not `enemy`,
+  and repeating a mistake about an entity already learned is a failure.
+- **The contradiction rule, in the pipeline.** An advice that names a subject the player or the
+  tracker established as `mine` or `neutral` and talks about it as an enemy is suppressed before any
+  channel sees it: nothing is delivered, spoken, recorded or remembered, and the reason is in the
+  notes and the request log. `unknown` never triggers it.
+- **`coachhud --learned [--game <name>]`** prints every fact with its scope, source and age, and
+  `--doctor` gained a learning line that reports the counts without creating a store on a machine
+  that never corrected anything.
+- The learning settings (`learning.enabled`, `game_fact_cap`, `session_ttl_days`,
+  `session_persist`, `prompt_facts`, `correction_prompts`, `db_path`) are rendered on the coaching
+  screen by the schema-driven form, so none of them is a file-only switch.
+
+### Changed
+
+- **Teach the coach** writes the learned fact first and the memory note second. A correction now
+  works with the memory backend switched off — the sentence says which of the two happened instead
+  of refusing the correction.
+- `docs/learning/` (EN and IT) explains the two scopes, the two sources, the prompt block, the
+  contradiction rule, the settings and how to forget; the memory page points at it.
+- The capability inventory splits learning into four entries — the facts, the correction rule,
+  forgetting, and the no-cross-game-leak guarantee — each `works` with the tests that prove it;
+  the "What the coach learned" panel and the correction action on a past advisory stay `missing`
+  under issue #71.
+
 ## [1.22.0] - 2026-12-16
 
 ### Added
@@ -1964,7 +2002,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.22.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.23.0...HEAD
+[1.23.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.23.0
 [1.22.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.22.0
 [1.21.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.21.1
 [1.21.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.21.0
