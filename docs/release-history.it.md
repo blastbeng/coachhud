@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.29.0](https://github.com/blastbeng/coachhud/releases/tag/v1.29.0) | Coaching | L'acceleratore esiste su Linux, tramite `XGrabKey` su X11 o il portale `GlobalShortcuts` del desktop su Wayland; la voce parte con la prima frase invece che con l'ultima; un canale può essere tenuto zitto per il coach mentre una domanda lo usa ancora; la allowlist e il consenso della sonda di cattura sono controlli nella pagina Cattura |
 | [1.28.0](https://github.com/blastbeng/coachhud/releases/tag/v1.28.0) | Coaching | Maschere privacy disegnate col mouse nella scheda Cattura e contate da `--doctor`; `triggers.stop_hotkey` zittisce la voce da dietro il gioco; il riquadro della domanda corregge l'ultimo consiglio in un fatto appreso; il primo avvio dà alla ricerca un backend SearXNG invece di prometterlo |
 | [1.27.0](https://github.com/blastbeng/coachhud/releases/tag/v1.27.0) | Qualità | La voce si può provare dalla scheda Voce; `coachhud --profiles rename` porta la conoscenza del profilo sul nuovo id; un errore d'uso è exit 1; gate sulle stringhe e passaggio manuale tracciato |
 | [1.26.0](https://github.com/blastbeng/coachhud/releases/tag/v1.26.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
