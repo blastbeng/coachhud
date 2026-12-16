@@ -416,6 +416,23 @@ def merge_windows_devices(
 _MB = 1024 * 1024
 
 
+def vtable_slot(pointer: Any, index: int) -> int:
+    """Read one entry of a COM vtable, by index, and never by scanning.
+
+    A COM vtable is a plain array of function pointers with **no terminator**, so it cannot be
+    materialised as a list: iterating a ``POINTER`` stops only at a NULL entry, the real table
+    has none, and the walk then continues into whatever follows it. When that memory is not
+    mapped the process dies with an access violation — a window station has no Python exception
+    to catch — which is exactly how a status command took the Windows test job down. One index,
+    one read, and a zero result means "this slot does not exist" for the caller to refuse.
+    """
+    import ctypes
+
+    if index < 0:
+        raise ValueError("a vtable slot index is never negative")
+    return int(ctypes.cast(pointer, ctypes.POINTER(ctypes.c_void_p))[index] or 0)
+
+
 def read_dxgi_adapters() -> tuple[Adapter, ...]:  # pragma: no cover - Windows only
     """Enumerate display adapters through DXGI 1.1, read-only and unelevated.
 
@@ -475,28 +492,34 @@ def read_dxgi_adapters() -> tuple[Adapter, ...]:  # pragma: no cover - Windows o
     if status != 0 or not factory:
         return ()
 
-    def vtable(pointer: ctypes.c_void_p) -> list:
-        return list(ctypes.cast(pointer, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents)
+    # The two factory entries this module needs, read one by one: a zero means the object is
+    # not what DXGI 1.1 promises and the enumeration stops instead of calling into nothing.
+    enum_address = vtable_slot(factory, 12)
+    release_address = vtable_slot(factory, 2)
+    if not enum_address or not release_address:
+        return ()
 
     found: list[Adapter] = []
     try:
-        slots = vtable(factory)
         enum_adapters = ctypes.WINFUNCTYPE(
             ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)
-        )(slots[12])
-        release_factory = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(slots[2])
+        )(enum_address)
+        release_factory = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(release_address)
         index = 0
         while True:
             adapter = ctypes.c_void_p()
             if enum_adapters(factory, index, ctypes.byref(adapter)) != 0 or not adapter:
                 break
             try:
-                adapter_slots = vtable(adapter)
+                desc_address = vtable_slot(adapter, 10)
+                adapter_release_address = vtable_slot(adapter, 2)
+                if not desc_address or not adapter_release_address:
+                    continue
                 get_desc = ctypes.WINFUNCTYPE(
                     ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(AdapterDesc1)
-                )(adapter_slots[10])
+                )(desc_address)
                 release_adapter = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(
-                    adapter_slots[2]
+                    adapter_release_address
                 )
                 desc = AdapterDesc1()
                 if get_desc(adapter, ctypes.byref(desc)) == 0:

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **GPU enumeration on Windows can no longer take the process down.** `read_dxgi_adapters()` read
+  the factory's and the adapter's vtables by materialising them as a list, and a COM vtable has no
+  terminator: `ctypes` stops iterating a `POINTER` only at a NULL slot, the walk ran past the table
+  into unmapped memory and the process died with an access violation — a Windows access violation,
+  not a Python exception, so the `except` around the enumeration never saw it. `--llamacpp status`,
+  `--doctor` and the Local model tab all reach that reader through `enumerate_devices()`, and the
+  Windows test job died at `device.py` on every `test` leg. Every slot is now read by index through
+  `vtable_slot()`, a zero address is reported as an absent slot and the enumeration stops instead of
+  calling into nothing, and four tests read a terminator-less table on any platform, which is how the
+  regression is caught without a GPU.
 - **The answer status line and the provider list speak the UI language.** A German window showed a
   translated tab title over an English status line: `AskOutcome.describe()` — the sentence under the
   answer, also printed by `--ask` — built itself from `f"… search(es)"`, `f"… recollection(s)"`,

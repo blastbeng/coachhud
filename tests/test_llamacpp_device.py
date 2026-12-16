@@ -425,3 +425,48 @@ def test_dxgi_saying_nothing_is_a_note_not_a_crash() -> None:
     report = merge_windows_devices(())
     assert report.devices == ()
     assert "DXGI reported no display adapter" in report.describe()
+
+
+def test_a_vtable_is_read_by_index_and_never_scanned() -> None:
+    """A COM vtable has no terminator, so it is read by index and never materialised.
+
+    The previous reader iterated a ``POINTER``: ctypes stops that iteration only at a NULL
+    slot, a real vtable has none, and the walk ran past the table into unmapped memory and
+    killed the process with an access violation no ``except`` can catch. Four non-NULL slots
+    and no sentinel is exactly that shape, read here one index at a time.
+    """
+    import ctypes
+
+    from coachhud.llamacpp.device import vtable_slot
+
+    table = (ctypes.c_void_p * 4)(0x1000, 0x2000, 0x3000, 0x4000)
+    base = ctypes.cast(table, ctypes.c_void_p)
+    assert [vtable_slot(base, index) for index in range(4)] == [0x1000, 0x2000, 0x3000, 0x4000]
+
+
+def test_a_vtable_slot_that_is_null_is_reported_as_absent() -> None:
+    import ctypes
+
+    from coachhud.llamacpp.device import vtable_slot
+
+    table = (ctypes.c_void_p * 2)(0x1000, None)
+    base = ctypes.cast(table, ctypes.c_void_p)
+    assert vtable_slot(base, 1) == 0
+
+
+def test_a_negative_slot_index_is_refused() -> None:
+    from coachhud.llamacpp.device import vtable_slot
+
+    with pytest.raises(ValueError):
+        vtable_slot(0, -1)
+
+
+def test_the_windows_reader_holds_no_scanning_vtable_read() -> None:
+    """The regression guard: no unbounded read may come back into the DXGI reader."""
+    import inspect
+
+    from coachhud.llamacpp import device as device_module
+
+    source = inspect.getsource(device_module.read_dxgi_adapters)
+    assert "POINTER(ctypes.POINTER(" not in source
+    assert "vtable_slot(" in source
