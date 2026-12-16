@@ -123,10 +123,13 @@ prima esistevano solo nel file: `llamacpp.binary_mode` (`managed` o `external`) 
 che le leggono. Una riga scritta lì finisce subito nella configurazione, perché il gestore del
 binario risolve l'eseguibile quando viene interrogato e il server legge il resto al momento
 dell'avvio: niente aspetta Salva, e la porta digitata è quella su cui si mette in ascolto il
-prossimo avvio. Nessuna chiave di configurazione resta senza controllo: la schermata Ricerca
-disegna `search.fetch_max_bytes` e `search.google_cse_cx`, e la schermata Memoria mostra
-`memory.db_path` in sola lettura, perché il file viene aperto all'avvio e cambiarlo da una
-finestra già in esecuzione lascerebbe lo store aperto a scrivere quello precedente.
+prossimo avvio. Ogni chiave che lo schema dichiara è ora disegnata da una schermata oppure
+dichiarata come deliberatamente non un controllo — il nome di una variabile d'ambiente, o un
+valore che l'app scrive da sé — e `tests/qa/test_qa_bindings.py` fallisce su quella che non è né
+l'uno né l'altro. La schermata Ricerca disegna `search.fetch_max_bytes` e `search.google_cse_cx`,
+e la schermata Memoria mostra `memory.db_path` in sola lettura, perché il file viene aperto
+all'avvio e cambiarlo da una finestra già in esecuzione lascerebbe lo store aperto a scrivere
+quello precedente.
 
 ## Hardware: due GPU, una GPU, nessuna GPU
 
