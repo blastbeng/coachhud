@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.30.0](https://github.com/blastbeng/coachhud/releases/tag/v1.30.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.29.0](https://github.com/blastbeng/coachhud/releases/tag/v1.29.0) | Coaching | The accelerator exists on Linux, through `XGrabKey` on X11 or the desktop's `GlobalShortcuts` portal on Wayland; the voice starts with the first sentence instead of the last; a channel can be kept quiet for the coach while an ask still uses it; the capture probe's allowlist and consent are controls on the Capture page |
 | [1.28.0](https://github.com/blastbeng/coachhud/releases/tag/v1.28.0) | Coaching | Privacy masks drawn with the mouse on the Capture page and counted by `--doctor`; `triggers.stop_hotkey` silences the voice from behind the game; the ask box corrects the last advisory into a learned fact; the first run gives search a SearXNG backend instead of promising one |
 | [1.27.0](https://github.com/blastbeng/coachhud/releases/tag/v1.27.0) | Quality | The voice can be auditioned from the Voice tab; `coachhud --profiles rename` carries a profile's knowledge to its new id; a usage error is exit 1; a source-level string gate and a tracked manual pass |
