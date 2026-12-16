@@ -116,9 +116,9 @@ def test_only_the_harness_group_may_launch_a_window(gate) -> None:
     assert gate.check_line('start "" "video.mp4"', "coachhud/ui/app.py")
     # A store/launcher URI is different: it resolves through a protocol handler and starts
     # something by name, so it is flagged even inside the carve-out.
-    assert gate.check_line(
-        'explorer "steam://rungameid/730"', "scripts/footage-live-win.ps1"
-    ) == ["launcher primitive (no game launcher)"]
+    assert gate.check_line('explorer "steam://rungameid/730"', "scripts/footage-live-win.ps1") == [
+        "launcher primitive (no game launcher)"
+    ]
 
 
 def test_a_process_spawn_is_only_allowed_in_the_chokepoint(gate) -> None:

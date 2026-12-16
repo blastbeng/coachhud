@@ -169,6 +169,7 @@ def launcher_allowed(rel: str) -> bool:
         return True
     return any(rel.startswith(prefix) for prefix in LAUNCHER_ALLOWED_PREFIXES)
 
+
 SPAWN_RULE = (
     "process spawn outside the chokepoint (coachhud/security/spawn.py only)",
     re.compile(
