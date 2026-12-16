@@ -1771,6 +1771,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Filtra per titolo, processo o classe…</translation>
     </message>
     <message>
+        <source>picker.hidden_own</source>
+        <translation>{count} finestre nascoste: questa app</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_one</source>
+        <translation>{count} finestra nascosta: questa app</translation>
+    </message>
+    <message>
         <source>picker.nothing_selected</source>
         <translation>nessuna selezione</translation>
     </message>

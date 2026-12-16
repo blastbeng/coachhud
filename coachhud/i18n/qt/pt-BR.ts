@@ -1771,6 +1771,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>Filtrar por título, processo ou classe…</translation>
     </message>
     <message>
+        <source>picker.hidden_own</source>
+        <translation>{count} janelas ocultas: este app</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_one</source>
+        <translation>{count} janela oculta: este app</translation>
+    </message>
+    <message>
         <source>picker.nothing_selected</source>
         <translation>nada selecionado</translation>
     </message>

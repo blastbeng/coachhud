@@ -1771,6 +1771,14 @@
         <translation>Filtrer par titre, processus ou classe…</translation>
     </message>
     <message>
+        <source>picker.hidden_own</source>
+        <translation>{count} fenêtres masquées : cette application</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_one</source>
+        <translation>{count} fenêtre masquée : cette application</translation>
+    </message>
+    <message>
         <source>picker.nothing_selected</source>
         <translation>aucune sélection</translation>
     </message>

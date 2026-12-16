@@ -1771,6 +1771,14 @@ Tool state: {notes}</translation>
         <translation>Filter by title, process or class…</translation>
     </message>
     <message>
+        <source>picker.hidden_own</source>
+        <translation>{count} windows hidden: this app</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_one</source>
+        <translation>{count} window hidden: this app</translation>
+    </message>
+    <message>
         <source>picker.nothing_selected</source>
         <translation>nothing selected</translation>
     </message>

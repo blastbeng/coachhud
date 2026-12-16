@@ -1795,6 +1795,22 @@
         <translation>Фильтр по заголовку, процессу или классу…</translation>
     </message>
     <message>
+        <source>picker.hidden_own</source>
+        <translation>{count} окон скрыто: это приложение</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_few</source>
+        <translation>{count} окна скрыто: это приложение</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_many</source>
+        <translation>{count} окон скрыто: это приложение</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_one</source>
+        <translation>{count} окно скрыто: это приложение</translation>
+    </message>
+    <message>
         <source>picker.nothing_selected</source>
         <translation>ничего не выбрано</translation>
     </message>

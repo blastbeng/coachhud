@@ -1771,6 +1771,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Nach Titel, Prozess oder Klasse filtern…</translation>
     </message>
     <message>
+        <source>picker.hidden_own</source>
+        <translation>{count} Fenster ausgeblendet: diese App</translation>
+    </message>
+    <message>
+        <source>picker.hidden_own_one</source>
+        <translation>{count} Fenster ausgeblendet: diese App</translation>
+    </message>
+    <message>
         <source>picker.nothing_selected</source>
         <translation>nichts ausgewählt</translation>
     </message>
