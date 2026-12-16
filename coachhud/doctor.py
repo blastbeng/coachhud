@@ -161,16 +161,35 @@ def _check_budget(config: Config) -> Result:
     return Result(PASS, "budget", budget.caps())
 
 
+def _redaction_note(config: Config) -> str:
+    """Return the privacy-mask count, including the entries that were dropped.
+
+    A malformed region is skipped at capture time with a warning, so the doctor says how
+    many are really active: a mask the user believes in and the app ignores is worse than
+    no mask at all.
+    """
+    from coachhud.capture.redaction import parse_masks
+
+    entries = [str(entry) for entry in (config.get("capture.redaction", []) or [])]
+    masks = parse_masks(entries)
+    note = f"privacy: {len(masks)} redaction region(s)"
+    dropped = len(entries) - len(masks)
+    if dropped:
+        note += f", {dropped} invalid entry(ies) ignored"
+    return note
+
+
 def _check_capture(config: Config) -> Result:
+    note = _redaction_note(config)
     try:
         grabber = create_grabber(config)
     except CaptureUnavailable as exc:
-        return Result(SKIP, "capture", str(exc))
+        return Result(SKIP, "capture", f"{exc}; {note}")
     except CaptureError as exc:
-        return Result(FAIL, "capture", str(exc))
+        return Result(FAIL, "capture", f"{exc}; {note}")
     if not grabber.available():
-        return Result(SKIP, "capture", grabber.describe())
-    return Result(PASS, "capture", grabber.describe())
+        return Result(SKIP, "capture", f"{grabber.describe()}; {note}")
+    return Result(PASS, "capture", f"{grabber.describe()}; {note}")
 
 
 def _check_portal(config: Config) -> Result:

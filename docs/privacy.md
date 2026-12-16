@@ -31,7 +31,10 @@ and `SKIP` means it contacted nothing.
   normal operation a frame exists in memory for the duration of the request.
 - **You can mask parts of the frame.** `capture.redaction` paints over rectangles (a chat
   overlay, a webcam, a name tag) before the preview, the change detector and the request see the
-  frame, so the masked pixels are all that exist in memory and all the model can receive.
+  frame, so the masked pixels are all that exist in memory and all the model can receive. Draw
+  them with the mouse on the *Capture* page: drag a rectangle over the last frame and it is
+  listed and stored as fractions of the window, so it survives a resize. `--doctor` prints how
+  many regions are active and how many configured entries were ignored.
 - **Memory stores text only**, never images and never raw frames. Content is deduplicated by hash
   and passes through redaction before it is inserted.
 - **Logs are redacted at runtime** before a line is written: API-key patterns, e-mail addresses,
