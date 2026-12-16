@@ -16,6 +16,7 @@ from coachhud.providers import (
     ProviderConfigError,
     ToolSpec,
 )
+from coachhud.providers.cancel import CancelToken
 from coachhud.providers.keys import key_source, resolve_api_key
 from coachhud.providers.transport import HttpTransport
 
@@ -81,6 +82,16 @@ class BaseProvider:
             streaming=spec.streaming,
             embeddings=spec.embeddings,
         )
+
+    @property
+    def cancel(self) -> CancelToken | None:
+        """Return the token the running request watches, or None when nothing cancels it."""
+        return self.transport.cancel
+
+    @cancel.setter
+    def cancel(self, token: CancelToken | None) -> None:
+        """Hand the pipeline's token to the transport that will use it."""
+        self.transport.cancel = token
 
     @property
     def base_url(self) -> str:

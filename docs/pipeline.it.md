@@ -124,6 +124,13 @@ dal provider, e la richiesta registra una nota che lo spiega.
 
 - una sola richiesta in volo: una seconda richiesta mentre il modello pensa viene rifiutata, non
   messa in coda, così un doppio click non spende due volte;
+- la richiesta in volo si può fermare: **Interrompi** sta accanto a **Chiedi ora** finché la
+  richiesta è in corso e la chiude al primo confine che l'app controlla — prima della cattura,
+  prima e dopo ogni richiesta al modello, tra un round di tool e l'altro, prima della consegna e
+  prima della scrittura in memoria. Una richiesta annullata è un esito, non un errore: il pannello
+  dice che è stata annullata, nulla viene mostrato, letto, scritto nella cronologia o ricordato,
+  una riga con `"state": "cancelled"` finisce nel log delle richieste e una richiesta già partita
+  viene abbandonata quando il provider risponde invece di essere consegnata in ritardo;
 - lo screenshot arriva solo al provider LLM scelto — mai a un motore di ricerca, mai a un tool
   MCP;
 - senza finestra allegata non viene consegnato nulla: la stessa regola dei canali di consegna;

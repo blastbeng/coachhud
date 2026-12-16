@@ -139,6 +139,16 @@
     - tests/test_ui_main.py::test_one_ask_at_a_time
     - scripts/qa-walk.py#shell.ask
 
+- id: ask.cancel
+  name: The request in flight can be stopped, and a cancelled ask is delivered nowhere
+  milestone: M8
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_stop_control_ends_a_running_ask
+    - tests/test_ui_main.py::test_a_finished_ask_puts_the_stop_control_away
+    - tests/test_pipeline_cancel.py::test_a_cancel_stops_the_request_and_delivers_nothing
+    - tests/test_pipeline_cancel.py::test_the_busy_flag_is_free_again_for_the_next_ask
+
 - id: answer.panel
   name: The answer reaches the overlay panel as plain text, click-through
   milestone: M6

@@ -121,6 +121,13 @@ the provider, and the ask records a note saying so.
 
 - one request in flight at a time: a second ask while the model is thinking is refused, not
   queued, so a double click cannot spend twice;
+- the request in flight can be stopped: **Stop** sits beside **Ask now** while a request runs
+  and ends it at the next boundary the app owns — before the capture, before and after every
+  model request, between tool rounds, before delivery and before the memory write. A cancelled
+  ask is an outcome, not an error: the panel says it was cancelled, nothing is shown, spoken,
+  written to the history or remembered, one line with `"state": "cancelled"` reaches the request
+  log, and a request that was already on the wire is abandoned when the provider answers
+  instead of being delivered late;
 - the screenshot reaches only the selected LLM provider — never a search engine, never an MCP
   tool;
 - nothing is delivered when no window is attached: the same rule the delivery channels follow;

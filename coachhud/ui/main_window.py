@@ -158,6 +158,7 @@ class MainWindow(QWidget):
         *,
         translator: Translator | None = None,
         asker: Asker | None = None,
+        canceller: Callable[[], Any] | None = None,
         window_state: StateProvider | None = None,
         frame_provider: FrameProvider | None = None,
         picker_factory: PickerFactory | None = None,
@@ -192,6 +193,10 @@ class MainWindow(QWidget):
         self._binary_manager_factory = binary_manager_factory
         self._server_manager_factory = server_manager_factory
         self._thread: AskThread | None = None
+        # Set by the stop control and consumed by the failure path, so a cancellation is
+        # reported as what it is instead of as an error the player did not cause.
+        self._cancel_requested = False
+        self._canceller = canceller
         self._pipeline: Any = None
         # The triggers own the optional accelerator and the continuous timer; the window
         # owns them, so closing the window is what ends a running timer and releases a
@@ -569,6 +574,17 @@ class MainWindow(QWidget):
         self.ask_button.setMinimumHeight(40)
         self.ask_button.setDefault(True)
         self.ask_button.clicked.connect(lambda: self.ask_now())
+        # The stop control is the other half of one request in flight: a slow generation,
+        # a hanging provider or a tool round that is going nowhere must be interruptible,
+        # from the keyboard and without killing the window.
+        self.stop_button = QPushButton(self.translator.text("ask.stop"), composer)
+        self.stop_button.setObjectName("stopAsk")
+        self.stop_button.setProperty("variant", "ghost")
+        self.stop_button.setMinimumHeight(40)
+        self.stop_button.setAccessibleName(self.translator.text("ask.stop"))
+        self.stop_button.setToolTip(self.translator.text("ask.stop_hint"))
+        self.stop_button.setVisible(False)
+        self.stop_button.clicked.connect(lambda: self.cancel_ask())
 
         self.toggle_search = QCheckBox(self.translator.text("ask.search"), composer)
         self.toggle_memory = QCheckBox(self.translator.text("ask.memory"), composer)
@@ -597,6 +613,7 @@ class MainWindow(QWidget):
         row.setSpacing(10)
         row.addWidget(self.question, 1)
         row.addWidget(self.ask_button)
+        row.addWidget(self.stop_button)
 
         # Correcting what the coach just said is the player's other input, and it happens
         # here because the overlay never takes a click: "those minions are mine" plus one
@@ -2359,11 +2376,59 @@ class MainWindow(QWidget):
         else:
             self.show_memory_indicator("off")
         asker = self._asker or self._default_ask
+        self._cancel_requested = False
         self._thread = AskThread(asker, self.question.text().strip(), self.toggles(), self)
         self._thread.answered.connect(self._on_answered)
         self._thread.failed.connect(self._on_failed)
+        self._thread.finished.connect(self._on_ask_finished)
+        self._paint_running(True)
         self._thread.start()
         return self._thread
+
+    def _cancel_hook(self) -> Callable[[], Any] | None:
+        """Return what stops a running request, or None when nothing can."""
+        if self._canceller is not None:
+            return self._canceller
+        pipeline = self._pipeline
+        cancel = getattr(pipeline, "cancel", None)
+        return cancel if callable(cancel) else None
+
+    def _paint_running(self, running: bool) -> None:
+        """Show the stop control exactly while something is running, and say why not."""
+        hook = self._cancel_hook()
+        self.stop_button.setVisible(bool(running) and hook is not None)
+        self.stop_button.setEnabled(bool(running) and hook is not None)
+        self.ask_button.setEnabled(not running)
+        # The composer stays editable: typing the next question while the model thinks is
+        # the normal case, and the stop control, not the input, is what changes.
+        self.question.setEnabled(True)
+
+    def cancel_ask(self) -> bool:
+        """Stop the request in flight; return True when there was one to stop.
+
+        The stop is reported at once, because a request that takes ten more seconds to
+        unwind must not look like a crash: the panel says it was cancelled, the stop
+        control disappears and the busy state is released when the worker ends.
+        """
+        thread = self._thread
+        if thread is None or not thread.isRunning():
+            return False
+        hook = self._cancel_hook()
+        if hook is None:
+            return False
+        self._cancel_requested = True
+        try:
+            hook()
+        except Exception as exc:  # a failed stop must not take the window down
+            self.ask_status.setText(f"{type(exc).__name__}: {exc}")
+        self.answer.setPlainText(self.translator.text("ask.cancelled"))
+        self.ask_status.setText("")
+        self._paint_running(False)
+        return True
+
+    def _on_ask_finished(self) -> None:
+        """Release the busy state the moment the worker ends, whatever it ended with."""
+        self._paint_running(False)
 
     def _on_answered(self, outcome: object) -> None:
         text = getattr(outcome, "text", None)
@@ -2388,6 +2453,13 @@ class MainWindow(QWidget):
             self.history_panel.refresh()
 
     def _on_failed(self, detail: str) -> None:
+        if self._cancel_requested:
+            # The player asked for this: it is an outcome, not a failure, and the words
+            # must not accuse a provider of breaking when it did what it was told.
+            self._cancel_requested = False
+            self.answer.setPlainText(self.translator.text("ask.cancelled"))
+            self.ask_status.setText("")
+            return
         self.answer.setPlainText(self.translator.text("ask.failed", detail=detail))
         self.ask_status.setText(detail)
 

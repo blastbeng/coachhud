@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from coachhud.providers import ProviderRequestError
+from coachhud.providers.cancel import CancelToken
 
 MAX_ERROR_DETAIL = 300
 
@@ -67,9 +68,13 @@ class HttpTransport:
         client: httpx.Client | None = None,
         *,
         jitter: Callable[[], float] | None = None,
+        cancel: CancelToken | None = None,
     ) -> None:
         self._client = client
         self._jitter = jitter or (lambda: random.uniform(0.0, 0.25))
+        # One slot the pipeline fills before a request: a cancelled ask stops at the very
+        # boundary of the next HTTP call instead of waiting for a timeout it does not need.
+        self.cancel = cancel
 
     def post_json(
         self,
@@ -87,6 +92,8 @@ class HttpTransport:
         last_error: Exception | None = None
 
         for attempt in range(retries + 1):
+            if self.cancel is not None:
+                self.cancel.raise_if_cancelled()
             request_headers = dict(headers or {})
             send_json = True
             body_bytes = b""
@@ -161,6 +168,8 @@ class HttpTransport:
         timeout: float = 30.0,
     ) -> dict[str, Any]:
         """GET JSON with the same error mapping."""
+        if self.cancel is not None:
+            self.cancel.raise_if_cancelled()
         try:
             if self._client is not None:
                 response = self._client.get(
@@ -187,7 +196,14 @@ class HttpTransport:
     def _sleep(self) -> None:
         import time
 
-        time.sleep(self._jitter())
+        delay = self._jitter()
+        if self.cancel is not None:
+            # The backoff is part of the request: a cancelled ask must not sit it out.
+            self.cancel.raise_if_cancelled()
+            if self.cancel.wait(delay):
+                self.cancel.raise_if_cancelled()
+            return
+        time.sleep(delay)
 
 
 __all__ = ["HttpTransport"]

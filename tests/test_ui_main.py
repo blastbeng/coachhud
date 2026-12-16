@@ -1169,3 +1169,50 @@ def test_the_ask_box_uses_the_tracked_entities_when_the_field_is_empty(app, tmp_
     stored = facts.lookup("entity.ownership:the-four-minions")
     assert stored is not None and stored.value == "neutral"
     assert window.correction_status.text().startswith("Learned for")
+
+
+def test_the_stop_control_ends_a_running_ask(app, tmp_path) -> None:
+    # One request in flight is only usable if it can be ended: the stop control appears
+    # while the worker runs, clicking it cancels the request, and the panel says so
+    # instead of accusing the provider of a failure the player caused.
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    stopped = threading.Event()
+    release = threading.Event()
+
+    def asker(question: str, **toggles: bool) -> Outcome:
+        release.wait(5)
+        return Outcome()
+
+    def canceller() -> None:
+        stopped.set()
+        release.set()
+
+    window = make_window(tmp_path, asker=asker, canceller=canceller)
+    assert window.stop_button.isHidden(), "the stop control is offered before anything runs"
+
+    window.question.setText("what now?")
+    window.ask_now()
+    QApplication.processEvents()
+    assert not window.stop_button.isHidden(), "no stop control while the ask runs"
+
+    QTest.mouseClick(window.stop_button, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert stopped.is_set(), "the click did not reach the cancellation hook"
+    assert window.answer.toPlainText() == window.translator.text("ask.cancelled")
+
+    wait_for_ask(window)
+    assert window.stop_button.isHidden()
+    assert window.ask_button.isEnabled()
+    # A cancelled ask is an outcome, not an error: the failure sentence never appears.
+    assert "failed" not in window.answer.toPlainText().lower()
+
+
+def test_a_finished_ask_puts_the_stop_control_away(app, tmp_path) -> None:
+    window = make_window(tmp_path, canceller=lambda: None)
+    window.ask_now()
+    wait_for_ask(window)
+    assert window.stop_button.isHidden()
+    assert window.ask_button.isEnabled()
+    assert window.answer.toPlainText() == ANSWER

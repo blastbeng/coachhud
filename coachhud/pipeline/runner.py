@@ -9,10 +9,12 @@ caller gets :class:`PipelineBusy` instead of a doubled bill.
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from coachhud import __version__, applog
 from coachhud.capture import (
@@ -59,6 +61,7 @@ from coachhud.pipeline.prompt import (
 from coachhud.pipeline.store import effective_prompt
 from coachhud.providers import Completion, Provider, ProviderError, ToolSpec
 from coachhud.providers.budget import BudgetExceeded, SessionBudget
+from coachhud.providers.cancel import CancelToken, RequestCancelled
 from coachhud.providers.registry import create as create_provider
 from coachhud.search import SearchError, SearchService, search_enabled
 from coachhud.security.untrusted import fence
@@ -105,6 +108,10 @@ class PipelineBusy(PipelineError):
 
 class PipelineBudgetSpent(PipelineError):
     """The session budget is spent: the next ask would overrun the configured cap."""
+
+
+class PipelineCancelled(PipelineError):
+    """The player stopped the request; nothing was delivered and nothing was stored."""
 
 
 @dataclass(frozen=True)
@@ -224,6 +231,7 @@ class Pipeline:
         fact_store: FactStore | None = None,
         mcp_manager: MCPManager | None = None,
         clock: Callable[[], float] = time.monotonic,
+        cancel_token: CancelToken | None = None,
     ) -> None:
         self.config = config
         self._provider = provider
@@ -239,6 +247,10 @@ class Pipeline:
         self._mcp_manager = mcp_manager
         self._clock = clock
         self._lock = threading.Lock()
+        # One token for the life of the pipeline, cleared at the start of every ask: the
+        # caller that holds it from a previous request still watches the live one, and a
+        # late `cancel()` can never kill the request after it.
+        self._cancel = cancel_token or CancelToken()
         self._last: AskOutcome | None = None
         self._budget = SessionBudget.from_config(config)
         # The window polls this while an ask is in flight: ``writing`` is set just
@@ -320,6 +332,25 @@ class Pipeline:
         return self._lock.locked()
 
     @property
+    def cancel_token(self) -> CancelToken:
+        """Return the token the running request watches."""
+        return self._cancel
+
+    def cancel(self) -> bool:
+        """Stop the request in flight; return True when there was one to stop.
+
+        The flag is honoured at the boundaries the app owns — before the capture, before
+        and after every model request, between tool rounds, before delivery and before the
+        memory write — so a cancelled ask is never shown, never spoken and never stored.
+        A request already on the wire is abandoned when the provider answers; it is not
+        kept and not delivered.
+        """
+        if not self._lock.locked():
+            return False
+        self._cancel.cancel()
+        return True
+
+    @property
     def budget(self) -> SessionBudget:
         """Return the spend of this session, with the caps the configuration asks for."""
         return self._budget.apply(self.config)
@@ -372,6 +403,9 @@ class Pipeline:
         """
         if not self._lock.acquire(blocking=False):
             raise PipelineBusy("a request is already in flight")
+        # Armed again for this request: a token kept from the previous ask stays the live
+        # one, and a late cancel cannot kill the request that follows it.
+        self._cancel.clear()
         try:
             self._check_budget()
         except PipelineError:
@@ -410,6 +444,13 @@ class Pipeline:
             for note in tuple(getattr(outcome, "notes", ()) or ()):
                 log.info("note: %s", note)
             return outcome
+        except RequestCancelled as exc:
+            # A cancellation is an outcome, not an error: it gets its own line in the
+            # request log and its own sentence in the window, and the busy flag is free
+            # before the caller has drawn anything.
+            log.info("ask cancelled: %s", exc)
+            self._record_cancelled(asked, mode)
+            raise PipelineCancelled("the request was cancelled") from exc
         except Exception as exc:
             # The viewer and the log file are the only place a failure is readable
             # after the fact: the answer panel shows the message and nothing else.
@@ -440,6 +481,8 @@ class Pipeline:
     ) -> AskOutcome:
         started = self._clock()
         notes: list[str] = []
+        # The first boundary: a request cancelled before it started does not even capture.
+        self._cancel.raise_if_cancelled()
         if mode not in MODES:
             notes.append(f"mode: {mode!r} is not one of {', '.join(MODES)}; treated as ask")
             mode = MODE_ASK
@@ -572,6 +615,7 @@ class Pipeline:
         except PromptError as exc:
             raise PipelineError(f"the system prompt is unusable: {exc}") from exc
 
+        self._cancel.raise_if_cancelled()
         if frame is AUTO_FRAME:
             frame = self._grab_frame() if include_frame else None
         if include_frame and frame is None:
@@ -661,6 +705,9 @@ class Pipeline:
             )
             report, write = DeliveryReport(), MemoryWrite("off")
         else:
+            # The last boundary: an answer produced for a request the player already gave
+            # up on is dropped here, before it is shown, spoken or written anywhere.
+            self._cancel.raise_if_cancelled()
             report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
             if delivery_note:
                 notes.append(delivery_note)
@@ -704,6 +751,32 @@ class Pipeline:
             silent=silent,
             learned=tuple(fact.line(self.facts.now()) for fact in learned),
         )
+
+    def _record_cancelled(self, question: str, mode: str) -> None:
+        """Write one cancelled line to the request log, because the outcome is auditable.
+
+        It carries no answer, no prompt and no frame: the request never got far enough to
+        produce them, and inventing an empty answer line would make the log lie.
+        """
+        if not self.config.get("pipeline.log_requests", True):
+            return
+        logger = self._request_log or RequestLog(
+            max_entries=int(self.config.get("pipeline.log_max_entries", 1000))
+        )
+        record: dict[str, object] = {
+            "time": datetime.now(UTC).isoformat(timespec="seconds"),
+            "version": __version__,
+            "profile": self.config.active_profile,
+            "game": str(self.config.profile().get("game", "") or self.config.active_profile),
+            "mode": mode if mode in MODES else MODE_ASK,
+            "state": "cancelled",
+            "question": question,
+            "answer_chars": 0,
+            "channels": "",
+            "notes": "the player stopped the request; nothing was delivered or stored",
+        }
+        with contextlib.suppress(OSError):
+            logger.append(record)
 
     def _record_turn(self, answer: Answer, text: str, notes: list[str]) -> None:
         """Persist the turn, because it is what the next prompt builds on.
@@ -775,10 +848,21 @@ class Pipeline:
         stops the loop with the same actionable sentence as the next ask would get.
         """
         self._check_budget()
+        provider = self.provider
+        # The transport watches the same token the interface sets, so a Stop pressed
+        # between two tool rounds — or before a retry — never spends another request.
+        # A provider without a transport (echo, the fakes) has no slot to fill: cancel is
+        # enforced at the pipeline boundaries for those, and nothing is bypassed.
+        with contextlib.suppress(AttributeError):
+            provider.cancel = self._cancel
+        self._cancel.raise_if_cancelled()
         try:
-            completion = self.provider.complete(conversation, images=images, tools=tools)
+            completion = provider.complete(conversation, images=images, tools=tools)
         except ProviderError as exc:
             raise PipelineError(str(exc)) from exc
+        # Cancelled while the answer was on the wire: the tokens are billed, and the text
+        # is still not delivered, spoken, stored or remembered.
+        self._cancel.raise_if_cancelled()
         self.budget.record(self._provider_label(), completion.usage)
         return completion
 
@@ -1085,6 +1169,7 @@ __all__ = [
     "AskOutcome",
     "Pipeline",
     "PipelineBusy",
+    "PipelineCancelled",
     "PipelineError",
     "answer_language",
     "channel_line_limit",

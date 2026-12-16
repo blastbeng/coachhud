@@ -107,6 +107,7 @@ class Provider(Protocol):
 
 
 __all__ = [
+    "CancelToken",
     "Capabilities",
     "Completion",
     "Message",
@@ -114,7 +115,17 @@ __all__ = [
     "ProviderConfigError",
     "ProviderError",
     "ProviderRequestError",
+    "RequestCancelled",
     "ToolCall",
     "ToolSpec",
     "Usage",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    """Resolve the cancellation primitives without importing the transport at module load."""
+    if name in ("CancelToken", "RequestCancelled"):
+        from coachhud.providers import cancel
+
+        return getattr(cancel, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
