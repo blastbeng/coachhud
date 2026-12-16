@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.31.0](https://github.com/blastbeng/coachhud/releases/tag/v1.31.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.30.1](https://github.com/blastbeng/coachhud/releases/tag/v1.30.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.30.0](https://github.com/blastbeng/coachhud/releases/tag/v1.30.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.29.0](https://github.com/blastbeng/coachhud/releases/tag/v1.29.0) | Coaching | L'acceleratore esiste su Linux, tramite `XGrabKey` su X11 o il portale `GlobalShortcuts` del desktop su Wayland; la voce parte con la prima frase invece che con l'ultima; un canale può essere tenuto zitto per il coach mentre una domanda lo usa ancora; la allowlist e il consenso della sonda di cattura sono controlli nella pagina Cattura |

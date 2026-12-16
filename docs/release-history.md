@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.31.0](https://github.com/blastbeng/coachhud/releases/tag/v1.31.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.30.1](https://github.com/blastbeng/coachhud/releases/tag/v1.30.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.30.0](https://github.com/blastbeng/coachhud/releases/tag/v1.30.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.29.0](https://github.com/blastbeng/coachhud/releases/tag/v1.29.0) | Coaching | The accelerator exists on Linux, through `XGrabKey` on X11 or the desktop's `GlobalShortcuts` portal on Wayland; the voice starts with the first sentence instead of the last; a channel can be kept quiet for the coach while an ask still uses it; the capture probe's allowlist and consent are controls on the Capture page |
