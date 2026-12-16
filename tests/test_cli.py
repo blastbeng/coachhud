@@ -199,8 +199,16 @@ def test_ask_prints_the_answer_without_a_window(tmp_path, monkeypatch, capsys) -
 
 
 def test_ask_options_without_ask_are_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["--ask-no-frame"]) == EXIT_USAGE
+    assert main(["--ask-clipboard"]) == EXIT_USAGE
     assert "--ask" in capsys.readouterr().err
+
+
+def test_the_ask_command_offers_no_text_only_switch() -> None:
+    """Vision is required in every entry point: there is no text-only mode to opt into."""
+    from coachhud.cli import build_parser
+
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--ask-no-frame"])
 
 
 def test_prompt_override_round_trip(tmp_path, capsys) -> None:

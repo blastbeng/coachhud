@@ -17,13 +17,17 @@ Run it from the terminal without opening a window:
 
 ```sh
 coachhud --ask "what should I do now?"
-coachhud --ask "what should I do now?" --ask-no-frame      # a request with no frame
 coachhud --ask "compare with what I copied" --ask-clipboard
 ```
 
 The answer is printed as plain text, followed by the facts about the request: provider, model,
 elapsed time, tokens, whether a frame was sent, and the delivery report. Pass `--ask-deliver` to
 also send the answer through the configured channels (the history file, for example).
+
+There is no switch to drop the screenshot: an ask on an attached window always sends the frame,
+because a model that cannot see the screen has nothing to answer from. With nothing attached the
+request says `no frame` and the answer is honestly narrower, rather than pretending a text-only
+mode exists.
 
 ## The prompt
 

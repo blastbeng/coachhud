@@ -203,11 +203,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="ask the attached window and print the answer (the click-free way to try it)",
     )
     parser.add_argument(
-        "--ask-no-frame",
-        action="store_true",
-        help="with --ask: send the question without the screenshot (text-only request)",
-    )
-    parser.add_argument(
         "--ask-clipboard",
         action="store_true",
         help="with --ask: include the clipboard text you copied yourself",
@@ -808,7 +803,6 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
         tools = True if args.ask_tools else (False if args.ask_no_tools else None)
         outcome = pipeline.ask(
             args.ask or "",
-            include_frame=not args.ask_no_frame,
             include_clipboard=args.ask_clipboard or None,
             deliver=args.ask_deliver,
             search=search,
@@ -1560,8 +1554,7 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_USAGE
 
     if args.ask is None and (
-        args.ask_no_frame
-        or args.ask_clipboard
+        args.ask_clipboard
         or args.ask_deliver
         or args.ask_search
         or args.ask_no_search
@@ -1571,9 +1564,9 @@ def main(argv: list[str] | None = None) -> int:
         or args.ask_no_tools
     ):
         print(
-            "--ask-no-frame, --ask-clipboard, --ask-deliver, --ask-search, "
-            "--ask-no-search, --ask-memory, --ask-no-memory, --ask-tools and "
-            "--ask-no-tools only apply with --ask",
+            "--ask-clipboard, --ask-deliver, --ask-search, --ask-no-search, "
+            "--ask-memory, --ask-no-memory, --ask-tools and --ask-no-tools only "
+            "apply with --ask",
             file=sys.stderr,
         )
         return EXIT_USAGE

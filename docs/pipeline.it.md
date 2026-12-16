@@ -17,7 +17,6 @@ Puoi provarla dal terminale senza aprire una finestra:
 
 ```sh
 coachhud --ask "cosa devo fare adesso?"
-coachhud --ask "cosa devo fare adesso?" --ask-no-frame      # richiesta senza fotogramma
 coachhud --ask "confronta con quello che ho copiato" --ask-clipboard
 ```
 
@@ -25,6 +24,11 @@ La risposta viene stampata come testo semplice, seguita dai fatti della richiest
 modello, tempo, token, se è stato inviato un frame e il rapporto di consegna. Aggiungi
 `--ask-deliver` per consegnare la risposta anche sui canali configurati (per esempio il file
 della cronologia).
+
+Non esiste un interruttore per togliere il fotogramma: una domanda su una finestra agganciata
+manda sempre il frame, perché un modello che non vede lo schermo non ha nulla da cui rispondere.
+Senza nulla di agganciato la richiesta dice `no frame` e la risposta è onestamente più stretta,
+invece di far finta che esista una modalità solo testo.
 
 ## Il prompt
 
