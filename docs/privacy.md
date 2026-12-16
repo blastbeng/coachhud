@@ -29,6 +29,9 @@ and `SKIP` means it contacted nothing.
   plaintext key in the local config is possible only if you opt in, and it is warned about.
 - **Screenshots are never written to disk** unless you start the app with `--debug-capture`. In
   normal operation a frame exists in memory for the duration of the request.
+- **You can mask parts of the frame.** `capture.redaction` paints over rectangles (a chat
+  overlay, a webcam, a name tag) before the preview, the change detector and the request see the
+  frame, so the masked pixels are all that exist in memory and all the model can receive.
 - **Memory stores text only**, never images and never raw frames. Content is deduplicated by hash
   and passes through redaction before it is inserted.
 - **Logs are redacted at runtime** before a line is written: API-key patterns, e-mail addresses,

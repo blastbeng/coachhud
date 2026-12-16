@@ -30,6 +30,10 @@ segnala crash. `--doctor --live` contatta un provider o un backend solo quando g
   avviso.
 - Gli **screenshot non vengono mai scritti su disco**, a meno che tu non avvii l'app con
   `--debug-capture`. In condizioni normali un frame esiste in memoria per la durata della richiesta.
+- **Puoi mascherare parti del frame.** `capture.redaction` copre dei rettangoli (una chat in
+  overlay, una webcam, un name tag) prima che anteprima, rilevatore di cambi e richiesta vedano il
+  frame, quindi i pixel mascherati sono gli unici che esistono in memoria e gli unici che il modello
+  può ricevere.
 - La **memoria conserva solo testo**, mai immagini e mai frame grezzi. Il contenuto è deduplicato
   per hash e passa dalla redazione prima dell'inserimento.
 - I **log sono redatti a runtime** prima che una riga sia scritta: pattern di chiavi API, indirizzi
