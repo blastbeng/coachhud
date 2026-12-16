@@ -102,6 +102,7 @@ nav:
   - Local model (llama.cpp): local-models/index.md
   - Languages: i18n/index.md
   - Building the binaries: building.md
+  - Quality assurance: qa/index.md
   - Development:
       - System dependencies: development/system-dependencies.md
       - Testing: development/testing.md

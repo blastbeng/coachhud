@@ -1,0 +1,93 @@
+# Controllo qualità: cosa è dimostrato, e come si legge
+
+CoachHUD è dimostrato a strati, e ogni strato risponde a una domanda diversa. Questa pagina è
+la mappa: quale gate risponde a cosa, dove vive la sua evidenza, e quale parte del prodotto
+nessuna macchina qui può dimostrare.
+
+In breve: i gate automatici girano in GitHub Actions a ogni push, il passaggio manuale gira su
+un desktop vero, e il report di sessione cita una riga da ciascuno.
+
+## Gli strati
+
+| Strato | A che domanda risponde | Dove gira |
+| --- | --- | --- |
+| Catena di `run_steps.py` | Il progetto si costruisce, si linta, si traduce, si auto-testa, si diagnostica, si renderizza e si documenta da solo? | GitHub Actions, `ci.yml` |
+| `tests/qa/capabilities.yaml` | Ogni capacità visibile all'utente è dimostrata da un test che esiste? | `ci.yml`, job `test` |
+| `tests/qa/test_qa_reachability.py` | Ogni schermata è raggiungibile da tastiera, e qualche pulsante abilitato non fa nulla? | `ci.yml`, job `test` |
+| `tests/qa/test_qa_strings.py` | Ogni stringa visibile viene da una chiave tradotta, e quella chiave esiste? | `ci.yml`, job `test` |
+| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `visual` e `test-x11` |
+| `scripts/qa-walk.py` | L'intero flusso utente funziona quando i widget vengono davvero pilotati? | `ci.yml`, job `test-x11` |
+| `tests/qa/manual.yaml` | Cosa richiede un desktop vero, uno screen reader o delle casse? | Un desktop vero, una volta per sessione |
+
+## L'inventario delle capacità
+
+`tests/qa/capabilities.yaml` è il registro del prodotto. Ogni voce è una capacità osservabile
+dall'utente, con la milestone che l'ha spedita, i test che la dimostrano e uno stato:
+
+- `works` — un test la nomina e quel test passa;
+- `partial` — una parte funziona, e una issue GitHub nomina quella mancante;
+- `broken` — esiste e non funziona, tracciata da una issue;
+- `missing` — non esiste, tracciata da una issue.
+
+Il gate fallisce quando una voce non ha un test che la dimostra, quando un test nominato non
+esiste, quando uno step della passeggiata è stato rinominato, o quando uno stato diverso da
+`works` non ha un numero di issue. Così l'inventario non può scivolare in una lista dei
+desideri: o è vero, o è rosso.
+
+La riga di report è contata dallo stesso file:
+
+```
+qa: <n> capacità, <w> works, <p> partial, <b> broken, <m> missing
+```
+
+`scripts/qa-walk.py` scrive la sua evidenza accanto — un PNG per step e `artifacts/qa/walk.json`
+— e `artifacts/` non viene mai committata.
+
+## Il gate delle stringhe
+
+Renderizzare correttamente non è tradurre. Un'etichetta costruita da un letterale è perfetta in
+inglese e spedisce quella frase inglese in ogni lingua, e un confronto di pixel per lingua la
+chiamerebbe coerente. Il gate chiude quel buco dal sorgente: nessun testo di widget, tooltip,
+titolo, etichetta di scheda o segnaposto può essere un letterale in prosa, e ogni chiave che il
+codice chiede deve esistere nel catalogo inglese. Entrambe le direzioni sono lette dall'AST,
+quindi un letterale in un commento o in una docstring non è un falso positivo.
+
+## Il passaggio manuale
+
+Alcune cose un runner non può dimostrarle e questa pagina non può simularle: il DPI reale, un
+overlay sopra un gioco in esecuzione, l'audio, la finestra di consenso del portale, uno screen
+reader, la dimensione minima della finestra e la cadenza dei consigli su un titolo live. Sono
+registrate in `tests/qa/manual.yaml`, una voce per elemento:
+
+| Voce | Cosa controlla |
+| --- | --- |
+| `dpi_scaling` | 100%, 125% e 150%: testo non tagliato, overlay allineato alla finestra, picker leggibile |
+| `overlay_over_a_window` | Leggibile sopra una scena chiara, nessuno sfarfallio, i clic arrivano alla finestra sotto |
+| `audible_tts` | Voce nella lingua dell'interfaccia, e muto istantaneo |
+| `portal_consent` | La finestra del portale accettata una volta e ricordata, il rifiuto spiegato in parole semplici |
+| `screen_reader` | Navigazione della finestra principale e delle impostazioni senza puntatore |
+| `minimum_size` | Ridimensionamento alla dimensione minima e ritorno: nessun controllo tagliato, nessuna etichetta sovrapposta |
+| `real_gameplay_cadence` | Consigli quando la scena cambia, silenzio quando non cambia, leggibili e utili |
+
+Ogni voce ha uno di tre stati:
+
+- `pass` — verificato sull'host avviato nella sua sessione interattiva, e funziona;
+- `fail` — verificato e rotto: un difetto, corretto con un test di regressione;
+- `pending` — non verificato in questa sessione, e `reason` dice perché, alla lettera.
+
+Il report di sessione cita `manual: <k>/7 pass`. Una voce che non è `pass` resta visibile come
+non `pass`: non viene mai tolta in silenzio, e nessun motivo viene inventato.
+
+## Leggere un'esecuzione
+
+1. Apri la run `ci.yml` del commit che ti interessa e guarda l'esito per job — `quality`,
+   `i18n`, `test` (ubuntu e windows), `test-x11`, `app`, `docs`, `hygiene`, `security`,
+   `deps-drift` e `all-green`. Un `make check` locale è una guardia contro un refuso su una
+   macchina di sviluppo, mai la prova: la catena è il workflow.
+2. Negli artefatti della run, `artifacts/qa/walk.json` elenca ogni step della passeggiata con
+   il suo esito e il nome della sua schermata, e il render visivo di livello 2 sta accanto.
+3. I conteggi delle capacità e la riga manuale vengono dai due file YAML qui sopra; il report
+   li cita, e ogni voce `partial`, `broken` o `missing` è citata con il numero di issue.
+
+Tutto ciò che non è in uno di questi strati non è dimostrato, e il report lo dice invece di
+lasciarlo intendere.

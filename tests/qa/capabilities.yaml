@@ -392,6 +392,25 @@
   tests:
     - scripts/qa-walk.py#shell.shutdown
 
+- id: qa.strings
+  name: Every visible string comes from a translated key, and every key asked for exists
+  milestone: M13
+  state: works
+  tests:
+    - tests/qa/test_qa_strings.py::test_no_widget_text_is_a_prose_literal
+    - tests/qa/test_qa_strings.py::test_every_key_the_code_asks_for_exists_in_the_reference_catalogue
+
+- id: qa.manual_pass
+  name: The manual pass is tracked item by item, with a state and the verbatim reason
+  milestone: M13
+  state: works
+  tests:
+    - tests/qa/test_qa_manual.py::test_the_record_covers_every_documented_item_once
+    - tests/qa/test_qa_manual.py::test_every_item_has_a_valid_state_and_a_name
+    - tests/qa/test_qa_manual.py::test_a_reason_exists_exactly_when_one_is_owed
+    - tests/qa/test_qa_manual.py::test_the_summary_is_the_line_the_report_quotes
+    - tests/qa/test_qa_manual.py::test_the_page_that_explains_the_pass_exists
+
 - id: vision.real_frame_check
   name: The live vision check sends a real screenshot through the shipped coach prompt and asserts the answer
   milestone: M13

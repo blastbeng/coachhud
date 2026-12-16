@@ -1,0 +1,55 @@
+# The manual pass: the six things a machine here cannot prove.
+#
+# Every other capability is proved by a test. These six need a real desktop — a real
+# compositor, a real DPI, real speakers, a real screen reader — so they are recorded here
+# instead, one line each, and the session report quotes `manual: <k>/6 pass`.
+#
+# `state` is one of:
+#   pass     — checked on the booted LAN host in its interactive session, and it worked
+#   fail     — checked and broken: a defect, fixed with a regression test
+#   pending  — not checked this session; `reason` says why, verbatim, and is never invented
+#
+# `checked` is the date of the last real run (empty when it never ran). A `fail` or a
+# `pending` must carry a `reason`; a `pass` may not. `docs/qa/index.md` explains the pass.
+items:
+  - id: dpi_scaling
+    name: DPI scaling at 100%, 125% and 150% — text not clipped, overlay aligned, picker readable
+    state: pending
+    checked: ""
+    reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
+
+  - id: overlay_over_a_window
+    name: The overlay over a real window — readable over a bright scene, no flicker, clicks reach the window below
+    state: pending
+    checked: ""
+    reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
+
+  - id: audible_tts
+    name: Audible TTS in the UI language, and instant mute
+    state: pending
+    checked: ""
+    reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
+
+  - id: portal_consent
+    name: The portal consent dialog accepted once and remembered, and the refusal explained in plain words
+    state: pending
+    checked: ""
+    reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
+
+  - id: screen_reader
+    name: Screen-reader navigation of the main window and of the settings
+    state: pending
+    checked: ""
+    reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
+
+  - id: minimum_size
+    name: Window resize to the minimum size and back — no truncated controls, no overlapping labels
+    state: pending
+    checked: ""
+    reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
+
+  - id: real_gameplay_cadence
+    name: Real gameplay cadence — advice when the scene changes, silence when it does not, legible and useful
+    state: pending
+    checked: ""
+    reason: "no game available: no single-player title was opened on the LAN host in this session"
