@@ -197,7 +197,10 @@ if ! sudo -n true 2>/dev/null; then
         printf '    %-22s %s\n' "$name" "$reason" >&2
     done
     echo "PENDING: system packages not installed (non-interactive sudo unavailable)" >&2
-    exit 1
+    # 3 is the project-wide "skipped / pending, with the reason on stderr" code. This path
+    # answers rather than fails: nothing is broken, the packages simply cannot be installed
+    # without a password in this session.
+    exit 3
 fi
 
 cache=/var/cache/apt/pkgcache.bin

@@ -38,6 +38,9 @@ ALLOWED_SYMBOL_PATHS = {
     # The single, declared place where elevation is allowed to exist: it installs the
     # Linux system packages from scripts/system-deps.txt and is never called by a gate.
     "scripts/system-deps.sh",
+    # The Windows probe payload asserts its own literal strings, `start "" <target>`
+    # included: naming what the harness does is not doing it.
+    "tests/test_remote_probe_script.py",
     # The page and the test that document and simulate that one install path: they have
     # to name the command they describe, and they never run it against the real machine.
     "docs/development/system-dependencies.md",
@@ -115,11 +118,18 @@ LINE_RULES: list[tuple[str, re.Pattern[str]]] = [
 
 #: Launcher primitives: the app has no launcher code at all. The probe attaches to a
 #: window that is already open and the server manager spawns one allowlisted binary.
-LAUNCHER_RULES = [
+#: A store or launcher URI is never legitimate, in the app or in the harness: it starts
+#: something by name through a protocol handler, which is exactly what the product refuses.
+LAUNCHER_ALWAYS_RULES = [
     ("launcher primitive (no game launcher)", re.compile(r"(?i)steam://")),
+]
+
+LAUNCHER_RULES = [
     ("launcher primitive (no game launcher)", re.compile(r"(?i)\bStart-Process\b")),
     ("launcher primitive (no game launcher)", re.compile(r"\bos\.startfile\b")),
     ("launcher primitive (no game launcher)", re.compile(r"(?i)\bxdg-open\b")),
+    # cmd.exe's own launcher: the `start "" <thing>` form, which opens whatever it is given.
+    ("launcher primitive (no game launcher)", re.compile(r"(?i)\bstart\s+\"\"")),
 ]
 
 #: Where the app may spawn a process, and nowhere else. The chokepoint holds the whole
@@ -134,11 +144,30 @@ LAUNCHER_RULES = [
 SPAWN_ALLOWED_PATHS = {"coachhud/security/spawn.py"}
 
 #: The only files allowed to launch a process by name: the build scripts run the
-#: executable they just produced for the smoke test. Nothing under coachhud/ may.
+#: executable they just produced for the smoke test, and the harness group opens one
+#: synthetic window (or one video window) on the test machine. Nothing under coachhud/
+#: may, and the harness group is a closed list of prefixes, not a "scripts/" blanket.
 LAUNCHER_ALLOWED_PATHS = {
     "scripts/build-exe.ps1",
     "scripts/build-remote.ps1",
 }
+
+#: The harness group, exactly as the brief names it: the six scripts that may open one
+#: non-game window (notepad.exe / xterm) or one video window (mpv / vlc / ffplay on a file
+#: or URL the operator provided). Prefixes, so the Windows and Linux pair of each family
+#: is covered by one entry and a new name in the family is a deliberate edit here.
+LAUNCHER_ALLOWED_PREFIXES = (
+    "scripts/probe-remote-",
+    "scripts/visual-remote-",
+    "scripts/footage-live-",
+)
+
+
+def launcher_allowed(rel: str) -> bool:
+    """Is this file in the harness carve-out, or one of the named build scripts?"""
+    if rel in LAUNCHER_ALLOWED_PATHS:
+        return True
+    return any(rel.startswith(prefix) for prefix in LAUNCHER_ALLOWED_PREFIXES)
 
 SPAWN_RULE = (
     "process spawn outside the chokepoint (coachhud/security/spawn.py only)",
@@ -273,7 +302,8 @@ def check_path(rel: str) -> list[str]:
 def check_line(line: str, rel: str = "") -> list[str]:
     """Return every rule this single line violates."""
     reasons = [label for label, pattern in LINE_RULES if pattern.search(line)]
-    if rel not in LAUNCHER_ALLOWED_PATHS:
+    reasons += [label for label, pattern in LAUNCHER_ALWAYS_RULES if pattern.search(line)]
+    if not launcher_allowed(rel):
         reasons += [label for label, pattern in LAUNCHER_RULES if pattern.search(line)]
     if rel.startswith("coachhud/") and rel not in SPAWN_ALLOWED_PATHS:
         label, pattern = SPAWN_RULE

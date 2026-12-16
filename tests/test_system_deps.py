@@ -194,7 +194,10 @@ def test_install_refuses_to_hang_when_sudo_needs_a_password(tmp_path: Path) -> N
 
     result = _run(["--install"], env)
 
-    assert result.returncode == 1
+    # A package that cannot be installed without a password is PENDING, not an error:
+    # the brief names 3 for "skipped / pending, reason on stderr" and says this install
+    # path marks the affected checks PENDING instead of failing.
+    assert result.returncode == 3
     assert "PENDING" in result.stderr
     assert "xdg-desktop-portal" in result.stderr
     assert "password" in result.stderr

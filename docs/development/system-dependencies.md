@@ -93,8 +93,8 @@ system-deps: done
 The install path is intentionally narrow:
 
 - `sudo -n true` is probed first. If sudo would ask for a password, the script prints the
-  missing packages, prints `PENDING`, and exits 1 — it never waits for input and never
-  asks you for a password.
+  missing packages, prints `PENDING`, and exits 3 — the project-wide code for "skipped,
+  pending, reason on stderr". It never waits for input and never asks you for a password.
 - `apt-get update` runs only when the local cache is older than 24 hours.
 - Packages already present, at a new enough version, are skipped.
 - It runs `apt-get install -y --no-install-recommends` for exactly the missing packages,

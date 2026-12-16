@@ -88,6 +88,39 @@ def test_launcher_primitives_are_flagged(gate) -> None:
     assert gate.check_line("Start-Process -FilePath $Exe", "scripts/build-exe.ps1") == []
 
 
+def test_only_the_harness_group_may_launch_a_window(gate) -> None:
+    # The six harness scripts are the declared carve-out: each pair opens one non-game
+    # window (or one video window) on the test machine and closes it on every exit path.
+    for rel in (
+        "scripts/probe-remote-win.sh",
+        "scripts/probe-remote-linux.sh",
+        "scripts/visual-remote-win.sh",
+        "scripts/visual-remote-linux.sh",
+        "scripts/footage-live-win.ps1",
+        "scripts/footage-live-linux.sh",
+    ):
+        assert gate.check_line("Start-Process -FilePath mpv", rel) == [], rel
+        assert gate.check_line("xdg-open something", rel) == [], rel
+    # Everywhere else the primitive is a defect, the app included, and the carve-out is a
+    # closed list: a new script does not inherit it because it happens to live in scripts/.
+    for rel in (
+        "coachhud/ui/app.py",
+        "scripts/run_steps.py",
+        "scripts/qa-remote-linux.sh",
+        "scripts/footage-montage.py",
+    ):
+        assert gate.check_line("Start-Process -FilePath mpv", rel), rel
+    # cmd.exe's `start ""` form belongs to the same group: allowed where the harness opens
+    # its one declared window, flagged everywhere else, the app included.
+    assert gate.check_line('start "" "video.mp4"', "scripts/footage-live-win.ps1") == []
+    assert gate.check_line('start "" "video.mp4"', "coachhud/ui/app.py")
+    # A store/launcher URI is different: it resolves through a protocol handler and starts
+    # something by name, so it is flagged even inside the carve-out.
+    assert gate.check_line(
+        'explorer "steam://rungameid/730"', "scripts/footage-live-win.ps1"
+    ) == ["launcher primitive (no game launcher)"]
+
+
 def test_a_process_spawn_is_only_allowed_in_the_chokepoint(gate) -> None:
     line = "process = subprocess.Popen(args)"
     assert gate.check_line(line) == []

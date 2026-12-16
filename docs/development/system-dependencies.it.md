@@ -95,8 +95,9 @@ system-deps: done
 Il percorso di installazione è volutamente stretto:
 
 - Prima si prova `sudo -n true`. Se sudo chiederebbe una password, lo script stampa i
-  pacchetti mancanti, stampa `PENDING` ed esce con 1: non attende mai input e non chiede
-  mai una password.
+  pacchetti mancanti, stampa `PENDING` ed esce con 3 — il codice del progetto per
+  "saltato, in sospeso, motivo su stderr". Non attende mai input e non chiede mai una
+  password.
 - `apt-get update` gira solo se la cache locale ha più di 24 ore.
 - I pacchetti già presenti, a una versione sufficiente, vengono saltati.
 - Esegue `apt-get install -y --no-install-recommends` solo per i pacchetti mancanti, poi
