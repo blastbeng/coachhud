@@ -59,6 +59,13 @@ continuity store is empty at the start, and the frame timestamps are `n / fps`, 
 clock. `repeats` and `continuity_references` in `report.json` are the two numbers a change to
 the prompt or the coaching policy has to move.
 
+Reproducible includes the configuration: the default `echo` run is measured against the
+**factory defaults**, not against the configuration file of whoever owns the checkout, and it
+says so in its first line. Two people replaying the same recording therefore get the same
+advice, which is what makes the numbers comparable across sessions. `--provider profile` is
+the exception — there the subject is the coach the user configured, so the file on disk is
+exactly what has to be loaded.
+
 ### Exit codes
 
 `0` the loop ran and produced advice, `3` PENDING with a reason from the report vocabulary

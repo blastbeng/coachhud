@@ -14,6 +14,10 @@ writes the advice log the rubric is scored from. No display, no portal, no game,
 any folder of PNG/JPEG stills, which is also how a plain vision smoke test runs on a handful
 of images.
 
+The default run is measured against the factory configuration, not the one on this disk: two
+people replaying the same recording must get the same advice. ``--provider profile`` is the
+exception, because there the point is to judge the coach the user configured.
+
 Exit codes follow the project convention: ``0`` the loop produced advice, ``3`` PENDING with
 one of the report's reasons on stderr (``no footage available``, ``no model installed``),
 ``1`` failure with the reason.
@@ -101,14 +105,32 @@ def _corpus_line(frames: str) -> str:
     return f"replay: corpus {name}" + (f" — {title}" if title else "")
 
 
+def _configuration(offline: bool):
+    """Return the configuration this run is measured against.
+
+    A corpus entry is evidence, so the same recording has to produce the same advice on
+    every machine: an offline run starts from the factory defaults and its numbers describe
+    the shipped loop rather than whoever happens to own the checkout. A run against the real
+    profile is the opposite case — ``--provider profile`` means "judge the coach I
+    configured" — and only that one reads the on-disk configuration.
+    """
+    from coachhud.config import Config, load
+
+    if not offline:
+        return load(None, None).effective()
+    config = Config.defaults()
+    config.require_valid()
+    return config
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one replay and print what the loop advised."""
     args = build_parser().parse_args(argv)
-    from coachhud.config import load
     from coachhud.replay import ReplayUnavailable, run_replay
 
+    offline = args.provider == "echo"
     try:
-        config = load(None, None).effective()
+        config = _configuration(offline)
     except Exception as exc:
         print(f"coach-replay: cannot read the configuration: {exc}", file=sys.stderr)
         return EXIT_ERROR
@@ -116,6 +138,11 @@ def main(argv: list[str] | None = None) -> int:
     corpus = _corpus_line(args.frames)
     if corpus:
         print(corpus)
+    print(
+        "replay: factory defaults, so this run is the same on every machine"
+        if offline
+        else "replay: the configured profile, so this run is judged as the user set it up"
+    )
 
     out = Path(args.out).expanduser() if args.out else None
     try:
@@ -123,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
             config,
             args.frames,
             fps=max(0.001, float(args.fps)),
-            offline=args.provider == "echo",
+            offline=offline,
             out=out,
             limit=max(0, int(args.limit)),
         )

@@ -62,6 +62,13 @@ l'archivio di continuità è vuoto all'inizio e i timestamp dei fotogrammi sono 
 l'orologio di sistema. `repeats` e `continuity_references` in `report.json` sono i due numeri che
 una modifica al prompt o alla politica di coaching deve muovere.
 
+Riproducibile comprende anche la configurazione: la run di default con `echo` è misurata sui
+**default di fabbrica**, non sul file di configurazione di chi possiede il checkout, e lo dice
+nella prima riga. Due persone che rigiocano la stessa registrazione ottengono così gli stessi
+consigli, che è ciò che rende i numeri confrontabili tra sessioni. L'eccezione è `--provider
+profile`: lì l'oggetto è il coach configurato dall'utente, quindi il file su disco è esattamente
+ciò che va caricato.
+
 ### Codici di uscita
 
 `0` il ciclo ha girato e ha prodotto consigli, `3` PENDING con un motivo del vocabolario del

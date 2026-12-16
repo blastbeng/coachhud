@@ -364,3 +364,62 @@ def test_the_silent_hint_names_the_lever_that_works() -> None:
     # The first draft named the two levers that make the problem worse or change nothing.
     assert "raise --fps" not in hint
     assert "continuous_interval_s" not in hint
+
+
+def test_the_corpus_run_ignores_the_configuration_on_this_disk(tmp_path, monkeypatch) -> None:
+    """The same recording must give the same advice on every machine.
+
+    The harness used to load the user's own configuration, so a checkout whose owner had
+    set a thirty-second cadence replayed a corpus entry with a third of the observations of
+    a fresh one and reported different numbers as if they described the shipped loop. The
+    default run is now measured against the factory defaults; ``--provider profile`` is the
+    only path that reads the disk, because there the configured coach is the subject.
+    """
+    frames = _write_changing_frames(tmp_path / "clip", 8)
+    hostile = tmp_path / "config-home"
+    hostile.mkdir()
+    (hostile / "config.toml").write_text(
+        "[triggers]\ncontinuous_interval_s = 30\nadvice_min_gap_s = 0\nfingerprint_ttl_s = 0\n",
+        encoding="utf-8",
+    )
+    pristine = tmp_path / "pristine-home"
+    pristine.mkdir()
+    script = _replay_script()
+
+    def play(home: Path, name: str) -> tuple[dict, list[dict]]:
+        monkeypatch.setenv("COACHHUD_CONFIG_HOME", str(home))
+        out = tmp_path / name
+        assert script.main(["--frames", str(frames), "--fps", "0.1", "--out", str(out)]) == 0
+        report = json.loads((out / REPORT_FILE).read_text(encoding="utf-8"))
+        advices = [
+            json.loads(line)
+            for line in (out / ADVICE_LOG).read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        return report, advices
+
+    def shape(advices: list[dict]) -> list[tuple]:
+        """The measurable part of an advice line; latency is a stopwatch, not a result."""
+        return [(a["index"], a["at_s"], a["advice"], a["fingerprint"]) for a in advices]
+
+    clean, clean_advices = play(pristine, "clean")
+    infected, infected_advices = play(hostile, "infected")
+    assert clean == infected
+    assert shape(clean_advices) == shape(infected_advices)
+    assert clean["ticks"] == 8
+
+    # The assertion is not vacuous: run the clip the way the old harness would have — with
+    # the file's thirty seconds and no gap — and the advice really does land elsewhere.
+    as_loaded = run_replay(
+        make_config(
+            triggers__continuous_interval_s=30,
+            triggers__advice_min_gap_s=0,
+            triggers__fingerprint_ttl_s=0,
+        ),
+        frames,
+        fps=0.1,
+        out=tmp_path / "as-loaded",
+    )
+    assert [advice.at_s for advice in as_loaded.advisories] != [
+        advice["at_s"] for advice in clean_advices
+    ]

@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The settings dialog no longer truncates itself at its minimum size.** It declared 760×520
+  while its widest page needed 941 at the English strings, so Theme, Local model, Prompt, Memory
+  and MCP scrolled sideways the moment the window was made small; a German or Russian window
+  pushed the requirement past 1200, which no laptop screen has. The minimum width is now measured
+  from the pages and capped at 1000, the schema-driven rows wrap a long label above its field
+  instead of widening the page, and `tests/qa/test_qa_layout.py` holds both ends down offscreen:
+  no page scrolls sideways in the reference language, no caption or button is narrower than its
+  text in any shipped locale, and the dialog minimum never exceeds a 1024-wide screen. Run against
+  the previous commit it fails on exactly the five pages that scrolled.
+
+- **A corpus replay no longer reads the configuration of whoever owns the checkout.** The harness
+  called `load().effective()` and ran the recorded frames through the local user's settings, so a
+  machine with a thirty-second cadence replayed a clip with a fifth of the observations and the
+  number it printed described that machine instead of the shipped loop. The default `echo` run is
+  now measured against the factory defaults and says so in its first line; `--provider profile`
+  still loads the disk, because there the configured coach is the subject. A test replays one clip
+  against a pristine config home and against a hostile one and asserts the same advices, and
+  against the loaded settings to prove the difference is real.
+
 - **The cooldown counted the first advice as no advice, so a headless run spoke on every tick.**
   The policy kept the time of the last advice in a float initialised to `0.0`, and `0.0` is exactly
   where the fake clock of `--coach` and of the replay harness starts: the guard read the first
