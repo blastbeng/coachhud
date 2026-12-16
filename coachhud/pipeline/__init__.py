@@ -42,6 +42,7 @@ from coachhud.pipeline.runner import (
     answer_language,
     channel_line_limit,
 )
+from coachhud.pipeline.seen import Seen, parse_seen, split_seen
 from coachhud.pipeline.store import (
     PromptState,
     effective_prompt,
@@ -68,6 +69,7 @@ __all__ = [
     "PromptError",
     "PromptState",
     "RequestLog",
+    "Seen",
     "answer_language",
     "build_context",
     "channel_line_limit",
@@ -77,11 +79,13 @@ __all__ = [
     "effective_prompt",
     "history_block",
     "is_silence",
+    "parse_seen",
     "preview_prompt",
     "prompt_diff",
     "render_prompt",
     "reset_prompt",
     "set_prompt",
+    "split_seen",
     "untrusted_rules_present",
     "validate_prompt",
 ]

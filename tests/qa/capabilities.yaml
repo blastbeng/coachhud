@@ -876,6 +876,18 @@
     - tests/test_replay.py::test_the_second_advice_sees_the_first_one_in_its_prompt
     - tests/test_replay.py::test_a_repeated_advice_is_suppressed_instead_of_delivered_twice
 
+- id: coaching.frame_reading
+  name: The coach reads the scene label and the visible text of each frame and carries them forward
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_pipeline_seen.py::test_the_scene_line_is_split_off_and_returned_as_data
+    - tests/test_pipeline_seen.py::test_a_coaching_tick_delivers_the_advice_without_its_scene_line
+    - tests/test_pipeline_seen.py::test_the_fingerprint_is_the_advice_and_not_the_scene_line
+    - tests/test_pipeline_seen.py::test_silence_with_a_scene_line_is_still_silence
+    - tests/test_pipeline_seen.py::test_the_reading_lands_on_the_frame_it_described
+    - tests/test_pipeline_seen.py::test_the_loop_carries_what_it_read_into_the_next_prompt
+
 - id: coaching.replay_harness
   name: The loop can be replayed on recorded footage, offline, and its advice log scored
   milestone: M7

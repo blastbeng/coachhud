@@ -166,6 +166,10 @@ class AskCoordinator:
         self._last_result: AskResult | None = None
         self._last_text = ""
         self._last_ok = False
+        #: What the model read on the frame the last request carried. The tick that follows
+        #: takes it once and hands it to the policy, so the reading belongs to the frame it
+        #: described rather than to the next one.
+        self._seen: tuple[str, str] | None = None
 
     @property
     def attached(self) -> Callable[[], bool]:
@@ -202,6 +206,19 @@ class AskCoordinator:
     def last_ok(self) -> bool:
         """Return True when the most recent completed ask returned without raising."""
         return self._last_ok
+
+    def take_seen(self) -> tuple[str, str] | None:
+        """Take the reading of the last answered frame, once, or None when there is none.
+
+        The loop calls this at the start of a tick: the scene label and the visible text the
+        model reported for the previous frame are attached to that frame's slot in the window,
+        which is what lets the next prompt compare "now" with "before" instead of starting from
+        a percentage of changed pixels. Taking it clears it, so the same reading is never
+        attached to two different frames.
+        """
+        with self._lock:
+            seen, self._seen = self._seen, None
+            return seen
 
     def request(self, question: str = "", source: str = SOURCE_BUTTON, **options: Any) -> AskResult:
         """Ask the model now, or say why the request was refused.
@@ -262,6 +279,10 @@ class AskCoordinator:
         text = getattr(result, "text", None)
         self._last_text = str(text) if text is not None else str(result or "")
         self._last_ok = True
+        seen = getattr(result, "seen", None)
+        if seen is not None and not getattr(seen, "empty", True):
+            with self._lock:
+                self._seen = (str(getattr(seen, "scene", "")), str(getattr(seen, "text", "")))
 
     def clear_error(self) -> None:
         """Forget the last failure, so the next guard check does not act on it twice."""
@@ -543,6 +564,13 @@ class ContinuousMode:
         if frame is None:
             self._pause(PAUSE_TARGET_LOST)
             return AskResult(False, ASK_REFUSED, self._reason, SOURCE_CONTINUOUS)
+
+        # What the model read on the previous frame lands on that frame's slot before this
+        # one is appended, so the window stays a history of what was seen and not a summary
+        # of the newest frame repeated at every step.
+        seen = self.coordinator.take_seen()
+        if seen is not None:
+            self.policy.note_seen(seen[0], seen[1], now)
 
         decision = self.policy.observe(frame.image, now)
         if not decision.advise:

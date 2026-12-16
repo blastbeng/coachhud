@@ -58,6 +58,7 @@ from coachhud.pipeline.prompt import (
     language_name,
     render_prompt,
 )
+from coachhud.pipeline.seen import Seen, split_seen
 from coachhud.pipeline.store import effective_prompt
 from coachhud.providers import Completion, Provider, ProviderError, ToolSpec
 from coachhud.providers.budget import BudgetExceeded, SessionBudget
@@ -151,6 +152,10 @@ class AskOutcome:
     #: The learned facts this request carried, one printable line each: the prompt block
     #: and the log are the proof the continuity was there, not only the answer.
     learned: tuple[str, ...] = ()
+    #: What the model read on the frame (scene label and visible text), stripped out of the
+    #: reply. The loop feeds it back into the observation window, so the next tick sees
+    #: "now" and "before" and not only a percentage of changed pixels.
+    seen: Seen = field(default_factory=Seen)
 
     @property
     def text(self) -> str:
@@ -649,8 +654,22 @@ class Pipeline:
         )
         prompt = str(conversation[0]["content"])
 
+        # What the model read on the frame rides in front of its reply, in the machine-readable
+        # prefix the prompt asks for. It is stripped here, once, so everything downstream — the
+        # fingerprint, the dedupe gate, the learned-fact checks, the channels, the history and
+        # the memory write — sees exactly the advice the player reads, and the extracted text
+        # becomes continuity for the next tick instead of noise in the panel.
+        advice, seen = split_seen(completion.text)
+        if not seen.empty:
+            notes.append(f"observation: the frame showed {seen.line()}")
+        if not advice and not seen.empty:
+            notes.append(
+                "observation: the model described the frame and gave no advice; nothing to "
+                "deliver, the scene goes into the continuity window"
+            )
+
         answer = Answer(
-            text=completion.text,
+            text=advice,
             question=question,
             game=game,
             profile=self.config.active_profile,
@@ -658,15 +677,15 @@ class Pipeline:
             model=completion.model or str(getattr(self.provider, "model", "")),
             # The advisory's id is its dedupe fingerprint, so the prompt's ``#<id>``, the
             # history record, the log line and a correction's evidence name one advisory.
-            fingerprint=fingerprint(completion.text),
+            fingerprint=fingerprint(advice),
             notes=tuple(notes),
             mode=mode,
         )
         # A coaching tick that finds nothing to act on says so with the silence token: it
         # is not advice, so it is not delivered, not written to the history, not spoken and
         # not remembered. An ask never silences itself — the player asked a question.
-        silent = mode != MODE_ASK and is_silence(completion.text)
-        allowed = not silent and self._advice_allowed(advice_gate, completion.text, notes)
+        silent = mode != MODE_ASK and (not advice.strip() or is_silence(advice))
+        allowed = not silent and self._advice_allowed(advice_gate, advice, notes)
         suppressed = not silent and not allowed
         # A learned fact outranks a fresh guess: an advisory that contradicts what the
         # player corrected is not delivered, because arguing with a correction is a
@@ -675,14 +694,14 @@ class Pipeline:
         rejected: Fact | None = None
         if not silent:
             try:
-                conflicts = self.facts.contradictions(completion.text)
+                conflicts = self.facts.contradictions(advice)
             except Exception as exc:
                 notes.append(f"learning: could not check the advice ({exc})")
             # A rejection is the player's own judgement on that sentence, stored as a fact
             # by the history panel. It outlives the dedupe fingerprint, so a repeat is
             # suppressed in this game until the player forgets the fact.
             try:
-                rejected = self.facts.rejected(completion.text)
+                rejected = self.facts.rejected(advice)
             except Exception as exc:
                 notes.append(f"learning: could not check the rejected advice ({exc})")
         if silent:
@@ -720,9 +739,9 @@ class Pipeline:
             report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
             if delivery_note:
                 notes.append(delivery_note)
-            self._record_turn(answer, completion.text, notes)
+            self._record_turn(answer, advice, notes)
             write = (
-                self._remember_answer(question, completion.text, game, notes)
+                self._remember_answer(question, advice, game, notes)
                 if memory_on
                 else MemoryWrite("off")
             )
@@ -759,6 +778,7 @@ class Pipeline:
             suppressed=suppressed,
             silent=silent,
             learned=tuple(fact.line(self.facts.now()) for fact in learned),
+            seen=seen,
         )
 
     def _record_cancelled(self, question: str, mode: str) -> None:
@@ -1144,7 +1164,7 @@ class Pipeline:
             "provider": answer.provider,
             "model": answer.model,
             "question": answer.question,
-            "answer_chars": len(completion.text),
+            "answer_chars": len(answer.text),
             "prompt_chars": len(prompt),
             "frame": f"{frame.width}x{frame.height}" if frame is not None else "none",
             "tokens": {

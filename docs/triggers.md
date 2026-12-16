@@ -139,6 +139,8 @@ One tick is `observe → decide → advise → cooldown`:
 
 1. **Observe** — one frame of the attached window is captured, downscaled and compared with
    the previous one. No image is written anywhere, and the frame is released after the tick.
+   The reading of the frame — a short scene label and the visible text — arrives with the
+   model's reply and is kept for that frame, so every tick compares "now" with "before".
 2. **Decide** — the change signal is compared with `change_threshold`; a static screen means
    silence. The cooldown, the per-minute and per-hour ceilings and the frames-per-minute
    ceiling are checked before the model is asked anything.
@@ -148,9 +150,26 @@ One tick is `observe → decide → advise → cooldown`:
 
 The tick that reaches the model is not a blank slate. The prompt carries three blocks the app
 fills from the loop itself: `{{observation}}` (this frame — size, change signal, how long the
-screen has been still — plus the honest note that the app does not read text out of the frame
-yet), `{{recent}}` (the bounded window of earlier observations in this sitting) and
-`{{advice_history}}` (the advice already given, with its age and fingerprint). That is what makes
+screen has been still — plus the scene label and the text read on the previous frame),
+`{{recent}}` (the bounded window of earlier observations in this sitting, each with the scene it
+was and the text that was readable) and `{{advice_history}}` (the advice already given, with its
+age and fingerprint).
+
+What the coach is looking at comes from the model that is already looking at it. The prompt asks
+for one machine-readable line before the advice:
+
+```
+<<<SEEN scene="quest log" text="Find the smith; 0/3 wolves killed">>>
+Turn left at the arch, then block.
+```
+
+The app strips that line before the advice is shown, spoken, logged or remembered — so the
+fingerprint, the dedupe and the correction history all describe the advice the player actually
+reads — and stores it on that frame's slot in the observation window. The next tick therefore
+knows the quest log is the same one, that the boss is still at 40%, that the menu is open. There
+is no OCR dependency and nothing extra leaves the machine: the model that reads the pixels reports
+what it read. A model that forgets the line still produces advice; the window then says so
+plainly instead of inventing a reading. That is what makes
 "acknowledge the first advice, do not repeat it" an assertion instead of a hope: `--replay` prints
 how many advisories referenced an earlier one. When the model finds nothing worth saying it
 answers with the single word `SKIP`, and the tick becomes silence: nothing is shown, spoken,

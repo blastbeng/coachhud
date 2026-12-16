@@ -36,7 +36,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from PIL import Image
 
@@ -81,6 +81,9 @@ PIXEL_DELTA = 16
 
 #: One advice kept short in the prompt: the continuity is the point, not the full text.
 ADVICE_CHARS = 240
+#: How much of a frame's extracted text a single entry of the window carries. The visible text
+#: is what the coach recognises a screen by ("quest log open: find the smith"), not a transcript.
+OBSERVATION_TEXT_CHARS = 160
 
 _WORDS = re.compile(r"[^0-9a-z\u00c0-\u024f ]+")
 
@@ -150,13 +153,24 @@ class Decision:
 
 @dataclass(frozen=True)
 class Observation:
-    """One frame as the continuity window remembers it (never the pixels, only the signal)."""
+    """One frame as the continuity window remembers it (never the pixels, only the signal).
+
+    ``thumb`` is the change signature: it is kept so the comparison needs no second capture,
+    and it is a 32x32 grayscale signature, never the screenshot. ``scene`` and ``text`` are
+    what the model read on that frame in its own reply — a short scene label and the visible
+    text (HUD, quest log, subtitles, menus, numbers, item and ability names). They are filled
+    a moment after the observation, once the advice for that frame exists, and they are what
+    makes the window say "the same quest log entry is still open" instead of only "12% of the
+    pixels moved".
+    """
 
     at: float
     change: float
     changed: bool
     size: tuple[int, int]
     thumb: bytes = b""
+    scene: str = ""
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -294,6 +308,25 @@ class CoachingPolicy:
 
     # -- advice ---------------------------------------------------------------
 
+    def note_seen(self, scene: str, text: str, now: float | None = None) -> None:
+        """Attach what the model read on the last frame to its slot in the window.
+
+        The observation is appended when the frame is judged; the model's reading of it exists
+        only when its reply arrives, which is a moment later (and on a slow model, seconds
+        later). Attaching it here rather than rewriting :meth:`observe` keeps the change signal
+        untouched and still gives the next tick "now" and "before": the scene label and the
+        visible text of every frame already seen, with the advice given for it.
+        """
+        scene = " ".join(str(scene or "").split())[:80]
+        text = " ".join(str(text or "").split())[:400]
+        if not scene and not text:
+            return
+        with self._lock:
+            if not self.observations:
+                return
+            last = self.observations[-1]
+            self.observations[-1] = replace(last, scene=scene or last.scene, text=text)
+
     def allow_advice(self, text: str, now: float | None = None) -> bool:
         """Record one advice and return False when it repeats a recent one.
 
@@ -395,10 +428,12 @@ class CoachingPolicy:
     def observation_text(self, now: float | None = None) -> str:
         """Describe this frame for the prompt's ``{{observation}}`` block.
 
-        Only what the app measured is written here: the size, the change signal, how long the
-        screen has been still and how much advice this sitting already produced. The app does
-        not read text out of the frame yet, and the block says so instead of pretending —
-        the model is told to read the pixels itself.
+        The frame's measurements are always there: size, change signal, how long the screen has
+        been still and how much advice this sitting already produced. What the model read on the
+        frame is added from the previous tick's reply — the scene label and the visible text —
+        so the block says which screen the coach is looking at instead of describing pixels the
+        model can see for itself. When there is no reading yet (the first frame of a sitting, or
+        a model that did not report one) the block says so plainly.
         """
         at = self.clock() if now is None else now
         with self._lock:
@@ -415,14 +450,26 @@ class CoachingPolicy:
                 lines.append(f"the screen has not changed for {_elapsed(stable_for)}")
             if self._advisories:
                 lines.append(f"advice already given in this sitting: {self._advisories}")
-            lines.append(
-                "visible text: the app does not read text out of the frame — read it from the "
-                "screenshot"
-            )
+            if last.scene:
+                lines.append(f"scene, as read on the previous frame: {last.scene}")
+            if last.text:
+                lines.append(f"text read on the previous frame: {last.text}")
+            else:
+                lines.append(
+                    "visible text: nothing was read on the previous frame — read what you can "
+                    "on this screenshot and start the reply with the scene line"
+                )
             return "\n".join(lines)
 
     def recent_text(self, now: float | None = None, limit: int = 6) -> str:
-        """Return the bounded window of earlier observations, oldest first, for ``{{recent}}``."""
+        """Return the bounded window of earlier observations, oldest first, for ``{{recent}}``.
+
+        Each entry is the change signal plus what the model read on that frame, so the coach can
+        compare now with before: the same quest log entry still open, the same menu, the same
+        enemy. The reading is the model's own summary of a frame, bounded by
+        :func:`coachhud.pipeline.seen.split_seen`, and it enters the prompt fenced like every
+        other block.
+        """
         at = self.clock() if now is None else now
         with self._lock:
             earlier = list(self.observations)[:-1]
@@ -431,10 +478,15 @@ class CoachingPolicy:
             lines = []
             for observation in earlier[-max(1, limit) :]:
                 label = "changed" if observation.changed else "static"
-                lines.append(
+                line = (
                     f"{_elapsed(at - observation.at)} ago: "
                     f"{observation.change:.0%} of the screen changed ({label})"
                 )
+                if observation.scene:
+                    line += f"; scene: {observation.scene}"
+                if observation.text:
+                    line += f"; text: {observation.text[:OBSERVATION_TEXT_CHARS]}"
+                lines.append(line)
             return "\n".join(lines)
 
     def advice_text(self, now: float | None = None, limit: int = 5) -> str:

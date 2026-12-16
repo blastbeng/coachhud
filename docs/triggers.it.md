@@ -141,7 +141,9 @@ stuck_after_s = 90               # uno schermo fermo viene segnalato come blocca
 Un tick è `osserva → decidi → consiglia → cooldown`:
 
 1. **Osserva** — un frame della finestra allegata viene catturato, ridotto e confrontato con il
-   precedente. Nessuna immagine viene scritta da nessuna parte e il frame viene rilasciato.
+   precedente. Nessuna immagine viene scritta da nessuna parte e il frame viene rilasciato. La
+   lettura del frame — una breve etichetta di scena e il testo visibile — arriva con la risposta
+   del modello e resta legata a quel frame, così ogni tick confronta «adesso» con «prima».
 2. **Decidi** — il segnale di cambiamento viene confrontato con `change_threshold`; uno schermo
    fermo significa silenzio. Il cooldown e i tetti per minuto, per ora e per frame al minuto
    vengono controllati prima di chiedere qualcosa al modello.
@@ -151,9 +153,25 @@ Un tick è `osserva → decidi → consiglia → cooldown`:
 
 Il tick che arriva al modello non parte da zero. Il prompt porta tre blocchi che l'app riempie dal
 loop stesso: `{{observation}}` (questo frame — dimensioni, segnale di cambiamento, da quanto lo
-schermo è fermo — più la nota onesta che l'app non legge ancora il testo dal frame), `{{recent}}`
-(la finestra limitata delle osservazioni precedenti di questa sessione) e `{{advice_history}}` (i
-consigli già dati, con età e fingerprint). È questo che rende «riconosce il primo consiglio, non
+schermo è fermo — più l'etichetta di scena e il testo letto sul frame precedente), `{{recent}}` (la
+finestra limitata delle osservazioni precedenti di questa sessione, ciascuna con la scena che era e
+il testo leggibile) e `{{advice_history}}` (i consigli già dati, con età e fingerprint).
+
+Quello che il coach sta guardando arriva dal modello che lo sta già guardando. Il prompt chiede una
+riga leggibile dalla macchina prima del consiglio:
+
+```
+<<<SEEN scene="quest log" text="Find the smith; 0/3 wolves killed">>>
+Svolta a sinistra sotto l'arco, poi para.
+```
+
+L'app toglie quella riga prima che il consiglio venga mostrato, letto, registrato o memorizzato —
+così fingerprint, deduplica e cronologia delle correzioni descrivono il consiglio che il giocatore
+legge davvero — e la salva sullo slot di quel frame nella finestra di osservazione. Il tick
+successivo sa quindi che il registro delle quest è lo stesso, che il boss è ancora al 40%, che il
+menu è aperto. Non c'è nessuna dipendenza OCR e nulla in più esce dalla macchina: il modello che
+legge i pixel riporta cosa ha letto. Un modello che dimentica la riga produce comunque consigli; la
+finestra allora lo dice apertamente invece di inventare una lettura. È questo che rende «riconosce il primo consiglio, non
 ripeterlo» un'asserzione invece di una speranza: `--replay` stampa quanti consigli hanno ripreso
 un consiglio precedente. Quando il modello non trova nulla che valga la pena dire risponde con la
 sola parola `SKIP`, e il tick diventa silenzio: niente viene mostrato, detto, registrato o

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The coach now reads what the frame shows, not only how much of it moved.** `{{observation}}`
+  said out loud that the app did not extract any text, so every tick started from a percentage of
+  changed pixels and the coach could not tell that the quest log it was looking at was the same one
+  it had read two minutes earlier. The vision model — the one already reading the pixels, so no OCR
+  dependency and nothing extra leaves the machine — now begins its reply with one machine-readable
+  line, `<<<SEEN scene="quest log" text="Find the smith; 0/3 wolves killed">>>`. The pipeline splits
+  it off once (`pipeline/seen.py`, tolerant of an unquoted or badly closed line, capped so a reply
+  cannot grow the window), so the fingerprint, the dedupe, the learned-fact checks, the channels,
+  the history and the memory write all see exactly the advice the player reads, while the scene
+  label and the visible text are stored on that frame's slot in the rolling window. The next tick
+  therefore carries "the same quest log entry is still open" and "the boss is still at 40%" in
+  `{{observation}}` and in `{{recent}}`, and a model that forgets the line gets a window that says
+  so instead of inventing a reading. Closes #66 and the visible-text clause of *Continuous
+  coaching*.
+
 ## [1.29.0] - 2026-12-16
 
 ### Added
