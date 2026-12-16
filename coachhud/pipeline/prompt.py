@@ -163,7 +163,7 @@ def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
             "recent", "8s ago: 12% of the screen changed\n4s ago: 0% of the screen changed"
         ),
         "advice_history": fence(
-            "advice-history", "[40s ago · #a1b2c3d4e5f6a7b8] take the left fork at the arch"
+            "advice-history", "[40s ago · fp a1b2c3d4e5f6] take the left fork at the arch"
         ),
         "context": fence("file:notes.md", "Build notes: keep the healer alive."),
         "memory": fence("memory:global", "The player prefers short bullet lists."),
