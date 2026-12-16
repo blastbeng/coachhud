@@ -2573,6 +2573,15 @@ class MainWindow(QWidget):
         self._paint_running(False)
 
     def _on_answered(self, outcome: object) -> None:
+        if self._cancel_requested:
+            # The stop was pressed while the worker was already finishing. A request the
+            # player ended is an outcome, and the answer that lands afterwards must not
+            # replace the sentence the stop wrote: which of the two arrived first used to
+            # decide what the panel said, and only the order of the event loop made that
+            # look stable.
+            self._cancel_requested = False
+            self.refresh_triggers()
+            return
         text = getattr(outcome, "text", None)
         self.answer.setPlainText(str(text if text is not None else outcome))
         describe = getattr(outcome, "describe", None)

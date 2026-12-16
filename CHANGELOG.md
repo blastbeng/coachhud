@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An answer that lands after Stop no longer replaces the cancelled sentence.** `_on_failed`
+  treated the stop as an outcome; `_on_answered` did not, so a worker that finished while the click
+  was being handled painted its answer over "Cancelled — the request was stopped" and the panel
+  credited the model with a request the player had ended. Which of the two the event loop handled
+  first decided what was shown, and only the order of a previous test made it look stable: the
+  suite was green alone and red in a batch. A late answer is now dropped, and a test with a worker
+  released after the click proves it on the previous commit and passes here.
+
 - **The walkthrough waits for the consequence of a request, not for its thread.** `Walk.wait_for()`
   returned the instant its condition turned true, and the condition every step used was "the ask
   thread has stopped" — which is true *before* the queued `answered` slot has painted the answer, the
@@ -63,6 +71,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   orphan child processes. Closes #27 and the *MCP client / default posture* clause.
 
 ### Added
+
+- **The footage helpers can be started from a session-less shell, so the live pass no longer
+  needs a person at the desktop.** `scripts/footage-live-linux.sh` and
+  `scripts/footage-live-win.ps1` open one video window on a real desktop, and they must run
+  inside the logged-in session — an SSH login has no `DISPLAY` on Linux and lands in session 0
+  on Windows. Refusing was right, but it made this the one harness pair no session-less caller
+  could start, while `probe-remote-*` and `visual-remote-*` had already solved exactly that.
+  `--session` / `-Session` now hands the pass to the desktop the same way they do —
+  `loginctl` + `systemd-run --user --scope` on Linux, a one-shot `schtasks /it` task on Windows —
+  and reads the verdict back from `<out>/session.rc` and `<out>/session.log`, with the same
+  `0`/`3`/`1` codes and the same enumerated PENDING reasons. Exactly one window is still opened:
+  the re-launched pass carries `COACHHUD_FOOTAGE_IN_SESSION=1`, so it cannot hand itself over
+  twice, and the Windows task and its payload are deleted on every path. The payload
+  interpolates nothing — every value crosses as environment or as a PowerShell literal — so a
+  path with a space or a quote stays one argument. Four Linux tests drive the handoff for real
+  behind a stub `logind` and a stub scope, plus two contract tests for the Windows half. Closes
+  #78.
 
 - **The replay corpus has its first real recording, so the loop runs on footage and not only on
   synthetic frames.** `replay-corpus/` was empty, which meant every `coach-replay.py` run ended

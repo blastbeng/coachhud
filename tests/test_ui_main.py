@@ -1317,6 +1317,29 @@ def test_the_stop_control_ends_a_running_ask(app, tmp_path) -> None:
     assert "failed" not in window.answer.toPlainText().lower()
 
 
+def test_an_answer_that_lands_after_the_stop_is_not_shown(app, tmp_path) -> None:
+    # The order of two events decided what the panel said: the stop writes "cancelled" and
+    # the worker, already on its way out, delivered an answer that overwrote it. A request
+    # the player ended stays ended, whichever of the two the event loop handles first.
+    release = threading.Event()
+
+    def asker(question: str, **toggles: bool) -> Outcome:
+        release.wait(5)
+        return Outcome("Left, past the arch, then hold the cooldown for the pack.")
+
+    window = make_window(tmp_path, asker=asker, canceller=lambda: release.set())
+    window.question.setText("what now?")
+    window.ask_now()
+    QApplication.processEvents()
+
+    assert window.cancel_ask() is True
+    QApplication.processEvents()
+
+    wait_for_ask(window)
+    assert window.answer.toPlainText() == window.translator.text("ask.cancelled")
+    assert "past the arch" not in window.answer.toPlainText()
+
+
 def test_a_finished_ask_puts_the_stop_control_away(app, tmp_path) -> None:
     window = make_window(tmp_path, canceller=lambda: None)
     window.ask_now()
