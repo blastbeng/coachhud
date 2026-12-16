@@ -8,6 +8,7 @@ rendered.
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 
@@ -25,6 +26,7 @@ except ImportError as exc:  # a runner without the Qt shared libraries
 from coachhud.capture import FakeGrabber, Frame, Identity, Target
 from coachhud.config import Config, load
 from coachhud.config.schema import SCHEMA_VERSION
+from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import translator as make_translator
 from coachhud.pipeline.availability import MCP, OFF
 from coachhud.triggers import PAUSED, RUNNING
@@ -1014,3 +1016,156 @@ def test_teaching_with_memory_off_still_learns_the_fact(app, tmp_path) -> None:
     store.close()
     assert [fact.value for fact in facts] == ["the door on the left is locked"]
     assert facts[0].source == "user-corrected"
+
+
+# ----------------------------------------------------- correcting the last advice
+def coach_history(tmp_path, *, advising: bool = True):
+    """Return a history with one pushed advisory, plus an answer the player asked for.
+
+    The ask is appended last on purpose: it is the newest record on disk, and the ask box
+    has to bind a correction to the advisory, never to the player's own question.
+    """
+    from coachhud.delivery.base import Answer
+    from coachhud.delivery.history import HistoryStore
+    from coachhud.prompts import MODE_ASK, MODE_COACH
+
+    store = HistoryStore(tmp_path / "history.jsonl", max_entries=20)
+    if advising:
+        store.append(
+            Answer(
+                text="Kill the four minions before the boss.",
+                game="Practice Game",
+                mode=MODE_COACH,
+                fingerprint="a1b2c3d4",
+            )
+        )
+    store.append(
+        Answer(
+            text="An answer the player asked for.",
+            question="what now",
+            game="Practice Game",
+            mode=MODE_ASK,
+        )
+    )
+    return store
+
+
+def correction_window(tmp_path, store):
+    """Build the window with a temporary history and a temporary fact store."""
+    from coachhud.memory import FactStore
+
+    config = load(tmp_path / "config.toml")
+    facts = FactStore(
+        config, path=tmp_path / "learning.db", session_id="corrections", persist_session=True
+    )
+    window = MainWindow(
+        config,
+        asker=lambda question, **toggles: Outcome(),
+        window_state=lambda: None,
+        path=tmp_path / "config.toml",
+        history_store_factory=lambda: store,
+        fact_store_factory=lambda: facts,
+    )
+    return window, facts
+
+
+def test_the_ask_box_binds_a_correction_to_the_last_advice(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window, facts = correction_window(tmp_path, coach_history(tmp_path))
+    assert window.last_advice_record()["fingerprint"] == "a1b2c3d4"
+
+    QTest.mouseClick(window.correction_subject, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(window.correction_subject, "the four minions")
+    QTest.mouseClick(window.correction_buttons["mine"], Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+    # The player's sentence became a fact about those entities, not another chat turn.
+    stored = facts.lookup("entity.ownership:the-four-minions")
+    assert stored is not None and stored.value == "mine"
+    assert stored.source == "user-corrected"
+    # It bound to the advisory the coach pushed, never to the newer asked answer.
+    assert stored.evidence.startswith("ownership mine: the player corrected advice #a1b2c3d4")
+    assert "Kill the four minions" in stored.evidence
+    # Which is the whole point: the next tick contradicts the fact and is silenced.
+    assert facts.contradictions("Kill the four minions before the boss.") == [stored]
+    assert window.correction_status.text().startswith("Learned for")
+    assert window.correction_subject.text() == ""
+
+
+def test_a_correction_without_a_name_asks_which_entities(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window, facts = correction_window(tmp_path, coach_history(tmp_path))
+
+    QTest.mouseClick(window.correction_buttons["mine"], Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+    assert window.correction_status.text() == window.translator.text("history.correct_need_subject")
+    assert facts.lookup("entity.ownership:") is None
+    assert [fact for fact in facts.facts() if fact.scope == "game"] == []
+
+
+def test_the_ignore_button_marks_the_advice_wrong_for_the_next_tick(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window, facts = correction_window(tmp_path, coach_history(tmp_path))
+
+    QTest.mouseClick(window.correction_buttons["ignore"], Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+    # A rejection is not an ownership label: the sentence itself is marked wrong, and the
+    # pipeline reads it back from the advice text alone.
+    assert facts.rejected("Kill the four minions before the boss.") is not None
+    assert facts.lookup("entity.ownership:the-four-minions") is None
+    assert window.correction_status.text().startswith("Marked as wrong for")
+
+
+def test_the_ask_box_says_so_when_the_coach_has_not_spoken(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    window, facts = correction_window(tmp_path, coach_history(tmp_path, advising=False))
+    assert window.last_advice_record() is None
+
+    QTest.mouseClick(window.correction_buttons["mine"], Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+    assert window.correction_status.text() == window.translator.text("ask.correction_none")
+    assert facts.facts() == []
+
+
+def test_the_ask_box_uses_the_tracked_entities_when_the_field_is_empty(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.delivery.base import Answer
+    from coachhud.prompts import MODE_COACH
+
+    store = HistoryStore(tmp_path / "history.jsonl", max_entries=20)
+    store.append(
+        Answer(
+            text="Kill the four minions before the boss.",
+            game="Practice Game",
+            mode=MODE_COACH,
+            fingerprint="a1b2c3d4",
+        )
+    )
+    # ``append`` serialises an Answer, which carries no entity list: the tracked names are
+    # written by hand here, the way the loop that tracks them writes them.
+    path = tmp_path / "history.jsonl"
+    payload = json.loads(path.read_text(encoding="utf-8").strip().splitlines()[-1])
+    payload["entities"] = ["the four minions"]
+    path.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+    store = HistoryStore(path, max_entries=20)
+    window, facts = correction_window(tmp_path, store)
+
+    QTest.mouseClick(window.correction_buttons["neutral"], Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+    stored = facts.lookup("entity.ownership:the-four-minions")
+    assert stored is not None and stored.value == "neutral"
+    assert window.correction_status.text().startswith("Learned for")

@@ -84,13 +84,17 @@ where input is allowed:
    press `Mine`, `Enemy` or `Neutral`. `Ignore this advice` records that the advice itself was wrong,
    which is not an ownership label: `unknown` means the tracker could not tell, `Ignore` means the
    coach was wrong.
-2. **Teach the coach** under the answer: type the sentence, press the button. It becomes a
+2. **Correct the last advice from the main window.** The row under the question box does it without
+   opening anything: name the entities, press `Mine`, `Enemy`, `Neutral` or `Ignore this advice`.
+   It binds to the newest advisory the coach pushed — never to an answer you asked for — and stores
+   the fact in this game's scope. Anything older is one click away in the History panel.
+3. **Teach the coach** under the answer: type the sentence, press the button. It becomes a
    `user-corrected` game fact and, when memory is on, a memory note as well, so it is findable by
    similarity too. With memory off the fact is still stored and the app says so.
-3. **What the coach learned**, under the Learning switches on the Coaching screen, lists every fact
+4. **What the coach learned**, under the Learning switches on the Coaching screen, lists every fact
    with its source and its age: edit the value, forget one fact, forget this session, forget this
    game, export or import JSON.
-4. `coachhud --learned` prints the same list, with its scope, source and age.
+5. `coachhud --learned` prints the same list, with its scope, source and age.
 
 Correcting costs a sentence and never a pause: the coach keeps reading the screen while you type,
 and a contradicted advice is suppressed from the next tick.
@@ -98,6 +102,8 @@ and a contradicted advice is suppressed from the next tick.
 `Ignore this advice` is a learned fact, not a cooldown. The row you judged prints `corrected`, and
 the pipeline reads that fact before it delivers: the same sentence is suppressed in this game even
 after the dedupe fingerprint has expired, so the coach stops arguing instead of waiting out a timer.
+A subject is matched whatever separates its words, so a fact about `the four minions` is found in an
+advice that says exactly that — the coach cannot argue with a correction it failed to recognise.
 Forgetting the fact in the Learned panel brings the advice back; with learning off, the rejection is
 stored but nothing consults it, and the panel says so.
 

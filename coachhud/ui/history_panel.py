@@ -21,6 +21,13 @@ from coachhud.delivery.history import HistoryStore
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import FactError, FactStore
+from coachhud.memory.correction import (
+    CorrectionError,
+    advice_subject,
+    correct_advice,
+    correction_evidence,
+    reject_advice,
+)
 from coachhud.prompts import MODE_ASK, MODE_COACH
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -419,68 +426,45 @@ class HistoryPanel(QWidget):
         first one is used when the player has not typed anything: that is the two-click
         path. Without them the field is the only source, and an empty one says so.
         """
-        typed = self.correct_subject.text().strip()
-        if typed:
-            return typed
-        record = self.selected_record() or {}
-        entities = record.get("entities")
-        if isinstance(entities, list) and entities:
-            return str(entities[0]).strip()
-        return ""
+        return advice_subject(self.selected_record(), self.correct_subject.text())
 
     def correction_evidence(self, record: dict[str, Any], ownership: str) -> str:
-        """Return the evidence stored with the fact: the one advisory it corrects.
+        """Return the evidence stored with the fact: the one advisory it corrects."""
+        return correction_evidence(record, ownership)
 
-        The advice id is the fingerprint the coaching loop already prints in the prompt as
-        ``#<id>``, so the same token names this advisory in the history, in the request log
-        and in the learned fact. A record written before the id existed has none, and the
-        timestamp plus the text are what is left.
-        """
-        stamp = str(record.get("time") or "").strip()
-        advice_id = str(record.get("fingerprint") or "").strip()
-        advice = " ".join(str(record.get("answer") or "").split())[:160]
-        named = f"advice #{advice_id}" if advice_id else "the advice"
-        head = (
-            f"the player corrected {named} of {stamp}" if stamp else f"the player corrected {named}"
-        )
-        wanted = (
-            f"ownership {ownership}: {head} ({advice})"
-            if advice
-            else f"ownership {ownership}: {head}"
-        )
-        return wanted
+    def _correction_failed(self, exc: CorrectionError) -> str:
+        """Return the sentence for a correction the store refused, and paint it."""
+        text = self.translator.text
+        if exc.reason == "no_advice":
+            message = text("history.correct_needs_selection")
+        elif exc.reason == "no_subject":
+            message = text("history.correct_need_subject")
+            self.correct_subject.setFocus()
+        else:
+            message = text("history.correct_failed", detail=str(exc))
+        self.correct_status.setText(message)
+        return ""
 
     def correct(self, ownership: str) -> str:
         """Store the player's correction as a scoped fact; return the sentence shown."""
         text = self.translator.text
-        record = self.selected_record()
-        if record is None:
-            self.correct_status.setText(text("history.correct_needs_selection"))
-            return ""
-        subject = self.correction_subject()
-        if not subject:
-            self.correct_status.setText(text("history.correct_need_subject"))
-            self.correct_subject.setFocus()
-            return ""
-        scope = str(self.correct_scope.currentData() or "game")
         try:
             store = self.facts()
-            fact = store.correct_ownership(
-                subject,
+            fact, subject = correct_advice(
+                store,
+                self.selected_record(),
                 ownership,
-                scope=scope,
-                evidence=self.correction_evidence(record, ownership),
+                subject=self.correct_subject.text(),
+                scope=str(self.correct_scope.currentData() or "game"),
             )
             game = store.game_name()
+        except CorrectionError as exc:
+            return self._correction_failed(exc)
         except (FactError, OSError) as exc:
             message = text("history.correct_failed", detail=str(exc))
             self.correct_status.setText(message)
             return ""
-        if fact is None:
-            message = text("history.correct_failed", detail=text("learning.title").lower())
-            self.correct_status.setText(message)
-            return ""
-        message = text("history.correct_stored", game=game, subject=subject, ownership=ownership)
+        message = text("history.correct_stored", game=game, subject=subject, ownership=fact.value)
         self.correct_status.setText(message)
         self.correct_subject.clear()
         self.corrected.emit(message)
@@ -494,32 +478,18 @@ class HistoryPanel(QWidget):
         with a source and a scope, and the Learned panel can show and forget it.
         """
         text = self.translator.text
-        record = self.selected_record()
-        if record is None:
-            self.correct_status.setText(text("history.correct_needs_selection"))
-            return ""
-        advice = " ".join(str(record.get("answer") or "").split())
-        if not advice:
-            self.correct_status.setText(text("history.correct_needs_selection"))
-            return ""
-        scope = str(self.correct_scope.currentData() or "game")
         try:
             store = self.facts()
-            fact = store.learn(
-                store.rejection_key(advice),
-                advice[:120],
-                scope=scope,
-                source="user-corrected",
-                evidence=self.correction_evidence(record, "rejected"),
-                weight=1.5,
+            reject_advice(
+                store,
+                self.selected_record(),
+                scope=str(self.correct_scope.currentData() or "game"),
             )
             game = store.game_name()
+        except CorrectionError as exc:
+            return self._correction_failed(exc)
         except (FactError, OSError) as exc:
             message = text("history.correct_failed", detail=str(exc))
-            self.correct_status.setText(message)
-            return ""
-        if fact is None:
-            message = text("history.correct_failed", detail=text("learning.title").lower())
             self.correct_status.setText(message)
             return ""
         message = text("history.correct_rejected", game=game)
