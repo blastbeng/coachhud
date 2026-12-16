@@ -45,7 +45,7 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
   viene letta solo l'area client della finestra che agganci, tramite le stesse API user-mode che usa
   un programma di registrazione — Windows Graphics Capture su Windows, `mss` su X11, e `mss` come
   ripiego quando la libreria di cattura manca. Nessuna elevazione.
-- **44 provider, un file di dati ciascuno.** API ufficiali, gateway e server self-hosted, ognuno
+- **45 provider, un file di dati ciascuno.** API ufficiali, gateway e server self-hosted, ognuno
   un file TOML con le sue capacità — la [matrice delle capacità](providers/index.md) generata li
   elenca tutti.
 - **Un endpoint che puoi davvero impostare.** I provider self-hosted funzionano solo con il *tuo*
@@ -80,7 +80,7 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
 | | |
 | --- | --- |
 | **Sola lettura** | Screenshot della tua finestra e, su richiesta esplicita, il testo che hai copiato tu negli appunti. Nessuna sintesi di input di alcun tipo. |
-| **Multi-provider** | 44 provider come file di dati: API ufficiali, gateway, server self-hosted. Vision ed embeddings sono dichiarati per provider, mai presunti. |
+| **Multi-provider** | 45 provider come file di dati: API ufficiali, gateway, server self-hosted. Vision ed embeddings sono dichiarati per provider, mai presunti. |
 | **Local-first** | Chiavi API nel keyring di sistema, memoria in un database locale, log su disco. Nessuna telemetria, nessun account, nessuna pubblicità. |
 | **Onesto** | Se la risposta non è visibile sullo schermo, il coach dice "non visibile" invece di inventare. |
 

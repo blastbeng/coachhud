@@ -46,7 +46,7 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
   uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the
   capture library is missing. No elevation.
-- **44 providers, one data file each.** Official APIs, gateways and self-hosted servers, each one
+- **45 providers, one data file each.** Official APIs, gateways and self-hosted servers, each one
   a TOML file with its capabilities — the generated [capability matrix](providers/index.md) lists
   them all.
 - **An endpoint you can actually set.** Self-hosted providers only work with *your* address, so the
@@ -79,7 +79,7 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
 | | |
 | --- | --- |
 | **Read-only** | Screenshots of your window, plus clipboard text you copied yourself on explicit request. No input synthesis of any kind. |
-| **Multi-provider** | 44 providers as data files: official APIs, gateways, self-hosted servers. Vision and embeddings are declared per provider, never assumed. |
+| **Multi-provider** | 45 providers as data files: official APIs, gateways, self-hosted servers. Vision and embeddings are declared per provider, never assumed. |
 | **Local-first** | API keys in the OS keyring, memory in a local database, logs on disk. No telemetry, no account, no ads. |
 | **Honest** | If the answer is not visible on screen, the coach says "not visible" instead of guessing. |
 

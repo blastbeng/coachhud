@@ -235,6 +235,36 @@ def test_readme_provider_count_is_checked_against_the_catalog(
     assert any("catalog has" in reason for reason in reasons)
 
 
+def test_a_home_page_counting_the_catalogue_wrong_is_reported(docs_check, monkeypatch, tree) -> None:
+    """The site repeated "44 providers" over a catalog of 45 for two releases.
+
+    ``README.md`` was checked and the two home pages were not, so the same claim was
+    true on one page and false on the other. The count is read from the catalog now, in
+    both languages, and the English page is not exempt.
+    """
+    from coachhud.catalog import load_catalog
+
+    wrong = len(load_catalog()) + 3
+    (tree / "docs" / "index.md").write_text(
+        f"# CoachHUD\n\n- **{wrong} providers, one data file each.**\n", encoding="utf-8"
+    )
+    (tree / "docs" / "index.it.md").write_text(
+        f"# CoachHUD\n\n| **Multi-provider** | {wrong + 1} provider come file di dati. |\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "ROOT", tree)
+    reasons = [problem.reason for problem in docs_check.check_home_counts()]
+    assert any("catalog has" in reason for reason in reasons)
+    assert {problem.path for problem in docs_check.check_home_counts()} == {
+        "docs/index.md",
+        "docs/index.it.md",
+    }
+
+
+def test_the_home_pages_agree_with_the_catalog_in_this_repository(docs_check) -> None:
+    assert docs_check.check_home_counts() == []
+
+
 def _walkthrough(docs_check, count: int | None = None, labels: list[str] | None = None) -> str:
     """One getting-started paragraph that introduces the settings screens."""
     from coachhud.i18n import load_catalog

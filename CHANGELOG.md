@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The home pages counted 44 providers over a catalog of 45, and nothing read them.** `README.md`
+  was checked against the catalog from the day the gate existed; `docs/index.md` and
+  `docs/index.it.md` typed the same number by hand and had been two releases behind, so the site
+  and the repository described a different product. Both pages now say 45, and
+  `scripts/docs-check.py` gained a `home` check that reads every `N providers` / `N provider`
+  claim on the two home pages against `load_catalog()` — English and Italian alike, because the
+  Italian page is where the plural is a bare `provider` and the old README regex would have
+  missed it. Proven by
+  `tests/test_docs_check.py::test_a_home_page_counting_the_catalogue_wrong_is_reported` and
+  `…::test_the_home_pages_agree_with_the_catalog_in_this_repository`.
+
 - **`docs/prompt/` now explains `{{learned}}`, the one variable it omitted.** The brief asks the
   page to explain every variable the template accepts, and it listed fifteen of sixteen: the
   block that carries the facts the coach learned about this game and this sitting was invisible

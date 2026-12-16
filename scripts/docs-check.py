@@ -19,6 +19,8 @@ What it verifies:
 * **README** — the statements that drift silently: the provider count, the badge
   language count, the language table, the built-in-tool defaults and the release
   asset names;
+* **home pages** — the catalogue size the site repeats in its prose and in its
+  comparison table, read against the catalog instead of typed by hand;
 * **versions** — ``pyproject``, ``coachhud.__version__``, the newest ``CHANGELOG``
   section and the newest row of the release history all agree;
 * **settings screens** — the getting-started walk tells the reader how many settings
@@ -546,6 +548,39 @@ def check_release_notes() -> list[Problem]:
     return problems
 
 
+def check_home_counts() -> list[Problem]:
+    """The home pages repeat the catalogue size, so they are read against it.
+
+    ``README.md`` was checked from the day the gate existed; the two home pages typed the
+    same number by hand and had been claiming 44 providers over a catalog of 45 for two
+    releases, because nothing read them. The count is a claim about the product, so every
+    page that makes it is compared with the catalog it describes.
+    """
+    sys.path.insert(0, str(ROOT))
+    from coachhud.catalog import load_catalog
+
+    catalog_size = len(load_catalog())
+    problems: list[Problem] = []
+    for name in ("docs/index.md", "docs/index.it.md"):
+        page = ROOT / name
+        if not page.exists():
+            problems.append(Problem(name, 1, "the home page is missing"))
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for match in re.finditer(r"\b(\d+)\s+providers?\b", text):
+            if int(match.group(1)) == catalog_size:
+                continue
+            number = text[: match.start()].count("\n") + 1
+            problems.append(
+                Problem(
+                    name,
+                    number,
+                    f"claims {match.group(1)} providers, catalog has {catalog_size}",
+                )
+            )
+    return problems
+
+
 def _readme_statements() -> list[Problem]:
     """The README claims that drift silently: counts, table, defaults and assets."""
     problems: list[Problem] = []
@@ -740,6 +775,7 @@ CHECKS = {
     "nav": check_nav,
     "links": check_links,
     "references": check_prose_references,
+    "home": check_home_counts,
     "readme": _readme_statements,
     "versions": check_versions,
     "notes": check_release_notes,
