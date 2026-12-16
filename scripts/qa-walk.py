@@ -296,6 +296,8 @@ class Walk:
             enumerator=lambda: FakeEnumerator().list(),
             tester=lambda provider_id, key: "connection ok (offline echo)",
             key_store=lambda provider_id, key: None,
+            # The chain itself is the process boundary: a fake answer keeps the walk offline.
+            search_tester=lambda: "search: searxng: 2 hits (offline fake)",
         )
         wizard.show()
         self.settle(80)
@@ -409,6 +411,28 @@ class Walk:
             wizard,
         )
 
+        # "On" is not "working": the first run gives search a backend in place, and the walk
+        # takes that path instead of leaving the player with a tool that reports needs setup.
+        self.click(wizard.configure_search)
+        if wizard.search_setup.isHidden():
+            raise WalkError("Configure SearXNG did not reveal the URL field")
+        state_before = wizard.search_state.text()
+        self.type_text(wizard.search_url, "https://<searxng-url>")
+        # The walk runs with an empty chain, so the one thing this line must not do is promise
+        # a working search: it keeps naming the reason instead of turning into "ready". The
+        # ready branch needs a chain and is proved unit-level, the honest branch is proved here.
+        if wizard.search_state.text() != state_before:
+            raise WalkError("the state promised a backend the walk's chain cannot reach")
+        self.click(wizard.search_test)
+        if not wizard.search_status.text().startswith("search:"):
+            raise WalkError("the search test did not report what the chain did")
+        self.record(
+            "onboarding.search_setup",
+            "mouse",
+            "the SearXNG field opens, takes a URL, is tested, and claims no backend it cannot reach",
+            wizard,
+        )
+
         self.click(wizard.next_button)
         if not wizard.completed:
             raise WalkError("Finish did not complete the walkthrough")
@@ -416,6 +440,8 @@ class Walk:
             raise WalkError("Finish closed the walkthrough without accepting it")
         if not config.get("app.onboarded") or not config.get("app.fair_play_ack"):
             raise WalkError("the walkthrough did not record that it ran")
+        if config.get("search.searxng_url") != "https://<searxng-url>":
+            raise WalkError("the SearXNG address typed on the tools step was not stored")
         self.record(
             "onboarding.finish",
             "mouse",

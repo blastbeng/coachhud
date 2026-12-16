@@ -1,9 +1,10 @@
 # Ricerca web
 
-La ricerca web è **disattivata per default**. Quando la attivi, il modello può chiedere una
-ricerca mentre risponde e i risultati tornano come *dati non attendibili*: racchiusi in un blocco
-dedicato, mai trattati come istruzioni, sempre citati come testo semplice. Lo screenshot non viene
-mai inviato a un motore di ricerca.
+La ricerca web è **attiva per default**, e *attiva* non vuol dire *funzionante*: senza un backend
+l'app riporta `needs setup` e risponde senza. Quando la catena può girare, il modello può chiedere
+una ricerca mentre risponde e i risultati tornano come *dati non attendibili*: racchiusi in un
+blocco dedicato, mai trattati come istruzioni, sempre citati come testo semplice. Lo screenshot
+non viene mai inviato a un motore di ricerca.
 
 ## Cosa succede in una richiesta
 
@@ -50,6 +51,17 @@ catena fatta solo di motori senza chiave si risolve in `needs setup` invece di m
 query che non può riuscire. Badge, richiesta e `--doctor` lo dicono con le stesse parole, e la
 risposta viene prodotta senza la ricerca. Un'istanza SearXNG o un provider con chiave riporta
 la catena su `on`.
+
+## Primo avvio: un campo, un test
+
+La tappa dell'onboarding dedicata ai tool integrati mostra la ricerca attiva insieme allo stato
+in cui si trova davvero, e un pulsante **Configura SearXNG** apre sul posto un campo per l'URL e
+un pulsante **Prova**, senza uscire dalla procedura. Scrivendo l'indirizzo dell'istanza la riga
+diventa `Attiva — un backend è configurato: searxng`, e il pulsante di prova esegue la catena vera
+una volta e riferisce cosa ha fatto (`search: searxng: 3 hits`, oppure la nota di errore). Il campo viene
+salvato come `search.searxng_url` al termine della procedura, così l'app parte con un backend
+funzionante e nulla va modificato a mano. Lasciandolo vuoto resta lo stato onesto
+`needs setup` e un'app che funziona lo stesso.
 
 ```toml
 # config.local.toml — mai committato

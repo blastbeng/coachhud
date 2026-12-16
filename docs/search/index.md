@@ -1,8 +1,10 @@
 # Web search
 
-Web search is **off by default**. When you turn it on, the model may ask for a search while it
-answers, and the results come back as *untrusted data*: fenced in its own block, never treated
-as instructions, always cited as plain text. The screenshot is never sent to a search provider.
+Web search is **on by default**, and *on* is not the same as *working*: without a backend the
+app reports `needs setup` and answers without it. When the chain can run, the model may ask for
+a search while it answers, and the results come back as *untrusted data*: fenced in its own
+block, never treated as instructions, always cited as plain text. The screenshot is never sent
+to a search provider.
 
 ## What happens on a request
 
@@ -49,6 +51,17 @@ only of keyless engines resolves to `needs setup` instead of sending a query tha
 succeed. The badge, the ask and `--doctor` all say so in the same words, and the answer is
 produced without search. One SearXNG instance or one keyed provider brings the chain back to
 `on`.
+
+## First run: one field, one test
+
+The onboarding step for the built-in tools shows search switched on together with the state it
+is really in, and a **Configure SearXNG** button opens one URL field and a **Test** button in
+place, without leaving the wizard. Typing the instance URL flips the line to
+`On — a backend is configured`, and the test button runs the real chain once and reports what
+it did (`search: searxng: 3 hits`, or the failing note). The field is stored as
+`search.searxng_url` when the wizard finishes, so the app starts with a working backend and
+nothing has to be edited by hand. Leaving it empty keeps the honest `needs setup` state and a
+working app.
 
 ```toml
 # config.local.toml — never committed

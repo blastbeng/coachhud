@@ -120,6 +120,17 @@ def walk_to(wizard: OnboardingWizard, index: int) -> None:
         assert wizard.next_page() is True
 
 
+def show_for_interaction(wizard: OnboardingWizard) -> None:
+    """Put the wizard on screen before driving it.
+
+    Qt sizes a page only once the dialog is shown: a page that was never on screen has
+    zero-height children, so a synthesized click lands outside the button and does nothing.
+    The platform here is offscreen, so nothing actually appears on a display.
+    """
+    wizard.show()
+    QApplication.processEvents()
+
+
 def test_the_walkthrough_starts_on_the_fair_play_notice(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
     assert wizard.index == FAIR_PLAY
@@ -386,3 +397,74 @@ def test_closing_without_finishing_reports_a_cancellation(app, tmp_path) -> None
     assert make_translator("en").text("onboarding.cancelled") == (
         "The walkthrough was closed before it was completed."
     )
+
+
+# --------------------------------------------------- search on the built-in tools step
+def test_the_tools_step_says_search_is_on_and_still_needs_a_backend(app, tmp_path) -> None:
+    """A fresh install is the middle state, and the step says so instead of "on"."""
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+
+    message = wizard.search_state.text()
+    assert message.startswith("On — needs a backend")
+    # The reason is the same string the badge, the ask and --doctor report.
+    assert "only keyless engines" in message
+    assert not wizard.configure_search.isHidden()
+    assert wizard.search_setup.isHidden()
+
+
+def test_configuring_searxng_in_the_first_run_makes_the_state_ready(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+
+    QTest.mouseClick(wizard.configure_search, Qt.MouseButton.LeftButton)
+    assert not wizard.search_setup.isHidden()
+    QTest.keyClicks(wizard.search_url, "https://search.example.org")
+
+    assert wizard.search_state.text().startswith("On — a backend is configured: searxng")
+
+    assert wizard.finish() is True
+    assert config.get("search.searxng_url") == "https://search.example.org"
+    assert config.get("search.enabled") is True
+
+
+def test_the_search_test_button_reports_what_the_chain_did(app, tmp_path) -> None:
+    """The tester is the process boundary, so the button is exercised without a network."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    wizard, _ = make_wizard(tmp_path, search_tester=lambda: "search: searxng: 3 hits")
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+    QTest.mouseClick(wizard.configure_search, Qt.MouseButton.LeftButton)
+
+    QTest.mouseClick(wizard.search_test, Qt.MouseButton.LeftButton)
+    assert wizard.search_status.text() == "search: searxng: 3 hits"
+
+
+def test_a_failing_search_test_is_a_sentence_not_a_crash(app, tmp_path) -> None:
+    def broken() -> str:
+        raise RuntimeError("the portal refused")
+
+    wizard, _ = make_wizard(tmp_path, search_tester=broken)
+    walk_to(wizard, TOOLS)
+    wizard.reveal_search_setup()
+
+    detail = wizard.test_search()
+    assert detail.startswith("search failed:")
+    assert "the portal refused" in wizard.search_status.text()
+
+
+def test_switching_search_off_on_the_tools_step_says_off(app, tmp_path) -> None:
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+
+    wizard.search.setChecked(False)
+    assert wizard.search_state.text() == "Off — the model answers without the web."
+
+    wizard.search.setChecked(True)
+    assert wizard.search_state.text().startswith("On —")
