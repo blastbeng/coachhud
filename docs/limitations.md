@@ -62,7 +62,7 @@ process.
   advisory is still unfiltered until it is complete, and the duplicate fingerprint, a learned
   fact the player corrected and the player's own "this advice is wrong" all decide *after* the
   answer exists. Speaking it earlier would mean reading out advice the coach then withdraws,
-  which is the one thing the [coach loop](triggers.md#the-coach-loop) forbids, so the first
+  which is the one thing the [coach loop](coaching/index.md#the-coach-loop) forbids, so the first
   sentence starts as soon as the accepted advice exists and not one token before.
 - **No hotkey is required** for any feature; the hotkey is an optional accelerator and can be
   unbound. On Wayland it exists only through the desktop's `GlobalShortcuts` portal: a desktop

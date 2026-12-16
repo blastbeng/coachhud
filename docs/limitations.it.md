@@ -64,7 +64,7 @@ mai il processo di un gioco.
   resta non filtrato finché non è completo, e l'impronta dei duplicati, un fatto appreso che il
   giocatore ha corretto e il suo stesso "questo consiglio è sbagliato" decidono *dopo* che la
   risposta esiste. Dirlo prima significherebbe leggere ad alta voce un consiglio che il coach poi
-  ritira, cioè l'unica cosa che il [ciclo del coach](triggers.md#the-coach-loop) vieta, quindi
+  ritira, cioè l'unica cosa che il [ciclo del coach](coaching/index.md#the-coach-loop) vieta, quindi
   la prima frase parte appena il consiglio accettato esiste e non un token prima.
 - **Nessuna funzione richiede una hotkey**: la hotkey è un acceleratore opzionale e può essere
   scollegata. Su Wayland esiste solo tramite il portale `GlobalShortcuts` del desktop: un desktop

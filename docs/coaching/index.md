@@ -247,7 +247,7 @@ debounce, the coach policy and the online warning without a display, a network o
 
 A hotkey is an accelerator for a person, not a way for the app to act: CoachHUD never
 synthesises input, never hooks the keyboard and never plays for you. Continuous mode repeats a
-*question*, not an action. Read [fair play](fair-play.md) for the boundaries and for the
+*question*, not an action. Read [fair play](../fair-play.md) for the boundaries and for the
 residual risks that stay with you under each game's terms.
 
 ## Related settings

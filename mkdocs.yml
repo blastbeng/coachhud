@@ -85,7 +85,7 @@ nav:
       - Wayland: capture/wayland.md
       - Live probe and consent: capture/live-probe.md
   - Delivery: delivery/index.md
-  - Coaching: triggers.md
+  - Coaching: coaching/index.md
   - Ask pipeline: pipeline.md
   - Prompt: prompt/index.md
   - Game profiles: profiles.md

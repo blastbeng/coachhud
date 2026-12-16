@@ -250,7 +250,7 @@ veri.
 
 Una hotkey è un acceleratore per una persona, non un modo per l'app di agire: CoachHUD non
 sintetizza input, non aggancia la tastiera e non gioca al posto tuo. La modalità continua ripete
-una *domanda*, non un'azione. Leggi [fair play](fair-play.md) per i confini e per i rischi
+una *domanda*, non un'azione. Leggi [fair play](../fair-play.md) per i confini e per i rischi
 residui che restano tuoi secondo i termini di ogni gioco.
 
 ## Impostazioni correlate
