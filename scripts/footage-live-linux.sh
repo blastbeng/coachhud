@@ -139,7 +139,9 @@ esac
 
 SOURCE=${FILE:-$URL}
 SOURCE_KIND=file
-[ -n "$URL" ] && SOURCE_KIND=url
+if [ -n "$URL" ]; then
+    SOURCE_KIND=url
+fi
 
 # --- the player: auto picks the first of the three that is installed ------------
 if [ "$PLAYER" = auto ]; then
@@ -153,7 +155,12 @@ fi
 case " $PLAYERS " in
     *" $PLAYER "*) ;;
     *)
-        echo "footage-live: '$PLAYER' is not one of the declared players ($PLAYERS)" >&2
+        if [ "$PLAYER" = auto ]; then
+            echo "footage-live: no player installed; install one of: $PLAYERS" >&2
+        else
+            echo "footage-live: '$PLAYER' is not one of the declared players ($PLAYERS)" >&2
+        fi
+        echo "footage-live: nothing is installed by this script and nothing is downloaded" >&2
         exit 1
         ;;
 esac
@@ -169,21 +176,13 @@ if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
 fi
 
 # A looped clip keeps the screen moving: a frozen frame is honest silence from the coach,
-# but it is not what this pass is measuring.
-player_argv() {
-    case "$PLAYER" in
-        mpv)
-            # shellcheck disable=SC2086 # the title is one argument on purpose
-            printf '%s\n' "--loop=inf" "--no-terminal" "--really-quiet" "--title=$TITLE"
-            ;;
-        vlc)
-            printf '%s\n' "--loop" "--quiet" "--no-video-title-show"
-            ;;
-        ffplay)
-            printf '%s\n' "-loop" "0" "-autoexit" "-loglevel" "error" "-window_title" "$TITLE"
-            ;;
-    esac
-}
+# but it is not what this pass is measuring. The argv is built here, quoted, so a title
+# with spaces stays one argument.
+case "$PLAYER" in
+    mpv) set -- "--loop=inf" "--no-terminal" "--really-quiet" "--title=$TITLE" ;;
+    vlc) set -- "--loop" "--quiet" "--no-video-title-show" ;;
+    ffplay) set -- "-loop" "0" "-autoexit" "-loglevel" "error" "-window_title" "$TITLE" ;;
+esac
 
 if [ "$DRY_RUN" = 1 ]; then
     echo "footage-live: would start $PLAYER on $SOURCE_KIND '$SOURCE'"
@@ -193,46 +192,94 @@ if [ "$DRY_RUN" = 1 ]; then
     exit 0
 fi
 
-mkdir -p "$OUT" 2>/dev/null || OUT=
-log=${OUT:-/dev/null}
-[ -n "$OUT" ] && log=$OUT/player.log
+if [ -n "$OUT" ]; then
+    if ! mkdir -p "$OUT" 2>/dev/null; then
+        echo "footage-live: cannot create $OUT" >&2
+        exit 1
+    fi
+fi
+log=/dev/null
+if [ -n "$OUT" ]; then
+    log=$OUT/player.log
+fi
 
 player_pid=
 app_pid=
 
 # --- cleanup on every path, including a signal --------------------------------
+signal_tree() {
+    # $1 signal, $2 the pid of a process this script started — the only kind it kills.
+    #
+    # A group kill needs a real kill(1): the POSIX shell builtin reads a leading minus as a
+    # signal number (`dash: Illegal option -2`), so `kill -TERM -$pid` silently does nothing
+    # and the window outlives the run. /bin/kill takes `--`, and pkill covers its children
+    # when the group is unavailable. Both are best effort; neither can hurt a stranger.
+    sig=$1
+    pid=$2
+    [ -n "$pid" ] || return 0
+    if [ -x /bin/kill ] && /bin/kill -s "$sig" -- "-$pid" 2>/dev/null; then
+        return 0
+    fi
+    kill -s "$sig" "$pid" 2>/dev/null || true
+    if command -v pkill >/dev/null 2>&1; then
+        pkill -"$sig" -P "$pid" 2>/dev/null || true
+    fi
+}
+
 stop_tree() {
-    # $1 is the pid of a process this script started, and the only kind it kills: its own
-    # child. The player is started with `setsid` when available, so the whole group goes.
     pid=$1
     [ -n "$pid" ] || return 0
-    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    signal_tree TERM "$pid"
     waited=0
     while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 15 ]; do
         sleep 0.2 2>/dev/null || sleep 1
         waited=$((waited + 1))
     done
-    kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+    signal_tree KILL "$pid"
 }
 
 cleanup() {
     status=$?
+    trap - EXIT
     stop_tree "${app_pid:-}"
     stop_tree "${player_pid:-}"
     app_pid=
     player_pid=
     exit "$status"
 }
-trap cleanup EXIT INT TERM HUP
+# A signal stops everything the same way an error does, but it is not a PASS: the window
+# was up for less than the session asked for, and the caller has to be able to tell.
+interrupted() {
+    echo "footage-live: interrupted after ${elapsed:-0}s of ${SECONDS_ON_SCREEN}s" >&2
+    exit 1
+}
+trap cleanup EXIT
+trap interrupted INT TERM HUP
 
 # --- one window, one fixed argv ----------------------------------------------
-# `setsid` gives the player its own group so a child of it cannot outlive the run.
+# The player is started through a one-line sh that writes its own pid and then execs the
+# player, so the pid we hold is the pid we must kill (a bare `setsid cmd &` may fork, and
+# `$!` would then name a process that has already exited). `setsid` where available puts it
+# in its own group, so the whole tree is one kill away.
+pidfile=${TMPDIR:-/tmp}/coachhud-footage-$$.pid
+rm -f "$pidfile"
 if command -v setsid >/dev/null 2>&1; then
-    setsid "$PLAYER" $(player_argv) "$SOURCE" >"$log" 2>&1 &
+    setsid sh -c 'echo $$ > "$0"; exec "$@"' "$pidfile" "$PLAYER" "$@" "$SOURCE" \
+        >"$log" 2>&1 &
 else
-    "$PLAYER" $(player_argv) "$SOURCE" >"$log" 2>&1 &
+    sh -c 'echo $$ > "$0"; exec "$@"' "$pidfile" "$PLAYER" "$@" "$SOURCE" \
+        >"$log" 2>&1 &
 fi
 player_pid=$!
+waited=0
+while [ ! -s "$pidfile" ] && [ "$waited" -lt 30 ]; do
+    sleep 0.1 2>/dev/null || sleep 1
+    waited=$((waited + 1))
+done
+if [ -s "$pidfile" ]; then
+    player_pid=$(cat "$pidfile")
+fi
+rm -f "$pidfile"
 
 # The product's own enumeration is the evidence that a window exists: no extra tool, and
 # the same list the picker shows. It is best effort — a Wayland compositor may not expose
@@ -272,13 +319,18 @@ fi
 echo "footage-live: watching for ${SECONDS_ON_SCREEN}s (Ctrl-C stops everything)"
 
 remaining=$SECONDS_ON_SCREEN
+elapsed=0
 while [ "$remaining" -gt 0 ]; do
     if ! kill -0 "$player_pid" 2>/dev/null; then
         echo "footage-live: the player ended before the session did (${remaining}s left)" >&2
+        if [ -z "$OUT" ]; then
+            echo "footage-live: rerun with --out DIR to keep the player log" >&2
+        fi
         exit 1
     fi
     sleep 1
     remaining=$((remaining - 1))
+    elapsed=$((elapsed + 1))
 done
 
 if [ -n "$OUT" ]; then
