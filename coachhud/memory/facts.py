@@ -524,8 +524,23 @@ class FactStore:
         return found
 
     def rejection_key(self, text: str) -> str:
-        """Return the key a rejected advice is stored under: its normalised content hash."""
-        return f"{REJECTED_PREFIX}:{content_hash(text)[:8]}"
+        """Return the key a rejected advice is stored under: the advisory id the UI prints.
+
+        The id is the coaching loop's own fingerprint — the ``#<id>`` the prompt shows in
+        ``{{advice_history}}`` and the history row prints — so the learner and the row speak
+        of one advisory with one name instead of two hashes of the same sentence.
+        """
+        from coachhud.triggers.policy import fingerprint
+
+        return f"{REJECTED_PREFIX}:{fingerprint(text)}"
+
+    def legacy_rejection_key(self, text: str) -> str:
+        """Return the key builds before the advisory id used: the content hash prefix.
+
+        A fact written by 1.24.x is still read, so a rejection made yesterday keeps working
+        after the upgrade; new writes always use :meth:`rejection_key`.
+        """
+        return f"{REJECTED_PREFIX}:{content_hash(normalise_text(text))[:8]}"
 
     def rejected(self, text: str) -> Fact | None:
         """Return the fact that says the player marked this advice wrong, if there is one.
@@ -541,7 +556,11 @@ class FactStore:
         cleaned = normalise_text(text)
         if not cleaned:
             return None
-        return self.lookup(self.rejection_key(cleaned))
+        for key in (self.legacy_rejection_key(cleaned), self.rejection_key(cleaned)):
+            fact = self.lookup(key)
+            if fact is not None:
+                return fact
+        return None
 
     # ----------------------------------------------------------------- removal
     def forget(self, fact_id: str | None = None, *, scope: str | None = None) -> int:

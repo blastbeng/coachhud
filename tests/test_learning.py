@@ -211,6 +211,31 @@ def test_advice_that_was_not_rejected_is_still_delivered(tmp_path) -> None:
     assert not any("marked this advice wrong" in note for note in outcome.notes)
 
 
+def test_the_rejection_key_is_the_advisory_id_the_ui_prints(tmp_path) -> None:
+    """One advisory, one name: the row's ``#<id>`` and the learned fact's key agree."""
+    from coachhud.triggers.policy import fingerprint
+
+    facts = FactStore(make_config(tmp_path))
+    advice = "Kill the four minions around you, then take the left arch."
+    assert facts.rejection_key(advice) == f"advice.rejected:{fingerprint(advice)}"
+    facts.close()
+
+
+def test_a_rejection_written_before_the_advisory_id_is_still_honoured(tmp_path) -> None:
+    """The 1.24.x build keyed the fact by a content hash: the upgrade must not lose it."""
+    config = make_config(tmp_path)
+    advice = "Push the lane first, then recall to the fountain."
+    writer = FactStore(config)
+    writer.learn(writer.legacy_rejection_key(advice), advice[:120], scope=SCOPE_GAME)
+    writer.close()
+
+    provider = ScriptedProvider(advice)
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert outcome.suppressed is True
+    assert any("marked this advice wrong" in note for note in outcome.notes)
+
+
 def test_learning_off_rejects_nothing(tmp_path) -> None:
     """A disabled learning store is not a silent mute: the advice is still delivered."""
     config = make_config(tmp_path)
