@@ -235,7 +235,9 @@ def test_readme_provider_count_is_checked_against_the_catalog(
     assert any("catalog has" in reason for reason in reasons)
 
 
-def test_a_home_page_counting_the_catalogue_wrong_is_reported(docs_check, monkeypatch, tree) -> None:
+def test_a_home_page_counting_the_catalogue_wrong_is_reported(
+    docs_check, monkeypatch, tree
+) -> None:
     """The site repeated "44 providers" over a catalog of 45 for two releases.
 
     ``README.md`` was checked and the two home pages were not, so the same claim was
