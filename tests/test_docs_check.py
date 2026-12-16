@@ -109,6 +109,13 @@ def test_file_names_are_not_configuration_keys(docs_check) -> None:
     assert [token for _, token in keys] == ["memory.enabled"]
 
 
+def test_a_module_constant_is_not_a_configuration_key(docs_check) -> None:
+    keys = docs_check._documented_config_keys(
+        "one constant (`capture.grabbers.DEFAULT_MAX_WIDTH`) and the key `capture.max_width`"
+    )
+    assert [token for _, token in keys] == ["capture.max_width"]
+
+
 def test_prose_references_flag_a_dead_flag_script_and_make_target(
     docs_check, monkeypatch, tree
 ) -> None:

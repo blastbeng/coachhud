@@ -257,6 +257,20 @@ def _cli_flags() -> set[str]:
     return flags
 
 
+def _code_reference(token: str) -> bool:
+    """True when ``token`` is a module path plus an attribute, not a configuration key.
+
+    ``capture.grabbers.DEFAULT_MAX_WIDTH`` starts with a real section name and is a
+    constant: the first segments name a module that exists inside the package.
+    """
+    parts = [part for part in token.split(".") if part]
+    for end in range(2, len(parts)):
+        module = ROOT / "coachhud" / Path(*parts[:end])
+        if module.with_suffix(".py").is_file() or module.is_dir():
+            return True
+    return False
+
+
 def _documented_config_keys(text: str) -> list[tuple[int, str]]:
     """Backticked dotted tokens that start with a real section, with their line numbers.
 
@@ -272,6 +286,8 @@ def _documented_config_keys(text: str) -> list[tuple[int, str]]:
                 continue
             token = token.split("=", 1)[0]
             if token.lower().endswith(FILE_SUFFIXES):
+                continue
+            if _code_reference(token):
                 continue
             found.append((number, token))
     return found
