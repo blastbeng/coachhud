@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.26.0](https://github.com/blastbeng/coachhud/releases/tag/v1.26.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.25.0](https://github.com/blastbeng/coachhud/releases/tag/v1.25.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.24.0](https://github.com/blastbeng/coachhud/releases/tag/v1.24.0) | Apprendimento | La correzione ha una faccia: correggi un consiglio salvato dal pannello Cronologia e "Cosa ha imparato il coach" elenca, modifica e dimentica i fatti; un provider dichiara se sa parlare, e il gate della documentazione non scambia più una costante di modulo per una chiave di configurazione |
 | [1.23.0](https://github.com/blastbeng/coachhud/releases/tag/v1.23.0) | Coaching | Fatti imparati: per gioco e per sessione, portati da `{{learned}}`, un consiglio che li contraddice viene soppresso, `coachhud --learned` li stampa |
