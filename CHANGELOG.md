@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An upgraded configuration no longer arrives with the coach switched off.** The four
+  `[triggers]` keys that decide whether the coach exists at all — `continuous_enabled`,
+  `continuous_interval_s`, `continuous_max_asks`, `continuous_stop_on_error` — were introduced
+  with the opposite factory defaults, so every file written by those releases carries "start
+  nothing", "look every thirty seconds", "stop after twenty advisories", "one failed request ends
+  the loop" whether or not the player ever touched a control. Schema version 6 rewrites a value
+  that is still one of those old defaults and leaves a cadence the player chose alone; a pause
+  lives in `triggers.paused_profiles`, so resuming an upgraded file never overrides one.
+  `tests/test_config.py` covers the rewrite, the chosen value and the round trip, and
+  `--coach` on a real schema-1 file now reports `loop state running` instead of
+  `stopped (stopped after 20 advice)`.
+- **A sample `config.toml` in the docs names the schema version this release writes.** The shape
+  of the file went three versions stale, so the page described a file no release produces.
+  `scripts/docs-check.py` gains a `schema` check that compares every `schema_version = N` sample
+  against the schema module, so the number cannot drift again.
 - **The first-run cadence spin boxes take their limits from the schema.** The two numbers of
   the **Cadence** block were written next to the widget as well as in the `Field`, which is the
   drift that turns a wizard into a screen that hides a legal value or accepts one the save

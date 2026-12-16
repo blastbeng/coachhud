@@ -121,12 +121,47 @@ def _v4_to_v5(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _v5_to_v6(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 6 = the coach is armed by default, and a factory file says so.
+
+    Continuous coaching is the product: attaching a window arms it, on every profile and
+    with every provider family, and only the player — or a typed automatic pause — may
+    stop it. The keys were introduced with the opposite factory defaults, so every
+    configuration written by those releases carries them whether or not the user ever
+    touched a control, and the effect is not cosmetic: ``continuous_enabled = false``
+    starts nothing at all, ``continuous_max_asks = 20`` ends the loop after twenty
+    advisories (``stopped after 20 advice``), ``continuous_interval_s = 30`` looks at the
+    window seven times slower than the shipped cadence, and
+    ``continuous_stop_on_error = true`` turns one unreachable provider into a dead coach
+    instead of the typed pause that backs off and resumes alone.
+
+    Only a value still equal to the old factory default is rewritten, the same rule the
+    TTL migration uses: a cadence the user chose is kept untouched. A deliberate pause is
+    stored in ``triggers.paused_profiles`` and is not consulted here, so resuming an
+    upgraded file never overrides a pause the player actually made — and the result is
+    visible by construction, because the coaching indicator is always on screen.
+    """
+    triggers = raw.get("triggers")
+    if not isinstance(triggers, dict):
+        return raw
+    if triggers.get("continuous_enabled") is False:
+        triggers["continuous_enabled"] = True
+    if triggers.get("continuous_interval_s") == 30:
+        triggers["continuous_interval_s"] = 4
+    if triggers.get("continuous_max_asks") == 20:
+        triggers["continuous_max_asks"] = 0
+    if triggers.get("continuous_stop_on_error") is True:
+        triggers["continuous_stop_on_error"] = False
+    return raw
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     0: _v0_to_v1,
     1: _v1_to_v2,
     2: _v2_to_v3,
     3: _v3_to_v4,
     4: _v4_to_v5,
+    5: _v5_to_v6,
 }
 
 

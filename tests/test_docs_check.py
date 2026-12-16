@@ -225,6 +225,29 @@ def _walkthrough(docs_check, count: int | None = None, labels: list[str] | None 
     )
 
 
+def test_a_stale_schema_version_in_a_sample_configuration_is_reported(docs_check, tree) -> None:
+    """The sample shape of ``config.toml`` must name the version this release writes."""
+    from coachhud.config.schema import SCHEMA_VERSION
+
+    page = tree / "docs" / "configuration" / "index.md"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(
+        f'```toml\nschema_version = {SCHEMA_VERSION - 1}\nactive_profile = "default"\n```\n',
+        encoding="utf-8",
+    )
+    reasons = [problem.reason for problem in docs_check.check_schema_samples()]
+    assert any(f"schema_version = {SCHEMA_VERSION - 1}" in reason for reason in reasons)
+
+
+def test_a_current_schema_version_in_a_sample_configuration_passes(docs_check, tree) -> None:
+    from coachhud.config.schema import SCHEMA_VERSION
+
+    page = tree / "docs" / "configuration" / "index.md"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(f"```toml\nschema_version = {SCHEMA_VERSION}\n```\n", encoding="utf-8")
+    assert docs_check.check_schema_samples() == []
+
+
 def test_the_section_list_loads_where_qt_has_no_libraries() -> None:
     """The docs gate runs on the Linux runner, where PySide6 imports and its libraries do not.
 

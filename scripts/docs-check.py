@@ -24,6 +24,8 @@ What it verifies:
 * **settings screens** — the getting-started walk tells the reader how many settings
   screens exist and names them in order, so the count and the labels are read from
   ``SECTION_KEYS`` and the translated ``tab.*`` strings instead of being typed by hand;
+* **schema samples** — a page that shows a ``config.toml`` sample states the schema
+  version this release writes, compared against the schema module;
 * **generated pages** — delegated to ``gen-config-docs.py --check`` and
   ``gen-provider-docs.py --check``, so there is one renderer per page.
 
@@ -671,6 +673,39 @@ def check_generated() -> list[Problem]:
     return problems
 
 
+#: A sample configuration in prose names the schema version this release writes.
+SCHEMA_SAMPLE_RE = re.compile(r"^\s*schema_version\s*=\s*(\d+)\s*$", flags=re.MULTILINE)
+
+
+def check_schema_samples() -> list[Problem]:
+    """A page showing a ``config.toml`` sample states the version the app writes now.
+
+    The shape of the file is sample prose in ``docs/configuration``, and it went three
+    schema versions stale while the loader kept migrating what it found — a reader was
+    told to expect a file the current release never writes. The value is not taste: it is
+    :data:`coachhud.config.schema.SCHEMA_VERSION`, so it is compared, not trusted.
+    """
+    problems: list[Problem] = []
+    sys.path.insert(0, str(ROOT))
+    from coachhud.config.schema import SCHEMA_VERSION
+
+    for path in _tracked_markdown():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for match in SCHEMA_SAMPLE_RE.finditer(text):
+            if int(match.group(1)) == SCHEMA_VERSION:
+                continue
+            line = text[: match.start()].count("\n") + 1
+            problems.append(
+                Problem(
+                    _relative(path),
+                    line,
+                    f"the sample says schema_version = {match.group(1)}, this release writes "
+                    f"{SCHEMA_VERSION}",
+                )
+            )
+    return problems
+
+
 CHECKS = {
     "nav": check_nav,
     "links": check_links,
@@ -679,6 +714,7 @@ CHECKS = {
     "versions": check_versions,
     "notes": check_release_notes,
     "screens": check_settings_screens,
+    "schema": check_schema_samples,
     "generated": check_generated,
 }
 

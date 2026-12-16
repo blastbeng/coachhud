@@ -13,7 +13,7 @@ from typing import Any
 from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
 from coachhud.i18n import available_languages
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 

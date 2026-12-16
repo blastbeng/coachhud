@@ -202,6 +202,72 @@ def test_the_recalled_profile_collection_is_migrated_to_the_game_one() -> None:
     assert migrated["memory"]["weights"] == ["game=0.8"]
 
 
+def test_a_configuration_with_the_old_coaching_defaults_is_armed_on_upgrade() -> None:
+    """Continuous coaching is the product, so a factory file may not arrive switched off.
+
+    The four keys shipped with the opposite defaults — coach off, one look every thirty
+    seconds, twenty advisories and then a stop, a provider error ending the loop — so a
+    file written by those releases asks nothing at all or dies quietly mid-session. The
+    migration rewrites the values that are still those factory defaults.
+    """
+    migrated = migrate(
+        {
+            "schema_version": 5,
+            "triggers": {
+                "continuous_enabled": False,
+                "continuous_interval_s": 30,
+                "continuous_max_asks": 20,
+                "continuous_stop_on_error": True,
+            },
+        }
+    )
+    assert migrated["schema_version"] == SCHEMA_VERSION
+    assert migrated["triggers"]["continuous_enabled"] is True
+    assert migrated["triggers"]["continuous_interval_s"] == 4
+    assert migrated["triggers"]["continuous_max_asks"] == 0
+    assert migrated["triggers"]["continuous_stop_on_error"] is False
+    assert Config(migrated).get("triggers.continuous_enabled") is True
+
+
+def test_a_coaching_cadence_the_player_chose_survives_the_upgrade() -> None:
+    """Only the old factory values move: a chosen cadence and cap are the player's.
+
+    A pause is a different thing again — it lives in ``triggers.paused_profiles`` — so a
+    profile the player paused starts paused whatever the arming flag says.
+    """
+    migrated = migrate(
+        {
+            "schema_version": 5,
+            "triggers": {
+                "continuous_enabled": True,
+                "continuous_interval_s": 12,
+                "continuous_max_asks": 5,
+                "continuous_stop_on_error": True,
+                "paused_profiles": ["ranked"],
+            },
+        }
+    )
+    assert migrated["triggers"]["continuous_interval_s"] == 12
+    assert migrated["triggers"]["continuous_max_asks"] == 5
+    assert migrated["triggers"]["paused_profiles"] == ["ranked"]
+    assert Config(migrated).get("triggers.continuous_interval_s") == 12
+
+
+def test_an_upgraded_configuration_round_trips_and_validates(tmp_path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text(
+        "schema_version = 5\n\n[triggers]\ncontinuous_enabled = false\n"
+        "continuous_interval_s = 30\ncontinuous_max_asks = 20\n"
+        "continuous_stop_on_error = true\n",
+        encoding="utf-8",
+    )
+    upgraded = load(path)
+    upgraded.require_valid()
+    assert upgraded.get("triggers.continuous_enabled") is True
+    again = load(upgraded.save(tmp_path / "rewritten.toml"))
+    assert again.to_dict() == upgraded.to_dict()
+
+
 def test_the_factory_configuration_recalls_the_game_not_the_profile() -> None:
     assert Config.defaults().get("memory.collections") == ["global", "game"]
 
