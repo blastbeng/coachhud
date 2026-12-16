@@ -39,9 +39,12 @@ ALLOWED_ROOTS = {
     "typing",
     "PIL",
     "PySide6",
+    "gi",
     "coachhud",
     # Real capture backends, imported lazily and only where they can exist. ``dbus_next``
-    # is the Wayland portal transport, imported inside the call that needs it.
+    # is the Wayland portal transport, imported inside the call that needs it; ``gi`` is
+    # PyGObject, the optional ``[fast-capture]`` decoder for the Wayland PipeWire stream,
+    # imported inside the probe that reports whether the extra is present.
     "dbus_next",
     "mss",
     "windows_capture",
@@ -74,7 +77,7 @@ def test_packages_import_without_platform_or_qt_backends() -> None:
         "import sys\n"
         "import coachhud.capture\n"
         "import coachhud.picker\n"
-        "loaded = [name for name in ('mss', 'windows_capture', 'PySide6', 'dbus_next')"
+        "loaded = [name for name in ('mss', 'windows_capture', 'PySide6', 'dbus_next', 'gi')"
         " if name in sys.modules]\n"
         "print(','.join(loaded))\n"
     )
