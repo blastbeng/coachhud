@@ -62,6 +62,7 @@ from coachhud.ui.memory_settings import MemoryBrowser, MemorySettings
 from coachhud.ui.profiles_page import ProfilesPage
 from coachhud.ui.prompt_editor import PromptEditor
 from coachhud.ui.provider_settings import ProviderSettings
+from coachhud.ui.redaction_editor import RedactionEditor
 from coachhud.ui.search_settings import SearchSettings
 from coachhud.ui.settings_dialog import SECTION_KEYS, SettingsDialog
 from coachhud.ui.theme_editor import ThemeEditor
@@ -911,6 +912,11 @@ class MainWindow(QWidget):
             translator=self.translator,
             parent=self,
         )
+        # The masks are drawn on the frame itself: the page needs the last frame, so the
+        # editor is built with the other capture widgets and refreshed by refresh_state.
+        self.redaction_editor = RedactionEditor(
+            self.config, translator=self.translator, parent=self
+        )
         capture_page = self._build_capture_page()
 
         self.overlay_form = SettingsForm(
@@ -1085,6 +1091,7 @@ class MainWindow(QWidget):
             self.local_model_page,
             self.capture_form,
             self.capture_identity_form,
+            self.redaction_editor,
             self.overlay_form,
             self.popup_form,
             self.voice_form,
@@ -1152,6 +1159,20 @@ class MainWindow(QWidget):
         self.capture_region_form.setMaximumWidth(640)
         quality_body.addWidget(self.capture_region_form)
 
+        redaction_card = QFrame(page)
+        redaction_card.setObjectName("card")
+        redaction_title = QLabel(self.translator.text("capture.redaction_title"), redaction_card)
+        redaction_title.setObjectName("cardTitle")
+        redaction_hint = QLabel(self.translator.text("capture.redaction_hint"), redaction_card)
+        redaction_hint.setWordWrap(True)
+        redaction_hint.setProperty("role", "muted")
+        redaction_body = QVBoxLayout(redaction_card)
+        redaction_body.setContentsMargins(16, 14, 16, 14)
+        redaction_body.setSpacing(8)
+        redaction_body.addWidget(redaction_title)
+        redaction_body.addWidget(redaction_hint)
+        redaction_body.addWidget(self.redaction_editor)
+
         identity_card = QFrame(page)
         identity_card.setObjectName("card")
         identity_title = QLabel(self.translator.text("capture.identity"), identity_card)
@@ -1169,6 +1190,7 @@ class MainWindow(QWidget):
 
         layout.addWidget(attach_card)
         layout.addWidget(quality_card)
+        layout.addWidget(redaction_card)
         layout.addWidget(identity_card)
         layout.addStretch(1)
         return self._scrollable(page)
@@ -1423,6 +1445,7 @@ class MainWindow(QWidget):
                 frame = None
         if frame is not None:
             self.preview.set_frame(frame)
+            self.redaction_editor.set_frame(frame)
         else:
             self.preview.show_message(self._preview_message(target))
         self._unload_idle_local()
@@ -2280,6 +2303,9 @@ class MainWindow(QWidget):
         # a palette the configuration no longer holds.
         self.repaint_theme()
         self.refresh_config_preview()
+        # The masks are saved settings: an import or a reset replaces what the page holds,
+        # so the editor is re-read from the configuration the window now describes.
+        self.redaction_editor.load_from_config(self.config)
         # The database path may have changed with the save: the next visit re-reads it.
         self.memory_browser.reset_store()
         # The history cap is a saved setting too, and the panel applies it on its next read.

@@ -286,13 +286,17 @@
     - scripts/qa-walk.py#shell.detach
 
 - id: capture.redaction_regions
-  name: Redaction regions mask a chat, a webcam or a name tag before the model sees the frame
+  name: Redaction regions are drawn on the frame and mask a chat, a webcam or a name tag before the model sees it
   milestone: M5
-  state: partial
-  issue: 58
+  state: works
   tests:
     - tests/test_capture_redaction.py::test_factory_wraps_the_backend_when_regions_are_configured
     - tests/test_capture_redaction.py::test_apply_masks_blackens_the_region_and_leaves_the_rest
+    - tests/test_ui_redaction.py::test_dragging_on_the_canvas_adds_a_listed_region
+    - tests/test_ui_redaction.py::test_the_remove_button_deletes_the_selected_region
+    - tests/test_ui_redaction.py::test_the_page_writes_the_configuration_the_factory_reads
+    - tests/test_ui_redaction.py::test_the_masked_pixels_are_black_in_the_frame_the_provider_gets
+    - tests/test_ui_redaction.py::test_the_doctor_names_the_active_regions
 
 - id: config.round_trip
   name: The configuration round-trips and every default is frozen
