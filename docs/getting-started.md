@@ -39,11 +39,11 @@ The first start is a short walkthrough on big cards, and it writes nothing until
 
 The window opens on the daily surface: a top bar with what is attached and what answers, the
 attached window with its live preview and state, the last answer with **Copy**, one question box
-with **Ask now** and the three switches for the next ask (search, memory, tools). Fourteen settings
-screens sit behind one **Settings** button, grouped and listed on the left — **Language**, **Theme**,
-**Window**, **Model**, **Local model**, **Prompt**, **Triggers**, **Overlay**, **Popup**, **Voice**,
-**Search**, **Memory**, **Tools**, **Advanced** — and **Save** writes the configuration; nothing is
-written behind your back.
+with **Ask now** and the three switches for the next ask (search, memory, tools). 15 settings
+screens sit behind one **Settings** button, grouped and listed on the left — **Profiles**,
+**Language**, **Theme**, **Window**, **Model**, **Local model**, **Prompt**, **Triggers**,
+**Overlay**, **Popup**, **Voice**, **Search**, **Memory**, **Tools**, **Advanced** — and **Save**
+writes the configuration; nothing is written behind your back.
 The **Log** button opens the in-app log: nothing the app prints needs a console window. The optional
 hotkey is an accelerator, never a requirement.
 

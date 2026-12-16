@@ -21,6 +21,9 @@ What it verifies:
   asset names;
 * **versions** — ``pyproject``, ``coachhud.__version__``, the newest ``CHANGELOG``
   section and the newest row of the release history all agree;
+* **settings screens** — the getting-started walk tells the reader how many settings
+  screens exist and names them in order, so the count and the labels are read from
+  ``SECTION_KEYS`` and the translated ``tab.*`` strings instead of being typed by hand;
 * **generated pages** — delegated to ``gen-config-docs.py --check`` and
   ``gen-provider-docs.py --check``, so there is one renderer per page.
 
@@ -586,6 +589,69 @@ def _readme_statements() -> list[Problem]:
     return problems
 
 
+#: The sentence a walkthrough uses to introduce the settings screens, per docs language.
+SETTINGS_SCREEN_SENTENCE_RE = {
+    "docs/getting-started.md": re.compile(r"(\d+)\s+settings\s+screens\b"),
+    "docs/getting-started.it.md": re.compile(r"(\d+)\s+schermate\s+di\s+impostazioni\b"),
+}
+
+
+def check_settings_screens() -> list[Problem]:
+    """The walk names every settings screen, in the order the dialog builds them.
+
+    The count and the labels are a property of ``SECTION_KEYS`` and of the translated
+    ``tab.*`` strings, so a page that spells them out by hand is a second source of
+    truth that drifts the moment a tab is added. The page states a number and one bold
+    label per screen; both are compared here against the code and the catalogues.
+    """
+    problems: list[Problem] = []
+    sys.path.insert(0, str(ROOT))
+    from coachhud.i18n import load_catalog
+    from coachhud.ui.settings_dialog import SECTION_KEYS
+
+    for relative, sentence in SETTINGS_SCREEN_SENTENCE_RE.items():
+        page = ROOT / relative
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        match = sentence.search(text)
+        if not match:
+            problems.append(
+                Problem(relative, 1, "no sentence introduces the settings screens any more")
+            )
+            continue
+        line = text[: match.start()].count("\n") + 1
+        if int(match.group(1)) != len(SECTION_KEYS):
+            problems.append(
+                Problem(
+                    relative,
+                    line,
+                    f"claims {match.group(1)} settings screens, the dialog builds "
+                    f"{len(SECTION_KEYS)}",
+                )
+            )
+
+        expected = list(
+            load_catalog("it" if relative.endswith(".it.md") else "en").get(f"tab.{key}", "")
+            for key in SECTION_KEYS
+        )
+        # The labels live in the em-dash clause right after the sentence; the other
+        # clauses of the same paragraph name buttons, not screens.
+        paragraph = text[match.end() :].split("\n\n", 1)[0]
+        clauses = paragraph.split("—")
+        clause = max(clauses, key=lambda part: part.count("**"))
+        found = [label.strip() for label in re.findall(r"\*\*([^*]+)\*\*", clause)]
+        if found != expected:
+            problems.append(
+                Problem(
+                    relative,
+                    line,
+                    f"lists the settings screens as {found}, the dialog builds {expected}",
+                )
+            )
+    return problems
+
+
 def check_generated() -> list[Problem]:
     """The two generated pages are current: one renderer per page, delegated with --check."""
     problems: list[Problem] = []
@@ -612,6 +678,7 @@ CHECKS = {
     "readme": _readme_statements,
     "versions": check_versions,
     "notes": check_release_notes,
+    "screens": check_settings_screens,
     "generated": check_generated,
 }
 

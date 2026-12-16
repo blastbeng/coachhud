@@ -209,6 +209,41 @@ def test_readme_provider_count_is_checked_against_the_catalog(
     assert any("catalog has" in reason for reason in reasons)
 
 
+def _walkthrough(docs_check, count: int | None = None, labels: list[str] | None = None) -> str:
+    """One getting-started paragraph that introduces the settings screens."""
+    from coachhud.i18n import load_catalog
+    from coachhud.ui.settings_dialog import SECTION_KEYS
+
+    catalog = load_catalog("en")
+    names = labels if labels is not None else [catalog[f"tab.{key}"] for key in SECTION_KEYS]
+    shown = len(SECTION_KEYS) if count is None else count
+    return (
+        "The window opens on the daily surface. "
+        f"{shown} settings screens sit behind one **Settings** button — "
+        + ", ".join(f"**{name}**" for name in names)
+        + " — and **Save** writes the configuration.\n"
+    )
+
+
+def test_the_walk_names_every_settings_screen(docs_check, tree) -> None:
+    (tree / "docs" / "getting-started.md").write_text(_walkthrough(docs_check), encoding="utf-8")
+    assert docs_check.check_settings_screens() == []
+
+
+def test_a_stale_settings_screen_count_is_reported(docs_check, tree) -> None:
+    page = tree / "docs" / "getting-started.md"
+    page.write_text(_walkthrough(docs_check, count=14), encoding="utf-8")
+    reasons = [problem.reason for problem in docs_check.check_settings_screens()]
+    assert any("claims 14 settings screens" in reason for reason in reasons)
+
+
+def test_a_settings_screen_the_dialog_no_longer_builds_is_reported(docs_check, tree) -> None:
+    page = tree / "docs" / "getting-started.md"
+    page.write_text(_walkthrough(docs_check, labels=["Profiles", "Language"]), encoding="utf-8")
+    reasons = [problem.reason for problem in docs_check.check_settings_screens()]
+    assert any("the dialog builds" in reason for reason in reasons)
+
+
 def test_versions_agree_in_this_repository(docs_check) -> None:
     assert docs_check.check_versions() == []
 

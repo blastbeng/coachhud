@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The settings-screen count is checked, not typed by hand.** The getting-started walk told the
+  reader how many settings screens exist and named them one by one, as prose, so the page still
+  said fourteen after the **Profiles** screen shipped and no gate noticed. `scripts/docs-check.py`
+  gains a `screens` check: the count and the bold labels of that sentence are read from
+  `SECTION_KEYS` and the translated `tab.*` strings of the page's own language, in the order the
+  dialog builds them, and a mismatch is reported at the line that carries it. The walk states
+  `15` in both languages and three tests in `tests/test_docs_check.py` prove the check fires on a
+  stale count, on a screen the dialog no longer builds and not at all on the real pages.
 - **A settings row whose key names an acronym reads as one.** The schema-driven forms built every
   row label by humanising the key, so the provider row read "Api key", the memory row "Db path",
   the managed-model row "Vram headroom mb" and the voice row "Tts enabled" in all seven shipped
