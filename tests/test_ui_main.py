@@ -742,6 +742,52 @@ def test_unloading_the_bundled_model_pauses_the_coach_before_any_request(app, tm
     assert window.trigger.continuous.state == RUNNING
 
 
+def test_every_pause_reason_is_painted_on_the_indicator(app, tmp_path) -> None:
+    """The indicator is the promise made visible: one typed reason per pause, translated."""
+    from coachhud.triggers import PAUSE_REASONS
+
+    clock = ManualClock()
+    window = trigger_window(tmp_path, clock=clock)
+    paused_template = window.translator.text("coach.state.paused", reason="x")
+
+    for reason in PAUSE_REASONS:
+        window.trigger.continuous.pause(reason)
+        window.refresh_triggers()
+
+        # The state the player sees, not a field on the policy: the sentence carries the
+        # reason through the catalogue, so the pause never looks like a crash or a spinner.
+        shown = window.coach_state.text()
+        assert window.pause_text(reason) in shown, reason
+        assert shown.startswith(paused_template.split("x")[0])
+        assert window.coach_button.text() == window.translator.text("coach.start")
+        assert window.trigger_continuous_state.text() != ""
+
+        window.trigger.continuous.resume()
+        window.refresh_triggers()
+        assert window.coach_state.text() != shown
+
+
+def test_no_pause_reason_is_shown_as_a_raw_english_token_abroad(app, tmp_path) -> None:
+    """Every reason has a sentence in every shipped locale, not only in `en`."""
+    from coachhud.i18n import available_languages, load_catalog
+    from coachhud.triggers import PAUSE_REASONS
+
+    # A provider pause carries its retry delay in the reason; the sentence is the same key.
+    english = {
+        key: text for key, text in load_catalog("en").items() if key.startswith("coach.pause.")
+    }
+    assert len(english) == len(PAUSE_REASONS)
+    for locale in available_languages():
+        catalogue = load_catalog(locale)
+        sentences = {key: text for key, text in catalogue.items() if key.startswith("coach.pause.")}
+        # One sentence per reason, and never an English placeholder left in a translation:
+        # a pause the player cannot read is a pause that looks like a crash.
+        assert set(sentences) == set(english), locale
+        assert all(text.strip() for text in sentences.values()), locale
+        if locale != "en":
+            assert sentences != english, locale
+
+
 def attached_config(tmp_path, **values) -> Config:
     """Return a configuration that reports one attached window, for the trigger guards."""
     config = load(tmp_path / "config.toml")
