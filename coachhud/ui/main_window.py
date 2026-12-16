@@ -43,6 +43,7 @@ from coachhud.pipeline.availability import (
     resolve_tools,
 )
 from coachhud.prompts import MODE_COACH
+from coachhud.theme import resolve_theme
 from coachhud.triggers import (
     OFF,
     PAUSE_BUDGET,
@@ -970,7 +971,10 @@ class MainWindow(QWidget):
         # The masks are drawn on the frame itself: the page needs the last frame, so the
         # editor is built with the other capture widgets and refreshed by refresh_state.
         self.redaction_editor = RedactionEditor(
-            self.config, translator=self.translator, parent=self
+            self.config,
+            translator=self.translator,
+            parent=self,
+            theme=resolve_theme(str(self.config.get("app.theme", "") or ""))[0],
         )
         capture_page = self._build_capture_page()
 

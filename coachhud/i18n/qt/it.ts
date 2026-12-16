@@ -118,6 +118,22 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.correction_hint</source>
+        <translation>Una correzione da qui si lega all'ultimo consiglio del coach: nomina le entità, di' una volta di chi sono, e non discuterà più. I consigli più vecchi si correggono nella cronologia.</translation>
+    </message>
+    <message>
+        <source>ask.correction_label</source>
+        <translation>Correggi l'ultimo consiglio:</translation>
+    </message>
+    <message>
+        <source>ask.correction_none</source>
+        <translation>Nessun consiglio da correggere: il coach non ha ancora parlato in questa sessione.</translation>
+    </message>
+    <message>
+        <source>ask.correction_subject</source>
+        <translation>Quali entità? (i quattro servitori)</translation>
+    </message>
+    <message>
         <source>ask.done</source>
         <translation>{provider}/{model} in {elapsed} ms, {tokens} token</translation>
     </message>
@@ -253,6 +269,30 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>capture.quality</source>
         <translation>Come viene inviato il frame</translation>
+    </message>
+    <message>
+        <source>capture.redaction_count</source>
+        <translation>Regioni coperte: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_hint</source>
+        <translation>Trascina un rettangolo sul frame per annerirlo prima che esca dall'app: una chat sovrapposta, un nome, l'angolo della webcam. Le regioni sono salvate come frazioni della finestra, quindi sopravvivono a un ridimensionamento, e i pixel coperti non arrivano né al modello né alla preview.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_no_selection</source>
+        <translation>Seleziona prima una regione nella lista.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_none</source>
+        <translation>Nessuna regione coperta: il frame viene inviato intero.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_remove</source>
+        <translation>Rimuovi la regione selezionata</translation>
+    </message>
+    <message>
+        <source>capture.redaction_title</source>
+        <translation>Maschere privacy</translation>
     </message>
     <message>
         <source>capture.region_hint</source>
@@ -1647,6 +1687,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Due strumenti integrati sono attivi per impostazione predefinita e si possono spegnere qui o più tardi. La ricerca web invia le parole della tua domanda al provider di ricerca che configuri, e i risultati tornano come testo non fidato; senza un provider configurato lo strumento segnala che richiede una configurazione e il consiglio viene prodotto senza di esso. La memoria resta in un database locale su questa macchina. Gli strumenti MCP eseguono codice di terze parti, quindi restano spenti finché non aggiungi un server.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_search</source>
+        <translation>Configura SearXNG</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_search_hint</source>
+        <translation>Incolla l'indirizzo di un'istanza SearXNG (o la chiave di un provider con chiave) e prova subito una query, invece di scoprirlo dopo.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.mcp</source>
         <translation>Strumenti MCP — codice di terze parti, spenti finché non li configuri</translation>
     </message>
@@ -1657,6 +1705,18 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>onboarding.optional.search</source>
         <translation>Ricerca web — invia la query al provider di ricerca</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_needs_backend</source>
+        <translation>Attiva — serve un backend: {reason}. Ogni richiesta segnala «needs setup» e il consiglio viene prodotto senza ricerca finché non ne configuri uno.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_off</source>
+        <translation>Spenta — il modello risponde senza il web.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_ready</source>
+        <translation>Attiva — un backend è configurato: {providers}.</translation>
     </message>
     <message>
         <source>onboarding.optional.title</source>
@@ -2449,6 +2509,10 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>triggers.online</source>
         <translation>Questo profilo è segnato come online: il coach continua a leggere lo schermo durante una partita live. L'app non gioca al posto tuo e le condizioni del gioco restano una tua responsabilità.</translation>
+    </message>
+    <message>
+        <source>triggers.stop_hotkey_label</source>
+        <translation>Ferma la voce: {state}</translation>
     </message>
     <message>
         <source>unit.chars</source>

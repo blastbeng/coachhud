@@ -118,6 +118,22 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.correction_hint</source>
+        <translation>A correction from here binds to the newest advice the coach pushed: name the entities, say once whose they are, and it will not argue again. Older advice is corrected in the history.</translation>
+    </message>
+    <message>
+        <source>ask.correction_label</source>
+        <translation>Correct the last advice:</translation>
+    </message>
+    <message>
+        <source>ask.correction_none</source>
+        <translation>No advice to correct yet — the coach has not pushed anything in this session.</translation>
+    </message>
+    <message>
+        <source>ask.correction_subject</source>
+        <translation>Which entities? (the four minions)</translation>
+    </message>
+    <message>
         <source>ask.done</source>
         <translation>{provider}/{model} in {elapsed} ms, {tokens} tokens</translation>
     </message>
@@ -253,6 +269,30 @@ Tool state: {notes}</translation>
     <message>
         <source>capture.quality</source>
         <translation>How the frame is sent</translation>
+    </message>
+    <message>
+        <source>capture.redaction_count</source>
+        <translation>Masked regions: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_hint</source>
+        <translation>Drag a rectangle over the frame to paint it black before it leaves the app: a chat overlay, a name tag, the webcam corner. Regions are stored as fractions of the window, so they survive a resize, and the masked pixels reach neither the model nor the preview.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_no_selection</source>
+        <translation>Select a region in the list first.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_none</source>
+        <translation>No region masked: the whole frame is sent.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_remove</source>
+        <translation>Remove selected region</translation>
+    </message>
+    <message>
+        <source>capture.redaction_title</source>
+        <translation>Privacy masks</translation>
     </message>
     <message>
         <source>capture.region_hint</source>
@@ -1647,6 +1687,14 @@ Tool state: {notes}</translation>
         <translation>Two built-in tools are on by default and both can be switched off here or later. Web search sends the words of your question to the search provider you configure, and its results come back as untrusted text; with no provider configured the tool reports that it needs setup and the advice is produced without it. Memory stays in a local database on this machine. MCP tools run third-party code, so they stay off until you add a server.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_search</source>
+        <translation>Configure SearXNG</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_search_hint</source>
+        <translation>Paste the address of a SearXNG instance (or a keyed provider's key) and test one query now, instead of finding out later.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP tools — third-party code, off until configured</translation>
     </message>
@@ -1657,6 +1705,18 @@ Tool state: {notes}</translation>
     <message>
         <source>onboarding.optional.search</source>
         <translation>Web search — sends the query to the search provider</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_needs_backend</source>
+        <translation>On — needs a backend: {reason}. Every ask reports “needs setup” and the advice is produced without search until one is set.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_off</source>
+        <translation>Off — the model answers without the web.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_ready</source>
+        <translation>On — a backend is configured: {providers}.</translation>
     </message>
     <message>
         <source>onboarding.optional.title</source>
@@ -2449,6 +2509,10 @@ Tool state: {notes}</translation>
     <message>
         <source>triggers.online</source>
         <translation>This profile is marked online: the coach keeps reading the screen during a live match. The app never plays for you, and the game's terms remain your responsibility.</translation>
+    </message>
+    <message>
+        <source>triggers.stop_hotkey_label</source>
+        <translation>Stop the voice: {state}</translation>
     </message>
     <message>
         <source>unit.chars</source>

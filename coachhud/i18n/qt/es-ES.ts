@@ -118,6 +118,22 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.correction_hint</source>
+        <translation>Una corrección desde aquí se aplica al último consejo del coach: nombra las entidades, di una vez de quién son y no volverá a discutirlo. Los consejos anteriores se corrigen en el historial.</translation>
+    </message>
+    <message>
+        <source>ask.correction_label</source>
+        <translation>Corregir el último consejo:</translation>
+    </message>
+    <message>
+        <source>ask.correction_none</source>
+        <translation>Aún no hay ningún consejo que corregir: el coach no ha dicho nada en esta sesión.</translation>
+    </message>
+    <message>
+        <source>ask.correction_subject</source>
+        <translation>¿Qué entidades? (los cuatro esbirros)</translation>
+    </message>
+    <message>
         <source>ask.done</source>
         <translation>{provider}/{model} en {elapsed} ms, {tokens} tokens</translation>
     </message>
@@ -253,6 +269,30 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>capture.quality</source>
         <translation>Cómo se envía la imagen</translation>
+    </message>
+    <message>
+        <source>capture.redaction_count</source>
+        <translation>Regiones tapadas: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_hint</source>
+        <translation>Arrastra un rectángulo sobre el fotograma para taparlo antes de que salga de la aplicación: un chat superpuesto, un nombre, la esquina de la webcam. Las regiones se guardan como fracciones de la ventana, así que sobreviven a un cambio de tamaño, y los píxeles tapados no llegan ni al modelo ni a la vista previa.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_no_selection</source>
+        <translation>Selecciona primero una región en la lista.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_none</source>
+        <translation>Ninguna región tapada: se envía el fotograma completo.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_remove</source>
+        <translation>Quitar la región seleccionada</translation>
+    </message>
+    <message>
+        <source>capture.redaction_title</source>
+        <translation>Máscaras de privacidad</translation>
     </message>
     <message>
         <source>capture.region_hint</source>
@@ -1647,6 +1687,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Dos herramientas integradas vienen activadas por defecto y ambas se pueden desactivar aquí o más tarde. La búsqueda web envía las palabras de tu pregunta al proveedor de búsqueda que configures, y sus resultados vuelven como texto no confiable; sin proveedor configurado, la herramienta indica que necesita configuración y el consejo se produce sin ella. La memoria se queda en una base de datos local en esta máquina. Las herramientas MCP ejecutan código de terceros, así que permanecen desactivadas hasta que añadas un servidor.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_search</source>
+        <translation>Configurar SearXNG</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_search_hint</source>
+        <translation>Pega la dirección de una instancia de SearXNG (o la clave de un proveedor con clave) y prueba una consulta ahora, en vez de descubrirlo después.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.mcp</source>
         <translation>Herramientas MCP: código de terceros, desactivadas hasta configurarlas</translation>
     </message>
@@ -1657,6 +1705,18 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>onboarding.optional.search</source>
         <translation>Búsqueda web: envía la consulta al proveedor de búsqueda</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_needs_backend</source>
+        <translation>Activada: falta un backend: {reason}. Cada petición indica «needs setup» y el consejo se produce sin búsqueda hasta que configures uno.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_off</source>
+        <translation>Desactivada: el modelo responde sin la web.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_ready</source>
+        <translation>Activada: hay un backend configurado: {providers}.</translation>
     </message>
     <message>
         <source>onboarding.optional.title</source>
@@ -2449,6 +2509,10 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>triggers.online</source>
         <translation>Este perfil está marcado como en línea: el entrenador sigue leyendo la pantalla durante una partida en línea. La aplicación no juega por ti y las condiciones del juego siguen siendo tu responsabilidad.</translation>
+    </message>
+    <message>
+        <source>triggers.stop_hotkey_label</source>
+        <translation>Detener la voz: {state}</translation>
     </message>
     <message>
         <source>unit.chars</source>

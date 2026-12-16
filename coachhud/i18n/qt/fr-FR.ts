@@ -118,6 +118,22 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.correction_hint</source>
+        <translation>Une correction faite ici s'applique au dernier conseil du coach : nommez les entités, dites une fois à qui elles sont, et il ne discutera plus. Les conseils plus anciens se corrigent dans l'historique.</translation>
+    </message>
+    <message>
+        <source>ask.correction_label</source>
+        <translation>Corriger le dernier conseil :</translation>
+    </message>
+    <message>
+        <source>ask.correction_none</source>
+        <translation>Aucun conseil à corriger pour l'instant — le coach n'a rien dit dans cette session.</translation>
+    </message>
+    <message>
+        <source>ask.correction_subject</source>
+        <translation>Quelles entités ? (les quatre sbires)</translation>
+    </message>
+    <message>
         <source>ask.done</source>
         <translation>{provider}/{model} en {elapsed} ms, {tokens} jetons</translation>
     </message>
@@ -253,6 +269,30 @@
     <message>
         <source>capture.quality</source>
         <translation>Comment l'image est envoyée</translation>
+    </message>
+    <message>
+        <source>capture.redaction_count</source>
+        <translation>Zones masquées : {count}.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_hint</source>
+        <translation>Fais glisser un rectangle sur l'image pour la noircir avant qu'elle ne quitte l'application : une superposition de chat, un pseudonyme, le coin webcam. Les zones sont enregistrées en fractions de la fenêtre, elles survivent donc à un redimensionnement, et les pixels masqués n'atteignent ni le modèle ni l'aperçu.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_no_selection</source>
+        <translation>Sélectionne d'abord une zone dans la liste.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_none</source>
+        <translation>Aucune zone masquée : l'image entière est envoyée.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_remove</source>
+        <translation>Supprimer la zone sélectionnée</translation>
+    </message>
+    <message>
+        <source>capture.redaction_title</source>
+        <translation>Masques de confidentialité</translation>
     </message>
     <message>
         <source>capture.region_hint</source>
@@ -1647,6 +1687,14 @@
         <translation>Deux outils intégrés sont actifs par défaut et peuvent être désactivés ici ou plus tard. La recherche web envoie les mots de votre question au fournisseur de recherche que vous configurez, et ses résultats reviennent comme du texte non fiable ; sans fournisseur configuré, l'outil signale qu'il doit être configuré et le conseil est produit sans lui. La mémoire reste dans une base locale sur cette machine. Les outils MCP exécutent du code tiers, ils restent donc désactivés tant que vous n'ajoutez pas de serveur.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_search</source>
+        <translation>Configurer SearXNG</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_search_hint</source>
+        <translation>Collez l'adresse d'une instance SearXNG (ou la clé d'un fournisseur à clé) et testez une requête tout de suite, au lieu de le découvrir plus tard.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.mcp</source>
         <translation>Outils MCP — code tiers, désactivés jusqu'à configuration</translation>
     </message>
@@ -1657,6 +1705,18 @@
     <message>
         <source>onboarding.optional.search</source>
         <translation>Recherche web — envoie la requête au fournisseur de recherche</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_needs_backend</source>
+        <translation>Activée — il manque un backend : {reason}. Chaque demande signale « needs setup » et le conseil est produit sans recherche tant qu'il n'y en a pas.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_off</source>
+        <translation>Désactivée — le modèle répond sans le web.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_ready</source>
+        <translation>Activée — un backend est configuré : {providers}.</translation>
     </message>
     <message>
         <source>onboarding.optional.title</source>
@@ -2449,6 +2509,10 @@
     <message>
         <source>triggers.online</source>
         <translation>Ce profil est marqué en ligne : le coach continue de lire l'écran pendant une partie en ligne. L'application ne joue pas à votre place et les conditions du jeu restent votre responsabilité.</translation>
+    </message>
+    <message>
+        <source>triggers.stop_hotkey_label</source>
+        <translation>Couper la voix : {state}</translation>
     </message>
     <message>
         <source>unit.chars</source>

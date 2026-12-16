@@ -118,6 +118,22 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.correction_hint</source>
+        <translation>Eine Korrektur von hier gilt für den neuesten Hinweis des Coaches: Benenne die Einheiten, sage einmal, wem sie gehören, und er widerspricht nicht mehr. Ältere Hinweise korrigierst du im Verlauf.</translation>
+    </message>
+    <message>
+        <source>ask.correction_label</source>
+        <translation>Den letzten Hinweis korrigieren:</translation>
+    </message>
+    <message>
+        <source>ask.correction_none</source>
+        <translation>Noch kein Hinweis zu korrigieren – der Coach hat in dieser Sitzung noch nichts gesagt.</translation>
+    </message>
+    <message>
+        <source>ask.correction_subject</source>
+        <translation>Welche Einheiten? (die vier Diener)</translation>
+    </message>
+    <message>
         <source>ask.done</source>
         <translation>{provider}/{model} in {elapsed} ms, {tokens} Token</translation>
     </message>
@@ -253,6 +269,30 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>capture.quality</source>
         <translation>Wie das Bild gesendet wird</translation>
+    </message>
+    <message>
+        <source>capture.redaction_count</source>
+        <translation>Maskierte Bereiche: {count}.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_hint</source>
+        <translation>Ziehe ein Rechteck über das Bild, um es zu schwärzen, bevor es die App verlässt: ein Chat-Overlay, ein Name, die Webcam-Ecke. Die Bereiche werden als Anteile des Fensters gespeichert, überstehen also eine Größenänderung, und die maskierten Pixel erreichen weder Modell noch Vorschau.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_no_selection</source>
+        <translation>Wähle zuerst einen Bereich in der Liste.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_none</source>
+        <translation>Kein Bereich maskiert: das ganze Bild wird gesendet.</translation>
+    </message>
+    <message>
+        <source>capture.redaction_remove</source>
+        <translation>Ausgewählten Bereich entfernen</translation>
+    </message>
+    <message>
+        <source>capture.redaction_title</source>
+        <translation>Datenschutzmasken</translation>
     </message>
     <message>
         <source>capture.region_hint</source>
@@ -1647,6 +1687,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Zwei eingebaute Werkzeuge sind standardmäßig an, und beide lassen sich hier oder später abschalten. Die Websuche sendet die Wörter deiner Frage an den Suchanbieter, den du konfigurierst, und ihre Ergebnisse kommen als nicht vertrauenswürdiger Text zurück; ohne konfigurierten Anbieter meldet das Werkzeug, dass es eingerichtet werden muss, und der Ratschlag entsteht ohne es. Das Gedächtnis bleibt in einer lokalen Datenbank auf dieser Maschine. MCP-Werkzeuge führen fremden Code aus, deshalb bleiben sie aus, bis du einen Server hinzufügst.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_search</source>
+        <translation>SearXNG einrichten</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_search_hint</source>
+        <translation>Füge die Adresse einer SearXNG-Instanz (oder den Schlüssel eines Keyed-Providers) ein und teste eine Suche sofort, statt es später zu erfahren.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP-Werkzeuge – fremder Code, aus, bis sie eingerichtet sind</translation>
     </message>
@@ -1657,6 +1705,18 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>onboarding.optional.search</source>
         <translation>Websuche – sendet die Anfrage an den Suchanbieter</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_needs_backend</source>
+        <translation>An – braucht ein Backend: {reason}. Jede Anfrage meldet „needs setup“, und der Hinweis entsteht ohne Suche, bis eines eingerichtet ist.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_off</source>
+        <translation>Aus – das Modell antwortet ohne Web.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.search_ready</source>
+        <translation>An – ein Backend ist eingerichtet: {providers}.</translation>
     </message>
     <message>
         <source>onboarding.optional.title</source>
@@ -2449,6 +2509,10 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>triggers.online</source>
         <translation>Dieses Profil ist als online markiert: Der Coach liest den Bildschirm während eines Live-Matches weiter. Die App spielt nicht für dich, und die Bedingungen des Spiels bleiben deine Verantwortung.</translation>
+    </message>
+    <message>
+        <source>triggers.stop_hotkey_label</source>
+        <translation>Stimme stoppen: {state}</translation>
     </message>
     <message>
         <source>unit.chars</source>
