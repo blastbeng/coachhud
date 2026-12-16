@@ -22,7 +22,10 @@ from coachhud.i18n import (
     I18nError,
     Translator,
     available_languages,
+    language_of,
     load_catalog,
+    normalize_locale,
+    system_language,
     translator,
     use,
 )
@@ -486,3 +489,51 @@ def test_the_literal_gate_catches_a_new_hardcoded_string() -> None:
     # ``f"search: {detail}"`` rendered in English whatever the locale ever asked for.
     formatted = 'label.setText(f"search: {detail}")\nsize.setText(f"{width}x{height}")\n'
     assert literal_offenders(formatted) == ["sample.py:1: 'search: '"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("de_DE.UTF-8", "de-DE"),
+        ("it_IT.UTF-8", "it-IT"),
+        ("pt_BR", "pt-BR"),
+        ("ru_RU.utf8", "ru-RU"),
+        ("de-AT", "de-AT"),
+        ("ja_JP@calendar=japanese", "ja-JP"),
+        ("en", "en"),
+        ("C", ""),
+        ("C.UTF-8", ""),
+        ("POSIX", ""),
+        ("", ""),
+    ],
+)
+def test_a_desktop_locale_name_becomes_a_catalog_code(raw: str, expected: str) -> None:
+    """POSIX and Windows spell the same language three ways, and the catalogue knows one."""
+    assert normalize_locale(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("de_DE.UTF-8", "de-DE"),
+        ("pt_BR.UTF-8", "pt-BR"),
+        ("ru_RU.UTF-8", "ru-RU"),
+        # A language whose catalogue does not ship yet must not leave the picker empty.
+        ("ja_JP.UTF-8", DEFAULT_LANGUAGE),
+        ("C.UTF-8", DEFAULT_LANGUAGE),
+    ],
+)
+def test_the_first_run_language_is_the_desktop_one_when_it_ships(raw: str, expected: str) -> None:
+    """The brief's default is the system locale, and English when there is no catalogue."""
+    assert system_language(raw=raw) == expected
+
+
+def test_an_unshipped_region_lands_on_the_catalogue_of_its_language() -> None:
+    """``de-AT`` has no catalogue of its own; the German one is the honest answer."""
+    assert system_language(raw="de_AT") == "de-DE"
+
+
+def test_a_regionless_desktop_locale_picks_the_first_catalogue_of_that_language() -> None:
+    """``pt`` alone still opens Portuguese, and it opens the catalogue that ships."""
+    assert system_language(raw="pt") in available_languages()
+    assert language_of(system_language(raw="pt")) == "pt"

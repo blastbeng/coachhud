@@ -111,3 +111,64 @@ def test_a_disabled_ghost_button_does_not_look_pressable(app) -> None:
     dimmed = rgba(theme.color("text_muted"), 0.45).lower()
     rule = sheet.split('QPushButton[variant="ghost"]:disabled', 1)[1].split("}", 1)[0]
     assert dimmed in rule.lower()
+
+
+# ----------------------------------------------------------------- first-run language
+def test_a_first_run_opens_in_the_desktop_language(tmp_path) -> None:
+    """The brief's default: the interface follows the desktop when a catalog exists."""
+    from coachhud.ui.app import adopt_desktop_language
+
+    config = load(tmp_path / "config.toml")
+    assert adopt_desktop_language(config, language="de-DE") == "de-DE"
+    assert config.get("app.language") == "de-DE"
+
+
+def test_a_desktop_language_without_a_catalog_leaves_english(tmp_path) -> None:
+    """No Japanese catalog yet, so a Japanese desktop opens in English, not in nothing."""
+    from coachhud.ui.app import adopt_desktop_language
+
+    config = load(tmp_path / "config.toml")
+    assert adopt_desktop_language(config, language="ja-JP") == "en"
+    assert config.get("app.language") == "en"
+
+
+def test_a_stored_language_survives_the_next_start(tmp_path) -> None:
+    """Once setup is done, the language is the player's, and the desktop is not consulted."""
+    from coachhud.ui.app import adopt_desktop_language
+
+    config = load(tmp_path / "config.toml")
+    config.set("app.onboarded", True)
+    config.set("app.language", "it")
+    assert adopt_desktop_language(config, language="de-DE") == "it"
+    assert config.get("app.language") == "it"
+
+
+def test_a_language_written_by_hand_is_not_replaced(tmp_path) -> None:
+    """A config that names a language before setup is a deliberate value, not the default."""
+    from coachhud.ui.app import adopt_desktop_language
+
+    config = load(tmp_path / "config.toml")
+    config.set("app.language", "fr-FR")
+    assert adopt_desktop_language(config, language="de-DE") == "fr-FR"
+
+
+def test_an_explicit_locale_flag_is_not_replaced_by_the_desktop_one(app, tmp_path) -> None:
+    """``--locale en`` means English even on a German desktop: adoption is off for that run."""
+    config = load(tmp_path / "config.toml")
+    config.set("app.onboarded", True)
+    config.set("app.fair_play_ack", True)
+    result = launch(config, execute=False, adopt_language=False)
+    assert result.started is True
+    assert config.get("app.language") == "en"
+
+
+def test_launch_adopts_the_language_the_desktop_reports(app, tmp_path) -> None:
+    """With adoption on, the window is built in the language ``system_language`` answers."""
+    from coachhud.i18n import system_language
+
+    config = load(tmp_path / "config.toml")
+    config.set("app.onboarded", True)
+    config.set("app.fair_play_ack", True)
+    result = launch(config, execute=False)
+    assert result.started is True
+    assert config.get("app.language") == system_language()

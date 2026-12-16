@@ -24,6 +24,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `…::test_redaction_removes_the_value_of_a_named_secret_assignment` and
   `…::test_redaction_removes_the_root_home_but_keeps_a_relative_word`.
 
+### Added
+
+- **The Language screen says when a small local model answers a Tier 2/3 language.** The brief
+  asks for a visible language-quality hint instead of a promise of parity, and nothing shipped:
+  a player could pair the bundled `llama-server` with `ja-JP` and only find out from the advice
+  itself. The Language page now carries one sentence under the fields, raised by the pair
+  (bundled engine, answer language outside Tier 1) and naming the language with the label the
+  interface already uses for it. It follows the field as it is typed, follows the provider choice,
+  and goes away when either half stops being true; an empty field follows the interface language
+  and never raises it on its own. `answer_language` is free text, so `coachhud/i18n` gained the one
+  table of language names plus `language_code`, `locale_of_language` and `answer_language_tier`
+  (`de`, `German` and `de-DE` all resolve to the shipped `de-DE`, and a name this project does not
+  ship is not a tier at all) — `coachhud/pipeline/prompt.py` now reads that table instead of
+  keeping a second copy. The sentence is translated in all seven shipped locales and
+  `docs/limitations.md` (EN+IT) states it. Asserted by
+  `tests/test_ui_main.py::test_the_language_hint_is_raised_only_by_a_local_model_outside_tier_one`,
+  `…::test_the_language_hint_stays_off_until_a_local_model_is_selected` and
+  `…::test_the_language_hint_lives_on_the_language_page`.
+
 ### Changed
 
 - **A toast shows one or two lines, which is the brevity its channel was always meant to have.**
@@ -62,6 +81,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A first run opens in the language the desktop asks for.** The brief's default for the interface
+  language is the system locale when a catalogue for it exists, and English otherwise; the code
+  always started in English, so a German or Italian desktop read an English walkthrough and had to
+  find the language step itself. `coachhud/i18n` now turns a desktop locale name (`de_DE.UTF-8`,
+  `pt_BR`, `de-AT`) into a catalogue code and matches it against the catalogues that really ship,
+  falling back to the base language and then to English. `coachhud.ui.app.adopt_desktop_language`
+  writes that answer into `app.language` on a first run only: a stored choice, a value written by
+  hand and an explicit `--locale` are never replaced. Asserted by
+  `tests/test_i18n.py::test_the_first_run_language_is_the_desktop_one_when_it_ships`,
+  `…::test_a_desktop_locale_name_becomes_a_catalog_code` and
+  `tests/test_ui_app.py::test_a_first_run_opens_in_the_desktop_language`,
+  `…::test_a_stored_language_survives_the_next_start`,
+  `…::test_an_explicit_locale_flag_is_not_replaced_by_the_desktop_one`.
 - **`--doctor` names the overlay path a session really uses.** The `delivery` line ends with
   `overlay: frameless click-through window` on Windows and X11, and on Wayland with
   `placement decided by the compositor (no [layer-shell] binding installed)`. Qt's Wayland

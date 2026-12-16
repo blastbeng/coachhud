@@ -20,7 +20,7 @@ from typing import Any
 
 from coachhud import applog
 from coachhud.config import Config, ConfigError
-from coachhud.i18n import Translator
+from coachhud.i18n import DEFAULT_LANGUAGE, Translator, system_language
 from coachhud.i18n import translator as make_translator
 from coachhud.theme import Theme, resolve_theme
 from coachhud.ui.main_window import MainWindow, create_window
@@ -77,14 +77,56 @@ def build_window(config: Config, translator: Translator | None = None, **kwargs:
     return create_window(config, translator=translator, **kwargs)
 
 
+def desktop_language() -> str:
+    """Return the UI language the desktop asks for, or English when it ships no catalog.
+
+    Qt is the authority here: ``QLocale.system()`` reads the same setting the desktop
+    uses on Windows and on Linux alike, where the POSIX variables alone would miss a
+    per-user language chosen in the settings panel.
+    """
+    try:
+        from PySide6.QtCore import QLocale
+    except ImportError:  # a build without the Qt runtime: the POSIX variables decide
+        return system_language()
+    return system_language(raw=QLocale.system().name())
+
+
+def adopt_desktop_language(config: Config, *, language: str | None = None) -> str:
+    """Make the desktop language the first-run default and return the language in force.
+
+    The brief says the interface opens in the system language when a catalog for it
+    exists, and in English otherwise. Only a first run adopts it: once the walkthrough
+    has run, ``app.language`` is what the player picked there, and a value that differs
+    from the factory default was written on purpose — a hand-edited config or a
+    ``--set app.language=``. ``language`` is the answer a caller already has; the GUI
+    passes nothing and Qt answers.
+    """
+    stored = str(config.get("app.language", "") or "").strip()
+    if bool(config.get("app.onboarded")):
+        return stored or DEFAULT_LANGUAGE
+    if stored and stored != DEFAULT_LANGUAGE:
+        return stored
+    # ``language`` is a desktop locale name, not a promise: it is matched against the
+    # catalogs that ship, exactly like the one Qt reports.
+    wanted = system_language(raw=language) if language else desktop_language()
+    if wanted and wanted != stored:
+        config.set("app.language", wanted)
+    return wanted or DEFAULT_LANGUAGE
+
+
 def launch(
     config: Config,
     *,
     execute: bool = True,
     force_onboarding: bool | None = None,
     translator: Translator | None = None,
+    adopt_language: bool = True,
 ) -> LaunchResult:
-    """Start the GUI; return whether it started and, when it did not, why."""
+    """Start the GUI; return whether it started and, when it did not, why.
+
+    ``adopt_language`` is False when the command line already named the language
+    (``--locale``): an explicit choice is never replaced by the desktop one.
+    """
     if os.environ.get(GUI_ENV):
         return LaunchResult(False, f"the GUI is disabled by {GUI_ENV}")
 
@@ -101,7 +143,12 @@ def launch(
     log = applog.logger(__name__)
     log.info("GUI starting (log: %s)", log_path or "in memory only")
 
-    vocabulary = translator or make_translator(config.get("app.language", "en"))
+    language = (
+        adopt_desktop_language(config)
+        if adopt_language
+        else str(config.get("app.language", "") or DEFAULT_LANGUAGE)
+    )
+    vocabulary = translator or make_translator(language)
     theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
     apply_theme(application, theme)
 
@@ -129,8 +176,10 @@ def launch(
 __all__ = [
     "GUI_ENV",
     "LaunchResult",
+    "adopt_desktop_language",
     "apply_theme",
     "build_window",
+    "desktop_language",
     "detach_console",
     "launch",
     "needs_onboarding",

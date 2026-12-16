@@ -26,6 +26,7 @@ pseudo-rendered string still formats.
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -88,6 +89,73 @@ def tier_of(code: str) -> int:
     if code in TIER_2:
         return 2
     return 3
+
+
+#: The name a model is asked to write in, per base language. Every shipped UI locale is here,
+#: plus the Tier 2 and Tier 3 ones: ``answer_language`` is independent of the interface, so a
+#: player with an English UI can still ask for Russian advice. A code that is not listed — a
+#: free field, "Latin" — is passed through unchanged, which is what the user typed.
+LANGUAGE_NAMES: dict[str, str] = {
+    "en": "English",
+    "it": "Italian",
+    "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "pt": "Portuguese",
+    "ru": "Russian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "th": "Thai",
+    "zh": "Simplified Chinese",
+    "pl": "Polish",
+    "tr": "Turkish",
+}
+
+
+def language_code(text: str) -> str:
+    """Return the base language a code or a name refers to, or ``""`` when it names none.
+
+    ``app.answer_language`` is a free field: it may hold ``de-DE``, ``de`` or ``German``. The
+    UI needs one answer from all three — which tier the language belongs to — and the tier is
+    keyed by code, so this is the single place that turns the typed form into one.
+    """
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+    lowered = cleaned.lower()
+    base = lowered.split("-", 1)[0]
+    if base in LANGUAGE_NAMES:
+        return base
+    for code, name in LANGUAGE_NAMES.items():
+        if name.lower() == lowered:
+            return code
+    return ""
+
+
+def locale_of_language(text: str) -> str:
+    """Return the shipped locale a code or a name refers to, or ``""`` when it names none.
+
+    ``de`` and ``German`` both resolve to ``de-DE``, ``zh`` to ``zh-CN``: the tiers are keyed
+    by the locale that ships, never by a bare language, so the lookup has to land on one.
+    """
+    base = language_code(text)
+    if not base:
+        return ""
+    for code in (*TIER_1, *TIER_2, *TIER_3):
+        if language_of(code) == base:
+            return code
+    return ""
+
+
+def answer_language_tier(text: str) -> int:
+    """Return the tier of an answer language given as a code or as a name.
+
+    ``0`` means the value names no language this project ships — an empty field that follows
+    the UI locale, "Latin", a typo. That is not a tier, and the caller uses the difference to
+    tell "outside Tier 1" from "not ours to judge".
+    """
+    locale = locale_of_language(text)
+    return tier_of(locale) if locale else 0
 
 
 def language_of(code: str) -> str:
@@ -223,6 +291,63 @@ def available_languages(directory: Path | None = None) -> tuple[str, ...]:
         return (DEFAULT_LANGUAGE,)
     codes = sorted(path.stem for path in base.glob("*.json"))
     return tuple(sorted(codes, key=lambda code: (code != DEFAULT_LANGUAGE, code)))
+
+
+#: The environment variables a desktop uses to state its language, in the order that wins.
+_LOCALE_ENV: tuple[str, ...] = ("LC_ALL", "LC_MESSAGES", "LANG")
+
+
+def normalize_locale(raw: str) -> str:
+    """Turn a POSIX or Windows locale name into a catalog code: ``de_DE.UTF-8`` is ``de-DE``.
+
+    ``language`` and ``COUNTRY`` are separated by ``_`` on POSIX and by ``-`` on Windows,
+    and the encoding and modifier suffixes are not part of the language.
+    """
+    text = raw.strip()
+    if not text:
+        return ""
+    for separator in (".", "@"):
+        text = text.split(separator, 1)[0]
+    parts = [part for part in text.replace("_", "-").split("-") if part]
+    if not parts:
+        return ""
+    language = parts[0].lower()
+    if len(language) not in {2, 3}:  # "C", "POSIX", "German_Germany" handled below
+        return ""
+    if len(parts) == 1:
+        return language
+    region = parts[1]
+    return f"{language}-{region.upper()}" if len(region) == 2 else language
+
+
+def system_language(directory: Path | None = None, *, raw: str = "") -> str:
+    """Return the UI language the desktop asks for, or English when there is no catalog.
+
+    This is the first-run default the contract asks for: a German desktop opens in German
+    instead of English. ``raw`` is the answer a caller already has — the GUI passes Qt's
+    system locale, which is the only thing that is right on Windows — and with no ``raw``
+    the POSIX variables decide. An exact catalog wins (``pt-BR``), then the base language
+    (``de`` for ``de_AT``); a language with no catalog — ``ja-JP`` before its catalog ships —
+    falls back to English rather than opening a picker with nothing selected.
+    """
+    wanted = normalize_locale(raw)
+    if not wanted:
+        for name in _LOCALE_ENV:
+            value = os.environ.get(name, "")
+            if value and value.strip():
+                wanted = normalize_locale(value)
+                break
+    if not wanted:
+        return DEFAULT_LANGUAGE
+    shipped = available_languages(directory)
+    for code in shipped:
+        if code.lower() == wanted.lower():
+            return code
+    base = language_of(wanted)
+    for code in shipped:
+        if language_of(code) == base:
+            return code
+    return DEFAULT_LANGUAGE
 
 
 def qt_catalog_path(code: str, directory: Path | None = None) -> Path:
@@ -476,6 +601,7 @@ __all__ = [
     "CATALOG_DIR",
     "DEFAULT_LANGUAGE",
     "LANGUAGE_LABELS",
+    "LANGUAGE_NAMES",
     "PLURAL_CATEGORIES",
     "PLURAL_FORMS",
     "PSEUDO_GROWTH",
@@ -489,13 +615,16 @@ __all__ = [
     "Coverage",
     "I18nError",
     "Translator",
+    "answer_language_tier",
     "available_languages",
     "catalog_path",
     "coverage",
     "current",
+    "language_code",
     "language_of",
     "load_catalog",
     "load_qt_catalog",
+    "locale_of_language",
     "plural_bases",
     "plural_category",
     "plural_key",

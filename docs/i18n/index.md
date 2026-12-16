@@ -13,6 +13,13 @@ the window, the overlay and every screen are built with one vocabulary, so a hal
 window never appears mid-session. `--locale <code>` overrides it for a single command,
 which is how a language is checked without touching the configuration.
 
+On a first run the interface opens in the language the desktop asks for — Qt's system
+locale on Windows, the same setting on Linux — whenever a catalogue exists for it, and in
+English otherwise: a German desktop opens the walkthrough in German. The walkthrough then
+stores that choice, so a player who picks another language is never asked again and never
+overridden on the next start. A config that already names a language (written by hand, or
+with `--set app.language=…`) is left alone, and `--locale` wins over all of it.
+
 ## What ships today
 
 | Locale | Language | Tier | Coverage | State |

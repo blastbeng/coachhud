@@ -1434,7 +1434,9 @@ def _print_i18n_status() -> int:
     return EXIT_GATE_FAILED if failing else EXIT_OK
 
 
-def _launch_gui(config: Config, *, execute: bool = True) -> tuple[bool, str]:
+def _launch_gui(
+    config: Config, *, execute: bool = True, adopt_language: bool = True
+) -> tuple[bool, str]:
     """Start the graphical shell as ``(started, detail)``; Qt is imported only here."""
     if os.environ.get("COACHHUD_NO_GUI"):
         return False, "the GUI is disabled by COACHHUD_NO_GUI"
@@ -1442,7 +1444,7 @@ def _launch_gui(config: Config, *, execute: bool = True) -> tuple[bool, str]:
         from coachhud.ui.app import launch
     except ImportError as exc:  # a build without the Qt runtime libraries
         return False, f"the GUI is unavailable: {exc}"
-    result = launch(config, execute=execute)
+    result = launch(config, execute=execute, adopt_language=adopt_language)
     return result.started, result.detail
 
 
@@ -1689,7 +1691,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return EXIT_USAGE
 
-    started, detail = _launch_gui(effective)
+    # ``--locale`` already named the interface language for this run: the desktop one
+    # must not replace it, which is the whole point of the flag.
+    started, detail = _launch_gui(effective, adopt_language=not args.locale)
     if started:
         return EXIT_OK
     print(detail, file=sys.stderr)

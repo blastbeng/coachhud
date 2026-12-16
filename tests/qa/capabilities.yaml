@@ -300,6 +300,28 @@
     - tests/test_cli.py::test_locale_overrides_the_interface_language_for_one_run
     - scripts/qa-walk.py#shell.language
 
+- id: i18n.first_run_language
+  name: A first run opens in the desktop language when its catalog ships, and a stored
+    choice is never replaced
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_i18n.py::test_the_first_run_language_is_the_desktop_one_when_it_ships
+    - tests/test_i18n.py::test_a_desktop_locale_name_becomes_a_catalog_code
+    - tests/test_ui_app.py::test_a_first_run_opens_in_the_desktop_language
+    - tests/test_ui_app.py::test_a_stored_language_survives_the_next_start
+    - tests/test_ui_app.py::test_an_explicit_locale_flag_is_not_replaced_by_the_desktop_one
+
+- id: i18n.answer_language_hint
+  name: The Language screen warns that a small local model answers a Tier 2/3 language less
+    reliably, and stays quiet for a cloud model or a Tier 1 language
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_ui_main.py::test_the_language_hint_is_raised_only_by_a_local_model_outside_tier_one
+    - tests/test_ui_main.py::test_the_language_hint_stays_off_until_a_local_model_is_selected
+    - tests/test_ui_main.py::test_the_language_hint_lives_on_the_language_page
+
 - id: i18n.coverage
   name: Tier-1 locales ship at full coverage and no UI string bypasses the translator
   milestone: M14

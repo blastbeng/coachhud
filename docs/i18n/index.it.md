@@ -13,6 +13,13 @@ prossimo avvio: finestra, pannello e ogni schermata nascono con un solo vocabola
 una finestra mezza tradotta non compare a metà sessione. `--locale <codice>` la sostituisce
 per un singolo comando, ed è così che si verifica una lingua senza toccare la configurazione.
 
+Al primo avvio l'interfaccia si apre nella lingua che chiede il desktop — la locale di
+sistema di Qt su Windows, la stessa impostazione su Linux — quando esiste un catalogo, e in
+inglese altrimenti: un desktop tedesco apre la configurazione iniziale in tedesco. La
+procedura salva poi quella scelta, quindi chi ne sceglie un'altra non viene più interrogato
+né sovrascritto al riavvio. Una configurazione che nomina già una lingua (scritta a mano o
+con `--set app.language=…`) resta com'è, e `--locale` vince su tutto.
+
 ## Cosa spedisce oggi
 
 | Locale | Lingua | Tier | Copertura | Stato |
