@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Redaction regions: a chat, a webcam or a name tag never reaches the model.** `capture.redaction`
+  is a list of rectangles, each written as `left,top,width,height` in fractions of the frame, and
+  the capture factory paints them over on the frame the moment it is grabbed. The preview, the
+  change detector, the coaching tick and the request therefore all see the same masked pixels,
+  and the original never leaves the grabber. Fractions rather than pixels keep the mask in place
+  across a resize, a DPI change and the downscale; the mask lives in memory and is never written
+  to disk. A malformed entry is logged and skipped, never guessed. The drawing UI is the remaining
+  slice, tracked in #58; the capability inventory lists it as `partial`.
+
 - **Footage on a real desktop: one video window, and the coach watching it.** The live pass
   needed a real title installed and a person at the machine; the replay proved the loop but never
   touched a capture path. `scripts/footage-live-linux.sh` and `scripts/footage-live-win.ps1` close
@@ -55,6 +64,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   picker, the `--list-windows` listing and the probe's candidate list — so they cannot disagree.
   Both lists name the count ("1 window hidden: this app") instead of omitting the window silently.
   The new strings ship in every Tier 1 locale.
+
+- **A rejected advice stays rejected.** "Ignore this advice" stored a fact nothing read, so the
+  same sentence returned as soon as the dedupe fingerprint expired. The pipeline now asks the fact
+  store before delivering and suppresses the advice with a note naming the fact; the History row
+  prints *corrected* for the advice the player judged, read from the same store, so the badge and
+  the suppression cannot disagree. The rejection is scoped to the game and survives a restart.
 
 ## [1.24.0] - 2026-12-16
 
