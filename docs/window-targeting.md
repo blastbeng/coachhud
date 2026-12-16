@@ -80,6 +80,11 @@ It fails with an actionable message when nothing is attached.
   surfacing a raw X protocol error.
 - **Minimized and tiny windows** are filtered out of the list; minimizing the attached window
   after attachment makes the next capture fail with a message.
+- **A target that is gone is reported, never assumed.** The stored window is looked for in the
+  list of attachable windows, so closing the game does not leave a green line behind:
+  `--doctor` answers `WARN windows: …; attached: class Foo is not one of them, so the coach is
+  paused (target lost or minimised)`, which is the same typed pause the indicator shows. Reopen
+  the window and the next tick resumes on its own; nothing has to be re-attached.
 - **Elevated windows** are not captured differently: the app runs unelevated, by design.
 
 ## What window targeting never does

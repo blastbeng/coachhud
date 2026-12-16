@@ -232,9 +232,20 @@ def _check_windows(config: Config) -> Result:
         return Result(WARN, "windows", str(exc))
     identity = Identity.from_config(config)
     detail = f"{len(targets)} attachable window(s) via {enumerator.name}"
-    if not identity.empty:
-        detail += f"; attached: {identity.describe()}"
-    return Result(PASS, "windows", detail)
+    if identity.empty:
+        return Result(PASS, "windows", detail)
+    if any(identity.matches(target) for target in targets):
+        return Result(PASS, "windows", f"{detail}; attached: {identity.describe()}")
+    # The identity is stored but the window is gone: the loop is in the typed
+    # "target lost or minimised" pause, so a bare PASS here would be a false green —
+    # it would say the coach is ready while nothing can be captured.
+    return Result(
+        WARN,
+        "windows",
+        f"{detail}; attached: {identity.describe()} is not one of them, so the coach is "
+        "paused (target lost or minimised) and says nothing until that window is visible "
+        "again — reopen it, or attach another one from the Capture page",
+    )
 
 
 def _check_probe(config: Config) -> Result:

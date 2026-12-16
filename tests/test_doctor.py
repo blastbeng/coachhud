@@ -442,3 +442,41 @@ def test_a_text_file_is_not_a_screenshot(tmp_path) -> None:
 
     assert results[0].status == doctor.FAIL
     assert "not an image" in results[0].detail
+
+
+def test_an_attached_window_that_is_not_visible_is_not_a_pass() -> None:
+    """A stored identity over zero matching windows is the ``target lost`` pause, not a PASS.
+
+    The doctor used to print ``PASS windows: 0 attachable window(s); attached: class Foo``:
+    green over nothing to capture. The loop is in its typed pause at that moment, so the
+    line has to say so instead of claiming the coach is ready.
+    """
+    from coachhud.doctor import _check_windows
+
+    config = Config.defaults()
+    config.set("capture.backend", "fake")
+    config.set("capture.target_class", "FakeGameWindow")
+    attached = _check_windows(config)
+
+    assert attached.status == doctor.PASS
+    assert "attached: class FakeGameWindow" in attached.detail
+
+    config.set("capture.target_class", "WindowThatIsNotOpen")
+    lost = _check_windows(config)
+
+    assert lost.status == doctor.WARN
+    assert "attached: class WindowThatIsNotOpen" in lost.detail
+    assert "target lost or minimised" in lost.detail
+    assert "Capture page" in lost.detail
+
+
+def test_an_empty_identity_still_reports_the_window_count_as_a_pass() -> None:
+    """Nothing attached is a working state: the user simply has not picked a window yet."""
+    from coachhud.doctor import _check_windows
+
+    config = Config.defaults()
+    config.set("capture.backend", "fake")
+    result = _check_windows(config)
+
+    assert result.status == doctor.PASS
+    assert "attached" not in result.detail

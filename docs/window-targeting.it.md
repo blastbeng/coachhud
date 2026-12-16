@@ -81,6 +81,12 @@ configurata. Fallisce con un messaggio utile quando nulla è allegato.
   mostrare un errore di protocollo X grezzo.
 - **Finestre minimizzate e minuscole** sono filtrate dall'elenco; minimizzare la finestra
   allegata dopo l'allegamento fa fallire la cattura successiva con un messaggio.
+- **Un bersaglio che non c'è viene segnalato, mai dato per scontato.** La finestra memorizzata
+  viene cercata nell'elenco delle finestre allegabili, quindi chiudere il gioco non lascia
+  dietro di sé una riga verde: `--doctor` risponde `WARN windows: …; attached: class Foo is not
+  one of them, so the coach is paused (target lost or minimised)`, cioè la stessa pausa tipizzata
+  che mostra l'indicatore. Riapri la finestra e il tick successivo riprende da solo: non serve
+  alzare di nuovo il bersaglio dal selettore.
 - **Finestre elevate** non vengono catturate in modo diverso: l'app gira senza elevazione, per
   scelta.
 

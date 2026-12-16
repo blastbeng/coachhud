@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The doctor no longer reports a passed capture check over a window that is gone.** With an
+  attached target stored in `capture.target_*` and no window matching it, `--doctor` printed
+  `PASS windows: 0 attachable window(s) …; attached: class Foo`: green, while the loop was in
+  its typed `target lost or minimised` pause and nothing could be captured. The stored identity
+  is now looked for in the enumerated targets, and a miss is a `WARN` that names the pause and
+  the fix (reopen the window, or attach another one from the Capture page). An empty identity
+  still reports the plain count, because having picked no window yet is a working state.
+  Asserted by `tests/test_doctor.py::test_an_attached_window_that_is_not_visible_is_not_a_pass`
+  over the `fake` enumerator, backend-side, with no display.
+
 ## [1.32.0] - 2026-12-16
 
 ### Changed
