@@ -14,6 +14,7 @@ from jinja2 import Environment, StrictUndefined
 from jinja2 import TemplateError as JinjaError
 from jinja2.nodes import Name
 
+from coachhud.i18n import LANGUAGE_NAMES
 from coachhud.prompts import MODE_ASK, MODE_COACH, MODES
 from coachhud.security.untrusted import fence
 
@@ -60,25 +61,11 @@ LEARNING_MARKERS: tuple[str, ...] = (
 
 _ENV = Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=False)
 
-#: The name a model is asked to write in, per locale code. Every shipped UI locale is here,
-#: plus the Tier 2 and Tier 3 codes: ``answer_language`` is independent of the interface, so a
-#: player with an English UI can still ask for Russian advice. A code that is not listed — a
+#: The name a model is asked to write in, per locale code. It lives in ``coachhud.i18n`` so the
+#: language table has one home: the prompt needs the name, the Language screen needs the tier,
+#: and a second copy of the mapping is how the two drift apart. A code that is not listed — a
 #: free field, "Latin" — is passed through unchanged, which is what the user typed.
-_LANGUAGES = {
-    "en": "English",
-    "it": "Italian",
-    "de": "German",
-    "fr": "French",
-    "es": "Spanish",
-    "pt": "Portuguese",
-    "ru": "Russian",
-    "ja": "Japanese",
-    "ko": "Korean",
-    "th": "Thai",
-    "zh": "Simplified Chinese",
-    "pl": "Polish",
-    "tr": "Turkish",
-}
+_LANGUAGES = LANGUAGE_NAMES
 
 
 def _language_key(code: str) -> str:

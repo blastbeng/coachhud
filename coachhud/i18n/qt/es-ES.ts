@@ -1335,6 +1335,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Ventana vinculada</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>Un modelo local pequeño responde en {language} con menos fiabilidad que un modelo en la nube. Si los consejos pierden precisión, prueba un modelo más grande o un idioma que puedas comprobar.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versión</translation>
     </message>

@@ -1335,6 +1335,10 @@ Tool state: {notes}</translation>
         <translation>Attached window</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>A small local model answers {language} less reliably than a cloud model. If the advice drifts, try a larger model or an answer language you can check.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>

@@ -105,6 +105,13 @@ mai il processo di un gioco.
   segnaposto, non da un madrelingua di ogni locale: le correzioni di formulazione sono
   benvenute come issue. La lingua delle risposte si imposta separatamente e non richiede
   un'interfaccia tradotta.
+- **Un modello locale piccolo risponde in una lingua Tier 2 o Tier 3 in modo meno affidabile
+  di un modello cloud.** Il motore `llama-server` incluso esegue un modello da 9B sul tuo
+  hardware; per giapponese, coreano, thai, cinese, polacco e turco i consigli sono utilizzabili
+  ma derivano più di quelli di un grande modello hosted. La schermata Lingua lo dice appena
+  abbini quel motore a una di queste lingue di risposta, e la soluzione è un modello più grande
+  oppure una lingua che sai verificare. Nessuna parità è promessa, né per l'interfaccia né per
+  i consigli.
 - La **documentazione è solo in inglese (autorevole) e italiano.** Le altre cinque locale
   escono con l'interfaccia tradotta e rimandano alle pagine inglesi; le pagine generate
   restano in inglese.

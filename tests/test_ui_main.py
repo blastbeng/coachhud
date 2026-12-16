@@ -1393,3 +1393,51 @@ def test_a_finished_ask_puts_the_stop_control_away(app, tmp_path) -> None:
     assert window.stop_button.isHidden()
     assert window.ask_button.isEnabled()
     assert window.answer.toPlainText() == ANSWER
+
+
+def test_the_language_hint_is_raised_only_by_a_local_model_outside_tier_one(app, tmp_path) -> None:
+    # The answer language is a free field and the bundled engine is the default install, so
+    # the pair "small local model + a language we do not ship" is common. The contract asks
+    # for a visible hint instead of a promise of parity, and only for that pair: a cloud model
+    # of any size is not what the sentence is about, and a Tier 1 language is not degraded.
+    window = make_window(tmp_path)
+    assert window.language_hint.isHidden()  # the factory provider is not the bundled one
+
+    window.provider_picker.select("llamacpp-managed")
+    window.language_form.widgets["answer_language"].setText("ja-JP")
+    assert not window.language_hint.isHidden()
+    # The sentence names the language with the label the UI already uses for it, so a
+    # translated interface does not switch to an English name mid-sentence.
+    assert window.language_hint.text() == window.translator.text(
+        "language.local_quality", language="日本語"
+    )
+
+    # The name works as well as the code: the field is free text, not a dropdown.
+    window.language_form.widgets["answer_language"].setText("Japanese")
+    assert "日本語" in window.language_hint.text()
+
+    # A Tier 1 language is what the interface itself speaks: no hint, no leftover text.
+    window.language_form.widgets["answer_language"].setText("it")
+    assert window.language_hint.isHidden()
+    assert window.language_hint.text() == ""
+
+
+def test_the_language_hint_stays_off_until_a_local_model_is_selected(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.language_form.widgets["answer_language"].setText("ja-JP")
+    assert window.language_hint.isHidden()
+
+    window.provider_picker.select("llamacpp-managed")
+    assert not window.language_hint.isHidden()
+
+    # Switching back to a cloud provider takes the sentence away with it.
+    window.provider_picker.select("openai")
+    assert window.language_hint.isHidden()
+    assert window.language_hint.text() == ""
+
+
+def test_the_language_hint_lives_on_the_language_page(app, tmp_path) -> None:
+    # A hint nobody can reach is not a hint: it has to be a child of the page the user edits.
+    window = make_window(tmp_path)
+    page = window._pages["language"]
+    assert page.isAncestorOf(window.language_hint)

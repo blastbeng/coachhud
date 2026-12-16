@@ -100,6 +100,12 @@ process.
   placeholders, not by a native speaker of every locale — wording fixes are welcome as
   issues. Answer language can be set independently, and does not need a translated
   interface.
+- **A small local model answers a Tier 2 or Tier 3 language less reliably than a cloud model.**
+  The bundled `llama-server` engine runs a 9B model on your own hardware; for Japanese, Korean,
+  Thai, Chinese, Polish and Turkish its advice is usable but drifts more than a large hosted
+  model's. The Language screen says so as soon as you pair that engine with one of those answer
+  languages, and the fix is either a bigger model or an answer language you can check. No parity
+  is promised, for the interface or for the advice.
 - **Documentation is English (authoritative) and Italian only.** The five other locales ship
   the translated interface and link to the English pages; generated pages stay English.
 

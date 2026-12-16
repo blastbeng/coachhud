@@ -403,6 +403,7 @@
   "local.unit_mb": "MB",
   "local.use": "Use this model",
   "local.verdict.no-gguf": "no GGUF",
+  "language.local_quality": "A small local model answers {language} less reliably than a cloud model. If the advice drifts, try a larger model or an answer language you can check.",
   "local.verdict.offered": "fits",
   "local.verdict.oversized": "does not fit",
   "local.verdict.text-only": "text only",

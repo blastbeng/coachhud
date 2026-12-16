@@ -413,6 +413,7 @@
   "local.unit_mb": "МБ",
   "local.use": "Использовать эту модель",
   "local.verdict.no-gguf": "нет GGUF",
+  "language.local_quality": "Небольшая локальная модель отвечает на языке {language} менее надёжно, чем облачная. Если советы теряют точность, попробуйте модель крупнее или язык, который вы можете проверить.",
   "local.verdict.offered": "помещается",
   "local.verdict.oversized": "не помещается",
   "local.verdict.text-only": "только текст",

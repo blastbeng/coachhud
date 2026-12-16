@@ -1335,6 +1335,10 @@
         <translation>Fenêtre attachée</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>Un petit modèle local répond en {language} de façon moins fiable qu'un modèle cloud. Si les conseils dérivent, essayez un modèle plus grand ou une langue que vous pouvez vérifier.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Version</translation>
     </message>

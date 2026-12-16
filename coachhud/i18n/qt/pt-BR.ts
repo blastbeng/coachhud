@@ -1335,6 +1335,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Janela anexada</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>Um modelo local pequeno responde em {language} com menos confiabilidade que um modelo na nuvem. Se os conselhos perderem precisão, tente um modelo maior ou um idioma que você possa conferir.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versão</translation>
     </message>

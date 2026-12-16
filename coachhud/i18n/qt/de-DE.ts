@@ -1335,6 +1335,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Angehängtes Fenster</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>Ein kleines lokales Modell antwortet auf {language} weniger zuverlässig als ein Cloud-Modell. Wenn die Hinweise ungenau werden, probiere ein größeres Modell oder eine Sprache, die du prüfen kannst.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>

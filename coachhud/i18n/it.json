@@ -403,6 +403,7 @@
   "local.unit_mb": "MB",
   "local.use": "Usa questo modello",
   "local.verdict.no-gguf": "nessun GGUF",
+  "language.local_quality": "Un modello locale piccolo risponde in {language} in modo meno affidabile di un modello cloud. Se i consigli perdono precisione, prova un modello più grande o una lingua che sai verificare.",
   "local.verdict.offered": "entra",
   "local.verdict.oversized": "non entra",
   "local.verdict.text-only": "solo testo",

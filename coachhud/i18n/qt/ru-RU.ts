@@ -1375,6 +1375,10 @@
         <translation>Присоединённое окно</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>Небольшая локальная модель отвечает на языке {language} менее надёжно, чем облачная. Если советы теряют точность, попробуйте модель крупнее или язык, который вы можете проверить.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Сборка</translation>
     </message>

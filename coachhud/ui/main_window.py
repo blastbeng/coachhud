@@ -26,7 +26,7 @@ from coachhud.config import Config, ConfigError
 from coachhud.config import transfer as config_transfer
 from coachhud.delivery import DeliveryRouter
 from coachhud.delivery.history import HistoryStore
-from coachhud.i18n import Translator
+from coachhud.i18n import LANGUAGE_LABELS, Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import FactError, MemoryStore
 from coachhud.memory.correction import (
@@ -70,7 +70,7 @@ from coachhud.ui.memory_settings import MemoryBrowser, MemorySettings
 from coachhud.ui.probe_allowlist import ProbeSettings
 from coachhud.ui.profiles_page import ProfilesPage
 from coachhud.ui.prompt_editor import PromptEditor
-from coachhud.ui.provider_settings import ProviderSettings
+from coachhud.ui.provider_settings import MANAGED_PROVIDER, ProviderSettings
 from coachhud.ui.redaction_editor import RedactionEditor
 from coachhud.ui.search_settings import SearchSettings
 from coachhud.ui.sections import SECTION_KEYS
@@ -1024,8 +1024,22 @@ class MainWindow(QWidget):
             translator=self.translator,
             parent=self,
         )
+        # The answer language is a free field and the bundled engine is the default install,
+        # so "a small local model answers this language less reliably" belongs here, where the
+        # language is chosen — not in a promise of parity the engine cannot hold.
+        self.language_hint = QLabel(self)
+        self.language_hint.setWordWrap(True)
+        self.language_hint.setProperty("role", "muted")
+        self.language_form.changed.connect(self._refresh_language_hint)
+        # The hint is about the pair (engine, language), so a provider choice moves it too.
+        self.provider_settings.changed.connect(self._refresh_language_hint)
+        self.provider_picker.provider_selected.connect(self._refresh_language_hint)
+        self.local_model_page.changed.connect(self._refresh_language_hint)
+        self._refresh_language_hint()
         language_page = self._wrapped(
-            self.language_form, self.translator.text("settings.language_title")
+            self.language_form,
+            self.translator.text("settings.language_title"),
+            note=self.language_hint,
         )
 
         self.capture_form = SettingsForm(
@@ -1545,8 +1559,12 @@ class MainWindow(QWidget):
         self.learned_panel.refresh()
         self._log.info("the player corrected the coach: %s", message)
 
-    def _wrapped(self, form: QWidget, title: str) -> QWidget:
-        """Put one form on a card, on a page that scrolls instead of growing the dialog."""
+    def _wrapped(self, form: QWidget, title: str, note: QWidget | None = None) -> QWidget:
+        """Put one form on a card, on a page that scrolls instead of growing the dialog.
+
+        ``note`` is an optional line under the form: the language page uses it for the hint
+        the contract asks for, and it stays a plain label so the same text is translated once.
+        """
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(14, 14, 14, 14)
@@ -1561,6 +1579,8 @@ class MainWindow(QWidget):
         body.addWidget(heading)
         form.setMaximumWidth(700)
         body.addWidget(form)
+        if note is not None:
+            body.addWidget(note)
         layout.addWidget(card)
         layout.addStretch(1)
         return MainWindow._scrollable(page)
@@ -1589,6 +1609,39 @@ class MainWindow(QWidget):
         for label in (self.online_warning, self.online_warning_page):
             label.setVisible(online)
             label.setText(text)
+
+    def _refresh_language_hint(self) -> None:
+        """Say that a small local model answers a Tier 2/3 language less reliably.
+
+        Two conditions, both from the configuration: the active provider is the bundled
+        engine (a cloud model of any size is not what the hint is about), and the answer
+        language resolves to a locale outside Tier 1. An empty field follows the interface
+        language, which is a shipped locale, so it never raises the hint on its own.
+        """
+        from coachhud.i18n import answer_language_tier, locale_of_language
+
+        # Read the field, not the saved value: the hint has to answer a keystroke, not wait
+        # for the dialog to be accepted.
+        answer = str(self.language_form.value_for(self._answer_language_field()) or "").strip()
+        tier = answer_language_tier(answer)
+        local = str(self.config.get("provider.id", "") or "") == MANAGED_PROVIDER
+        shown = local and tier > 1
+        if shown:
+            language = locale_of_language(answer) or answer
+            text = self.translator.text(
+                "language.local_quality",
+                language=LANGUAGE_LABELS.get(language, language),
+            )
+        else:
+            text = ""
+        self.language_hint.setVisible(shown)
+        self.language_hint.setText(text)
+
+    def _answer_language_field(self) -> Any:
+        """Return the schema field behind the answer-language box on the Language page."""
+        from coachhud.config.schema import fields_at
+
+        return next(field for field in fields_at("app") if field.name == "answer_language")
 
     def _set_badge(self, badge: QLabel, text: str, state: str) -> None:
         badge.setText(text)
@@ -2678,6 +2731,7 @@ class MainWindow(QWidget):
         # the footer switcher is the visible half of it.
         self.refresh_profiles()
         self._refresh_online_warning()
+        self._refresh_language_hint()
         self._refresh_safe_mode_note()
         self._remember_toggles()
         # A saved accelerator or interval is the one the application must use from now on:

@@ -1335,6 +1335,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Finestra agganciata</translation>
     </message>
     <message>
+        <source>language.local_quality</source>
+        <translation>Un modello locale piccolo risponde in {language} in modo meno affidabile di un modello cloud. Se i consigli perdono precisione, prova un modello più grande o una lingua che sai verificare.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versione</translation>
     </message>
