@@ -139,6 +139,11 @@ class SettingsForm(QWidget):
         self.widgets: dict[str, QWidget] = {}
 
         layout = QFormLayout(self)
+        # A label longer than the column moves above its field instead of setting the minimum
+        # width of the whole page: German and Russian labels are half again as long as the
+        # English ones, and without this the settings dialog cannot be narrowed on a laptop
+        # screen in either language.
+        layout.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         for field in self.fields:
             widget = self._build(field)
             self.widgets[field.name] = widget

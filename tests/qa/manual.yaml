@@ -1,8 +1,8 @@
-# The manual pass: the six things a machine here cannot prove.
+# The manual pass: the seven things a machine here cannot prove.
 #
-# Every other capability is proved by a test. These six need a real desktop — a real
+# Every other capability is proved by a test. These seven need a real desktop — a real
 # compositor, a real DPI, real speakers, a real screen reader — so they are recorded here
-# instead, one line each, and the session report quotes `manual: <k>/6 pass`.
+# instead, one line each, and the session report quotes `manual: <k>/7 pass`.
 #
 # `state` is one of:
 #   pass     — checked on the booted LAN host in its interactive session, and it worked
@@ -43,6 +43,8 @@ items:
     reason: "no LAN host in this session: the pass needs a real desktop, not a runner"
 
   - id: minimum_size
+    # The offscreen half is a gate now (tests/qa/test_qa_layout.py); this entry covers what
+    # a runner cannot answer: real DPI, real font metrics and the compositor.
     name: Window resize to the minimum size and back — no truncated controls, no overlapping labels
     state: pending
     checked: ""

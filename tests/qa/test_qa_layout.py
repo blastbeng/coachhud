@@ -125,8 +125,7 @@ def test_no_page_scrolls_sideways_at_the_minimum_size(windows) -> None:
     window = windows["en"]
     at_minimum(window.settings_dialog)
     scrolling = {
-        key: open_page(window, key).horizontalScrollBar().maximum()
-        for key in SECTION_KEYS
+        key: open_page(window, key).horizontalScrollBar().maximum() for key in SECTION_KEYS
     }
     assert not {key: value for key, value in scrolling.items() if value > 0}, (
         f"pages that scroll sideways at the minimum size: {scrolling} — the dialog's "

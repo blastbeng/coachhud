@@ -77,6 +77,18 @@ Each entry has one of three states:
 The session report quotes `manual: <k>/7 pass`. An item that is not `pass` stays visible as
 not `pass`: it is never quietly dropped, and no reason is invented for it.
 
+## The layout gate
+
+`minimum_size` used to be manual in full. The half of it that breaks first does not need a
+display: a minimum size smaller than what the pages ask for makes every page scroll
+sideways, and a minimum wider than the screen puts the right-hand controls out of reach.
+`tests/qa/test_qa_layout.py` renders the whole settings dialog offscreen, at its own minimum
+size, in every shipped locale, and fails when a metric says the user cannot see the
+controls — a page that scrolls sideways in the reference language, a caption or button
+narrower than the text it draws, or a dialog minimum wider than a 1024-wide laptop screen.
+What stays manual is the part a runner cannot answer: real DPI, real fonts and the
+compositor.
+
 ## Reading a run
 
 1. Open the `ci.yml` run for the commit you care about and check the per-job conclusions —

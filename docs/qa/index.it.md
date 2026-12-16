@@ -78,6 +78,18 @@ Ogni voce ha uno di tre stati:
 Il report di sessione cita `manual: <k>/7 pass`. Una voce che non è `pass` resta visibile come
 non `pass`: non viene mai tolta in silenzio, e nessun motivo viene inventato.
 
+## Il gate del layout
+
+`minimum_size` era manuale per intero. La metà che si rompe per prima non richiede un
+display: una dimensione minima più piccola di quella che le pagine chiedono fa scorrere ogni
+pagina in orizzontale, e una minima più larga dello schermo mette i controlli di destra fuori
+portata. `tests/qa/test_qa_layout.py` renderizza l'intera finestra delle impostazioni
+offscreen, alla sua dimensione minima, in ogni lingua spedita, e fallisce quando una misura
+dice che l'utente non può vedere i controlli — una pagina che scorre in orizzontale nella
+lingua di riferimento, un'etichetta o un pulsante più stretto del testo che disegna, o una
+minima più larga di uno schermo da 1024. Resta manuale la parte che un runner non può
+rispondere: DPI reale, font reali e compositor.
+
 ## Leggere un'esecuzione
 
 1. Apri la run `ci.yml` del commit che ti interessa e guarda l'esito per job — `quality`,

@@ -51,6 +51,18 @@ SECTION_KEYS: tuple[str, ...] = tuple(key for _label, keys in SECTION_GROUPS for
 
 ROLE = Qt.ItemDataRole.UserRole
 
+#: The smallest the dialog may get when its pages are narrower than this. Below the width a
+#: page asks for, the page scrolls sideways instead of showing its controls, and a minimum
+#: the content does not fit is not a minimum: it is a window that truncates itself.
+MIN_WIDTH = 760
+#: And the widest, so the dialog still fits a 1024-wide laptop screen in a language whose
+#: labels are half again as long as the English ones. Past this the page scrolls sideways,
+#: which a wide monospace editor needs anyway, instead of the window outgrowing the screen.
+MAX_WIDTH = 1000
+MIN_HEIGHT = 520
+#: Room for the page's own vertical scroll bar, which eats into the viewport it needs.
+SCROLLBAR_ALLOWANCE = 20
+
 
 class SettingsDialog(QDialog):
     """The five groups and thirteen pages of the configuration, in one modal."""
@@ -72,7 +84,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle(self.translator.text("settings.title"))
         self.setObjectName("settingsDialog")
         self.resize(1040, 760)
-        self.setMinimumSize(760, 520)
+        self.setMinimumSize(MIN_WIDTH, MIN_HEIGHT)
 
         heading = QLabel(self.translator.text("settings.title"), self)
         heading.setProperty("role", "title")
@@ -140,10 +152,46 @@ class SettingsDialog(QDialog):
         layout.addLayout(body, 1)
         layout.addLayout(footer)
 
+        self.setMinimumWidth(
+            min(
+                MAX_WIDTH,
+                max(
+                    MIN_WIDTH,
+                    self._narrowest_width(
+                        self._scrolls.values(), self.nav.width(), body.spacing(), layout
+                    ),
+                ),
+            )
+        )
+        if self.width() < self.minimumWidth():
+            # The opening size was chosen before the pages were measured; a longer locale can
+            # push the minimum past it, and the first frame is then the one that must grow.
+            self.resize(self.minimumWidth(), self.height())
+
         first = self.nav.item(1)
         self.nav.setCurrentItem(first if first is not None else self.nav.item(0))
 
     # ------------------------------------------------------------------ state
+    @staticmethod
+    def _narrowest_width(scrolls: object, nav_width: int, spacing: int, layout: QVBoxLayout) -> int:
+        """Return the width at which no page needs to scroll sideways.
+
+        Measured from the pages instead of written down once: the same page is wider in
+        German than in English, and a theme with a larger font makes it wider again, so a
+        constant would be wrong for the first locale that outgrows it.
+        """
+        margins = layout.contentsMargins()
+        sides = margins.left() + margins.right()
+        needed = max(
+            (
+                scroll.widget().minimumSizeHint().width()
+                for scroll in scrolls  # type: ignore[attr-defined]
+                if scroll.widget() is not None
+            ),
+            default=0,
+        )
+        return needed + SCROLLBAR_ALLOWANCE + nav_width + spacing + sides
+
     def current_key(self) -> str:
         """Return the section key currently shown, or an empty string."""
         item = self.nav.currentItem()
