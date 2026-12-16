@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -37,7 +38,7 @@ from coachhud.ui.form import SettingsForm
 from coachhud.ui.labels import field_key, field_label, humanised
 from coachhud.ui.main_window import MainWindow
 
-CATALOGUES = schema.__file__.replace("config/schema.py", "i18n")
+CATALOGUES = Path(schema.__file__).parent.parent / "i18n"
 
 
 @pytest.fixture(scope="module")
@@ -59,9 +60,7 @@ def window(app, tmp_path_factory):
 
 def catalogue(locale: str) -> dict[str, str]:
     """Return one shipped catalogue, read the way the app reads it."""
-    from pathlib import Path
-
-    return json.loads((Path(CATALOGUES) / f"{locale}.json").read_text(encoding="utf-8"))
+    return json.loads((CATALOGUES / f"{locale}.json").read_text(encoding="utf-8"))
 
 
 def drawn_rows(window: MainWindow) -> list[tuple[str, object, str]]:
