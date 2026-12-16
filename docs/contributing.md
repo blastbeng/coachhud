@@ -63,7 +63,9 @@ equivalent test instead of adding a near-duplicate.
   does not spawn. `tests/test_spawn.py` fails when a module bypasses the chokepoint and
   `scripts/check-hygiene.py` fails on a spawn call anywhere else.
 - Public content passes `scripts/check-hygiene.py`: no private IPs, hostnames, user paths, keys,
-  input-synthesis or process-tampering symbols, no elevation request.
+  input-synthesis or process-tampering symbols, no elevation request — and no committed model
+  weight (`*.gguf`, `*.part`), no llama.cpp binary, no build or gate artefact (`artifacts/`,
+  `dist/`, `site/`) and not one frame of `replay-corpus/`, which is third-party footage.
 - Every script answers with one of three exit codes: `0` pass / due, `3` pending / skipped / not
   due with the reason on stderr, `1` everything else, a mistyped flag included. `argparse` would
   answer `2` on its own; `coachhud/cli.py` remaps it, and `tests/test_exit_codes.py` fails when a

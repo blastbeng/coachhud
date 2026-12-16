@@ -37,6 +37,14 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Model weights and downloaded llama.cpp binaries live in the user data directory,
+# never in the repo; these entries are the safety net for a stray copy in the tree.
+models/
+*.gguf
+*.part
+llama-server
+llama-server.exe
+
 # Gate and visual-test artefacts (never published)
 artifacts/
 

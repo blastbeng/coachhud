@@ -6,7 +6,8 @@ Scans every tracked (or would-be-tracked) file and fails on:
 * private IPv4/IPv6 addresses, internal-only hostnames, absolute home paths;
 * credential-shaped strings (provider keys, GitHub/GitLab/AWS/Slack tokens,
   private-key blocks) and literal assignments of secrets;
-* forbidden files that must never be committed;
+* forbidden files that must never be committed, including model weights, partial
+  downloads, build artefacts and the third-party footage of ``replay-corpus/``;
 * input-synthesis and process-tampering symbols, network interception tools and
   any elevation request — the parts of the fair-play contract that can be checked
   mechanically.
@@ -59,7 +60,15 @@ FORBIDDEN_DIR_PREFIXES = (
     "dist/",
     "site/",
     "logs/",
+    "artifacts/",
+    "models/",
+    # Third-party gameplay footage: local test data, never published, never attached.
+    "replay-corpus/",
 )
+
+# Model weights and their partial downloads are large, licensed and never ours to
+# publish; a ``.gguf`` in the tree is a forbidden artefact whatever its folder.
+FORBIDDEN_SUFFIXES = (".gguf", ".part")
 
 # A hostname token must not be preceded by a path separator: "~/.local/share" is a
 # legitimate XDG directory, "workstation.local" is not something we publish.
@@ -298,6 +307,10 @@ def check_path(rel: str) -> list[str]:
     name = rel.rsplit("/", 1)[-1]
     if name in FORBIDDEN_FILES:
         return [f"forbidden file {name}"]
+    lowered = name.lower()
+    for suffix in FORBIDDEN_SUFFIXES:
+        if lowered.endswith(suffix):
+            return [f"forbidden model artefact {suffix}"]
     for prefix in FORBIDDEN_DIR_PREFIXES:
         if rel.startswith(prefix):
             return [f"forbidden directory {prefix}"]

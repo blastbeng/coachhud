@@ -172,10 +172,26 @@ def test_a_process_spawn_is_only_allowed_in_the_chokepoint(gate) -> None:
         "config.local.toml",
         "memory.db",
         ".venv/lib/python3.12/site-packages/x.py",
+        # The corpus is third-party gameplay: no frame of it is ever published.
+        "replay-corpus/rpg/dialogue-quest/frames/0001.png",
+        "replay-corpus/rpg/dialogue-quest/meta.json",
+        # Model weights and their partial downloads are never committed either.
+        "Ornith-1.5-9B-Q4_K_M.gguf",
+        "models/Ornith-1.5-9B-Q4_K_M.gguf",
+        "models/Ornith-1.5-9B-Q4_K_M.gguf.part",
+        "artifacts/capture-probe/frame.png",
     ],
 )
 def test_forbidden_paths_are_flagged(gate, rel: str) -> None:
     assert gate.check_path(rel)
+
+
+def test_the_ignore_file_covers_weights_artefacts_and_footage() -> None:
+    """The gate catches a stray file; `.gitignore` is what keeps it out of `git add`."""
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    entries = {line.strip() for line in ignored if line.strip() and not line.startswith("#")}
+    for pattern in ("models/", "*.gguf", "*.part", "artifacts/", "replay-corpus/"):
+        assert pattern in entries, f".gitignore no longer ignores {pattern}"
 
 
 def test_repository_is_clean() -> None:

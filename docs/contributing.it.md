@@ -65,7 +65,9 @@ test equivalente esistente invece di aggiungerne uno quasi duplicato.
   chokepoint e `scripts/check-hygiene.py` fallisce su una chiamata di spawn altrove.
 - Il contenuto pubblico passa `scripts/check-hygiene.py`: niente IP privati, hostname, percorsi
   utente, chiavi, simboli di sintesi input o manomissione di processi, nessuna richiesta di
-  elevazione.
+  elevazione — e nessun peso di modello committato (`*.gguf`, `*.part`), nessun binario di
+  llama.cpp, nessun artefatto di build o dei gate (`artifacts/`, `dist/`, `site/`) e nemmeno un
+  frame di `replay-corpus/`, che è footage di terzi.
 - Ogni script risponde con uno di tre codici di uscita: `0` pass / dovuto, `3` in attesa / saltato /
   non dovuto con il motivo su stderr, `1` tutto il resto, un flag sbagliato compreso. `argparse`
   risponderebbe `2` per conto suo; `coachhud/cli.py` lo rimappa e `tests/test_exit_codes.py`
