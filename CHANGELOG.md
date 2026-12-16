@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   code that did not exist. `coachhud/triggers/tracker.py` reduces each frame to a 24×24 grid of mean
   colours, marks the cells that moved, clusters them into regions and matches a region to the
   previous tick by centroid distance; a track survives 20 s without a match, earns a learned fact
-  only after three matched ticks, and at most three of them ride in `{{observation}}` as identity and
-  geometry, never as a name. The policy carries them into the observation block and the controller
+  only after three matched ticks and six seconds in view (a muzzle flash is not an object), one
+  sitting promotes at most 24 regions, and at most three of them ride in `{{observation}}` as
+  identity and geometry, never as a name. The policy carries them into the observation block and the controller
   turns a persistent one into a session fact whose source is `observed-by-app`. Proven by
   `tests/test_coach_tracker.py` (15 tests) and inventoried as `learning.tracker_identity`.
 
