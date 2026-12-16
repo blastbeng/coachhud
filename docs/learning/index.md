@@ -92,6 +92,12 @@ where input is allowed:
 Correcting costs a sentence and never a pause: the coach keeps reading the screen while you type,
 and a contradicted advice is suppressed from the next tick.
 
+`Ignore this advice` is a learned fact, not a cooldown. The row you judged prints `corrected`, and
+the pipeline reads that fact before it delivers: the same sentence is suppressed in this game even
+after the dedupe fingerprint has expired, so the coach stops arguing instead of waiting out a timer.
+Forgetting the fact in the Learned panel brings the advice back; with learning off, the rejection is
+stored but nothing consults it, and the panel says so.
+
 Every advisory carries a short id — the fingerprint the coaching loop already uses to suppress
 repeats, the same `#<id>` the prompt shows in `{{advice_history}}`. The history row prints it, the
 request log records it as `advice_id`, and the fact stores it as evidence (`advice #3f9a1c2b`), so

@@ -503,6 +503,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Nenhuma resposta corresponde a essa busca.</translation>
     </message>
     <message>
+        <source>history.row_corrected</source>
+        <translation>corrigido</translation>
+    </message>
+    <message>
         <source>history.search_placeholder</source>
         <translation>Pesquisar na pergunta, na resposta ou no jogo</translation>
     </message>

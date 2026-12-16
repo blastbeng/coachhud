@@ -503,6 +503,10 @@ Tool state: {notes}</translation>
         <translation>No answer matches that search.</translation>
     </message>
     <message>
+        <source>history.row_corrected</source>
+        <translation>corrected</translation>
+    </message>
+    <message>
         <source>history.search_placeholder</source>
         <translation>Search the question, the answer or the game</translation>
     </message>

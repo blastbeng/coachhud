@@ -503,6 +503,10 @@
         <translation>Ни один ответ не подходит под этот запрос.</translation>
     </message>
     <message>
+        <source>history.row_corrected</source>
+        <translation>исправлено</translation>
+    </message>
+    <message>
         <source>history.search_placeholder</source>
         <translation>Искать в вопросе, ответе или игре</translation>
     </message>

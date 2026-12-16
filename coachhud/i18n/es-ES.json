@@ -122,6 +122,7 @@
   "history.hint": "Cada respuesta se guarda en este equipo como texto plano, nunca como captura de pantalla. Búscala aquí, copia una o exporta el archivo completo.",
   "history.mode_ask": "Tu pregunta",
   "history.mode_coach": "Consejo del coach",
+  "history.row_corrected": "corregido",
   "history.no_match": "Ninguna respuesta coincide con esa búsqueda.",
   "history.search_placeholder": "Buscar en la pregunta, la respuesta o el juego",
   "history.select_hint": "Selecciona una respuesta a la izquierda para leerla aquí.",

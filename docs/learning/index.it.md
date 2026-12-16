@@ -99,6 +99,13 @@ evidenza è il timestamp e il testo.
 Correggere costa una frase e mai una pausa: il coach continua a leggere lo schermo mentre scrivi,
 e un consiglio contraddetto viene soppresso dal tick successivo.
 
+`Ignora questo consiglio` è un fatto appreso, non un semplice raffreddamento. La riga che hai
+giudicato mostra `corretto`, e la pipeline legge quel fatto prima di consegnare: la stessa frase
+viene soppressa in questo gioco anche dopo la scadenza dell'impronta di deduplica, così il coach
+smette di insistere invece di aspettare un timer. Dimenticare il fatto nel pannello Appreso riporta
+il consiglio; con l'apprendimento spento il rifiuto viene salvato ma nessuno lo consulta, e il
+pannello lo dice.
+
 ## Impostazioni
 
 | Chiave | Default | Cosa fa |

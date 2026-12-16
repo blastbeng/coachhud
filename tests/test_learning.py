@@ -176,6 +176,56 @@ def test_advice_about_another_subject_is_not_suppressed(tmp_path) -> None:
     facts.close()
 
 
+def test_a_rejected_advice_is_suppressed_after_the_fingerprint_ttl(tmp_path) -> None:
+    """The player said this advice is wrong: it is not repeated, however old the rejection."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    advice = "Push the lane first, then recall to the fountain."
+    facts.learn(facts.rejection_key(advice), advice[:120], scope=SCOPE_GAME, weight=1.5)
+    facts.close()
+
+    # A brand new session in the same game: the dedupe fingerprint is long gone.
+    provider = ScriptedProvider(advice)
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+
+    assert outcome.suppressed is True
+    assert any("marked this advice wrong" in note for note in outcome.notes)
+    assert any(outcome.notes)
+    assert outcome.memory.state == "off"
+
+
+def test_advice_that_was_not_rejected_is_still_delivered(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.learn(
+        facts.rejection_key("Push the lane first, then recall."),
+        "Push the lane first, then recall.",
+        scope=SCOPE_GAME,
+    )
+    facts.close()
+    provider = ScriptedProvider("Hold the high ground and wait for the second wave.")
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert outcome.suppressed is False
+    assert not any("marked this advice wrong" in note for note in outcome.notes)
+
+
+def test_learning_off_rejects_nothing(tmp_path) -> None:
+    """A disabled learning store is not a silent mute: the advice is still delivered."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    advice = "Push the lane first, then recall to the fountain."
+    facts.learn(facts.rejection_key(advice), advice[:120], scope=SCOPE_GAME)
+    facts.close()
+    config.set("learning.enabled", False)
+    config.require_valid()
+    provider = ScriptedProvider(advice)
+    pipeline = make_pipeline(config, provider)
+    outcome = coach_tick(pipeline, provider)
+    assert outcome.suppressed is False
+
+
 def test_a_neutral_fact_is_not_enemy_and_an_unknown_one_never_triggers_it(tmp_path) -> None:
     config = make_config(tmp_path)
     facts = FactStore(config)

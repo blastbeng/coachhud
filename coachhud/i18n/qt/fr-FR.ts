@@ -503,6 +503,10 @@
         <translation>Aucune réponse ne correspond à cette recherche.</translation>
     </message>
     <message>
+        <source>history.row_corrected</source>
+        <translation>corrigé</translation>
+    </message>
+    <message>
         <source>history.search_placeholder</source>
         <translation>Chercher dans la question, la réponse ou le jeu</translation>
     </message>

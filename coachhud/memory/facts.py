@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from coachhud.config import Config
-from coachhud.memory.base import age_label, normalise_text
+from coachhud.memory.base import age_label, content_hash, normalise_text
 from coachhud.memory.store import PROCESS_SESSION_ID, slug_of
 from coachhud.security.redaction import redact
 
@@ -54,6 +54,11 @@ SOURCES = (SOURCE_USER, SOURCE_OBSERVED)
 OWNERSHIPS = ("mine", "enemy", "neutral", "unknown")
 
 OWNERSHIP_KEY = "entity.ownership"
+
+#: Prefix of the fact recording that the player marked one piece of advice wrong. The
+#: key carries the advice's content hash, which is what the history panel writes, so the
+#: coach can find the rejection again from the advice text alone.
+REJECTED_PREFIX = "advice.rejected"
 
 #: Words that turn a mention of a known-friendly subject into a contradiction.
 HOSTILE_WORDS = ("enemy", "enemies", "hostile", "kill", "attack", "attackable", "aggressive")
@@ -518,6 +523,26 @@ class FactStore:
                 found.append(fact)
         return found
 
+    def rejection_key(self, text: str) -> str:
+        """Return the key a rejected advice is stored under: its normalised content hash."""
+        return f"{REJECTED_PREFIX}:{content_hash(text)[:8]}"
+
+    def rejected(self, text: str) -> Fact | None:
+        """Return the fact that says the player marked this advice wrong, if there is one.
+
+        A rejection is a fact, not a cooldown: it is written by the history panel with the
+        player's own click, it outlives ``triggers.fingerprint_ttl_s`` and it survives the
+        session that produced it, so the same sentence is never argued again until the
+        player forgets it. The game scope wins over the session scope, like every other
+        fact, and a disabled learning store rejects nothing.
+        """
+        if not self.enabled():
+            return None
+        cleaned = normalise_text(text)
+        if not cleaned:
+            return None
+        return self.lookup(self.rejection_key(cleaned))
+
     # ----------------------------------------------------------------- removal
     def forget(self, fact_id: str | None = None, *, scope: str | None = None) -> int:
         """Forget one fact, one scope or everything; return how many went away."""
@@ -643,6 +668,7 @@ __all__ = [
     "FACT_TEXT_CAP",
     "OWNERSHIPS",
     "OWNERSHIP_KEY",
+    "REJECTED_PREFIX",
     "SCOPES",
     "SCOPE_GAME",
     "SCOPE_SESSION",

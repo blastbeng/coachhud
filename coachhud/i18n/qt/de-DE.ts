@@ -503,6 +503,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Keine Antwort passt zu dieser Suche.</translation>
     </message>
     <message>
+        <source>history.row_corrected</source>
+        <translation>korrigiert</translation>
+    </message>
+    <message>
         <source>history.search_placeholder</source>
         <translation>Frage, Antwort oder Spiel durchsuchen</translation>
     </message>
