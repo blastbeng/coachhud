@@ -2292,6 +2292,11 @@ class MainWindow(QWidget):
             clock=self._trigger_clock,
             threaded=self._trigger_threaded,
             probe=self.coach_probe,
+            # A region the tracker kept in view becomes an `observed-by-app` fact through
+            # the pipeline's own store: the loop hands it over, it never writes learning.
+            observer=lambda key, value, evidence="": self._pipeline_for().note_observed(
+                key, value, evidence=evidence
+            ),
         )
         self._log.info("triggers: %s", self.trigger.start())
         # A pause belongs to the profile it was made on and survives a restart: the

@@ -157,11 +157,16 @@ class AskCoordinator:
         attached: Callable[[], bool],
         min_interval_s: float = 2.0,
         clock: Callable[[], float] = time.monotonic,
+        observer: Callable[..., Any] | None = None,
     ) -> None:
         self._ask = ask
         self._attached = attached
         self._min_interval = max(0.0, float(min_interval_s))
         self._clock = clock
+        #: Where a fact the tracker established is handed over: the pipeline's own store.
+        #: The loop never writes learning itself, so a bare test or a replay without a
+        #: store simply records nothing.
+        self._observer = observer
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._last_ask = 0.0
@@ -223,6 +228,23 @@ class AskCoordinator:
         with self._lock:
             seen, self._seen = self._seen, None
             return seen
+
+    def note_observed(self, key: str, value: str, *, evidence: str = "") -> bool:
+        """Hand a fact the tracker established to the learned store; True when it went out.
+
+        The loop owns the tracker and the pipeline owns the fact store, and this is the one
+        place they meet: a region that kept its identity across ticks becomes an
+        ``observed-by-app`` fact. Without an observer — a bare test, a replay with no store —
+        nothing is recorded and nothing raises, because learning never blocks advice.
+        """
+        observer = self._observer
+        if observer is None:
+            return False
+        try:
+            observer(key, value, evidence=evidence)
+        except Exception:  # a fact store that cannot write is a warning, never a pause
+            return False
+        return True
 
     def request(self, question: str = "", source: str = SOURCE_BUTTON, **options: Any) -> AskResult:
         """Ask the model now, or say why the request was refused.
@@ -670,19 +692,15 @@ class ContinuousMode:
 
         This is the ``observed-by-app`` source of the LEARNING clause: identity and
         geometry across frames, never a label a screenshot suggested. The pipeline owns the
-        fact store, so the loop asks it to record — and a store that cannot write is a
-        warning, never a reason to stop coaching.
+        fact store, so the loop hands the fact to the coordinator — and a store that cannot
+        write is a warning, never a reason to stop coaching.
         """
         if self.policy is None:
             return
-        note = getattr(self.coordinator, "note_observed", None)
-        if note is None:
-            return
         for track in self.policy.promotable_tracks(now):
-            try:
-                note(fact_key(track), fact_value(track), evidence=fact_evidence(track))
-            except Exception:  # learning never blocks advice
-                continue
+            self.coordinator.note_observed(
+                fact_key(track), fact_value(track), evidence=fact_evidence(track)
+            )
 
     def _handle_error(self, error: str) -> None:
         """Turn a provider failure into a typed pause with backoff, or stop if asked to."""
@@ -737,6 +755,7 @@ class TriggerController:
         probe: Callable[[], Frame | None] | None = None,
         stop_voice: Callable[[], Any] | None = None,
         stop_hotkey_backend: HotkeyBackend | None = None,
+        observer: Callable[..., Any] | None = None,
     ) -> None:
         self.config = config
         # Safe by default: with no injected probe, only an explicitly attached
@@ -747,6 +766,9 @@ class TriggerController:
             attached=self.attached,
             min_interval_s=float(config.get("coach.ask_min_interval_s", 2.0)),
             clock=clock,
+            # Learning needs a store, and the store belongs to the pipeline: the window and
+            # the replay hand theirs over, and a controller without one learns in memory only.
+            observer=observer,
         )
         self.policy = CoachingPolicy.from_config(config, clock=clock) if probe is not None else None
         self.continuous = ContinuousMode(
