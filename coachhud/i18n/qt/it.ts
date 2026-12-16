@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Annullata — la richiesta è stata interrotta, quindi non è stato consegnato nulla.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>Una correzione da qui si lega all'ultimo consiglio del coach: nomina le entità, di' una volta di chi sono, e non discuterà più. I consigli più vecchi si correggono nella cronologia.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 Stato degli strumenti: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Interrompi</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Ferma la richiesta in corso. Nulla di ciò che produce viene mostrato, letto o ricordato.</translation>
     </message>
     <message>
         <source>ask.tools</source>

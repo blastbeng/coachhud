@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Abgebrochen — die Anfrage wurde angehalten, es wurde nichts ausgegeben.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>Eine Korrektur von hier gilt für den neuesten Hinweis des Coaches: Benenne die Einheiten, sage einmal, wem sie gehören, und er widerspricht nicht mehr. Ältere Hinweise korrigierst du im Verlauf.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 Werkzeugstatus: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Die laufende Anfrage anhalten. Nichts davon wird angezeigt, gesprochen oder gespeichert.</translation>
     </message>
     <message>
         <source>ask.tools</source>

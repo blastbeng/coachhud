@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Cancelada — la petición se detuvo, así que no se entregó nada.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>Una corrección desde aquí se aplica al último consejo del coach: nombra las entidades, di una vez de quién son y no volverá a discutirlo. Los consejos anteriores se corrigen en el historial.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 Estado de las herramientas: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Detener la petición en curso. Nada de lo que produce se muestra, se lee ni se recuerda.</translation>
     </message>
     <message>
         <source>ask.tools</source>

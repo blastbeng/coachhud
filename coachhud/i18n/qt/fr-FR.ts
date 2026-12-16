@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Annulée — la requête a été arrêtée, rien n'a été délivré.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>Une correction faite ici s'applique au dernier conseil du coach : nommez les entités, dites une fois à qui elles sont, et il ne discutera plus. Les conseils plus anciens se corrigent dans l'historique.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 État des outils: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Arrêter la requête en cours. Rien de ce qu'elle produit n'est affiché, lu ou mémorisé.</translation>
     </message>
     <message>
         <source>ask.tools</source>

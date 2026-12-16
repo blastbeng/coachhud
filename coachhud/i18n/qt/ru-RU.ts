@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Отменено — запрос остановлен, поэтому ничего не было доставлено.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>Правка отсюда относится к последнему совету тренера: назовите объекты, один раз скажите, чьи они, и он больше не будет спорить. Более старые советы правятся в истории.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 Состояние инструментов: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Остановить выполняющийся запрос. Ничего из полученного не показывается, не произносится и не запоминается.</translation>
     </message>
     <message>
         <source>ask.tools</source>

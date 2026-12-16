@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Cancelada — a solicitação foi parada, então nada foi entregue.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>Uma correção daqui vale para o conselho mais recente do coach: nomeie as entidades, diga uma vez de quem são, e ele não vai discutir de novo. Conselhos mais antigos são corrigidos no histórico.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 Estado das ferramentas: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Parar a solicitação em andamento. Nada do que ela produz é exibido, falado ou lembrado.</translation>
     </message>
     <message>
         <source>ask.tools</source>

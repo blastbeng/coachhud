@@ -118,6 +118,10 @@
         <translation>CoachHUD</translation>
     </message>
     <message>
+        <source>ask.cancelled</source>
+        <translation>Cancelled — the request was stopped, so nothing was delivered.</translation>
+    </message>
+    <message>
         <source>ask.correction_hint</source>
         <translation>A correction from here binds to the newest advice the coach pushed: name the entities, say once whose they are, and it will not argue again. Older advice is corrected in the history.</translation>
     </message>
@@ -173,6 +177,14 @@
         <source>ask.status_notes</source>
         <translation>{detail}
 Tool state: {notes}</translation>
+    </message>
+    <message>
+        <source>ask.stop</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>ask.stop_hint</source>
+        <translation>Stop the request in flight. Nothing it produces is shown, spoken or remembered.</translation>
     </message>
     <message>
         <source>ask.tools</source>
