@@ -55,9 +55,17 @@ archive that was really downloaded, so a Vulkan download can never land in a dir
 `…-cpu`.
 
 **The device.** Enumeration is read-only and never touches a game process: `/sys/class/drm`
-on Linux (name, total and free VRAM from `mem_info_vram_*`) and `nvidia-smi` on
-Windows. `llamacpp.device_policy = auto` picks the card with the most free VRAM that is
-**not** the primary display adapter and prints why; `manual` uses
+on Linux (name, total and free VRAM from `mem_info_vram_*`) and, on Windows, DXGI through
+`ctypes` for the adapter list (name, PCI vendor, dedicated VRAM) merged with `nvidia-smi`
+for the free figure. DXGI is what makes an AMD card and an Intel iGPU exist at all — it is
+why an AMD-only machine is offered the Vulkan build instead of the CPU one — and the vendor
+comes from the PCI ID (`VEN_10DE`, `VEN_1002`, `VEN_8086`), never from the adapter name,
+which an OEM or a localisation can rewrite. `nvidia-smi` answers the question DXGI cannot
+("how much is free right now") and it answers it for NVIDIA alone, so a card whose free VRAM
+nobody reports is listed with its capacity and an explicit "free VRAM unknown" — never with
+a zero, which would read as "this card is full". `llamacpp.device_policy = auto` picks the
+card with the most VRAM it can use that is **not** the primary display adapter and prints
+why; `manual` uses
 `llamacpp.device_index`; `split` spreads the layers with `llamacpp.tensor_split`. A
 machine with no GPU is not an error: the choice is "CPU only" and the server starts
 anyway.

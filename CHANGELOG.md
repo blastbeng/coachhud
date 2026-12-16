@@ -23,6 +23,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `{{observation}}` and in `{{recent}}`, and a model that forgets the line gets a window that says
   so instead of inventing a reading. Closes #66 and the visible-text clause of *Continuous
   coaching*.
+- **Windows sees the GPU it is actually running on, AMD and Intel included.** Device enumeration on
+  Windows read `nvidia-smi`, which only exists where an NVIDIA driver does: a Radeon or an iGPU was
+  invisible, the report said "no GPU detected", and the backend table offered the CPU build on a
+  machine with a Radeon RX 7800 XT in it. The list now comes from DXGI through `ctypes`
+  (`CreateDXGIFactory1` → `EnumAdapters1` → `GetDesc1`, read-only and unelevated) and `nvidia-smi`
+  stays as the source for *free* VRAM, which DXGI does not publish and which only NVIDIA reports: the
+  two are merged, so a mixed machine lists both cards and recommends `cuda`. The vendor token comes
+  from the PCI ID, not from the adapter name, so an OEM or localised string cannot break the lookup.
+  A card whose free VRAM nobody reports is listed with its capacity and an explicit "free VRAM
+  unknown" instead of a zero — a zero read as "full" and excluded every model on an AMD machine — and
+  the report says which number came from where. Closes #60 and the enumeration clause of *Bundled
+  llama.cpp / Hardware policy*.
 
 ## [1.29.0] - 2026-12-16
 

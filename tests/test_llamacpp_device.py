@@ -274,3 +274,154 @@ def test_the_preset_never_shortens_a_name_the_entry_asked_for_itself() -> None:
 
     entry = ModelEntry(id="mine")
     assert COEXISTENCE.apply(entry).id == "mine"
+
+
+# ------------------------------------------- Windows: DXGI next to nvidia-smi
+DXGI_NVIDIA_AND_AMD = (
+    {
+        "name": "NVIDIA GeForce RTX 4070",
+        "vendor_id": 0x10DE,
+        "device_id": 0x2786,
+        "total_mb": 12282,
+        "luid": "00000000:0000abcd",
+    },
+    {
+        "name": "AMD Radeon(TM) Graphics",
+        "vendor_id": 0x1002,
+        "device_id": 0x164E,
+        "total_mb": 512,
+        "luid": "00000000:0000ef01",
+    },
+)
+
+
+def test_a_dxgi_row_becomes_an_adapter_whose_vendor_is_its_pci_id() -> None:
+    from coachhud.llamacpp.device import parse_dxgi
+
+    adapters = parse_dxgi(DXGI_NVIDIA_AND_AMD)
+    assert [adapter.vendor for adapter in adapters] == ["nvidia", "amd"]
+    assert adapters[0].name == "NVIDIA GeForce RTX 4070"
+    assert (adapters[0].total_mb, adapters[0].luid) == (12282, "00000000:0000abcd")
+
+
+def test_a_dxgi_row_with_no_name_and_no_vendor_is_dropped_not_named_gpu() -> None:
+    from coachhud.llamacpp.device import parse_dxgi
+
+    adapters = parse_dxgi(
+        [
+            {"name": "   ", "vendor_id": 0},
+            {"name": "", "vendor_id": 0x8086, "total_mb": 128},
+        ]
+    )
+    assert [adapter.vendor for adapter in adapters] == ["intel"]
+    assert adapters[0].name == "GPU 8086:0000"
+
+
+def test_the_nvidia_card_takes_its_free_vram_from_nvidia_smi() -> None:
+    from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi
+
+    report = merge_windows_devices(
+        parse_dxgi(DXGI_NVIDIA_AND_AMD), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
+    )
+    nvidia = report.devices[0]
+    assert (nvidia.free_mb, nvidia.free_known, nvidia.usable_mb) == (11900, True, 11900)
+
+
+def test_a_card_whose_free_vram_nobody_knows_is_shown_with_its_capacity_and_says_so() -> None:
+    from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi
+
+    report = merge_windows_devices(
+        parse_dxgi(DXGI_NVIDIA_AND_AMD), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
+    )
+    amd = report.devices[1]
+    assert amd.free_known is False
+    assert amd.usable_mb == amd.total_mb
+    assert "free VRAM unknown" in amd.describe()
+    assert "free VRAM unknown for AMD Radeon(TM) Graphics" in report.describe()
+
+
+def test_an_unknown_free_figure_is_not_read_as_a_full_card() -> None:
+    """The bug this guards: a missing free figure became ``0`` and excluded every model."""
+    radeon = Device(
+        index=0,
+        name="Radeon RX 7800 XT",
+        total_mb=16384,
+        free_mb=0,
+        backend="amd",
+        free_known=False,
+    )
+    assert radeon.used_mb == 0
+    assert budget_mb(radeon, 2048) == 16384 - 2048
+    assert fits(12000, radeon, 2048) is True
+
+
+def test_auto_ranks_by_the_number_it_can_use_not_by_a_missing_zero() -> None:
+    devices = (
+        Device(
+            index=0, name="iGPU", total_mb=512, free_mb=256, backend="intel", primary_display=True
+        ),
+        Device(index=1, name="RTX 3060", total_mb=12288, free_mb=9000, backend="nvidia"),
+        Device(
+            index=2, name="RX 7800 XT", total_mb=16384, free_mb=0, backend="amd", free_known=False
+        ),
+    )
+    assert choose_device(devices, "auto").indices == (2,)
+    weights = split_weights(devices)
+    assert weights[2] > weights[1]
+
+
+def test_a_mixed_windows_machine_recommends_cuda_and_lists_both_cards() -> None:
+    from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi, recommended_backend
+
+    report = merge_windows_devices(
+        parse_dxgi(DXGI_NVIDIA_AND_AMD), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
+    )
+    assert len(report.devices) == 2
+    assert recommended_backend(report, system="win32") == "cuda"
+
+
+def test_an_amd_only_windows_machine_recommends_vulkan() -> None:
+    from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi, recommended_backend
+
+    adapters = parse_dxgi([{"name": "Radeon RX 7800 XT", "vendor_id": 0x1002, "total_mb": 16384}])
+    assert recommended_backend(merge_windows_devices(adapters), system="win32") == "vulkan"
+
+
+def test_windows_without_dxgi_still_reads_nvidia_smi_and_says_which_answered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from coachhud.llamacpp import device as device_module
+
+    monkeypatch.setattr(device_module, "read_dxgi_adapters", lambda: ())
+    monkeypatch.setattr(
+        device_module,
+        "_nvidia_smi_devices",
+        lambda: DevicesReport(devices=parse_nvidia_smi(NVIDIA_ONE)),
+    )
+    report = device_module.enumerate_devices(platform="win32")
+    assert [device.name for device in report.devices] == ["NVIDIA GeForce RTX 3060"]
+    assert any("nvidia-smi" in note for note in report.notes)
+
+
+def test_a_windows_machine_with_no_source_at_all_still_works_on_the_cpu(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from coachhud.llamacpp import device as device_module
+
+    monkeypatch.setattr(device_module, "read_dxgi_adapters", lambda: ())
+    monkeypatch.setattr(
+        device_module,
+        "_nvidia_smi_devices",
+        lambda: DevicesReport(notes=("nvidia-smi is not installed",)),
+    )
+    report = device_module.enumerate_devices(platform="win32")
+    assert report.devices == ()
+    assert "CPU" in report.describe()
+
+
+def test_dxgi_saying_nothing_is_a_note_not_a_crash() -> None:
+    from coachhud.llamacpp.device import merge_windows_devices
+
+    report = merge_windows_devices(())
+    assert report.devices == ()
+    assert "DXGI reported no display adapter" in report.describe()
