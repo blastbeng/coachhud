@@ -17,8 +17,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from coachhud.capture.base import Frame
 from coachhud.config import Config, load
 from coachhud.memory.facts import SCOPE_SESSION, SOURCE_OBSERVED, FactStore
+from coachhud.triggers import AskCoordinator, ContinuousMode
 from coachhud.triggers.policy import CoachingPolicy
 from coachhud.triggers.tracker import (
     FrameTracker,
@@ -247,3 +249,84 @@ def test_session_persistence_stays_off_for_what_the_tracker_saw(tmp_path) -> Non
     store.close()
     # A session leaves no trace unless the player asked for it.
     assert FactStore(config).facts(scope=SCOPE_SESSION) == []
+
+
+# -- the loop and the store --------------------------------------------------
+
+
+class SteppingClock:
+    """A clock the test advances, so the loop's cadence is deterministic."""
+
+    def __init__(self, start: float = 0.0) -> None:
+        self.now = start
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+def test_a_region_the_tracker_kept_comes_out_of_the_loop_as_a_fact(tmp_path: Path) -> None:
+    """The loop promotes the track; the fact lands in the store the pipeline owns.
+
+    ``observed-by-app`` is a fact the *loop* produces, and the pipeline is what can write it,
+    so the seam between the two is the coordinator. This drives the real loop over a scripted
+    sequence and asserts on the store, which is the same path the window and the replay use.
+    """
+    config = make_config(tmp_path)
+    store = FactStore(config)
+    clock = SteppingClock()
+    coordinator = AskCoordinator(
+        lambda question, **options: "hold the centre",
+        attached=lambda: True,
+        min_interval_s=0.0,
+        clock=clock,
+        observer=lambda key, value, evidence="": store.observe(key, value, evidence=evidence),
+    )
+    detector = CoachingPolicy(
+        warmup_frames=0,
+        min_gap_s=0.0,
+        clock=clock,
+        tracker=FrameTracker(promote_hits=2, promote_after_s=0.0),
+    )
+    steps = iter(range(8))
+    mode = ContinuousMode(
+        coordinator,
+        interval_s=4,
+        clock=clock,
+        threaded=False,
+        probe=lambda: Frame(image=moving(next(steps)), source="fake"),
+        policy=detector,
+    )
+    mode.start()
+    for _ in range(5):
+        clock.advance(4)
+        mode.tick()
+    assert coordinator.wait_idle(5.0)
+    mode.stop()
+
+    facts = store.facts(scope=SCOPE_SESSION)
+    assert [fact.key for fact in facts] == ["entity.tracked:1"], "one region, one fact"
+    assert facts[0].source == SOURCE_OBSERVED
+    assert "same region" in facts[0].value
+    assert "frames" in facts[0].evidence
+    store.close()
+
+
+def test_a_coordinator_without_a_store_drops_the_fact_instead_of_raising() -> None:
+    """A bare loop — a unit test, a replay with no store — has nothing to learn into."""
+    coordinator = AskCoordinator(lambda question, **options: "ok", attached=lambda: True)
+    assert coordinator.note_observed("entity.tracked:1", "the centre") is False
+
+
+def test_a_store_that_cannot_write_never_stops_the_loop() -> None:
+    """Learning never blocks advice: a failing fact store is a warning, not a pause."""
+
+    def broken(key: str, value: str, *, evidence: str = "") -> object:
+        raise RuntimeError("the fact store is locked")
+
+    coordinator = AskCoordinator(
+        lambda question, **options: "ok", attached=lambda: True, observer=broken
+    )
+    assert coordinator.note_observed("entity.tracked:1", "the centre") is False

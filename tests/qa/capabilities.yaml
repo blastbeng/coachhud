@@ -626,6 +626,9 @@
     - tests/test_coach_tracker.py::test_only_a_region_that_persisted_earns_a_fact_and_only_once
     - tests/test_coach_tracker.py::test_the_policy_carries_the_tracked_regions_into_the_observation
     - tests/test_coach_tracker.py::test_a_persistent_track_becomes_a_session_fact_the_prompt_can_carry
+    - tests/test_coach_tracker.py::test_a_region_the_tracker_kept_comes_out_of_the_loop_as_a_fact
+    - tests/test_coach_tracker.py::test_a_coordinator_without_a_store_drops_the_fact_instead_of_raising
+    - tests/test_coach_tracker.py::test_a_store_that_cannot_write_never_stops_the_loop
 
 - id: learning.correction
   name: A correction outranks a fresh guess; a contradicting advice is suppressed, unknown is not enemy

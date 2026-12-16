@@ -20,9 +20,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sitting promotes at most 24 regions, and at most three of them ride in `{{observation}}` as
   identity and geometry, never as a name. The policy carries them into the observation block and the controller
   turns a persistent one into a session fact whose source is `observed-by-app`. Proven by
-  `tests/test_coach_tracker.py` (15 tests) and inventoried as `learning.tracker_identity`.
+  `tests/test_coach_tracker.py` (20 tests) and inventoried as `learning.tracker_identity`.
 
 ### Fixed
+
+- **The tracker's facts never reached the learned store in the app or in `--replay`.** The loop
+  promoted a region that kept its identity and handed the fact to its coordinator, but the
+  coordinator the window and the replay build is `AskCoordinator`, which had no such method: the
+  hand-over went through a `getattr` default and every `observed-by-app` fact was dropped without a
+  word, so the store only ever held the player's corrections. The LEARNING clause asks for the
+  tracker's identity to become structural knowledge and for a fact store that cannot write to be a
+  warning rather than a pause, so `AskCoordinator` now carries an optional `observer` — the
+  pipeline's own `note_observed`, which reaches the store — the window and the replay hand theirs
+  over, and a missing or failing observer answers `False` instead of raising into the loop. Proved
+  by
+  `tests/test_coach_tracker.py::test_a_region_the_tracker_kept_comes_out_of_the_loop_as_a_fact`,
+  `…::test_a_coordinator_without_a_store_drops_the_fact_instead_of_raising` and
+  `…::test_a_store_that_cannot_write_never_stops_the_loop`.
 
 - **"The default changed" fired after every release, whether or not the default had changed.** The
   clause asks the editor to say *default updated* when a new version ships a different default; the

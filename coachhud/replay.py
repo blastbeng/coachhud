@@ -319,6 +319,9 @@ def _drive(
         # The policy observes the frame at the current position and the ask consumes the very
         # same image, so a tick captures once and the model sees what the detector judged.
         probe=getattr(grabber, "peek", None),
+        # A replay learns what it sees exactly like the app does, into the run's own store:
+        # the same path, so the harness cannot drift away from the product.
+        observer=pipeline.note_observed,
     )
     mode = controller.continuous
     mode.start()
