@@ -19,7 +19,7 @@
   "advanced.reset_confirm": "Every setting goes back to its default: provider, attached window, delivery, tools and theme. The fair-play acknowledgement, your history and your memory stay.",
   "advanced.reset_confirm_title": "Reset to the shipped defaults?",
   "advanced.reset_done": "Reset to the shipped defaults. {changed}",
-  "advanced.safe_mode_on": "Safe mode is on: web search, memory and MCP stay off whatever their own switches say.",
+  "advanced.safe_mode_on": "Safe mode is on: web search, memory and MCP stay off whatever their own switches say, and the coach is paused until safe mode is off.",
   "advanced.toml_filter": "TOML (*.toml)",
   "advanced.transfer_lead": "Export the configuration you have, import one from another machine, or start again from the shipped defaults.",
   "advanced.transfer_title": "Configuration file",

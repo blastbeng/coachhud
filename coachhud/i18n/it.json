@@ -19,7 +19,7 @@
   "advanced.reset_confirm": "Ogni impostazione torna al suo default: provider, finestra agganciata, consegna, strumenti e tema. La presa visione del fair play, la cronologia e la memoria restano.",
   "advanced.reset_confirm_title": "Ripristinare i default di fabbrica?",
   "advanced.reset_done": "Ripristinati i default di fabbrica. {changed}",
-  "advanced.safe_mode_on": "La modalità sicura è attiva: ricerca web, memoria e MCP restano spenti, qualunque cosa dicano i loro interruttori.",
+  "advanced.safe_mode_on": "La modalità sicura è attiva: ricerca web, memoria e MCP restano spenti, qualunque cosa dicano i loro interruttori, e il coach resta in pausa finché la modalità sicura è attiva.",
   "advanced.toml_filter": "TOML (*.toml)",
   "advanced.transfer_lead": "Esporta la configurazione che hai, importane una da un'altra macchina, oppure riparti dai default di fabbrica.",
   "advanced.transfer_title": "File di configurazione",

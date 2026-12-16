@@ -19,7 +19,7 @@
   "advanced.reset_confirm": "Cada ajuste volta ao padrão: provedor, janela anexada, entrega, ferramentas e tema. O aceite do jogo limpo, o histórico e a memória são mantidos.",
   "advanced.reset_confirm_title": "Restaurar os padrões de fábrica?",
   "advanced.reset_done": "Padrões de fábrica restaurados. {changed}",
-  "advanced.safe_mode_on": "O modo seguro está ativo: a busca na web, a memória e o MCP ficam desligados, independentemente dos próprios interruptores.",
+  "advanced.safe_mode_on": "O modo seguro está ativo: a busca na web, a memória e o MCP ficam desligados, independentemente dos próprios interruptores, e o coach fica em pausa enquanto o modo seguro estiver ativo.",
   "advanced.toml_filter": "TOML (*.toml)",
   "advanced.transfer_lead": "Exporte a configuração atual, importe uma de outra máquina ou volte aos padrões de fábrica.",
   "advanced.transfer_title": "Arquivo de configuração",

@@ -19,7 +19,7 @@
   "advanced.reset_confirm": "Jede Einstellung kehrt zu ihrem Standard zurück: Anbieter, verbundenes Fenster, Ausgabe, Werkzeuge und Design. Die Fair-Play-Bestätigung, der Verlauf und das Gedächtnis bleiben erhalten.",
   "advanced.reset_confirm_title": "Auf die Werkseinstellungen zurücksetzen?",
   "advanced.reset_done": "Auf die Werkseinstellungen zurückgesetzt. {changed}",
-  "advanced.safe_mode_on": "Der sichere Modus ist aktiv: Websuche, Gedächtnis und MCP bleiben aus, unabhängig von ihren eigenen Schaltern.",
+  "advanced.safe_mode_on": "Der sichere Modus ist aktiv: Websuche, Gedächtnis und MCP bleiben aus, unabhängig von ihren eigenen Schaltern, und der Coach bleibt pausiert, solange der sichere Modus aktiv ist.",
   "advanced.toml_filter": "TOML (*.toml)",
   "advanced.transfer_lead": "Exportiere die aktuelle Konfiguration, importiere eine von einem anderen Rechner oder beginne neu mit den Werkseinstellungen.",
   "advanced.transfer_title": "Konfigurationsdatei",

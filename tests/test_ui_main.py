@@ -905,7 +905,9 @@ def test_safe_mode_shows_the_coach_paused_with_its_reason(app, tmp_path) -> None
     assert window.trigger.continuous.reason == "safe-mode"
     assert window.coach_state.text() == "Paused: safe-mode"
     assert window.coach_button.text() == "Start the coach"
-    assert window.safe_mode_note.isVisible() or window.safe_mode_note.text()
+    # The note is the disclosure: it says what safe mode holds off, and the coach is now one
+    # of those things, so the copy cannot drift from the behaviour.
+    assert "coach is paused" in window.safe_mode_note.text()
 
     # Nothing is captured and nothing is asked, however many ticks the timer would fire.
     for _ in range(4):

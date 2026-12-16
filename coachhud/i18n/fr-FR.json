@@ -19,7 +19,7 @@
   "advanced.reset_confirm": "Chaque réglage revient à sa valeur par défaut : fournisseur, fenêtre ciblée, diffusion, outils et thème. L'acceptation du fair-play, l'historique et la mémoire sont conservés.",
   "advanced.reset_confirm_title": "Rétablir les valeurs d'usine ?",
   "advanced.reset_done": "Valeurs d'usine rétablies. {changed}",
-  "advanced.safe_mode_on": "Le mode sûr est actif : la recherche web, la mémoire et MCP restent désactivés, quels que soient leurs propres interrupteurs.",
+  "advanced.safe_mode_on": "Le mode sûr est actif : la recherche web, la mémoire et MCP restent désactivés, quels que soient leurs propres interrupteurs, et le coach reste en pause tant que le mode sûr est actif.",
   "advanced.toml_filter": "TOML (*.toml)",
   "advanced.transfer_lead": "Exportez la configuration actuelle, importez-en une depuis une autre machine, ou repartez des valeurs d'usine.",
   "advanced.transfer_title": "Fichier de configuration",
