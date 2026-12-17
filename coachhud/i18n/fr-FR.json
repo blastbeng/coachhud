@@ -336,6 +336,8 @@
   "local.binary_update": "Télécharger la mise à jour",
   "local.coexistence": "Un seul GPU : l'inférence rivalise avec le jeu pour la VRAM et le calcul. Attendez-vous à des chutes d'images pendant qu'une réponse se produit. Le préréglage de cohabitation s'applique : {values}.",
   "local.coexistence_apply": "Appliquer le préréglage de cohabitation",
+  "local.coexistence_dismiss": "Ne plus afficher",
+  "local.coexistence_restore": "Afficher à nouveau l'avis pour un seul GPU",
   "local.column_model": "Modèle",
   "local.column_quant": "Quantification",
   "local.column_repository": "Dépôt",

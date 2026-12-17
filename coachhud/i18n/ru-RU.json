@@ -346,6 +346,8 @@
   "local.binary_update": "Скачать обновление",
   "local.coexistence": "Одна GPU: вывод конкурирует с игрой за VRAM и вычисления. Ожидайте просадки кадров, пока формируется ответ. Применяется профиль сосуществования: {values}.",
   "local.coexistence_apply": "Применять профиль сосуществования",
+  "local.coexistence_dismiss": "Больше не показывать",
+  "local.coexistence_restore": "Снова показать предупреждение об одной видеокарте",
   "local.column_model": "Модель",
   "local.column_quant": "Квантование",
   "local.column_repository": "Репозиторий",

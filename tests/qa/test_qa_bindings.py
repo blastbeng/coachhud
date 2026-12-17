@@ -98,6 +98,7 @@ DRAWN_BY_SCREEN: dict[str, str] = {
     "llamacpp.tensor_split": "local_model_page",
     "llamacpp.vram_headroom_mb": "local_model_page",
     "llamacpp.coexistence": "local_model_page",
+    "llamacpp.coexistence_notice": "local_model_page",
     "llamacpp.binary_update": "local_model_page",
     "llamacpp.models": "local_model_page",
 }

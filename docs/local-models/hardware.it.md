@@ -69,7 +69,9 @@ Una scheda funziona, e la pagina Local model dice quanto costa prima del primo a
 l'inferenza compete con il rendering per VRAM e compute, quindi aspettati meno frame e
 qualche scatto mentre un'immagine viene risposta. Quella frase compare una volta, accanto al
 **preset di convivenza** (`llamacpp.coexistence`, attivo di default), che poi si applica a
-ogni avvio su quella macchina:
+ogni avvio su quella macchina. *Non mostrarlo più* la nasconde
+(`llamacpp.coexistence_notice = false`) e lascia un pulsante sulla stessa scheda per
+riportarla, così il costo non si ripete a ogni visita e non diventa irraggiungibile:
 
 - al massimo **20 layer sulla GPU**, invece di tutti;
 - un contesto di al massimo **4096 token**, invece di 8192;

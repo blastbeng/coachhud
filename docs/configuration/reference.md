@@ -256,6 +256,7 @@ The managed llama-server: download, device, lifecycle. Weights are never shipped
 | `llamacpp.tensor_split` | list of strings | `[]` | Layer proportions for the split policy, one weight per GPU. |
 | `llamacpp.vram_headroom_mb` | integer — min 0 | `2048` | VRAM left to the game when a model is measured against a device. |
 | `llamacpp.coexistence` | boolean | `true` | With one usable GPU, apply the coexistence preset: fewer GPU layers, a smaller context, an unload after five idle minutes and a server below normal priority. Never applied when two GPUs are detected. |
+| `llamacpp.coexistence_notice` | boolean | `true` | Show the single-GPU cost notice on the Local model page until the user dismisses it; the same card keeps a button to show it again. |
 | `llamacpp.port` | integer — min 0, max 65535 | `0` | Loopback port; 0 asks the kernel for a free one on every start. |
 | `llamacpp.startup_timeout_s` | integer — min 5, max 900 | `60` | How long /health may take to answer before the start is reported as failed. |
 | `llamacpp.idle_unload_s` | integer — min 0 | `0` | Stop the server after this many idle seconds; 0 keeps it resident. |

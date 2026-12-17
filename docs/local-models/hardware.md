@@ -67,7 +67,9 @@ One card works, and the Local model page says what it costs before the first sta
 inference competes with the rendering for VRAM and compute, so expect fewer frames and
 some stutter while an answer is produced. That sentence appears once, next to the
 **coexistence preset** (`llamacpp.coexistence`, on by default), which then applies to
-every start on that machine:
+every start on that machine. *Do not show this again* hides it
+(`llamacpp.coexistence_notice = false`) and leaves a button on the same card to show it
+again, so the cost is never repeated on every visit and is never unreachable:
 
 - at most **20 GPU layers** offloaded, instead of all of them;
 - a context of at most **4096 tokens**, instead of 8192;

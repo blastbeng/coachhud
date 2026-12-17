@@ -1427,6 +1427,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Koexistenz-Preset anwenden</translation>
     </message>
     <message>
+        <source>local.coexistence_dismiss</source>
+        <translation>Nicht mehr anzeigen</translation>
+    </message>
+    <message>
+        <source>local.coexistence_restore</source>
+        <translation>Hinweis für eine einzelne GPU wieder anzeigen</translation>
+    </message>
+    <message>
         <source>local.column_model</source>
         <translation>Modell</translation>
     </message>

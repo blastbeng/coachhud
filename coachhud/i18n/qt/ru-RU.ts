@@ -1467,6 +1467,14 @@
         <translation>Применять профиль сосуществования</translation>
     </message>
     <message>
+        <source>local.coexistence_dismiss</source>
+        <translation>Больше не показывать</translation>
+    </message>
+    <message>
+        <source>local.coexistence_restore</source>
+        <translation>Снова показать предупреждение об одной видеокарте</translation>
+    </message>
+    <message>
         <source>local.column_model</source>
         <translation>Модель</translation>
     </message>

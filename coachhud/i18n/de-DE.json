@@ -336,6 +336,8 @@
   "local.binary_update": "Update herunterladen",
   "local.coexistence": "Eine GPU: Inferenz konkurriert mit dem Spiel um VRAM und Rechenzeit. Rechne mit Bildraten-Einbrüchen, während eine Antwort entsteht. Das Koexistenz-Preset greift: {values}.",
   "local.coexistence_apply": "Koexistenz-Preset anwenden",
+  "local.coexistence_dismiss": "Nicht mehr anzeigen",
+  "local.coexistence_restore": "Hinweis für eine einzelne GPU wieder anzeigen",
   "local.column_model": "Modell",
   "local.column_quant": "Quantisierung",
   "local.column_repository": "Repository",

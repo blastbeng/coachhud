@@ -516,11 +516,30 @@ class LocalModelPage(QWidget):
         self.coexistence_box.setChecked(bool(self.config.get("llamacpp.coexistence", True)))
         self.coexistence_box.setVisible(False)
         self.coexistence_box.toggled.connect(self._on_coexistence_toggled)
+        # The cost is stated once: the notice can be dismissed and brought back from the
+        # same card, so reopening the page no longer repeats it on every visit.
+        self.coexistence_dismiss_button = QPushButton(
+            self.translator.text("local.coexistence_dismiss"), card
+        )
+        self.coexistence_dismiss_button.setProperty("variant", "ghost")
+        self.coexistence_dismiss_button.setVisible(False)
+        self.coexistence_dismiss_button.clicked.connect(self._on_coexistence_dismissed)
+        self.coexistence_restore_button = QPushButton(
+            self.translator.text("local.coexistence_restore"), card
+        )
+        self.coexistence_restore_button.setProperty("variant", "ghost")
+        self.coexistence_restore_button.setVisible(False)
+        self.coexistence_restore_button.clicked.connect(self._on_coexistence_restored)
+        notice_row = QHBoxLayout()
+        notice_row.setContentsMargins(0, 0, 0, 0)
+        notice_row.addWidget(self.coexistence_note, 1)
+        notice_row.addWidget(self.coexistence_dismiss_button)
+        notice_row.addWidget(self.coexistence_restore_button)
 
         layout.addWidget(self.devices_label)
         layout.addLayout(form)
         layout.addWidget(self.backend_note)
-        layout.addWidget(self.coexistence_note)
+        layout.addLayout(notice_row)
         layout.addWidget(self.coexistence_box)
         return card
 
@@ -674,23 +693,41 @@ class LocalModelPage(QWidget):
         self._refresh_backends(report)
         if not report.known:
             self.devices_label.setText(self.translator.text("local.devices_unknown"))
-            self.coexistence_note.setVisible(False)
-            self.coexistence_box.setVisible(False)
+            self._render_coexistence(False)
             return
         lines = [device.describe() for device in report.devices]
         self.devices_label.setText("\n".join(lines) or self.translator.text("local.devices_none"))
         single = len(report.devices) == 1
-        self.coexistence_note.setVisible(single)
-        self.coexistence_box.setVisible(single)
         if single:
             self.coexistence_note.setText(
                 self.translator.text("local.coexistence", values=COEXISTENCE.describe())
             )
+        self._render_coexistence(single)
+
+    def _render_coexistence(self, single: bool) -> None:
+        """Show the notice until it is dismissed, and keep the restore button in its place."""
+        wanted = bool(self.config.get("llamacpp.coexistence_notice", True))
+        self.coexistence_note.setVisible(single and wanted)
+        self.coexistence_dismiss_button.setVisible(single and wanted)
+        self.coexistence_restore_button.setVisible(single and not wanted)
+        self.coexistence_box.setVisible(single)
 
     def _on_coexistence_toggled(self, state: bool) -> None:
         """Store the preset switch and repaint the note that explains it."""
         self.config.set("llamacpp.coexistence", bool(state))
         self.coexistence_note.setEnabled(bool(state))
+        self.changed.emit()
+
+    def _on_coexistence_dismissed(self) -> None:
+        """Remember that the single-GPU cost was read and stop repeating it."""
+        self.config.set("llamacpp.coexistence_notice", False)
+        self._render_coexistence(True)
+        self.changed.emit()
+
+    def _on_coexistence_restored(self) -> None:
+        """Bring the single-GPU notice back on demand."""
+        self.config.set("llamacpp.coexistence_notice", True)
+        self._render_coexistence(True)
         self.changed.emit()
 
     def _on_runtime_changed(self) -> None:

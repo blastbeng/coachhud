@@ -1427,6 +1427,14 @@
         <translation>Appliquer le préréglage de cohabitation</translation>
     </message>
     <message>
+        <source>local.coexistence_dismiss</source>
+        <translation>Ne plus afficher</translation>
+    </message>
+    <message>
+        <source>local.coexistence_restore</source>
+        <translation>Afficher à nouveau l'avis pour un seul GPU</translation>
+    </message>
+    <message>
         <source>local.column_model</source>
         <translation>Modèle</translation>
     </message>

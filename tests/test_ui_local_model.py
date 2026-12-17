@@ -475,6 +475,33 @@ def test_one_gpu_is_mentioned_once_and_never_blocks(app, tmp_path) -> None:
     assert page.start_button.isEnabled() is True
 
 
+def test_the_single_gpu_notice_is_dismissed_until_the_user_asks_for_it_again(app, tmp_path) -> None:
+    page, config, _binary, _models, _server = make_page(tmp_path, devices_count=1)
+    assert page.coexistence_dismiss_button.isHidden() is False
+    assert page.coexistence_restore_button.isHidden() is True
+
+    QTest.mouseClick(page.coexistence_dismiss_button, Qt.MouseButton.LeftButton)
+
+    assert config.get("llamacpp.coexistence_notice") is False
+    assert page.coexistence_note.isHidden() is True
+    assert page.coexistence_dismiss_button.isHidden() is True
+    assert page.coexistence_restore_button.isHidden() is False
+
+    page.refresh()
+    assert page.coexistence_note.isHidden() is True
+
+    QTest.mouseClick(page.coexistence_restore_button, Qt.MouseButton.LeftButton)
+
+    assert config.get("llamacpp.coexistence_notice") is True
+    assert page.coexistence_note.isHidden() is False
+    assert page.coexistence_dismiss_button.isHidden() is False
+    assert page.coexistence_restore_button.isHidden() is True
+
+    other, _config2, _b, _m, _s = make_page(tmp_path, devices_count=2)
+    assert other.coexistence_note.isHidden() is True
+    assert other.coexistence_restore_button.isHidden() is True
+
+
 def test_starting_and_stopping_the_server_shows_the_state(app, tmp_path) -> None:
     page, _config, _binary, _models, server = make_page(tmp_path, records=(record(),))
     wait(page.start_server())

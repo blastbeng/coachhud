@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The single-GPU cost is stated once, and can be dismissed.** The hardware policy asks for one
+  sentence about the expected impact plus the ability to disable the warning; the Local model page
+  showed the sentence on every visit and offered only the coexistence-preset switch, which greyed
+  the text out instead of dismissing it. The notice now has a *Do not show this again* button that
+  stores `llamacpp.coexistence_notice = false`, and a *Show the single-GPU notice again* button on
+  the same card brings it back; the preset checkbox stays a preset switch. Proved by
+  `tests/test_ui_local_model.py::test_the_single_gpu_notice_is_dismissed_until_the_user_asks_for_it_again`
+  and the frozen-defaults, config round-trip and bindings gates.
+
 ## [1.36.0] - 2026-12-17
 
 ### Changed

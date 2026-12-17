@@ -1427,6 +1427,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Aplicar el ajuste de convivencia</translation>
     </message>
     <message>
+        <source>local.coexistence_dismiss</source>
+        <translation>No mostrar esto de nuevo</translation>
+    </message>
+    <message>
+        <source>local.coexistence_restore</source>
+        <translation>Mostrar de nuevo el aviso de una sola GPU</translation>
+    </message>
+    <message>
         <source>local.column_model</source>
         <translation>Modelo</translation>
     </message>

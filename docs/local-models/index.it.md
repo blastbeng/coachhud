@@ -158,7 +158,8 @@ in cui diventa vera. Qui non serve la riga di comando.
    grande mostra una barra di avanzamento, perché una finestra ferma sembra un crash.
 4. **Hardware.** Le GPU rilevate con la VRAM libera, poi automatico / questo dispositivo /
    diviso, la VRAM lasciata al gioco e, su una macchina con una sola GPU, la frase sui
-   cali di frame — detta una volta, mai bloccante. La riga **Build** è quella che decide
+   cali di frame — detta una volta, chiudibile, mai bloccante, e un pulsante sulla stessa
+   scheda la riporta. La riga **Build** è quella che decide
    quale binario di llama.cpp viene scaricato: una NVIDIA offre CUDA (il default) e
    Vulkan, una AMD o Intel offre solo Vulkan, e la riga sotto dice cosa l'app ha risolto
    e perché.

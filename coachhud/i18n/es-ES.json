@@ -336,6 +336,8 @@
   "local.binary_update": "Descargar la actualización",
   "local.coexistence": "Una sola GPU: la inferencia compite con el juego por VRAM y cálculo. Espera caídas de fotogramas mientras se genera una respuesta. Se aplica el ajuste de convivencia: {values}.",
   "local.coexistence_apply": "Aplicar el ajuste de convivencia",
+  "local.coexistence_dismiss": "No mostrar esto de nuevo",
+  "local.coexistence_restore": "Mostrar de nuevo el aviso de una sola GPU",
   "local.column_model": "Modelo",
   "local.column_quant": "Cuantización",
   "local.column_repository": "Repositorio",

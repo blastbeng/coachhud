@@ -336,6 +336,8 @@
   "local.binary_update": "Scarica l'aggiornamento",
   "local.coexistence": "Una sola GPU: l'inferenza compete con il gioco per VRAM e calcolo. Aspettati cali di frame mentre un'ascia viene generata. Si applica il preset di convivenza: {values}.",
   "local.coexistence_apply": "Applica il preset di convivenza",
+  "local.coexistence_dismiss": "Non mostrarlo più",
+  "local.coexistence_restore": "Mostra di nuovo l'avviso per una sola GPU",
   "local.column_model": "Modello",
   "local.column_quant": "Quantizzazione",
   "local.column_repository": "Repository",

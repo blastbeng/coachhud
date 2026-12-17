@@ -153,7 +153,8 @@ becomes true. Nothing here needs the command line.
    A large file shows a progress bar, because a frozen window reads as a crash.
 4. **Hardware.** The detected GPUs with their free VRAM, then automatic / this device /
    split, the headroom left to the game and, on a single-GPU machine, the sentence about
-   frame drops — stated once, never blocking. The **Build** row is the one that decides
+   frame drops — stated once, dismissible, never blocking, and a button on the same card
+   brings it back. The **Build** row is the one that decides
    which llama.cpp binary is downloaded: NVIDIA offers CUDA (the default) and Vulkan, an
    AMD or Intel card offers Vulkan only, and the line under it says what the app resolved
    and why.

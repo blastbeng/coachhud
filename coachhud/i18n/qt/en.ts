@@ -1427,6 +1427,14 @@ Tool state: {notes}</translation>
         <translation>Apply the coexistence preset</translation>
     </message>
     <message>
+        <source>local.coexistence_dismiss</source>
+        <translation>Do not show this again</translation>
+    </message>
+    <message>
+        <source>local.coexistence_restore</source>
+        <translation>Show the single-GPU notice again</translation>
+    </message>
+    <message>
         <source>local.column_model</source>
         <translation>Model</translation>
     </message>

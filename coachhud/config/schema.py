@@ -1150,6 +1150,13 @@ SECTIONS: tuple[Section, ...] = (
                 "normal priority. Never applied when two GPUs are detected.",
             ),
             Field(
+                "coexistence_notice",
+                "bool",
+                True,
+                "Show the single-GPU cost notice on the Local model page until the user "
+                "dismisses it; the same card keeps a button to show it again.",
+            ),
+            Field(
                 "port",
                 "int",
                 0,

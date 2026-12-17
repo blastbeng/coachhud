@@ -1427,6 +1427,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Applica il preset di convivenza</translation>
     </message>
     <message>
+        <source>local.coexistence_dismiss</source>
+        <translation>Non mostrarlo più</translation>
+    </message>
+    <message>
+        <source>local.coexistence_restore</source>
+        <translation>Mostra di nuovo l'avviso per una sola GPU</translation>
+    </message>
+    <message>
         <source>local.column_model</source>
         <translation>Modello</translation>
     </message>
