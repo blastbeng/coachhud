@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.40.0] - 2026-12-17
+
 ### Added
 
 - **The live probe now has its declared synthetic targets in the configuration.** The contract
@@ -3461,7 +3463,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.5...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.40.0...HEAD
+[1.40.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.0
 [1.39.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.5
 [1.39.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.4
 [1.39.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.3
