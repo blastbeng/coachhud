@@ -41,6 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The provider endpoint fits its box.** "Use default" shared the row with the address and
+  took a third of the card, so the shipped default stopped at `https://api.openai.cor` — a reader
+  of the settings, and of the screenshot in the docs, saw a broken URL. The button sits with the
+  hint now and the row belongs to the address, which renders in full. Proved by
+  `tests/test_provider_settings.py::test_the_endpoint_box_is_wide_enough_for_the_catalog_default`,
+  which asserts both the placement and that the box is wider than the text it holds, and by the
+  offscreen visual gate (`visual-check: OK`, every surface inside its tolerance).
 - **An address or a path is read from its start, not from its tail.** `QLineEdit.setText` leaves the
   caret at the end, so every value wider than its field was painted scrolled to the right: the
   provider Endpoint showed `s://api.openai.com/v1` — the right characters, read as a broken URL — and

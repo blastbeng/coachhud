@@ -213,3 +213,26 @@ def test_the_picker_speaks_the_ui_language_too(app) -> None:
     assert roots and all(
         "offizielle" in root or "Gateway" in root or "Best" in root for root in roots
     )
+
+
+def test_the_endpoint_box_is_wide_enough_for_the_catalog_default(app) -> None:
+    """The address must fit the box the card gives it, not only scroll inside it.
+
+    "Use default" used to share the row, and at the width the settings dialog gives the card
+    the box stopped before the host ended: a reader saw ``https://api.openai.cor``. The button
+    now lives with the hint, and the row belongs to the address.
+    """
+    page = make_page(app, provider__id="openai")
+    try:
+        page.resize(1320, 820)
+        page.show()
+        QApplication.processEvents()
+        address = page.endpoint.text()
+        needed = page.endpoint.fontMetrics().horizontalAdvance(address)
+        assert page.reset_endpoint.parent() is page.endpoint_hint_row
+        assert page.endpoint.width() >= needed, (
+            f"{address} needs {needed}px, the box gives {page.endpoint.width()}px"
+        )
+    finally:
+        page.close()
+        page.deleteLater()

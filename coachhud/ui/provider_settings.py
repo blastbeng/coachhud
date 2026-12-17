@@ -250,12 +250,19 @@ class ProviderSettings(QWidget):
         self.reset_endpoint = QPushButton(self.translator.text("provider.use_default"), card)
         self.reset_endpoint.clicked.connect(self._on_reset_endpoint)
         endpoint_row = QHBoxLayout()
+        endpoint_row.setContentsMargins(0, 0, 0, 0)
         endpoint_row.addWidget(self.endpoint, 1)
-        endpoint_row.addWidget(self.reset_endpoint)
 
         self.endpoint_hint = QLabel(card)
         self.endpoint_hint.setWordWrap(True)
         self.endpoint_hint.setProperty("role", "muted")
+        # "Use default" sits with the hint rather than beside the box: the card is one
+        # column of a splitter, and the button took a third of the width the address
+        # needs — `https://api.openai.com/v1` was cut before the host ended.
+        hint_row = QHBoxLayout()
+        hint_row.setContentsMargins(0, 0, 0, 0)
+        hint_row.addWidget(self.endpoint_hint, 1)
+        hint_row.addWidget(self.reset_endpoint, 0, Qt.AlignmentFlag.AlignTop)
 
         self.model = QComboBox(card)
         self.model.setEditable(True)
@@ -287,7 +294,9 @@ class ProviderSettings(QWidget):
         self.endpoint_row = QWidget(card)
         self.endpoint_row.setLayout(endpoint_row)
         form.addRow(self.translator.text("provider.endpoint"), self.endpoint_row)
-        form.addRow("", self.endpoint_hint)
+        self.endpoint_hint_row = QWidget(card)
+        self.endpoint_hint_row.setLayout(hint_row)
+        form.addRow("", self.endpoint_hint_row)
         form.addRow(self.translator.text("provider.model"), self.model)
         self.key_row = QWidget(card)
         key_row = QHBoxLayout(self.key_row)
@@ -353,7 +362,7 @@ class ProviderSettings(QWidget):
         # The managed row has no endpoint to type and no key to paste: both are the
         # server's, and the card shows what is installed instead of an empty box.
         self._form.setRowVisible(self.endpoint_row, not managed)
-        self._form.setRowVisible(self.endpoint_hint, not managed)
+        self._form.setRowVisible(self.endpoint_hint_row, not managed)
         self.local_box.setVisible(managed)
         if managed:
             self._load_managed()
