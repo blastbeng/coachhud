@@ -303,7 +303,10 @@ def test_a_region_the_tracker_kept_comes_out_of_the_loop_as_a_fact(tmp_path: Pat
     for _ in range(5):
         clock.advance(4)
         mode.tick()
-    assert coordinator.wait_idle(5.0)
+        # The ask runs off the caller's thread and a tick that fires while it is still
+        # running is dropped by design: wait for it so the next tick observes the next
+        # frame instead of letting promotion depend on thread scheduling.
+        assert coordinator.wait_idle(5.0)
     mode.stop()
 
     facts = store.facts(scope=SCOPE_SESSION)
