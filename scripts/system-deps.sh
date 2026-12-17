@@ -215,13 +215,22 @@ if [ -f "$cache" ]; then
 fi
 if [ "$refresh" -eq 1 ]; then
     echo "system-deps: refreshing the apt cache (older than 24h)"
-    sudo -n apt-get update -qq
+    # A runner can carry an unrelated third-party source whose InRelease is gone or
+    # forbidden; apt-get update then exits 100 even though every Ubuntu mirror worked.
+    # The refresh is best-effort: the install below still has to succeed and the
+    # post-install verification is what fails loudly when a manifest package cannot
+    # be installed.
+    if ! sudo -n apt-get update -qq; then
+        echo "system-deps: apt-get update reported an error; continuing with the cache" >&2
+    fi
 fi
 
 echo "system-deps: installing$missing_names"
 # shellcheck disable=SC2086 # the package list is whitespace-separated on purpose
-sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    $missing_names
+if ! sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    $missing_names; then
+    echo "system-deps: apt-get install reported an error; verifying what landed" >&2
+fi
 
 # Verify, and fail loudly: an install that silently did nothing is worse than none.
 failed=0

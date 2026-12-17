@@ -65,6 +65,48 @@ echo "sudo: a password is required" >&2
 exit 1
 """
 
+FAKE_SUDO_UPDATE_BROKEN = """#!/bin/sh
+[ "$1" = "-n" ] && shift
+[ "$1" = "true" ] && exit 0
+printf '%s\\n' "$*" >>"$FAKE_SUDO_LOG"
+case " $* " in
+    *" apt-get update "*)
+        echo "E: The repository is no longer signed." >&2
+        exit 100
+        ;;
+esac
+if [ "$1" = "env" ]; then
+    shift
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            *=*) shift ;;
+            *) break ;;
+        esac
+    done
+fi
+if [ "$1" = "apt-get" ] && [ "$2" = "install" ]; then
+    shift 2
+    for arg in "$@"; do
+        case "$arg" in
+            -* | install) continue ;;
+            *) echo "99.0" >"$FAKE_DPKG_DIR/$arg.version" ;;
+        esac
+    done
+fi
+exit 0
+"""
+
+FAKE_SUDO_INSTALL_FAILS = """#!/bin/sh
+[ "$1" = "-n" ] && shift
+[ "$1" = "true" ] && exit 0
+printf '%s\\n' "$*" >>"$FAKE_SUDO_LOG"
+if [ "$1" = "env" ]; then
+    echo "E: Unable to locate package" >&2
+    exit 100
+fi
+exit 0
+"""
+
 FAKE_UNAME = """#!/bin/sh
 echo "${FAKE_UNAME_VALUE:-Linux}"
 """
@@ -85,7 +127,13 @@ def _manifest_entries() -> list[tuple[str, str, str]]:
     return entries
 
 
-def _harness(tmp_path: Path, *, installed: dict[str, str], sudo: str = FAKE_SUDO_OK):
+def _harness(
+    tmp_path: Path,
+    *,
+    installed: dict[str, str],
+    sudo: str = FAKE_SUDO_OK,
+    refresh: bool = False,
+):
     """Build a PATH with fake dpkg, dpkg-query, sudo and uname; return (env, dirs)."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -100,6 +148,10 @@ def _harness(tmp_path: Path, *, installed: dict[str, str], sudo: str = FAKE_SUDO
     (bin_dir / "sudo").chmod(0o755)
     (bin_dir / "uname").write_text(FAKE_UNAME, encoding="utf-8")
     (bin_dir / "uname").chmod(0o755)
+    if refresh:
+        # An old cache timestamp forces the 24h-honest refresh path regardless of the host.
+        (bin_dir / "stat").write_text("#!/bin/sh\necho 0\n", encoding="utf-8")
+        (bin_dir / "stat").chmod(0o755)
 
     for package, version in installed.items():
         (state / f"{package}.version").write_text(version, encoding="utf-8")
@@ -221,6 +273,37 @@ def test_install_only_installs_the_missing_packages_and_verifies_them(tmp_path: 
     assert "installed libxcb-xinerama0 99.0" in result.stdout
     for forbidden in ("upgrade", "dist-upgrade", "autoremove", "purge", " remove"):
         assert all(forbidden not in call for call in calls), forbidden
+
+
+def test_install_survives_an_unrelated_broken_apt_source(tmp_path: Path) -> None:
+    """A runner with an unrelated dead third-party repo still installs from the manifest.
+
+    The refresh is best-effort; the install and the post-install verification decide the
+    result, so a broken source that is not ours cannot turn the gate red by itself.
+    """
+    installed = _everything_installed()
+    del installed["libxcb-xinerama0"]
+    env, _ = _harness(tmp_path, installed=installed, sudo=FAKE_SUDO_UPDATE_BROKEN, refresh=True)
+
+    result = _run(["--install"], env)
+
+    assert result.returncode == 0, result.stderr
+    assert "apt-get update reported an error" in result.stderr
+    assert "installed libxcb-xinerama0 99.0" in result.stdout
+
+
+def test_install_still_fails_loudly_when_the_package_cannot_be_installed(
+    tmp_path: Path,
+) -> None:
+    """Tolerating the refresh never hides a real install failure."""
+    installed = _everything_installed()
+    del installed["libxcb-xinerama0"]
+    env, _ = _harness(tmp_path, installed=installed, sudo=FAKE_SUDO_INSTALL_FAILS)
+
+    result = _run(["--install"], env)
+
+    assert result.returncode == 1
+    assert "libxcb-xinerama0 is still missing after the install" in result.stderr
 
 
 def test_a_linux_box_without_dpkg_is_a_report_not_a_failure(tmp_path: Path) -> None:
