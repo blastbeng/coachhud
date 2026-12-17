@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -127,6 +129,65 @@ def test_no_frame_is_written_to_disk(tmp_path) -> None:
     frame = create_grabber(Config.defaults(), backend="fake").grab()
     assert frame.captured_at > 0
     assert list(tmp_path.iterdir()) == []
+
+
+#: The modules this clause allows to put an image on disk, each with why it earns the place.
+#: Everything else in the package must encode into a buffer and release the frame.
+IMAGE_WRITERS = {
+    "coachhud/capture/probe.py": "the bounded --debug-capture frame, inside artifacts/ and purged per run",
+    "coachhud/visual/gate.py": "the visual renderer, the declared harness exception",
+    "coachhud/capture/portal.py": "the fake portal stand-in, which writes the temp file the real portal returns",
+}
+
+_IMAGE_NAMES = frozenset({"image", "img", "pil", "screenshot"})
+_BUFFER_NAMES = frozenset({"buffer", "buf", "fp", "stream", "handle"})
+
+
+def _writes_an_image_file(node: ast.Call) -> bool:
+    """True for ``<image>.save(<path>)`` and false for the in-memory encoders."""
+    receiver = node.func.value if isinstance(node.func, ast.Attribute) else None
+    if isinstance(receiver, ast.Attribute):
+        image = receiver.attr in {"image", "pil"}
+    elif isinstance(receiver, ast.Name):
+        image = receiver.id.lower() in _IMAGE_NAMES
+    elif isinstance(receiver, ast.Call):
+        producer = getattr(receiver.func, "attr", "") or getattr(receiver.func, "id", "")
+        image = producer in {"new", "open", "frombytes", "convert", "copy", "resize"}
+    else:
+        image = False
+    if not image or not node.args:
+        return False
+    first = node.args[0]
+    if isinstance(first, ast.Name) and first.id.lower() in _BUFFER_NAMES:
+        return False
+    return not (isinstance(first, ast.Call) and getattr(first.func, "id", "") == "BytesIO")
+
+
+def test_the_only_image_writers_are_the_declared_harness_modules() -> None:
+    """NON-GOALS: no image is written to disk in the product path, with no exception.
+
+    The clause has one escape and it is named: ``--debug-capture``, the visual renderer and
+    the probe, each bounded to a purged ``artifacts/`` folder. A ``--capture-save PATH``
+    switch used to sit outside that list — an arbitrary path, written by the product — and a
+    future flag would be just as invisible to the type checker. So the rule is read off the
+    syntax tree: any ``.save()`` of an image onto a filesystem path must live in a module
+    declared above, and the day someone adds one, this test names it.
+    """
+    root = Path(__file__).resolve().parents[1]
+    writers: dict[str, list[int]] = {}
+    for path in sorted((root / "coachhud").rglob("*.py")):
+        relative = path.relative_to(root).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative)
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "save"
+                and _writes_an_image_file(node)
+            ):
+                writers.setdefault(relative, []).append(node.lineno)
+
+    assert sorted(writers) == sorted(IMAGE_WRITERS), f"undeclared image writer: {writers}"
 
 
 # ------------------------------------------------------- a frame from a file (vision check)

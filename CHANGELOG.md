@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invocation that still passes the old flag gets the replacement named on stderr instead of
   argparse's exit 2. Covered by `tests/test_cli.py` (nothing written by default, one bounded
   frame with `--debug-capture`, the refusal, and a help/parser check that no arbitrary-path
-  save exists); the capture and window-targeting pages (EN and IT), the `--help` epilog and
+  save exists) and guarded structurally by `tests/test_capture.py`, which reads the package's
+  syntax tree and allows an image write only in the declared harness modules: the probe's
+  bounded debug directory, the visual renderer and the fake portal stand-in. the capture and window-targeting pages (EN and IT), the `--help` epilog and
   the portal docstring now match the claim that `--debug-capture` is the only mode that writes
   an image.
 - **The MCP handshake test no longer fails on a cold spawn.** Its session fixture set a
