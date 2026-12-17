@@ -34,6 +34,15 @@ REQUIRED = (
 
 STATES = ("pass", "fail", "pending")
 
+#: The one PENDING vocabulary the brief enumerates. A pending item quotes one of these
+#: strings verbatim; invented prose is a defect, not a reason.
+PENDING_REASONS = (
+    "no game available",
+    "other-os: down",
+    "no model installed",
+    "no footage available",
+)
+
 
 def items() -> list[dict[str, object]]:
     payload = yaml.safe_load(MANUAL.read_text(encoding="utf-8"))
@@ -75,6 +84,15 @@ def test_a_reason_exists_exactly_when_one_is_owed() -> None:
             assert reason, f"{entry.get('id')}: {entry.get('state')} without a reason"
         if entry.get("state") == "pass":
             assert entry.get("checked"), f"{entry.get('id')}: a pass needs the date it ran"
+
+
+def test_a_pending_reason_is_from_the_shared_vocabulary() -> None:
+    """PENDING quotes the brief's one list verbatim; it never invents a local reason."""
+    for entry in items():
+        if entry.get("state") != "pending":
+            continue
+        reason = str(entry.get("reason", "") or "").strip()
+        assert reason in PENDING_REASONS, f"{entry.get('id')}: {reason!r} is not in the shared list"
 
 
 def test_the_summary_is_the_line_the_report_quotes() -> None:

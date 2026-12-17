@@ -72,10 +72,13 @@ Each entry has one of three states:
 
 - `pass` — checked on the booted host in its interactive session, and it worked;
 - `fail` — checked and broken: a defect, fixed with a regression test;
-- `pending` — not checked this session, and `reason` says why, verbatim.
+- `pending` — not checked this session, and `reason` quotes one of the shared PENDING
+  strings verbatim: `no game available`, `other-os: down`, `no model installed` or
+  `no footage available`.
 
 The session report quotes `manual: <k>/7 pass`. An item that is not `pass` stays visible as
-not `pass`: it is never quietly dropped, and no reason is invented for it.
+not `pass`: it is never quietly dropped, and `tests/qa/test_qa_manual.py` fails when a
+pending reason is invented prose instead of one of those four strings.
 
 ## The layout gate
 

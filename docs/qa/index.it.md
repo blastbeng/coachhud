@@ -73,10 +73,13 @@ Ogni voce ha uno di tre stati:
 
 - `pass` — verificato sull'host avviato nella sua sessione interattiva, e funziona;
 - `fail` — verificato e rotto: un difetto, corretto con un test di regressione;
-- `pending` — non verificato in questa sessione, e `reason` dice perché, alla lettera.
+- `pending` — non verificato in questa sessione, e `reason` cita alla lettera una delle
+  stringhe PENDING condivise: `no game available`, `other-os: down`, `no model installed` o
+  `no footage available`.
 
 Il report di sessione cita `manual: <k>/7 pass`. Una voce che non è `pass` resta visibile come
-non `pass`: non viene mai tolta in silenzio, e nessun motivo viene inventato.
+non `pass`: non viene mai tolta in silenzio, e `tests/qa/test_qa_manual.py` fallisce quando un
+motivo pending è prosa inventata invece di una di quelle quattro stringhe.
 
 ## Il gate del layout
 
