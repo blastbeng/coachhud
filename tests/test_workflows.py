@@ -123,6 +123,24 @@ def test_build_workflow_is_idempotent_on_an_existing_release() -> None:
     assert "!startsWith(github.ref, 'refs/tags/')" in text
 
 
+def test_build_workflow_confirms_the_three_assets_and_retries_a_failed_upload() -> None:
+    text = _text(BUILD)
+    # v1.35.0 was published by a manual rerun: the action uploaded once, timed out, and
+    # left a draft release with two of the three assets. The gate is the confirmation
+    # step now, so a transient failure is repaired inside the same run.
+    assert "continue-on-error: true" in text
+    assert "Confirm every asset landed, and re-upload what did not" in text
+    assert "for attempt in 1 2 3 4" in text
+    assert 'gh release view "v$VERSION" --json assets --jq \'.assets[].name\'' in text
+    assert 'gh release upload "v$VERSION" "dist/$asset" --clobber' in text
+    # A release the action failed to create is created here, and the draft flag is
+    # cleared only once the assets are complete.
+    assert 'gh release create "v$VERSION"' in text
+    assert 'gh release edit "v$VERSION" --draft=false' in text
+    # The three expected assets are one list, quoted by the contract itself.
+    assert 'ASSETS="coachhud-win64.zip coachhud-linux-x64.tar.gz SHA256SUMS"' in text
+
+
 def test_build_workflow_redeploys_the_site_after_a_release() -> None:
     text = _text(BUILD)
     # Dispatched on main: the github-pages environment only accepts the default branch.

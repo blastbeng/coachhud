@@ -156,6 +156,11 @@ jobs:
           python -m venv .venv
           .venv/bin/python scripts/release-notes.py "${GITHUB_REF_NAME#v}" --out release-notes.md
       - name: Publish the release
+        # Not the gate: a single "upload body timed out due to inactivity" left v1.35.0
+        # as a draft holding two of the three assets, and the only cure was a manual
+        # rerun. The step below re-uploads what is missing and is what decides the job,
+        # so a transient network failure is absorbed instead of stranding a release.
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           name: CoachHUD ${{ github.ref_name }}
@@ -166,6 +171,40 @@ jobs:
             dist/coachhud-win64.zip
             dist/coachhud-linux-x64.tar.gz
             dist/SHA256SUMS
+      - name: Confirm every asset landed, and re-upload what did not
+        # The contract skips a release only when the tag exists *and* carries its three
+        # assets; asserting that here makes the run itself say so, and clearing the
+        # draft flag makes a half-published release visible to users instead of hidden.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ASSETS="coachhud-win64.zip coachhud-linux-x64.tar.gz SHA256SUMS"
+          for attempt in 1 2 3 4; do
+            if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+              echo "v$VERSION does not exist yet — creating it from the reviewed notes"
+              gh release create "v$VERSION" --title "CoachHUD v$VERSION" --notes-file release-notes.md --draft
+            fi
+            missing=""
+            present="$(gh release view "v$VERSION" --json assets --jq '.assets[].name')"
+            for asset in $ASSETS; do
+              printf '%s\n' "$present" | grep -qx "$asset" || missing="$missing $asset"
+            done
+            if [ -z "$missing" ]; then
+              gh release edit "v$VERSION" --draft=false
+              echo "v$VERSION carries all three assets"
+              exit 0
+            fi
+            echo "attempt $attempt: v$VERSION is missing${missing} — re-uploading"
+            # --clobber keeps the retry idempotent: a truncated upload of the same name is
+            # replaced instead of refused, so the second attempt is always the last.
+            for asset in $missing; do
+              gh release upload "v$VERSION" "dist/$asset" --clobber
+            done
+            sleep $((attempt * 15))
+          done
+          echo "::error::v$VERSION still misses${missing} after four attempts"
+          exit 1
       - name: Republish the docs site
         # Dispatched on main, not called on the tag: the github-pages environment
         # accepts deployments from the default branch only, and a tag ref would be
