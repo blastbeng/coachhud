@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The model manager has the page the brief names.** The brief lists `docs/local-models/` as
+  llama.cpp, *models* and hardware, and the second one did not exist: the GGUF header read, the
+  projector rule, the fit estimate, the search filter with its verdicts, the verified resumable
+  download and the CLI output were buried 90 lines inside the overview. They are now
+  `docs/local-models/models.md` (EN + IT, in the nav between Overview and Hardware), and the
+  overview keeps one paragraph plus a link instead of repeating them. Written from the code, the
+  samples regenerated from the real format — the `on disk:` line, the `vision` verdict and the
+  `--llamacpp-accept-license` flag included. Proved by `scripts/docs-check.py` (nav, links, config
+  keys) and `mkdocs build --strict`.
 - **The GPU question has its own page.** The two-GPU recommendation, the single-GPU cost with the
   coexistence preset, the CPU-only path and the VRAM accounting that decides whether a model fits
   next to the game lived inside the long "Local model" page, where the brief asks for

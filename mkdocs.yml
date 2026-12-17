@@ -102,6 +102,7 @@ nav:
       - Overview: providers/index.md
   - Local model (llama.cpp):
       - Overview: local-models/index.md
+      - Models: local-models/models.md
       - Hardware: local-models/hardware.md
   - Languages: i18n/index.md
   - Building the binaries: building.md
