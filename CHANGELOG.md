@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-17
+
 ### Added
 
 - **The tracker the learning clause promises: a region keeps its identity across ticks.** The
@@ -3019,7 +3021,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.34.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.35.0...HEAD
+[1.35.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.35.0
 [1.34.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.34.0
 [1.33.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.33.0
 [1.32.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.32.0
