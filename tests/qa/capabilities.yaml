@@ -882,6 +882,19 @@
     - tests/test_probe.py::test_any_online_profile_keeps_a_window_matching_its_game_name_out
     - tests/test_probe.py::test_a_singleplayer_profile_does_not_keep_its_window_out_of_the_probe
 
+- id: capture.probe_synthetic_targets
+  name: probe.synthetic_targets declares the harness's synthetic windows and the probe offers one with no game open, whatever the allowlist says
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_config.py::test_the_declared_synthetic_targets_are_the_named_two
+    - tests/test_probe.py::test_a_declared_synthetic_target_is_a_candidate_with_no_game_open
+    - tests/test_probe.py::test_a_declared_synthetic_target_survives_a_narrowing_allowlist
+    - tests/test_probe.py::test_a_synthetic_window_below_the_ordinary_size_floor_is_still_offered
+    - tests/test_probe.py::test_the_declaration_never_beats_an_anti_cheat_a_shell_or_this_app
+    - tests/test_probe.py::test_run_probe_uses_the_declared_synthetic_targets_of_the_config
+    - tests/test_probe.py::test_the_harness_never_titles_its_window_as_this_application
+
 - id: remote.probe_linux
   name: scripts/probe-remote-linux.sh, the Linux half of the harness carve-out
   milestone: M5
