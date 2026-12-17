@@ -1500,10 +1500,14 @@ class Walk:
         )
 
         # Nothing is clicked here on purpose: the backoff elapses and the loop resumes.
+        # The wait covers the retry itself, not just the state flip: the loop clears the
+        # pause before its next accepted tick (up to one interval later), so asserting
+        # on ``attempts`` outside the wait races the tick that is still due.
         self.wait_for(
             lambda: (
                 window.trigger.continuous.state == RUNNING
                 and shown not in window.coach_state.text()
+                and coach.attempts >= 2
             ),
             "the coach to retry alone after the backoff and to take the reason off the bar",
             COACH_STEP_TIMEOUT_MS,
