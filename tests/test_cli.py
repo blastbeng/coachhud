@@ -1185,3 +1185,81 @@ def test_llamacpp_update_refuses_while_the_model_runs(
     # The build on disk was never replaced.
     still = BinaryManager(Config.defaults(), root=tmp_path / "llamacpp", system="linux")
     assert still.installed().build_id == "b13000-linux-cpu"
+
+
+# ------------------------------------------------------ how --mcp takes its words
+def test_the_documented_mcp_forms_are_one_parser_not_a_list_of_choices() -> None:
+    """``--mcp tools <server>`` is the documented shape; it used to be ``unrecognized arguments``."""
+    from coachhud.cli import _fold_mcp_words, build_parser
+
+    def fold(argv):
+        return _fold_mcp_words(build_parser().parse_args(argv))
+
+    cases = [
+        (["--mcp"], ("list", "")),
+        (["--mcp", "list"], ("list", "")),
+        (["--mcp", "tools"], ("tools", "")),
+        (["--mcp", "test"], ("test", "")),
+        (["--mcp", "tools", "local"], ("tools", "")),
+        (["--mcp", "test", "local"], ("test", "")),
+    ]
+    for argv, expected in cases:
+        assert fold(argv) == expected, argv
+
+    args = build_parser().parse_args(["--mcp", "tools", "local"])
+    assert _fold_mcp_words(args) == ("tools", "")
+    assert args.mcp_server == "local"
+
+    args = build_parser().parse_args(["--mcp", "test", "local"])
+    assert _fold_mcp_words(args) == ("test", "")
+    assert args.mcp_server == "local"
+
+    args = build_parser().parse_args(["--mcp", "tools", "--mcp-server", "local"])
+    assert _fold_mcp_words(args) == ("tools", "")
+    assert args.mcp_server == "local"
+
+
+def test_an_mcp_word_form_refuses_a_double_or_unknown_value() -> None:
+    from coachhud.cli import _fold_mcp_words, build_parser
+
+    action, error = _fold_mcp_words(build_parser().parse_args(["--mcp", "list", "local"]))
+    assert action is None
+    assert "--mcp list takes no server id" in error
+
+    action, error = _fold_mcp_words(build_parser().parse_args(["--mcp", "tools", "a", "b"]))
+    assert action is None
+    assert "one server id" in error
+
+    action, error = _fold_mcp_words(
+        build_parser().parse_args(["--mcp", "tools", "a", "--mcp-server", "b"])
+    )
+    assert action is None
+    assert "already given" in error
+
+    action, error = _fold_mcp_words(build_parser().parse_args(["--mcp", "bogus"]))
+    assert action is None
+    assert "unknown --mcp action" in error
+
+
+def test_doctor_still_hears_a_bare_mcp_flag() -> None:
+    """``nargs='*'`` makes a bare flag an empty list: ``--doctor --live --mcp`` still counts."""
+    from coachhud.cli import _fold_mcp_words, build_parser
+
+    assert _fold_mcp_words(build_parser().parse_args(["--doctor"])) == (None, "")
+    assert _fold_mcp_words(build_parser().parse_args(["--doctor", "--mcp"])) == ("list", "")
+
+
+def test_the_mcp_word_form_reaches_the_action_with_its_server(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: list[tuple[str, str | None]] = []
+    monkeypatch.setattr(
+        "coachhud.cli._mcp_action",
+        lambda config, action, server: seen.append((action, server)) or EXIT_OK,
+    )
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--mcp", "tools", "local"])
+
+    assert code == EXIT_OK
+    assert seen == [("tools", "local")]
+    assert capsys.readouterr().err == ""

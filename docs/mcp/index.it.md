@@ -137,7 +137,8 @@ coachhud --doctor                   # offline: server, guardrail, strumenti nega
 coachhud --doctor --live --mcp      # handshake di ogni server abilitato
 ```
 
-`--mcp tools` e `--mcp test` prendono l'id con `--mcp-server <id>`. `--doctor --live --mcp` è
+`--mcp tools` e `--mcp test` prendono l'id del server come parola successiva (`--mcp tools local`),
+oppure con `--mcp-server local`. `--doctor --live --mcp` è
 l'unico controllo che avvia un server reale dal doctor, e riporta `SKIP` con uscita 0 quando MCP
 è spento o nessun server è abilitato.
 

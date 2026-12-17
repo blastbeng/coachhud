@@ -137,7 +137,8 @@ coachhud --doctor                   # offline: servers, guards, denied tools
 coachhud --doctor --live --mcp      # handshake every enabled server
 ```
 
-`--mcp tools` and `--mcp test` take the id with `--mcp-server <id>`. `--doctor --live --mcp` is
+`--mcp tools` and `--mcp test` take the server id as the next word (`--mcp tools local`), or
+with `--mcp-server local`. `--doctor --live --mcp` is
 the only check that starts a real server from the doctor, and it reports `SKIP` with exit 0 when
 MCP is off or no server is enabled.
 

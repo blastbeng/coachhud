@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`coachhud --mcp tools <server>` and `--mcp test <server>` work as documented.** The parser
+  still demanded `--mcp-server <id>`, so the shape advertised by `--help` and `docs/mcp` exited
+  with `unrecognized arguments`. `--mcp` now folds its words the same way `--llamacpp` does:
+  `--mcp tools local` and `--mcp test local` set the server id, `--mcp-server local` stays
+  valid, a double or unknown value is a usage error, and a bare `--mcp` still means `list`.
 - **The daily-window documentation screenshot shows the shipped window.** `app-window.png` was
   older than the coaching bar, the pause control and the teach-the-coach row. It is now rendered
   by `scripts/visual-check.py --screenshots` from the real main window over a synthetic sample

@@ -353,13 +353,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--memory", action="store_true", help="with --doctor --live: probe memory")
     parser.add_argument(
         "--mcp",
-        nargs="?",
-        const="list",
-        choices=("list", "tools", "test"),
+        nargs="*",
+        default=None,
         metavar="ACTION",
         help=(
-            "MCP client: list the configured servers, show one server's tools or test one "
-            "(with --doctor and --live, probe every enabled server)"
+            "MCP client: list the configured servers ('--mcp list'), show one server's "
+            "tools ('--mcp tools <id>') or test one ('--mcp test <id>'); with --doctor "
+            "and --live, probe every enabled server"
         ),
     )
     parser.add_argument(
@@ -838,6 +838,47 @@ def _ask_once(config: Config, args: argparse.Namespace) -> int:
     if not args.ask_deliver:
         print("delivery: skipped (pass --ask-deliver to use the configured channels)")
     return EXIT_OK
+
+
+#: The one-word actions ``--mcp`` accepts. The documented forms are ``--mcp list``,
+#: ``--mcp tools <server>`` and ``--mcp test <server>``; ``--mcp tools --mcp-server <id>``
+#: stays valid. A bare ``--mcp`` means ``list``.
+MCP_ACTIONS = ("list", "tools", "test")
+
+
+def _fold_mcp_words(args: Any) -> tuple[str | None, str]:
+    """Fold ``--mcp``'s words into ``(action, error)``.
+
+    ``None`` means the flag was absent, while ``"list"`` means it was given with no word at
+    all: ``nargs="*"`` cannot tell those apart on its own and ``--doctor --live --mcp``
+    needs the difference. The server id may follow ``tools``/``test`` as the next word or
+    come through ``--mcp-server``; giving it twice is an error rather than a silent
+    override.
+    """
+    if args.mcp is None:
+        return None, ""
+    words = list(args.mcp)
+    if not words:
+        return "list", ""
+    if len(words) == 1 and words[0] in MCP_ACTIONS:
+        return words[0], ""
+    if len(words) >= 2 and words[0] in ("tools", "test"):
+        action, rest = words[0], words[1:]
+        if len(rest) > 1:
+            return None, (
+                f"--mcp {action} takes one server id, not {len(rest)}: "
+                "quote the id if it contains spaces"
+            )
+        if args.mcp_server:
+            return None, (f"--mcp {action}: the server id is already given by --mcp-server")
+        args.mcp_server = rest[0]
+        return action, ""
+    if words[0] == "list":
+        return None, "--mcp list takes no server id"
+    return (
+        None,
+        f"unknown --mcp action: {' '.join(words)}; the actions are {', '.join(MCP_ACTIONS)}",
+    )
 
 
 #: The one-word actions ``--llamacpp`` accepts. Kept as data so the parser, the folding
@@ -1409,7 +1450,10 @@ def _mcp_action(config: Config, action: str, server: str | None) -> int:
         return EXIT_OK
 
     if not server:
-        print(f"--mcp {action} needs --mcp-server ID", file=sys.stderr)
+        print(
+            f"--mcp {action} needs a server id: pass --mcp {action} <id> or --mcp-server <id>",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     try:
@@ -1595,6 +1639,8 @@ def main(argv: list[str] | None = None) -> int:
     # ``--llamacpp`` takes words (``models add <repo>``): fold them into the action the
     # handler knows before anything else reads the flag.
     args.llamacpp, llamacpp_error = _fold_llamacpp_words(args)
+    # ``--mcp tools <server>`` is the documented shape; fold its words the same way.
+    args.mcp, mcp_error = _fold_mcp_words(args)
 
     if args.version:
         print(f"{APP_NAME} {__version__}")
@@ -1732,6 +1778,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.ask_tools and args.ask_no_tools:
         print("--ask-tools and --ask-no-tools cannot be used together", file=sys.stderr)
+        return EXIT_USAGE
+
+    if mcp_error:
+        print(mcp_error, file=sys.stderr)
         return EXIT_USAGE
 
     if args.mcp_server and not args.mcp:
