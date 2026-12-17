@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   precedence. Proved by
   `tests/test_triggers.py::test_a_pause_remembered_on_the_profile_is_named_instead_of_armed`, and
   docs/coaching (EN + IT) states it.
+- **A failed asset upload can no longer strand a release as a half-published draft.** Publishing
+  v1.35.0 died inside `softprops/action-gh-release` with `Upload body timed out due to inactivity`
+  after the Linux tarball and `SHA256SUMS` had landed, leaving `coachhud-win64.zip` missing on a
+  release still marked draft; the only cure was `gh run rerun --failed`. The upload is no longer the
+  gate: a confirmation step reads the assets on the tag, creates the release when the action failed
+  to, re-uploads whatever is missing with `--clobber` over four bounded attempts, and clears the
+  draft flag only once all three archives and `SHA256SUMS` are present — which is exactly the
+  RELEASE RULE's idempotency check, now asserted by the pipeline instead of by a human. Proved by
+  `tests/test_workflows.py::test_build_workflow_confirms_the_three_assets_and_retries_a_failed_upload`.
 
 ## [1.35.0] - 2026-12-17
 
