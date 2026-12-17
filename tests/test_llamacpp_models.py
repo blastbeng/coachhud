@@ -481,6 +481,9 @@ def test_status_explains_that_nothing_is_installed(tmp_path: Path) -> None:
     assert status["ready"] is False
     assert "no model is installed" in status["reason"]
     assert DEFAULT_MODEL_REPO in status["reason"]
+    # A suggestion that fails when pasted is worse than no suggestion: the command
+    # refuses to download without the licence flag.
+    assert "--llamacpp-accept-license" in status["reason"]
 
 
 def test_remove_purges_the_weights_and_the_manifest(tmp_path: Path) -> None:

@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The "no model is installed" hint is a command that actually runs.** Both `--llamacpp models`
+  and the doctor printed `coachhud --llamacpp add <repo>` as the next step, and that command exits
+  with "add failed: … pass `--llamacpp-accept-license` to confirm you read it", so a user who
+  pasted the hint got an error instead of a download. The hint now carries the licence flag, like
+  the doctor's live suggestion already did. Proved by
+  `tests/test_llamacpp_models.py::test_status_explains_that_nothing_is_installed`.
 - **`--llamacpp models` no longer calls an absent download "text-only".** The listing decided
   vision from the projector on disk, so the shipped `ornith-1.5-9b` entry printed
   `not installed, text-only` before anything had been downloaded — a verdict about a capability

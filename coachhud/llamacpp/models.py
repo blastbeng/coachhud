@@ -1273,7 +1273,8 @@ class ModelManager:
             wanted = entries[0].repo if entries else ""
             payload["reason"] = (
                 "no model is installed: add one with "
-                f"`coachhud --llamacpp add {wanted or '<owner/name>'}`"
+                f"`coachhud --llamacpp add {wanted or '<owner/name>'} "
+                "--llamacpp-accept-license`"
             )
             return payload
         payload["ready"] = True
