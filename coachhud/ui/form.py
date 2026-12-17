@@ -291,7 +291,10 @@ class SettingsForm(QWidget):
                         if isinstance(value, list)
                         else str(value)
                     )
-                    widget.setText(text)
+                    # A schema field can hold an address, a path or a title regex, all of
+                    # them wider than the box: the form fills through the one helper so no
+                    # section can forget the convention the panels were fixed for.
+                    show_from_start(widget, text)
             finally:
                 widget.blockSignals(False)
 

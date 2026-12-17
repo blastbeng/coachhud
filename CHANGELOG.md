@@ -37,14 +37,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same happened to the SearXNG instance in the settings and in the first-run step, the Chroma URL,
   an MCP server's `url` and the memory database path. They all fill through a new
   `coachhud.ui.form.show_from_start`, which sets the text and puts the caret back at position zero, so
-  the convention lives in one place instead of seven. Proved by
+  the convention lives in one place instead of seven, and the schema-driven settings form fills
+  every one of its text boxes through it, so a section that grows a new address or path — a title
+  regex, a binary path — cannot reintroduce the defect. Proved by
   `tests/test_ui_form.py::test_a_url_box_is_left_read_from_its_start` plus one regression per screen
   (`tests/test_provider_settings.py::test_a_long_endpoint_is_read_from_its_start`,
   `tests/test_search_ui.py::test_a_long_searxng_url_is_read_from_its_start`,
   `tests/test_memory_ui.py::test_a_long_chroma_url_is_read_from_its_start` and
   `::test_a_long_database_path_is_read_from_its_start`,
   `tests/test_mcp_ui.py::test_a_long_server_url_is_read_from_its_start`,
-  `tests/test_ui_onboarding.py::test_a_configured_searxng_url_is_read_from_its_start`), and the
+  `tests/test_ui_onboarding.py::test_a_configured_searxng_url_is_read_from_its_start`,
+  `tests/test_ui_form.py::test_a_schema_field_wider_than_its_box_is_read_from_its_start`), and the
   documentation screenshot was re-shot with the fix in place.
 - **The documentation screenshots show the app that ships.** `docs/index` and `README` showed the
   retired single-window tab bar, and the theming page showed a Theme picker reading

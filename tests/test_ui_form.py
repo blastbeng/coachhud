@@ -347,3 +347,19 @@ def test_a_url_box_is_left_read_from_its_start(app) -> None:
     show_from_start(field, "https://api.openai.com/v1")
     assert field.text() == "https://api.openai.com/v1"
     assert field.cursorPosition() == 0
+
+
+def test_a_schema_field_wider_than_its_box_is_read_from_its_start(app, tmp_path) -> None:
+    """Every section fills through the helper, so no form can paint a value from its tail.
+
+    ``capture.target_title_regex`` is the widest plain field the window builds: a regex the
+    user types is longer than the box it lives in, and reading it from the end showed the
+    middle of the pattern with the anchors cut off.
+    """
+    pattern = "^Path of Exile 2.*- (DirectX12|Vulkan) - [0-9]+x[0-9]+$"
+    config = make_config(tmp_path, capture__target_title_regex=pattern)
+    form = SettingsForm(config, section="capture", only=("target_title_regex",))
+    field = form.widgets["target_title_regex"]
+    assert field.text() == pattern
+    assert field.cursorPosition() == 0
+    form.deleteLater()
