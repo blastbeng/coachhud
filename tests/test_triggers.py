@@ -559,6 +559,38 @@ def test_controller_starts_continuous_mode_only_when_enabled() -> None:
     assert controller.continuous.state == STOPPED
 
 
+def test_stopping_the_loop_joins_its_thread_and_can_hold_again() -> None:
+    """``close()`` returns only once the timer stopped looking at the screen.
+
+    The window closes from the UI thread; a loop left mid-tick ran a capture call after
+    the window was gone and crashed the Windows runner in an access violation outside the
+    test that owned the window. The join also leaves no stale thread behind, so a later
+    ``hold()`` (safe mode) finds none and starts a fresh one.
+    """
+    config = make_config(coach__enabled=True, coach__ask_min_interval_s=0)
+    ticked = threading.Event()
+    controller = TriggerController(
+        config,
+        lambda question: None,
+        attached=lambda: True,
+        hotkey_backend=RecordingHotkey(),
+        stop_hotkey_backend=RecordingHotkey(),
+        probe=lambda: ticked.set() or None,
+    )
+    assert "continuous mode started" in controller.start()
+    assert ticked.wait(2.0), "the loop never ticked"
+    controller.close()
+    assert [t for t in threading.enumerate() if t.name == "coachhud-continuous"] == []
+    assert controller.continuous.state == STOPPED
+    assert controller.continuous._thread is None
+    # A held loop after a stop must own a thread again, or resuming would never tick.
+    assert controller.continuous.hold("safe-mode").state == PAUSED
+    live = [t for t in threading.enumerate() if t.name == "coachhud-continuous" and t.is_alive()]
+    assert len(live) == 1
+    controller.close()
+    assert [t for t in threading.enumerate() if t.name == "coachhud-continuous"] == []
+
+
 def test_controller_on_an_online_profile_runs_the_coach_and_warns() -> None:
     config = make_config(profiles__default__context="online", coach__enabled=True)
     controller = TriggerController(config, lambda question: None, attached=lambda: True)

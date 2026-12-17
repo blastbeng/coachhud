@@ -70,6 +70,10 @@ class Outcome:
 
 def make_window(tmp_path, *, asker=None, state=None, **kwargs) -> MainWindow:
     config = load(tmp_path / "config.toml")
+    # No background coaching timer by default: the loop looks at the real desktop, which a
+    # test must never do. A test that wants the timer passes ``trigger_threaded=True`` and
+    # closes the window to prove it is joined.
+    kwargs.setdefault("trigger_threaded", False)
     return MainWindow(
         config,
         asker=asker or (lambda question, **toggles: Outcome()),
@@ -121,7 +125,12 @@ def test_the_provider_tab_opens_on_the_configured_provider(app, tmp_path) -> Non
     config = load(tmp_path / "config.toml")
     config.set("provider.id", "openai")
     config.require_valid()
-    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    window = MainWindow(
+        config,
+        window_state=lambda: None,
+        path=tmp_path / "config.toml",
+        trigger_threaded=False,
+    )
     selected = window.provider_picker.selected_spec()
     assert selected is not None and selected.id == "openai"
     assert "OpenAI" in window.provider_picker.title.text()
@@ -147,7 +156,12 @@ def test_the_configured_identity_is_described_without_guessing(app, tmp_path) ->
     config = load(tmp_path / "config.toml")
     config.set("capture.target_process", "PathOfExileSteam.exe")
     config.require_valid()
-    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    window = MainWindow(
+        config,
+        window_state=lambda: None,
+        path=tmp_path / "config.toml",
+        trigger_threaded=False,
+    )
     assert "PathOfExileSteam.exe" in window.state.text()
 
 
@@ -234,7 +248,12 @@ def test_the_badges_are_localised(app, tmp_path) -> None:
     config = load(tmp_path / "config.toml")
     config.set("app.language", "it")
     config.set("search.chain", ["searxng"])
-    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    window = MainWindow(
+        config,
+        window_state=lambda: None,
+        path=tmp_path / "config.toml",
+        trigger_threaded=False,
+    )
     window.refresh_state()
     assert window.badge_search.text() == "Ricerca · da configurare"
 
@@ -429,9 +448,34 @@ def test_detaching_clears_the_identity(app, tmp_path) -> None:
     assert window.capture_status.text() == "The window was detached."
 
 
+def test_closing_the_window_joins_its_coaching_loop(app, tmp_path) -> None:
+    """A real timer belongs to the window and is joined when the window closes."""
+    config = attached_config(tmp_path)
+    window = MainWindow(
+        config,
+        asker=lambda question, **toggles: Outcome(),
+        window_state=lambda: None,
+        path=tmp_path / "config.toml",
+        trigger_threaded=True,
+        coach_probe=lambda: None,
+    )
+    window.show()
+    app.processEvents()
+    live = [t for t in threading.enumerate() if t.name == "coachhud-continuous" and t.is_alive()]
+    assert len(live) == 1
+    window.close()
+    assert [t for t in threading.enumerate() if t.name == "coachhud-continuous"] == []
+    assert window.trigger.continuous._thread is None
+
+
 def test_the_online_profile_shows_the_continuous_mode_warning(app, tmp_path) -> None:
     config = load(tmp_path / "config.toml")
-    window = MainWindow(config, window_state=lambda: None, path=tmp_path / "config.toml")
+    window = MainWindow(
+        config,
+        window_state=lambda: None,
+        path=tmp_path / "config.toml",
+        trigger_threaded=False,
+    )
     assert window.online_warning.isHidden()
     config.profile()["context"] = "online"
     window._refresh_online_warning()
@@ -585,6 +629,7 @@ def test_the_memory_tab_shows_what_was_stored(app, tmp_path) -> None:
         window_state=lambda: None,
         memory_store_factory=lambda: store,
         path=tmp_path / "config.toml",
+        trigger_threaded=False,
     )
     # Nothing is read while the tab is closed; opening it loads the entries.
     assert window.memory_browser.table.rowCount() == 0
@@ -1266,6 +1311,7 @@ def correction_window(tmp_path, store):
         path=tmp_path / "config.toml",
         history_store_factory=lambda: store,
         fact_store_factory=lambda: facts,
+        trigger_threaded=False,
     )
     return window, facts
 

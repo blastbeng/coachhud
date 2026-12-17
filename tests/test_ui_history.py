@@ -216,7 +216,7 @@ def test_the_window_opens_the_history_from_its_button(app, tmp_path) -> None:
     from coachhud.ui.main_window import MainWindow
 
     config = load(tmp_path / "config" / "config.toml")
-    window = MainWindow(config, path=tmp_path / "config" / "config.toml")
+    window = MainWindow(config, path=tmp_path / "config" / "config.toml", trigger_threaded=False)
     window.show()
     QApplication.processEvents()
     store = HistoryStore(tmp_path / "history.jsonl")

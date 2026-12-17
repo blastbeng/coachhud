@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Closing the window now stops and joins the coaching timer, and the test suite leaves no
+  coaching thread ticking.** `ContinuousMode.stop()` used to set its stop flag and return without
+  waiting for the loop thread, and most UI tests built a `MainWindow` without closing it, so
+  background `coachhud-continuous` threads kept looking at the real Windows desktop during later
+  tests until the runner crashed in a Win32 window enumeration (`test (windows-latest, 3.12)` of
+  CI run 50032868581). The stop now joins the worker (bounded, never from its own thread) and
+  clears the handle so a later `hold()` owns a fresh thread; every test window passes
+  `trigger_threaded=False`, and an autouse teardown guard in `tests/conftest.py` fails any test
+  that leaves a coaching loop alive. Proved by
+  `tests/test_triggers.py::test_stopping_the_loop_joins_its_thread_and_can_hold_again` and
+  `tests/test_ui_main.py::test_closing_the_window_joins_its_coaching_loop`.
+
 ## [1.38.1] - 2026-12-17
 
 ### Fixed

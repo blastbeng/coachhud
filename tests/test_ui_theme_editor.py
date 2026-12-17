@@ -164,7 +164,7 @@ def test_picking_a_theme_repaints_the_whole_application(app, config) -> None:
     from coachhud.ui.main_window import MainWindow
     from coachhud.ui.styling import stylesheet
 
-    window = MainWindow(config)
+    window = MainWindow(config, trigger_threaded=False)
     assert window.theme_editor.select("high-contrast") is True
     assert window.styleSheet() == stylesheet(load_theme("high-contrast"))
     # Selecting back restores the default palette instead of leaving the last one on screen.

@@ -49,7 +49,7 @@ def app():
 def window(app, tmp_path_factory):
     root = tmp_path_factory.mktemp("labels")
     path = root / "config.toml"
-    built = MainWindow(load(path), path=path)
+    built = MainWindow(load(path), path=path, trigger_threaded=False)
     yield built
     built.close()
 

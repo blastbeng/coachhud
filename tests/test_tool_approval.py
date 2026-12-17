@@ -104,7 +104,9 @@ def test_no_arguments_is_an_empty_object_not_an_empty_pane() -> None:
 # ------------------------------------------------------------------ the window
 def make_window(app, approver=None) -> MainWindow:
     config = Config.defaults()
-    window = MainWindow(config, translator=make_translator("en"), tool_approver=approver)
+    window = MainWindow(
+        config, translator=make_translator("en"), tool_approver=approver, trigger_threaded=False
+    )
     window.approval_timeout_s = 0.2
     return window
 

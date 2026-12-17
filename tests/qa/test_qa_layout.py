@@ -69,7 +69,7 @@ def windows(app, tmp_path_factory) -> dict[str, MainWindow]:
         path = root / f"config-{locale}.toml"
         config = load(path)
         config.set("app.language", locale)
-        built[locale] = MainWindow(config, path=path)
+        built[locale] = MainWindow(config, path=path, trigger_threaded=False)
     for window in built.values():
         window.show()
     QApplication.processEvents()

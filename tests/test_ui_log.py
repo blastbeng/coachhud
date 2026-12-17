@@ -41,6 +41,7 @@ def make_window(tmp_path) -> MainWindow:
         asker=lambda question, **toggles: type("O", (), {"text": "hi", "notes": ()})(),
         window_state=lambda: None,
         path=tmp_path / "config.toml",
+        trigger_threaded=False,
     )
 
 
@@ -126,6 +127,7 @@ def test_opening_a_section_loads_the_memory_browser_only_then(app, tmp_path) -> 
         window_state=lambda: None,
         memory_store_factory=lambda: store,
         path=tmp_path / "config.toml",
+        trigger_threaded=False,
     )
     assert window.memory_browser.table.rowCount() == 0
     window.settings_dialog.open_section("memory")

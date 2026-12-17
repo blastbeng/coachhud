@@ -41,7 +41,9 @@ def app():
 @pytest.fixture(scope="module")
 def window(app, tmp_path_factory):
     root = tmp_path_factory.mktemp("reachability")
-    built = MainWindow(load(root / "config.toml"), path=root / "config.toml")
+    built = MainWindow(
+        load(root / "config.toml"), path=root / "config.toml", trigger_threaded=False
+    )
     # A hidden window reports every child as not visible, which would make the
     # "the log panel opens" assertion meaningless instead of false.
     built.show()

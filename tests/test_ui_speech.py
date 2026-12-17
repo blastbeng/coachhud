@@ -93,6 +93,7 @@ def make_window(tmp_path, speaker: EndlessSpeaker) -> tuple[MainWindow, TtsChann
         window_state=lambda: None,
         delivery=router,
         path=tmp_path / "config.toml",
+        trigger_threaded=False,
     )
     return window, channel
 

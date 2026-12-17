@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 import pytest
@@ -91,6 +92,39 @@ def isolated_app_directories() -> object:
     _close_the_app_log()
     _SESSION_HOME.cleanup()
     _SESSION_HOME = None
+
+
+def _live_coaching_loops() -> list[threading.Thread]:
+    """Return the coaching timer threads that are still ticking."""
+    return [
+        thread
+        for thread in threading.enumerate()
+        if thread.name == "coachhud-continuous" and thread.is_alive()
+    ]
+
+
+@pytest.fixture(autouse=True)
+def no_coaching_loop_outlives_a_test() -> object:
+    """No test may leave a coaching timer ticking into the next one.
+
+    ``MainWindow`` starts its timer on construction and that timer looks at the screen:
+    a window built without closing it left a ``coachhud-continuous`` thread alive for the
+    rest of the session, which is how a Windows runner crashed inside a Win32 window
+    enumeration while another test was running. The loop is stopped either way, so one
+    leak cannot poison the run, and the test that leaked is named in the failure.
+    """
+    yield
+    leaked = _live_coaching_loops()
+    for thread in leaked:
+        owner = getattr(getattr(thread, "_target", None), "__self__", None)
+        if owner is not None and hasattr(owner, "stop"):
+            owner.stop()
+        thread.join(2.0)
+    if leaked:
+        raise AssertionError(
+            f"the test left {len(leaked)} coaching loop(s) running: pass "
+            "trigger_threaded=False or close the window"
+        )
 
 
 def _close_the_app_log() -> None:

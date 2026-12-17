@@ -503,7 +503,7 @@ class ContinuousMode:
             self._stop.clear()
             if self.policy is not None:
                 self._reason = self.policy.pause(reason)
-            if self.threaded and self._thread is None:
+            if self.threaded and (self._thread is None or not self._thread.is_alive()):
                 self._thread = threading.Thread(
                     target=self._loop, name="coachhud-continuous", daemon=True
                 )
@@ -529,8 +529,12 @@ class ContinuousMode:
         return self.status()
 
     def stop(self, reason: str = "stopped by the user") -> ContinuousStatus:
-        """Stop the timer and release its thread."""
+        """Stop the timer and wait for its thread before returning."""
         self._finish(reason if self._state != OFF else "")
+        # A stopped timer must not still be looking at the screen: ``closeEvent`` runs
+        # this on the window thread, and a loop left ticking into a closed window is a
+        # crash waiting for the next capture call, not a harmless daemon.
+        self._join()
         return self.status()
 
     def status(self) -> ContinuousStatus:
@@ -765,11 +769,20 @@ class ContinuousMode:
     def wait_idle(self, timeout: float = 5.0) -> bool:
         """Stop the timer and wait for its thread; return False on timeout."""
         self._finish("stopped")
+        return self._join(timeout)
+
+    def _join(self, timeout: float = 2.0) -> bool:
+        """Wait for the loop thread to end and forget it; never joins its own thread."""
         thread = self._thread
         if thread is None:
             return True
+        if thread is threading.current_thread():
+            return False
         thread.join(timeout)
-        return not thread.is_alive()
+        if thread.is_alive():
+            return False
+        self._thread = None
+        return True
 
     def _finish(self, reason: str) -> None:
         with self._lock:

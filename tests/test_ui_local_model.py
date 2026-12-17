@@ -583,7 +583,9 @@ def test_the_local_page_is_a_settings_section(app, tmp_path) -> None:
     from coachhud.ui.main_window import MainWindow
     from coachhud.ui.settings_dialog import SECTION_KEYS
 
-    window = MainWindow(load(tmp_path / "config.toml"), window_state=lambda: None)
+    window = MainWindow(
+        load(tmp_path / "config.toml"), window_state=lambda: None, trigger_threaded=False
+    )
     assert "local_model" in SECTION_KEYS
     assert window.tab_titles()[SECTION_KEYS.index("local_model")] == "Local model"
     assert window.settings_dialog.open_section("local_model") is True
@@ -594,7 +596,9 @@ def test_the_provider_card_opens_the_local_screen(app, tmp_path) -> None:
     from coachhud.config import load
     from coachhud.ui.main_window import MainWindow
 
-    window = MainWindow(load(tmp_path / "config.toml"), window_state=lambda: None)
+    window = MainWindow(
+        load(tmp_path / "config.toml"), window_state=lambda: None, trigger_threaded=False
+    )
     window.provider_settings.open_local.emit()
     assert window.settings_dialog.current_key() == "local_model"
 
@@ -603,7 +607,9 @@ def test_the_managed_provider_is_resolved_per_ask_not_cached(app, tmp_path) -> N
     from coachhud.config import load
     from coachhud.ui.main_window import MainWindow
 
-    window = MainWindow(load(tmp_path / "config.toml"), window_state=lambda: None)
+    window = MainWindow(
+        load(tmp_path / "config.toml"), window_state=lambda: None, trigger_threaded=False
+    )
     window.config.set("provider.id", "llamacpp-managed")
     factory = window._provider_factory()
     assert callable(factory)
