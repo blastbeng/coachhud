@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.1] - 2026-12-17
+
+### Fixed
+
+- **The vision probe documentation named a behaviour that no longer exists.** The troubleshooting
+  pages (EN and IT) and the generated provider index still said an `unknown` vision capability was
+  discovered by the first request that carries an image. The probe now happens once at activation
+  with an 8×8 generated image and its verdict is remembered in `provider.vision_probed`, so all
+  three pages and the generator now say that, with a regression test guarding the wording.
+- **The coaching page now names the per-profile cadence override** (`profiles.<name>.coach`) next to
+  the `[coach]` defaults, in English and Italian.
+
 ## [1.37.0] - 2026-12-17
 
 ### Added
@@ -3186,7 +3198,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.37.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.37.1...HEAD
+[1.37.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.37.1
 [1.37.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.37.0
 [1.36.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.36.1
 [1.36.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.36.0
