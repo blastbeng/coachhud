@@ -547,6 +547,7 @@
     - tests/test_visual.py::test_a_run_with_no_baseline_says_so_instead_of_skipping_silently
     - tests/test_visual.py::test_a_run_that_diffed_says_how_many
     - tests/test_remote_visual_script.py::test_update_baseline_reaches_the_renderer_and_is_refused_for_a_packaged_build
+    - tests/test_remote_visual_script.py::test_linux_update_baseline_pins_the_runner_font_for_the_offscreen_reference
     - tests/test_remote_visual_script.py::test_the_helper_prints_the_renderers_diff_summary_not_only_the_skip
 
 - id: visual.binary

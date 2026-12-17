@@ -38,7 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fast-forwardable. This run produced the `linux-x86_64` set; the Windows tag follows the next time
   that OS is booted. Both helpers now print the renderer's diff summary (`diffed N of M image(s)
   against <tag>`, `wrote N baseline image(s)` or the explicit no-baseline line) instead of only the
-  skip, so a report quotes a real number. The gate checks the committed folder: only `en`, `it` and
+  skip, so a report quotes a real number. On Linux the `--update-baseline` render pins `DejaVu Sans`
+  through a temporary fontconfig file, so the offscreen reference matches the ubuntu runner instead
+  of the newer desktop's default Noto Sans. The gate checks the committed folder: only `en`, `it` and
   `en-XA`, only PNGs directly inside it, and under 12 MiB. Proved by `visual.baselines` in
   `tests/qa/capabilities.yaml` and documented in EN and IT.
 

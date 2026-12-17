@@ -226,6 +226,7 @@ fi
 [ -n "$REPO" ] || REPO="$BUILD_DIR"
 ENV_FILE="$REPO/visual-env.sh"
 RUN_FILE="$REPO/visual-run.sh"
+FONT_PIN="$REPO/.visual-fontconfig.xml"
 DUMP_DIR="$REPO/visual-remote"
 WALK_DIR="$REPO/qa-walk-remote"
 
@@ -293,6 +294,12 @@ BASELINE_ARGS=
 renderer_line() {
     if [ -n "$BINARY" ]; then
         printf '%s --visual-check --visual-display --visual-out %s%s' "$BINARY" "$DUMP_DIR" "$BINARY_LOCALE_ARGS"
+    elif [ "$UPDATE_BASELINE" -eq 1 ]; then
+        # The reference set is an offscreen render, the same one the gate compares: a
+        # display-rendered reference breaks every offscreen run on the same platform tag.
+        # The font is pinned to DejaVu Sans, the ubuntu runner's sans-serif, so a newer
+        # desktop whose default is Noto Sans does not produce an unreachable reference.
+        printf '%s' "FONTCONFIG_FILE=$FONT_PIN .venv/bin/python scripts/visual-check.py --out $DUMP_DIR$LOCALE_ARGS$BASELINE_ARGS"
     else
         printf '%s' ".venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS$BASELINE_ARGS"
     fi
@@ -319,6 +326,27 @@ echo "WALK_STEPS=\$steps"
 EOF
 }
 
+#: The fontconfig file that makes an offscreen baseline render resolve the same sans-serif
+#: font the ubuntu runner uses. It includes the system configuration and prepends DejaVu
+#: Sans for both spellings Qt and fontconfig ask for.
+font_pin_payload() {
+    cat <<'EOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <match target="pattern">
+    <test qual="any" name="family"><string>sans-serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Sans Serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans</string></edit>
+  </match>
+</fontconfig>
+EOF
+}
+
 # Payload 2: the renderer the gate uses, on the real display, into a folder of its own.
 render_run() {
     cat <<EOF
@@ -342,6 +370,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'renderer: %s\n' "$(renderer_line)"
     printf 'walk: %s\n' "$([ "$WALK" -eq 1 ] && echo "scripts/qa-walk.py --display, pulled into ${QA_OUT:-artifacts/qa/remote-linux-<timestamp>}" || echo no)"
     printf 'baseline: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "update (pulled back into tests/visual/baseline)" || echo no)"
+    printf 'baseline font: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "DejaVu Sans (pinned for the offscreen reference)" || echo no)"
     printf 'session: logind, user scope through systemd-run --user --scope\n'
     printf -- '--- %s ---\n' "$(basename "$ENV_FILE")"
     render_env
@@ -387,6 +416,7 @@ if [ "$DEFAULT_DIR" -eq 1 ]; then
 fi
 ENV_FILE="$REPO/visual-env.sh"
 RUN_FILE="$REPO/visual-run.sh"
+FONT_PIN="$REPO/.visual-fontconfig.xml"
 DUMP_DIR="$REPO/visual-remote"
 WALK_DIR="$REPO/qa-walk-remote"
 
@@ -427,20 +457,27 @@ fi
 
 ENV_PAYLOAD=$(mktemp)
 RUN_PAYLOAD=$(mktemp)
+FONT_PAYLOAD=$(mktemp)
 cleanup() {
     if [ "$UPDATE_BASELINE" -eq 1 ]; then
         remote "cd $REPO && if [ -d .visual-baseline-backup ]; then rm -rf tests/visual/baseline && mv .visual-baseline-backup tests/visual/baseline; fi" >/dev/null 2>&1 || true
     fi
-    remote "rm -f $ENV_FILE $RUN_FILE && rm -rf $DUMP_DIR $WALK_DIR" >/dev/null 2>&1 || true
-    rm -f "$ENV_PAYLOAD" "$RUN_PAYLOAD"
+    remote "rm -f $ENV_FILE $RUN_FILE $FONT_PIN && rm -rf $DUMP_DIR $WALK_DIR" >/dev/null 2>&1 || true
+    rm -f "$ENV_PAYLOAD" "$RUN_PAYLOAD" "$FONT_PAYLOAD"
 }
 trap 'cleanup' EXIT INT TERM
 
 render_env > "$ENV_PAYLOAD"
 render_run > "$RUN_PAYLOAD"
+font_pin_payload > "$FONT_PAYLOAD"
 if ! copy_up "$ENV_PAYLOAD" "$ENV_FILE" >/dev/null 2>&1 ||
     ! copy_up "$RUN_PAYLOAD" "$RUN_FILE" >/dev/null 2>&1; then
     echo "visual-remote-linux: cannot copy the payload to $HOST:$REPO" >&2
+    exit 1
+fi
+if [ "$UPDATE_BASELINE" -eq 1 ] &&
+    ! copy_up "$FONT_PAYLOAD" "$FONT_PIN" >/dev/null 2>&1; then
+    echo "visual-remote-linux: cannot copy the fontconfig pin to $HOST:$REPO" >&2
     exit 1
 fi
 

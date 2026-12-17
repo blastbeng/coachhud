@@ -127,11 +127,16 @@ Le regole della cartella:
   riferimento a 1920×1080 e scala 100%, poi si committa in `tests/visual/baseline/`;
 - un host che possiede un proprio platform tag produce il suo insieme attraverso l'helper, che è il
   percorso di refresh documentato: `scripts/visual-remote-win.sh --update-baseline` e
-  `scripts/visual-remote-linux.sh --update-baseline` passano il flag al renderer del checkout,
-  riportano indietro solo i file che corrispondono al tag di quell'host in `tests/visual/baseline/`,
-  e poi ripristinano il checkout remoto così che il suo prossimo `--pull` resti fast-forwardabile. Un run
-  impacchettato con `--binary` rende e confronta, non riscrive mai i riferimenti: con esso il flag è
-  rifiutato;
+  `scripts/visual-remote-linux.sh --update-baseline` eseguono il renderer del checkout **offscreen**
+  con `--update-baseline` sull'host che possiede il tag, riportano indietro solo i file che
+  corrispondono a quel tag in `tests/visual/baseline/`, e poi ripristinano il checkout remoto così
+  che il suo prossimo `--pull` resti fast-forwardabile. È volutamente offscreen: l'insieme di
+  riferimento è il render offscreen che il gate confronta, e un riferimento disegnato sul display
+  romperebbe ogni run offscreen sullo stesso platform tag. Un run impacchettato con `--binary` rende
+  e confronta, non riscrive mai i riferimenti: con esso il flag è rifiutato. Su Linux quel render
+  offscreen fissa `DejaVu Sans` attraverso un file fontconfig temporaneo, che è il sans-serif del
+  runner ubuntu: un desktop più nuovo il cui default è Noto Sans scriverebbe altrimenti un
+  riferimento che nessuna run offscreen sul runner può uguagliare;
 - la cartella è controllata, non guardata a occhio: solo le tre locale confrontate, solo PNG messi
   direttamente lì, e l'insieme sotto 12 MiB. Un dump casuale copiato dentro è rosso;
 - rigenerare un'immagine richiede una giustificazione nel messaggio di commit, perché cambiare un

@@ -134,10 +134,15 @@ The rules for the folder:
   desktop at 1920×1080 and 100% scaling, then committed under `tests/visual/baseline/`;
 - a host that owns a platform tag produces its own set through the helper, which is the documented
   refresh path: `scripts/visual-remote-win.sh --update-baseline` and
-  `scripts/visual-remote-linux.sh --update-baseline` forward the flag to the checkout renderer,
-  copy back only the files matching that host's tag into `tests/visual/baseline/`, and restore the
-  remote checkout afterwards so its next `--pull` stays fast-forwardable. A packaged `--binary` run
-  renders and checks, never rewrites references, so the flag is refused with it;
+  `scripts/visual-remote-linux.sh --update-baseline` run the checkout renderer **offscreen** with
+  `--update-baseline` on the host that owns the tag, copy back only the files matching that tag
+  into `tests/visual/baseline/`, and restore the remote checkout afterwards so its next `--pull`
+  stays fast-forwardable. It is deliberately offscreen: the reference set is the offscreen render
+  the gate compares, and a display-rendered reference would break every offscreen run on the same
+  platform tag. A packaged `--binary` run renders and checks, never rewrites references, so the
+  flag is refused with it. On Linux that offscreen render pins `DejaVu Sans` through a temporary
+  fontconfig file, which is the ubuntu runner's sans-serif: a newer desktop whose default is Noto
+  Sans would otherwise write a reference no offscreen run on the runner can match;
 - the folder is checked, not eyeballed: only the three diffed locales, only PNGs sitting directly in
   it, and the whole set under 12 MiB. A stray dump copied in is red;
 - regenerating an image needs a justification in the commit message, because changing a reference

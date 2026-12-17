@@ -248,6 +248,10 @@ BASELINE_ARGS=
 renderer_line() {
     if [ -n "$BINARY" ]; then
         printf '"%s" --visual-check --visual-display --visual-out "%s"%s' "$BIN_CMD" "$DUMP_DIR" "$BINARY_LOCALE_ARGS"
+    elif [ "$UPDATE_BASELINE" -eq 1 ]; then
+        # The reference set is an offscreen render, the same one the gate compares: a
+        # display-rendered reference breaks every offscreen run on the same platform tag.
+        printf '%s' ".venv\\Scripts\\python.exe scripts\\visual-check.py --out \"$DUMP_DIR\"$LOCALE_ARGS$BASELINE_ARGS"
     else
         printf '%s' ".venv\\Scripts\\python.exe scripts\\visual-check.py --display --out \"$DUMP_DIR\"$LOCALE_ARGS$BASELINE_ARGS"
     fi

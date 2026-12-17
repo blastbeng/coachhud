@@ -514,6 +514,9 @@ def test_update_baseline_reaches_the_renderer_and_is_refused_for_a_packaged_buil
     assert completed.returncode == 0, completed.stderr
     assert "baseline: update (pulled back into tests/visual/baseline)" in completed.stdout
     assert "--update-baseline" in completed.stdout
+    # The reference set is an offscreen render: the gate compares offscreen on the same tag.
+    assert "visual-check.py --out" in completed.stdout
+    assert "visual-check.py --display --out" not in completed.stdout
 
     refused = _run(
         script,
@@ -528,6 +531,33 @@ def test_update_baseline_reaches_the_renderer_and_is_refused_for_a_packaged_buil
     assert refused.returncode == 1
     assert "--update-baseline needs the checkout" in refused.stderr
     assert "PENDING" not in refused.stderr
+
+
+def test_linux_update_baseline_pins_the_runner_font_for_the_offscreen_reference(tmp_path) -> None:
+    """The reference must be reachable from the runner, not only from the host's desktop font.
+
+    Ubuntu 26.04 resolves Sans Serif to Noto Sans while the ubuntu runner uses DejaVu Sans; a
+    reference rendered with the host default would fail every offscreen run on the same tag. The
+    baseline render therefore pins DejaVu Sans, and a routine display render does not.
+    """
+    text = LINUX.read_text(encoding="utf-8")
+    assert "<string>DejaVu Sans</string>" in text
+    assert "include ignore_missing" in text
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--update-baseline",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "baseline font: DejaVu Sans (pinned for the offscreen reference)" in completed.stdout
+    assert "FONTCONFIG_FILE=" in completed.stdout
+    plain = _run(LINUX, tmp_path, "--host", "tester@example.invalid", "--dry-run")
+    assert plain.returncode == 0, plain.stderr
+    assert "baseline font: no" in plain.stdout
+    assert "FONTCONFIG_FILE=" not in plain.stdout
 
 
 @pytest.mark.parametrize("script", (WINDOWS, LINUX))
