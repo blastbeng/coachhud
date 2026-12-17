@@ -20,6 +20,44 @@ _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 #: ``MONITOR_DEFAULTTONEAREST``: the monitor the window is on, without guessing.
 _MONITOR_DEFAULTTONEAREST = 2
 
+#: ``DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2``: the same context Qt 6 sets. Without it a
+#: command-line process is DPI-unaware, so ``GetClientRect`` reports logical pixels (1588 on
+#: a 200% desktop) while the capture API returns the physical surface (3176), and the probe
+#: compares two different units.
+_DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
+
+#: ``PROCESS_PER_MONITOR_DPI_AWARE``: the pre-anniversary fallback context.
+_PROCESS_PER_MONITOR_DPI_AWARE = 2
+
+
+def enable_dpi_awareness(load=None) -> bool:
+    """Make this process per-monitor DPI aware so window rects match captured pixels.
+
+    Returns True when this call switched the process to per-monitor awareness, False when it
+    was already aware (a Qt GUI process), when the platform is not Windows, or when both
+    documented APIs are unavailable or refused. Only documented user-mode APIs are used.
+    """
+    if sys.platform != "win32":
+        return False
+    loader = load if load is not None else ctypes.WinDLL
+    try:
+        user32 = loader("user32")
+        set_context = user32.SetProcessDpiAwarenessContext
+        set_context.argtypes = [ctypes.c_void_p]
+        set_context.restype = wintypes.BOOL
+        if set_context(_DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2):
+            return True
+    except (AttributeError, OSError):
+        pass
+    try:
+        shcore = loader("shcore")
+        set_awareness = shcore.SetProcessDpiAwareness
+        set_awareness.argtypes = [ctypes.c_int]
+        set_awareness.restype = ctypes.c_long
+        return set_awareness(_PROCESS_PER_MONITOR_DPI_AWARE) == 0
+    except (AttributeError, OSError):
+        return False
+
 
 class _MONITORINFO(ctypes.Structure):
     """The part of ``MONITORINFO`` this module reads: the monitor rectangle."""
@@ -178,6 +216,7 @@ def window_state(handle: str) -> str:
         hwnd = int(handle.split(":", 1)[1])
     except (IndexError, ValueError):
         return "unknown"
+    enable_dpi_awareness()
     user32, _kernel32, _enum_proc = _api()
     return classify_window_state(
         minimized=bool(user32.IsIconic(hwnd)),
@@ -204,6 +243,7 @@ class Win32Enumerator:
         if not self.available():
             raise CaptureUnavailable("Win32 window enumeration needs Windows")
 
+        enable_dpi_awareness()
         user32, kernel32, enum_proc = _api()
         results: list[Target] = []
 
@@ -237,4 +277,9 @@ class Win32Enumerator:
         return results
 
 
-__all__ = ["Win32Enumerator", "classify_window_state", "window_state"]
+__all__ = [
+    "Win32Enumerator",
+    "classify_window_state",
+    "enable_dpi_awareness",
+    "window_state",
+]

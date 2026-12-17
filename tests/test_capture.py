@@ -221,3 +221,94 @@ def test_a_missing_or_broken_file_is_a_typed_error(tmp_path) -> None:
     with pytest.raises(CaptureError) as unreadable:
         FileGrabber(broken).grab()
     assert "not an image" in str(unreadable.value)
+
+
+# ---------------------------------------------- window rects and captured pixels share one unit
+def test_dpi_awareness_prefers_the_per_monitor_v2_context(monkeypatch) -> None:
+    import coachhud.capture._win32 as win32
+
+    monkeypatch.setattr(win32.sys, "platform", "win32")
+    seen: dict[str, object] = {}
+
+    class _Fn:
+        def __init__(self, result: bool) -> None:
+            self.result = result
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, value: object) -> bool:
+            seen["argtypes"] = self.argtypes
+            seen["value"] = value
+            return self.result
+
+    class _Dll:
+        SetProcessDpiAwarenessContext = _Fn(True)
+
+    assert win32.enable_dpi_awareness(load=lambda _name: _Dll()) is True
+    assert seen["argtypes"] == [win32.ctypes.c_void_p]
+    assert seen["value"] == win32._DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+
+
+def test_dpi_awareness_falls_back_to_shcore_and_reports_refusal(monkeypatch) -> None:
+    import coachhud.capture._win32 as win32
+
+    monkeypatch.setattr(win32.sys, "platform", "win32")
+
+    class _Fn:
+        def __init__(self, result: int) -> None:
+            self.result = result
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, value: object) -> int:
+            return self.result
+
+    class _NoV2:
+        pass
+
+    class _Legacy:
+        SetProcessDpiAwareness = _Fn(0)
+
+    class _Refused:
+        SetProcessDpiAwareness = _Fn(1)
+
+    def loader(name: str):
+        return _NoV2() if name == "user32" else _Legacy()
+
+    def refusing_loader(name: str):
+        return _NoV2() if name == "user32" else _Refused()
+
+    assert win32.enable_dpi_awareness(load=loader) is True
+    assert win32.enable_dpi_awareness(load=refusing_loader) is False
+
+
+def test_dpi_awareness_is_a_no_op_off_windows() -> None:
+    from coachhud.capture._win32 import enable_dpi_awareness
+
+    if sys.platform == "win32":
+        pytest.skip("this is the non-Windows check")
+    assert enable_dpi_awareness(load=lambda _name: None) is False
+
+
+def test_window_enumeration_enables_dpi_awareness_before_reading_rects(monkeypatch) -> None:
+    import types
+
+    import coachhud.capture._win32 as win32
+
+    order: list[str] = []
+    monkeypatch.setattr(win32, "sys", types.SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(win32, "enable_dpi_awareness", lambda: order.append("dpi"))
+
+    class _User32:
+        def EnumWindows(self, proc, lparam):
+            return 1
+
+    def fake_api():
+        order.append("api")
+        return _User32(), object(), (lambda cb: cb)
+
+    monkeypatch.setattr(win32, "_api", fake_api)
+    enumerator = win32.Win32Enumerator()
+    assert enumerator.available() is True
+    assert enumerator.list() == []
+    assert order == ["dpi", "api"]
