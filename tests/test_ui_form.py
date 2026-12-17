@@ -71,7 +71,9 @@ def test_every_section_and_prefix_is_covered(app) -> None:
     # The channels, the history channel and the prompt override have their own screens.
     # `llamacpp` has no page yet: the Local model screen is part of the open milestone
     # (issue #2), and its fields are driven by `--llamacpp` until then.
-    owned = {"prompt", "search", "memory", "mcp", "llamacpp"}
+    # `probe` holds the harness's declared synthetic windows: nothing on any page edits them,
+    # because a box there would duplicate the probe allowlist the Window page already owns.
+    owned = {"prompt", "search", "memory", "mcp", "llamacpp", "probe"}
     covered: set[tuple[str, str]] = set()
     for section, prefix in layout:
         form = SettingsForm(Config.defaults(), section=section, prefix=prefix)

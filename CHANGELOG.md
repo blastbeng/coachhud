@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The live probe now has its declared synthetic targets in the configuration.** The contract
+  names `probe.synthetic_targets` (default `notepad` on Windows and `xterm` on Linux) as the
+  windows the test harness may open so capture can be validated with no game running, and the
+  key did not exist: it was only an alias pointing at `capture.probe_allowlist`, which is the
+  user's narrowing filter and must not suppress the harness's own window. The new schema
+  section is honoured by `candidates_of`, `run_probe`, `--capture-probe` and the probe dialog:
+  a window owned by a declared target is offered whatever the allowlist says, matching is on
+  the process name and never the title, and the anti-cheat, `online`-profile, shell and
+  own-window filters still win. The harness titles its xterm and its video player with a name
+  that does not mention CoachHUD, because a title carrying the app's name is filtered out as
+  the app's own window — the synthetic target could never be offered and the footage window
+  could never be attached (`tests/test_probe.py`, `tests/test_config.py`,
+  `tests/test_footage_harness.py`), and `docs/capture/live-probe.md` (+ IT) documents the key.
+
 ### Fixed
 
 - **The probe dialog now lists what the probe would actually accept.** The Window page built

@@ -49,6 +49,14 @@ profilo. Una voce con i due punti va bene — i titoli dei giochi li usano. Un `
 scritto a mano passa dalla stessa regola, e una lista che resta senza voci utilizzabili resta un
 filtro che non offre nulla invece di allargarsi da sola a ogni finestra.
 
+`probe.synthetic_targets` è l'altro lato dello stesso filtro: le finestre sintetiche dichiarate
+che l'harness di test può aprire per validare la cattura senza nessun gioco in esecuzione. Il
+default è `notepad` su Windows e `xterm` su Linux — quei due nomi sono tutta la lista che
+l'harness può creare — e la prova offre una finestra di uno di loro, con o senza allowlist.
+Il confronto è sul nome del processo, mai sul titolo, e ogni filtro di sicurezza qui sopra
+vince ancora: una finestra di anti-cheat, di un profilo `online`, di CoachHUD stesso o della
+shell non viene mai offerta, dichiarata o no.
+
 Limite onesto: la prova vede il proprietario di una finestra, non un driver caricato. Un gioco
 che non mostra mai un processo di anti-cheat non è distinguibile a questo livello da un gioco
 che non ne ha, quindi le regole del fair play valgono comunque per te: prova un gioco

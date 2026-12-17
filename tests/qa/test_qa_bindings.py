@@ -115,6 +115,10 @@ BOUND_BY_PATH: dict[str, str] = {
 #: for it would be a second, worse way to edit the file.
 NOT_A_WIDGET: dict[str, str] = {
     "provider.vision_probed": "the verdict cache of the vision probe, never typed by a user",
+    "probe.synthetic_targets": (
+        "the harness's declared windows; a box for them would be a second, worse way to write "
+        "capture.probe_allowlist, and the user's own narrowing filter already has its screen"
+    ),
     "capture.target_handle": "written by the picker when a window is attached",
     "memory.ttl_confirmed": "set when the user accepts the retention notice",
     "prompt.override_version": "the shipped default the override was written against",

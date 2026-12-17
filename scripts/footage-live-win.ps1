@@ -36,7 +36,7 @@ param(
     [string]$Url,
     [int]$Seconds = 600,
     [string]$Player = 'auto',
-    [string]$Title = 'CoachHUD footage',
+    [string]$Title = 'Gameplay footage',
     [switch]$NoApp,
     [string]$Out,
     [switch]$Session,

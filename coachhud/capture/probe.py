@@ -181,6 +181,31 @@ def is_system_window(target: Target) -> bool:
     return _process_of(target) in SYSTEM_PROCESSES
 
 
+def synthetic_reason(target: Target, declared: Sequence[str]) -> str:
+    """Return why this window is one of the declared synthetic test targets, empty if not.
+
+    The synthetic targets exist because a real game is not required to validate capture: the
+    harness may open exactly one ordinary window — ``notepad`` on Windows, ``xterm`` on Linux —
+    and the probe must be able to offer it. Matching is on the **process name**, whole or as a
+    prefix (``notepad`` reaches ``notepad.exe``), and never on the title: a substring match over
+    the title would turn one short entry into an offer for every window on the desktop, which is
+    the direction a probe must never widen itself. The safety filters still own the answer: an
+    anti-cheat window, a window of an ``online`` profile, this app's own window and a desktop or
+    shell window are never offered, synthetic or not, and a window the compositor does not show
+    never reaches this function.
+    """
+    process = _process_of(target)
+    if not process or is_own_window(target) or is_system_window(target):
+        return ""
+    for entry in declared:
+        name = _normalise_process(str(entry).strip())
+        if not name or "/" in name or "\\" in name:
+            continue
+        if process == name or process.startswith(name):
+            return f"a declared synthetic test target ({entry})"
+    return ""
+
+
 def looks_like_game(target: Target) -> bool:
     """Return True for an ordinary application window that could be a game.
 
@@ -272,16 +297,20 @@ def candidates_of(
     targets: Iterable[Target],
     *,
     allowlist: Sequence[str] = (),
+    synthetic: Sequence[str] = (),
     online: Sequence[tuple[str, str]] = (),
     online_identity: tuple[object, str] | None = None,
 ) -> tuple[list[Candidate], list[str]]:
     """Return the confirmable candidates and the notes about what was dropped.
 
     ``allowlist`` holds process names or title substrings the user added on
-    purpose; when it is not empty, only matching windows survive. Anti-cheat
+    purpose; when it is not empty, only matching windows survive. ``synthetic``
+    holds the declared synthetic test targets (``probe.synthetic_targets``): a
+    window owned by one of them is offered whatever the allowlist says, because
+    the harness must be able to validate capture with no game open. Anti-cheat
     windows are dropped first and reported as one quiet note. A window that
     belongs to an ``online`` profile (``online`` markers and the active online
-    profile's stored identity) is never a candidate, allowlist or not.
+    profile's stored identity) is never a candidate, allowlist or synthetic or not.
     """
     wanted = [
         cleaned.casefold()
@@ -312,10 +341,18 @@ def candidates_of(
             _LOGGER.info("capture-probe: excluding window of online profile %s", blocked)
             continue
         if restricting:
+            declared = synthetic_reason(target, synthetic)
+            if declared:
+                kept.append(Candidate(target, declared))
+                continue
             haystack = f"{target.process} {target.title} {target.window_class}".casefold()
             if not any(item in haystack for item in wanted):
                 continue
             kept.append(Candidate(target, "on your probe allowlist"))
+            continue
+        declared = synthetic_reason(target, synthetic)
+        if declared:
+            kept.append(Candidate(target, declared))
             continue
         if looks_like_game(target):
             kept.append(Candidate(target))
@@ -456,6 +493,7 @@ def run_probe(
     window: str = "",
     consented: bool = False,
     allowlist: Sequence[str] | None = None,
+    synthetic: Sequence[str] | None = None,
     debug_dir: Path | None = None,
     ask: bool = True,
 ) -> ProbeResult:
@@ -464,10 +502,15 @@ def run_probe(
     ``window`` is a handle or a substring of the title, process or class. Both
     ``window`` and ``consented`` are required: the probe never picks a window by
     itself, and a run without an explicit choice captures nothing at all.
+    ``synthetic`` defaults to ``probe.synthetic_targets``, the declared harness
+    windows, so a probe run on a desktop with no game still has a candidate.
     """
     notes: list[str] = []
     allow = tuple(
         allowlist if allowlist is not None else (config.get("capture.probe_allowlist") or ())
+    )
+    declared_synthetic = tuple(
+        synthetic if synthetic is not None else (config.get("probe.synthetic_targets") or ())
     )
     if not window.strip() and not consented:
         return ProbeResult(
@@ -488,7 +531,11 @@ def run_probe(
 
     online, online_identity = online_guard(config)
     candidates, excluded = candidates_of(
-        targets, allowlist=allow, online=online, online_identity=online_identity
+        targets,
+        allowlist=allow,
+        synthetic=declared_synthetic,
+        online=online,
+        online_identity=online_identity,
     )
     notes.extend(excluded)
     if not candidates:
@@ -599,4 +646,5 @@ __all__ = [
     "online_guard",
     "pick_candidate",
     "run_probe",
+    "synthetic_reason",
 ]

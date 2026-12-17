@@ -79,6 +79,14 @@ Which backend reads the attached window and how much it downsizes.
 | `capture.probe_consent` | boolean | `false` | A live capture probe was confirmed on this machine; each run still asks. |
 | `capture.redaction` | list of strings | `[]` | Rectangles painted over on every frame before anything sees it, so a chat overlay, a webcam or a name tag never reaches the model. Each entry is 'left,top,width,height' as fractions of the frame (0..1), for example '0.72,0,0.28,0.20' for the top-right corner; the mask is in memory only. |
 
+## `probe` — Live probe
+
+The opportunistic live capture validation: the windows it may be pointed at. Never a gate, never automatic, never a game the app opens by itself.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `probe.synthetic_targets` | list of strings | `["xterm"]` | Process names of the synthetic windows the test harness may create so capture can be validated with no game open. A window owned by one of them is always offered by the live probe, allowlist or not; the default is 'notepad' on Windows and 'xterm' on Linux, and those are the only windows the harness itself is allowed to open. Empty means no declared target: the probe then offers ordinary windows and allowlist matches only. |
+
 ## `delivery` — Delivery
 
 How an answer reaches the player, and how loud it is.

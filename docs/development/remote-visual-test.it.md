@@ -239,7 +239,8 @@ Un host mancante, una copia fallita o un checkout che non si aggiorna sono error
 di harness e risolvono lo stesso problema: la prova di cattura live deve girare nella sessione,
 non nel login SSH. Su Windows è il task interattivo una tantum; su Linux è la lettura da logind
 più `systemd-run --user --scope`. Su Linux la prova apre un solo `xterm` come bersaglio
-sintetico su X11 e usa la sorgente schermo del portale su Wayland, chiude la finestra su ogni
+sintetico su X11 (la voce Linux di `probe.synthetic_targets`) e usa la sorgente schermo del
+portale su Wayland, chiude la finestra su ogni
 percorso di uscita e rimuove i payload dall'host. Motivi PENDING e codici di uscita sono in
 [la prova live](../capture/live-probe.it.md#la-stessa-prova-su-un-host-linux-via-ssh).
 

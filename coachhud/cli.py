@@ -783,6 +783,7 @@ def _capture_probe(config: Config, args: argparse.Namespace) -> int:
             candidates, excluded = candidates_of(
                 targets,
                 allowlist=config.get("capture.probe_allowlist") or (),
+                synthetic=config.get("probe.synthetic_targets") or (),
                 online=online,
                 online_identity=online_identity,
             )

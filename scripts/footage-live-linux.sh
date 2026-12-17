@@ -39,7 +39,9 @@ FILE=
 URL=
 SECONDS_ON_SCREEN=600
 PLAYER=auto
-TITLE="CoachHUD footage"
+#: Never the product name in the title: is_own_window drops any window titled CoachHUD,
+#: and the picker would refuse to attach the very footage this harness opened.
+TITLE="Gameplay footage"
 LAUNCH_APP=1
 OUT=
 DRY_RUN=0
@@ -54,7 +56,7 @@ usage: scripts/footage-live-linux.sh --file PATH | --url URL [options]
   --url URL          an http(s) URL a player may stream; any other scheme is a setup error
   --seconds N        how long the footage stays on screen, and the coach watches (default 600)
   --player NAME      mpv, vlc, ffplay or auto (default auto: the first one installed)
-  --title TEXT       window title, so the picker list is unambiguous (default "CoachHUD footage")
+  --title TEXT       window title, so the picker list is unambiguous (default "Gameplay footage")
   --no-app           do not start CoachHUD; only put the footage on screen
   --out DIR          write footage.json (player, source, seconds, window state) into DIR
   --session          re-launch inside the logged-in desktop, then read its verdict into

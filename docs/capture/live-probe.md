@@ -47,6 +47,14 @@ entry with a colon is fine — game titles use them. A hand-written `config.toml
 the same rule, and an allowlist that survives with no usable entry stays a filter that offers
 nothing rather than widening to every window on its own.
 
+`probe.synthetic_targets` is the other side of the same filter: the declared synthetic windows
+the test harness may open so capture can be validated with no game running. Its default is
+`notepad` on Windows and `xterm` on Linux — those two names are the whole list the harness is
+allowed to create — and the probe offers a window owned by one of them whether the allowlist
+is empty or not. Matching is on the process name, never on the title, and every safety filter
+above still wins: an anti-cheat window, an `online` profile's window, CoachHUD's own window and
+a shell window are never offered, declared or not.
+
 Honest limit: the probe sees a window owner, not a loaded driver. A game that never shows an
 anti-cheat process cannot be told apart from a game without one at this level, so the fair-play
 rules still apply to you: probe a single-player game, and read [Fair play](../fair-play.md).

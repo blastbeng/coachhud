@@ -7,11 +7,13 @@ by the ``echo`` provider. No display, no game, no network.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from PIL import Image
 
 from coachhud.capture import CaptureError, FakeGrabber
+from coachhud.capture.identity import is_own_window
 from coachhud.capture.probe import (
     ANTI_CHEAT_PROCESSES,
     Candidate,
@@ -22,6 +24,7 @@ from coachhud.capture.probe import (
     online_guard,
     pick_candidate,
     run_probe,
+    synthetic_reason,
 )
 from coachhud.capture.targets import FakeEnumerator, Target
 from coachhud.config import Config
@@ -60,6 +63,26 @@ OWN = Target(
     window_class="CoachHUD",
     width=1240,
     height=920,
+)
+
+#: The window the harness is allowed to create on Linux, big enough to be an ordinary window.
+XTERM = Target(
+    handle="x11:4242",
+    title="capture probe xterm",
+    process="xterm",
+    window_class="XTerm",
+    width=640,
+    height=480,
+)
+
+#: The same terminal opened small: under the floor an ordinary window has to clear.
+SMALL = Target(
+    handle="x11:4243",
+    title="capture probe xterm",
+    process="xterm",
+    window_class="XTerm",
+    width=280,
+    height=160,
 )
 
 
@@ -171,6 +194,114 @@ def test_an_allowlist_narrows_the_candidates_to_what_the_user_chose() -> None:
     assert [candidate.target.handle for candidate in candidates] == [GAME.handle]
     candidates, _ = candidates_of([GAME, other], allowlist=["Code"])
     assert [candidate.target.handle for candidate in candidates] == [other.handle]
+
+
+def test_a_declared_synthetic_target_is_a_candidate_with_no_game_open() -> None:
+    """The harness may open one ordinary window so capture can be validated without a title.
+
+    ``probe.synthetic_targets`` is that declaration: ``notepad`` on Windows, ``xterm`` on
+    Linux. Without it the probe on a desktop with no game running answers ``no candidate
+    window``, which is the case the synthetic target exists to remove.
+    """
+    candidates, _ = candidates_of([XTERM, DESKTOP, OWN], synthetic=["xterm"])
+    assert [candidate.target.handle for candidate in candidates] == [XTERM.handle]
+    assert "declared synthetic test target" in candidates[0].describe()
+    assert looks_like_game(SMALL) is False
+
+
+def test_a_declared_synthetic_target_survives_a_narrowing_allowlist() -> None:
+    """An allowlist narrows *ordinary* windows; a declared harness window stays offered."""
+    other = Target(handle="fake:3001", title="Editor", process="code", width=900, height=700)
+    candidates, _ = candidates_of([XTERM, GAME, other], allowlist=["fakegame"], synthetic=["xterm"])
+    assert [candidate.target.handle for candidate in candidates] == [XTERM.handle, GAME.handle]
+    # With no declaration the same allowlist offers only the allowlisted window.
+    candidates, _ = candidates_of([XTERM, GAME, other], allowlist=["fakegame"])
+    assert [candidate.target.handle for candidate in candidates] == [GAME.handle]
+
+
+def test_a_synthetic_window_below_the_ordinary_size_floor_is_still_offered() -> None:
+    """A 100x30 terminal is a small window, and it is exactly what the harness starts."""
+    candidates, _ = candidates_of([SMALL])
+    assert candidates == []
+    candidates, _ = candidates_of([SMALL], synthetic=["xterm"])
+    assert [candidate.target.handle for candidate in candidates] == [SMALL.handle]
+
+
+def test_the_declaration_never_beats_an_anti_cheat_a_shell_or_this_app() -> None:
+    """Every safety filter keeps its answer: the declaration only widens the ordinary case."""
+    candidates, notes = candidates_of([ANTI_CHEAT], synthetic=["easyanticheat"])
+    assert candidates == []
+    assert notes and "anti-cheat" in notes[0]
+    candidates, _ = candidates_of([DESKTOP], synthetic=["gnome-shell"])
+    assert candidates == []
+    candidates, _ = candidates_of([OWN], synthetic=["coachhud"])
+    assert candidates == []
+
+    config = Config.defaults()
+    config.set("profiles.default.context", "online")
+    config.set("profiles.default.game", "Fake Game")
+    online, identity = online_guard(config)
+    candidates, notes = candidates_of(
+        [GAME], synthetic=["fakegame"], online=online, online_identity=identity
+    )
+    assert candidates == []
+    assert notes and "online profile" in notes[0]
+
+
+def test_run_probe_uses_the_declared_synthetic_targets_of_the_config() -> None:
+    """The whole run reaches the capture, which is what the harness needs from the probe."""
+    config = Config.defaults()
+    config.set("probe.synthetic_targets", ["xterm"])
+    result = run_probe(config, grabber=_FailingGrabber(), targets=[SMALL], window=SMALL.handle)
+    assert result.status == "PENDING"
+    assert "disappeared" in result.reason, result.reason
+    # The same window with no declared target never becomes a candidate at all.
+    config.set("probe.synthetic_targets", [])
+    result = run_probe(config, grabber=_FailingGrabber(), targets=[SMALL], window=SMALL.handle)
+    assert result.status == "PENDING"
+    assert "no candidate" in result.reason
+
+
+def test_the_harness_never_titles_its_window_as_this_application() -> None:
+    """A window titled with the product name is filtered as this app's own, probe and picker.
+
+    ``is_own_window`` rejects any window whose title mentions CoachHUD, because the app run
+    from source has a python process name. So the harness must not put that name on the
+    synthetic xterm or on the video window it opens: otherwise the probe can never offer the
+    window it just opened, and the picker can never attach the footage it put on screen.
+    """
+    root = Path(__file__).resolve().parents[1]
+    probe = (root / "scripts" / "probe-remote-linux.sh").read_text(encoding="utf-8")
+    footage_linux = (root / "scripts" / "footage-live-linux.sh").read_text(encoding="utf-8")
+    footage_win = (root / "scripts" / "footage-live-win.ps1").read_text(encoding="utf-8")
+
+    probe_titles = re.findall(r'-T "([^"]+)"', probe)
+    assert probe_titles, "probe-remote-linux.sh no longer titles its synthetic xterm"
+    linux_title = re.search(r'^TITLE="([^"]+)"$', footage_linux, re.MULTILINE)
+    win_title = re.search(r"\$Title = '([^']+)'", footage_win)
+    assert linux_title and win_title, "the footage helpers no longer name their window"
+
+    for title in (probe_titles[0], linux_title.group(1), win_title.group(1)):
+        rendered = title.replace("$match", "xterm")
+        window = Target(
+            handle="x11:1",
+            title=rendered,
+            process="xterm",
+            window_class="XTerm",
+            width=640,
+            height=480,
+        )
+        assert not is_own_window(window), f"harness titles its window {rendered!r}"
+    # The synthetic xterm is still recognised as the declared target, by its process name.
+    synthetic = Target(
+        handle="x11:2",
+        title=probe_titles[0].replace("$match", "xterm"),
+        process="xterm",
+        window_class="XTerm",
+        width=640,
+        height=480,
+    )
+    assert synthetic_reason(synthetic, ("xterm",)) != ""
 
 
 def test_an_allowlist_entry_is_a_name_and_never_a_path_or_a_glob() -> None:

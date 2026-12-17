@@ -44,6 +44,9 @@ probe_allowlist = []
 probe_consent = false
 redaction = []
 
+[probe]
+synthetic_targets = ["xterm"]
+
 [delivery]
 channels = ["panel"]
 coach_muted = []

@@ -162,7 +162,8 @@ What happens, in order:
 1. the helper validates the source (one of file or URL, the file exists, the scheme is
    `http`/`https`) and resolves the player from the declared three, or says which to install;
 2. it starts the player with a fixed argument list and a recognizable window title
-   (`CoachHUD footage` by default);
+   (`Gameplay footage` by default, never the app's own name — a title mentioning CoachHUD
+   reads as the app's own window and the picker refuses it);
 3. it asks the product's own enumeration (`coachhud --list-windows`) whether the window is
    attachable, and reports it — on a Wayland session that cannot enumerate another
    application's window this is best effort, and the picker's region path is used instead;

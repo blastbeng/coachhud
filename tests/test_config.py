@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -12,20 +13,87 @@ import pytest
 from coachhud.config import Config, ConfigError, load
 from coachhud.config.migrate import MigrationError, migrate
 from coachhud.config.paths import config_dir, data_dir, default_config_path
-from coachhud.config.schema import SCHEMA_VERSION, SECTIONS, all_paths
+from coachhud.config.schema import SCHEMA_VERSION, SECTIONS, SYNTHETIC_TARGETS, all_paths
 
 #: The whole factory tree, byte for byte. A default is a product decision, so changing one
 #: means changing this file in the same commit: the diff is the review, and no default can
-#: drift in as a side effect of an unrelated edit.
+#: drift in as an unrelated edit.
 FROZEN_DEFAULTS = Path(__file__).parent / "fixtures" / "config-defaults.toml"
 
 
+def _resolved_snapshot() -> str:
+    """Return the frozen snapshot with the one platform-dependent default of this machine.
+
+    ``probe.synthetic_targets`` is the declared synthetic window of the platform the app runs
+    on (`notepad` on Windows, `xterm` on Linux), so the same snapshot has to be read on both
+    runners. Everything else stays byte for byte, and the value it may take is asserted by
+    name in ``test_the_declared_synthetic_targets_are_the_named_two``.
+    """
+    text = FROZEN_DEFAULTS.read_text(encoding="utf-8")
+    declared = ", ".join(f'"{name}"' for name in SYNTHETIC_TARGETS)
+    return re.sub(
+        r"^synthetic_targets = \[.*\]$",
+        f"synthetic_targets = [{declared}]",
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+
+
 def test_defaults_are_frozen() -> None:
-    expected = FROZEN_DEFAULTS.read_text(encoding="utf-8")
+    expected = _resolved_snapshot()
     assert Config.defaults().to_toml() == expected, (
         "the factory defaults changed: edit tests/fixtures/config-defaults.toml in the same "
         "commit and say why in the message"
     )
+
+
+def test_the_declared_synthetic_targets_are_the_named_two() -> None:
+    """The clause names one synthetic window per platform, and the filter understands both.
+
+    A real game is never required to validate capture, so the harness is allowed to create
+    exactly one ordinary window and the probe must offer it by name: ``notepad`` on Windows,
+    ``xterm`` on Linux. The other platform's entry is still a legal value, so a config written
+    on Windows keeps working when the same profile is read on Linux.
+    """
+    from coachhud.capture.probe import synthetic_reason
+    from coachhud.capture.targets import Target
+
+    declared = Config.defaults().get("probe.synthetic_targets")
+    if sys.platform == "win32":
+        assert declared == ["notepad"]
+    else:
+        assert declared == ["xterm"]
+    assert set(SYNTHETIC_TARGETS) <= {"notepad", "xterm"}
+
+    xterm = Target(
+        handle="x11:9",
+        title="capture probe xterm",
+        process="xterm",
+        window_class="XTerm",
+        width=400,
+        height=300,
+    )
+    notepad = Target(
+        handle="hwnd:11",
+        title="Untitled - Notepad",
+        process="notepad.exe",
+        window_class="Notepad",
+        width=400,
+        height=300,
+    )
+    assert synthetic_reason(xterm, ("xterm",)) != ""
+    assert synthetic_reason(notepad, ("notepad",)) != ""
+    # Matching is on the process, never on the title: a short entry must not offer the desktop.
+    assert synthetic_reason(xterm, ("CoachHUD probe",)) == ""
+    assert synthetic_reason(notepad, ("notepad", "xterm")) != ""
+
+    # It is a real key, not the name of something that lives elsewhere: --set writes it and
+    # the value survives validation, which is what the loader does for ``--set k=v``.
+    config = Config.defaults()
+    config.set("probe.synthetic_targets", ["xterm", "notepad"])
+    config.require_valid()
+    assert config.get("probe.synthetic_targets") == ["xterm", "notepad"]
 
 
 def test_defaults_that_the_contract_names_are_the_declared_ones() -> None:
@@ -142,7 +210,6 @@ def test_set_rejects_unknown_paths(path: str) -> None:
         ("tts.engine", "delivery.tts_enabled"),
         ("tts.voices.ru-RU", "delivery.tts_voices.ru-RU"),
         ("memory.recall", "memory.enabled"),
-        ("probe.synthetic_targets", "capture.probe_allowlist"),
     ],
 )
 def test_a_key_the_notes_call_by_another_name_names_the_real_one(path: str, real: str) -> None:

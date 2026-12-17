@@ -11,7 +11,8 @@
 # display actually lives.
 #
 # The synthetic target: on X11 the probe needs one ordinary window to read. This
-# script opens exactly one `xterm` inside that session, with a title of its own, and
+# script opens exactly one `xterm` inside that session, with a title that does not
+# mention CoachHUD (a window titled with the app's name is filtered out as its own), and
 # closes it on every exit path including errors. It is a terminal, never a game, it
 # launches no store client and no launcher URI, and nothing is installed. On Wayland
 # no window is opened: the compositor does not expose other applications' windows, so
@@ -234,7 +235,9 @@ if [ "$open_window" = 1 ]; then
         echo "PROBE_SETUP=no $window on the host: install it, or pass --window"
         exit 1
     fi
-    "$window" -T "CoachHUD probe $match" -geometry 100x30 -e sleep 600 &
+    # Never the product name in the title: is_own_window drops any window titled
+    # CoachHUD, because the app run from source has a python process name.
+    "$window" -T "capture probe $match" -geometry 100x30 -e sleep 600 &
     pid=$!
     # Wait until the product's own enumeration sees it, then never longer than 15s.
     waited=0

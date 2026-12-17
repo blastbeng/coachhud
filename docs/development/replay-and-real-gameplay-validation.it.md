@@ -166,7 +166,8 @@ Cosa succede, in ordine:
 1. l'helper valida la sorgente (file o URL, il file esiste, lo schema è `http`/`https`) e
    risolve il player tra i tre dichiarati, oppure dice quale installare;
 2. avvia il player con una lista di argomenti fissa e un titolo di finestra riconoscibile
-   (`CoachHUD footage` per default);
+   (`Gameplay footage` per default, mai il nome dell'app — un titolo che cita CoachHUD
+   viene letto come finestra dell'app stessa e il picker lo rifiuta);
 3. chiede all'enumerazione del prodotto stesso (`coachhud --list-windows`) se la finestra è
    agganciabile, e lo riporta — su una sessione Wayland che non espone le finestre altrui è
    best effort, e si usa il percorso a regione del picker;

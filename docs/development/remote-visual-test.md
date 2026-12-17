@@ -242,7 +242,8 @@ A missing host, a failed copy or a checkout that will not fast-forward is a setu
 group and solve the same problem: the live capture probe has to run in the session, not in the
 SSH login. On Windows that is the one-shot interactive task; on Linux it is the logind lookup
 plus `systemd-run --user --scope`. The Linux probe opens one `xterm` as its synthetic target on
-X11 and uses the portal screen source on Wayland, closes the window on every exit path, and
+X11 (the Linux entry of `probe.synthetic_targets`) and uses the portal screen source on Wayland,
+closes the window on every exit path, and
 removes its payloads on the host. Its PENDING reasons and exit codes are documented in
 [the live probe](../capture/live-probe.md#the-same-probe-on-a-linux-host-over-ssh).
 

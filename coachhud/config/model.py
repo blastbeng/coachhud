@@ -57,7 +57,6 @@ MOVED_KEYS: dict[str, str] = {
     "tts.volume": "delivery.tts_volume",
     "tts.spell_numbers": "delivery.tts_spell_numbers",
     "memory.recall": "memory.enabled (recall and capture are the two halves of one switch here)",
-    "probe.synthetic_targets": "capture.probe_allowlist",
 }
 
 

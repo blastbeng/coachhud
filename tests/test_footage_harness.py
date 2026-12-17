@@ -77,7 +77,7 @@ def _fake_environment(tmp_path: Path) -> tuple[dict[str, str], Path, Path]:
     for tool in ("curl", "wget", "yt-dlp"):
         _stub(binary, tool, f'echo "{tool} $@" >> "{fetch_log}"\nexit 9\n')
     # The product's own window enumeration: one line, so the harness does not wait 15 s.
-    _stub(binary, "fake-python", 'echo "CoachHUD footage"\n')
+    _stub(binary, "fake-python", 'echo "Gameplay footage"\n')
     env = {
         "PATH": f"{binary}:/usr/bin:/bin",
         "HOME": str(tmp_path),
@@ -127,7 +127,7 @@ def test_one_video_window_is_opened_with_a_fixed_argv_and_then_closed(tmp_path: 
     invocations = argv_log.read_text(encoding="utf-8").splitlines()
     assert len(invocations) == 1, invocations
     assert invocations[0].endswith(str(clip))
-    assert "--title=CoachHUD footage" in invocations[0]
+    assert "--title=Gameplay footage" in invocations[0]
     # The window is gone, its child included: a leftover decoder is the failure this fixes.
     pid = int(pid_log.read_text(encoding="utf-8").strip())
     assert not _alive(pid), "the player outlived a clean run"
@@ -232,7 +232,7 @@ def test_dry_run_starts_nothing_and_names_the_window(tmp_path: Path) -> None:
     result = _run(env, "--url", "https://example.invalid/clip.mp4", "--dry-run")
 
     assert result.returncode == 0, result.stderr
-    assert "--title" in result.stdout or "CoachHUD footage" in result.stdout
+    assert "--title" in result.stdout or "Gameplay footage" in result.stdout
     assert "seconds on screen" in result.stdout
     assert not argv_log.exists(), "--dry-run must not open a window"
 

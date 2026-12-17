@@ -2077,10 +2077,12 @@ class MainWindow(QWidget):
         # The same filter run_probe applies, applied here too: a dialog that lists a window
         # the probe will then refuse is a dead end the user cannot explain to themselves.
         allowlist = tuple(self.config.get("capture.probe_allowlist") or ())
+        synthetic = tuple(self.config.get("probe.synthetic_targets") or ())
         try:
             candidates, _ = candidates_of(
                 enumerate_windows(self.config),
                 allowlist=allowlist,
+                synthetic=synthetic,
                 online=online,
                 online_identity=online_identity,
             )

@@ -7,6 +7,7 @@ the tests all read it, so a new key is added in exactly one place.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,6 +21,13 @@ TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 CHANNELS = ("panel", "toast", "tts", "history", "clipboard")
 PROFILE_CONTEXTS = ("singleplayer", "online")
 PROFILE_SEARCH_MODES = ("inherit", "on", "off")
+
+#: The synthetic windows the test harness may create, so the capture path can be validated
+#: without a game being open: ``notepad`` on Windows, ``xterm`` on Linux. They are the only
+#: windows the harness is allowed to put on screen, they are never a game, and the live
+#: probe always offers them — which is why the probe never ends in "no candidate window"
+#: just because no game is running.
+SYNTHETIC_TARGETS: tuple[str, ...] = ("notepad",) if sys.platform == "win32" else ("xterm",)
 
 
 @dataclass(frozen=True)
@@ -316,6 +324,25 @@ SECTIONS: tuple[Section, ...] = (
                 "overlay, a webcam or a name tag never reaches the model. Each entry is "
                 "'left,top,width,height' as fractions of the frame (0..1), for example "
                 "'0.72,0,0.28,0.20' for the top-right corner; the mask is in memory only.",
+            ),
+        ),
+    ),
+    Section(
+        "probe",
+        "Live probe",
+        "The opportunistic live capture validation: the windows it may be pointed at. Never "
+        "a gate, never automatic, never a game the app opens by itself.",
+        (
+            Field(
+                "synthetic_targets",
+                "list_str",
+                list(SYNTHETIC_TARGETS),
+                "Process names of the synthetic windows the test harness may create so "
+                "capture can be validated with no game open. A window owned by one of them "
+                "is always offered by the live probe, allowlist or not; the default is "
+                "'notepad' on Windows and 'xterm' on Linux, and those are the only windows "
+                "the harness itself is allowed to open. Empty means no declared target: the "
+                "probe then offers ordinary windows and allowlist matches only.",
             ),
         ),
     ),
