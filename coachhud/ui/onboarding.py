@@ -825,15 +825,30 @@ class OnboardingWizard(QDialog):
         }
         return order.get(self.index, self.index)
 
+    def _path(self) -> tuple[int, ...]:
+        """Return the screens this walkthrough path shows, in the order it visits them.
+
+        The inference branch picks the fourth screen (the download or the provider card);
+        both paths show the same number of screens, so the counter is honest on both and
+        never skips a number or ends past its total.
+        """
+        branch = LOCAL_MODEL if self.inference == "local" else PROVIDER
+        return (FAIR_PLAY, LANGUAGE, INFERENCE, branch, WINDOW, DELIVERY, TOOLS)
+
     def _visible_steps(self) -> int:
         """Return how many screens this path shows, so the counter is honest."""
-        return PAGE_COUNT if self.inference == "local" else PAGE_COUNT - 1
+        return len(self._path())
+
+    def _step_number(self) -> int:
+        """Return the 1-based ordinal of the current page along the visible path."""
+        path = self._path()
+        return path.index(self.index) + 1 if self.index in path else 1
 
     def _update_buttons(self) -> None:
         last = self.index == TOOLS
         self.step_label.setText(
             self.translator.text(
-                "onboarding.step", index=self.index + 1, total=self._visible_steps()
+                "onboarding.step", index=self._step_number(), total=self._visible_steps()
             )
         )
         self.back_button.setEnabled(self.index != FAIR_PLAY)

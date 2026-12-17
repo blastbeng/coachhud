@@ -206,7 +206,7 @@ def show_for_interaction(wizard: OnboardingWizard) -> None:
 def test_the_walkthrough_starts_on_the_fair_play_notice(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
     assert wizard.index == FAIR_PLAY
-    assert "Step 1 of 8" in wizard.step_label.text()
+    assert "Step 1 of 7" in wizard.step_label.text()
     assert not wizard.back_button.isEnabled()
 
 
@@ -267,8 +267,28 @@ def test_the_local_branch_goes_to_the_download_and_the_external_one_to_the_key(
     wizard.choose_inference("external")
     assert wizard.next_page() is True
     assert wizard.index == PROVIDER
-    # The counter is honest about the branch it is walking.
-    assert "of 7" in wizard.step_label.text()
+    # The counter is honest about the branch it is walking: the fourth screen of seven.
+    assert "Step 4 of 7" in wizard.step_label.text()
+
+
+def test_the_counter_counts_every_visible_screen_on_both_branches(app, tmp_path) -> None:
+    """Both branches show seven screens and the label says so on every one, in order.
+
+    The counter used to read the stack index instead of the visible ordinal, so the local
+    branch skipped from 4 to 6 of 8 and the external branch ended at 'Step 8 of 7'.
+    """
+    for branch in ("local", "external"):
+        wizard, _ = make_wizard(tmp_path)
+        wizard.accept_box.setChecked(True)
+        wizard.choose_inference(branch)
+        wizard.channels.set_checked([FIRST_ATTACHMENT])
+        seen: list[str] = []
+        while True:
+            seen.append(wizard.step_label.text())
+            if wizard.index == TOOLS:
+                break
+            assert wizard.next_page() is True
+        assert seen == [f"Step {n} of 7" for n in range(1, 8)], f"{branch}: {seen}"
 
 
 def test_the_model_page_offers_one_download_and_reports_progress(app, tmp_path) -> None:
