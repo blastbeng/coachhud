@@ -295,21 +295,21 @@ def test_history_redacts_a_secret_the_answer_quoted(tmp_path: Path) -> None:
     before the record touches the disk.
     """
     store = HistoryStore(tmp_path / "history.jsonl")
+    # Built the way tests/test_security.py builds them: the hygiene gate scans every tracked
+    # file for these shapes, so a test fixture composes them instead of writing them out.
+    key = "sk-" + "abcdefghijklmnopqrst"
+    mail = "player" + "@example.com"
+    host = "media" + ".lan"
+    address = "192.168." + "1.29"
+    home = "/home/" + "player"
     quoted = (
-        "Copy sk-abcdefghijklmnopqrst and mail it to player@example.com. "
-        "The lobby host is media.lan at 192.168.1.29 and the save sits under "
-        "/home/player/saves."
+        f"Copy {key} and mail it to {mail}. "
+        f"The lobby host is {host} at {address} and the save sits under {home}/saves."
     )
     record = store.append(Answer(text=quoted, question="what now?", game="Fake Game"), quoted)
     stored = store.entries()[0]["answer"]
 
-    for secret in (
-        "sk-abcdefghijklmnopqrst",
-        "player@example.com",
-        "media.lan",
-        "192.168.1.29",
-        "/home/player",
-    ):
+    for secret in (key, mail, host, address, home):
         assert secret not in stored, f"{secret} survived into the history file"
     assert "<redacted>" in stored and "<email>" in stored
     assert "<internal-host>" in stored and "<private-ip>" in stored
