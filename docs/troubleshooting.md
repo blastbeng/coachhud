@@ -124,9 +124,10 @@ vision: compare the frame size in the doctor line with the window size.
 
 ## Memory is empty or recall misses what I told it
 
-- Memory ships **on** and local: nothing leaves the machine. Nothing is written without an
-  explicit "remember this" (or `memory.autocapture`, if you turned it on), so an empty database is
-  the normal state of a fresh install.
+- Memory ships **on** and local: nothing leaves the machine. `memory.autocapture` is on by
+  default, so each answer stores a short, redacted text summary and never a frame; turn it off
+  for a store that holds only explicit "remember this" entries. An empty database is still the
+  normal state of a fresh install.
 - The default backend is `sqlite-vec` in the data directory. `--doctor --memory` reports the
   database and the vector extension state.
 - Embeddings reuse a catalog provider with `embeddings = yes`, or the deterministic hashing

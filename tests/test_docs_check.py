@@ -303,6 +303,24 @@ def test_a_page_calling_an_enabled_tool_opt_in_is_reported(docs_check, tree) -> 
     assert all("defaults to true" in problem.reason for problem in problems)
 
 
+def test_a_page_calling_autocapture_optional_is_reported(docs_check, tree) -> None:
+    """``memory.autocapture`` is on by default: "if you turned it on" describes a different app."""
+    (tree / "docs" / "troubleshooting.md").write_text(
+        "# Troubleshooting\n\nNothing is written without `memory.autocapture`, if you turned it on.\n",
+        encoding="utf-8",
+    )
+    (tree / "docs" / "troubleshooting.it.md").write_text(
+        "# Problemi\n\nNulla viene scritto senza `memory.autocapture`, se l'hai attivato.\n",
+        encoding="utf-8",
+    )
+    problems = docs_check.check_builtin_default_claims()
+    assert {problem.path for problem in problems} == {
+        "docs/troubleshooting.md",
+        "docs/troubleshooting.it.md",
+    }
+    assert all("memory.autocapture" in problem.reason for problem in problems)
+
+
 def test_the_pages_describe_the_builtin_defaults_as_they_are_in_this_repository(docs_check) -> None:
     assert docs_check.check_builtin_default_claims() == []
     assert "defaults" in docs_check.CHECKS

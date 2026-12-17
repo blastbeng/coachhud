@@ -644,6 +644,13 @@ def check_home_counts() -> list[Problem]:
 OPT_IN_PHRASES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("search.enabled", re.compile(r"opt-in\s+web\s+search|ricerca\s+web\s+opzionale", re.I)),
     ("memory.enabled", re.compile(r"opt-in\s+local\s+memory|memoria\s+locale\s+opzionale", re.I)),
+    (
+        "memory.autocapture",
+        re.compile(
+            r"`memory\.autocapture`[^.\n]*(?:if\s+you\s+turned\s+it\s+on|se\s+l'hai\s+attivato)",
+            re.I,
+        ),
+    ),
 )
 
 
@@ -660,6 +667,8 @@ def check_builtin_default_claims() -> list[Problem]:
         "docs/index.it.md",
         "docs/getting-started.md",
         "docs/getting-started.it.md",
+        "docs/troubleshooting.md",
+        "docs/troubleshooting.it.md",
     ):
         page = ROOT / relative
         if not page.exists():

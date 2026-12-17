@@ -129,9 +129,10 @@ non visione: confronta la dimensione del frame nella riga del doctor con quella 
 
 ## La memoria è vuota o il richiamo non trova quello che ho detto
 
-- La memoria è **accesa** di default e locale: nulla esce dalla macchina. Nulla viene scritto
-  senza un esplicito "ricorda questo" (o `memory.autocapture`, se l'hai attivato), quindi un
-  database vuoto è lo stato normale di un'installazione nuova.
+- La memoria è **accesa** di default e locale: nulla esce dalla macchina. `memory.autocapture`
+  è attivo di default, quindi ogni risposta salva un breve riassunto testuale già ripulito e mai
+  un fotogramma; disattivalo per un archivio che contiene solo le voci scritte con "ricorda
+  questo". Un database vuoto resta comunque lo stato normale di un'installazione nuova.
 - Il backend predefinito è `sqlite-vec` nella directory dati. `--doctor --memory` riporta il
   database e lo stato dell'estensione vettoriale.
 - Gli embedding riusano un provider del catalogo con `embeddings = yes`, oppure il fallback
