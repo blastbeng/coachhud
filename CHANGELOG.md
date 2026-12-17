@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The generated configuration reference no longer depends on the host platform.** The
+  `probe.synthetic_targets` default is `xterm` on Linux and `notepad` on Windows, so the page
+  generated on Linux was stale on the Windows runner and both `docs-check` and `gen-config-docs
+  --check` failed there. A field whose default differs by platform now carries its own Default
+  cell naming both platforms (`coachhud/config/schema.py`, `scripts/gen-config-docs.py`), and
+  `tests/test_gendocs.py` asserts the row documents both.
+
 - **The probe dialog now lists what the probe would actually accept.** The Window page built
   its candidate list without `capture.probe_allowlist`, while `run_probe` filtered the chosen
   window against it: picking one of the listed-but-excluded windows ended in `no candidate

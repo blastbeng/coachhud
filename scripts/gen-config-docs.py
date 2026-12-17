@@ -70,6 +70,17 @@ def _literal(value: Any) -> str:
     return f"`{value}`"
 
 
+def _default_text(field: Field) -> str:
+    """Return the Default cell of one field.
+
+    A default that differs by platform carries its own wording: the page is committed once
+    and checked on both runners, so the cell cannot be rendered from the local platform.
+    """
+    if field.default_doc:
+        return field.default_doc
+    return _literal(field.default)
+
+
 def _type_label(field: Field) -> str:
     label = TYPE_LABELS.get(field.kind, field.kind)
     if field.kind == "enum":
@@ -94,9 +105,7 @@ def _table(fields: tuple[Field, ...], prefix: str) -> list[str]:
     lines = ["| Key | Type | Default | Description |", "| --- | --- | --- | --- |"]
     for field in fields:
         key = f"{prefix}{field.name}"
-        lines.append(
-            f"| `{key}` | {_type_label(field)} | {_literal(field.default)} | {field.doc} |"
-        )
+        lines.append(f"| `{key}` | {_type_label(field)} | {_default_text(field)} | {field.doc} |")
         if field.kind == "table" and field.fields:
             lines += _table(field.fields, f"{key}.")[2:]
     return lines

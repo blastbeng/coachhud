@@ -49,6 +49,10 @@ class Field:
     minimum: float | None = None
     maximum: float | None = None
     fields: tuple[Field, ...] = ()
+    #: The Default cell when the default differs by platform. The generated reference page
+    #: is committed once and checked on both runners, so it must read the same on Windows
+    #: and on Linux instead of being rendered from whichever machine ran the generator.
+    default_doc: str = ""
 
 
 @dataclass(frozen=True)
@@ -343,6 +347,7 @@ SECTIONS: tuple[Section, ...] = (
                 "'notepad' on Windows and 'xterm' on Linux, and those are the only windows "
                 "the harness itself is allowed to open. Empty means no declared target: the "
                 "probe then offers ordinary windows and allowlist matches only.",
+                default_doc='`["xterm"]` on Linux, `["notepad"]` on Windows',
             ),
         ),
     ),

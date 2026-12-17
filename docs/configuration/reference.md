@@ -85,7 +85,7 @@ The opportunistic live capture validation: the windows it may be pointed at. Nev
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `probe.synthetic_targets` | list of strings | `["xterm"]` | Process names of the synthetic windows the test harness may create so capture can be validated with no game open. A window owned by one of them is always offered by the live probe, allowlist or not; the default is 'notepad' on Windows and 'xterm' on Linux, and those are the only windows the harness itself is allowed to open. Empty means no declared target: the probe then offers ordinary windows and allowlist matches only. |
+| `probe.synthetic_targets` | list of strings | `["xterm"]` on Linux, `["notepad"]` on Windows | Process names of the synthetic windows the test harness may create so capture can be validated with no game open. A window owned by one of them is always offered by the live probe, allowlist or not; the default is 'notepad' on Windows and 'xterm' on Linux, and those are the only windows the harness itself is allowed to open. Empty means no declared target: the probe then offers ordinary windows and allowlist matches only. |
 
 ## `delivery` — Delivery
 
