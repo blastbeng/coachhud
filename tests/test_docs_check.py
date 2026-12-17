@@ -347,6 +347,37 @@ def test_a_settings_screen_the_dialog_no_longer_builds_is_reported(docs_check, t
     assert any("the dialog builds" in reason for reason in reasons)
 
 
+def test_a_flag_the_parser_accepts_and_no_page_names_is_reported(
+    docs_check, tree, monkeypatch
+) -> None:
+    """The other direction of the reference check: a switch nobody wrote down is invisible.
+
+    ``--safe-mode`` shipped in the parser and in no page for several releases, which is a
+    recovery path a reader could not find. The gate has to fail on that, not only on a page
+    that invents a flag that does not exist.
+    """
+    monkeypatch.setattr(docs_check, "_cli_flags", lambda: {"--help", "-h", "--made-up-switch"})
+    problems = docs_check.check_cli_flags()
+    assert [problem.reason for problem in problems] == ["CLI flag undocumented: --made-up-switch"]
+
+
+def test_a_flag_named_anywhere_in_the_pages_passes(docs_check, tree, monkeypatch) -> None:
+    monkeypatch.setattr(docs_check, "_cli_flags", lambda: {"--help", "--made-up-switch"})
+    (tree / "docs" / "index.md").write_text(
+        "# Home\n\nRun `coachhud --made-up-switch`.\n", encoding="utf-8"
+    )
+    assert docs_check.check_cli_flags() == []
+
+
+def test_the_exception_list_holds_only_the_parsers_own_help(docs_check) -> None:
+    """A growing exception list would turn the gate into decoration."""
+    assert {"--help", "-h"} == docs_check.UNDOCUMENTED_FLAGS_ALLOWED
+
+
+def test_every_flag_the_parser_accepts_is_documented_in_this_repository(docs_check) -> None:
+    assert docs_check.check_cli_flags() == []
+
+
 def test_versions_agree_in_this_repository(docs_check) -> None:
     assert docs_check.check_versions() == []
 

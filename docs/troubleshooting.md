@@ -142,6 +142,28 @@ vision: compare the frame size in the doctor line with the window size.
 - Tools whose name or schema looks like input synthesis or process control are denied by
   design and cannot be enabled.
 
+## The app misbehaves and I need it to start bare
+
+`--safe-mode` starts this run with the optional subsystems off: web search, memory and MCP are
+reported as off with `app.safe_mode` as the reason, and the coaching loop is armed but paused with
+the reason `safe-mode`, so nothing is captured and nothing is sent. Capture, the provider and the
+prompt are untouched, which is the point — it answers "is the optional machinery the problem?"
+without editing your configuration:
+
+```sh
+coachhud --safe-mode          # the window, this run only
+coachhud --safe-mode --doctor  # the same view in text
+```
+
+Nothing is written back: the next start without the flag is the normal one. To make it stick, flip
+**Settings → Advanced → Safe mode**, which is a saved key and shows a banner in the window while it
+is on.
+
+`--gui` is for shortcuts and launchers: it asks for the window and, when there is no display or no
+Qt runtime, prints the real reason and exits non-zero instead of falling back to the help text. A
+bare `coachhud` does the same thing when a display exists, which is why the flag is only needed
+where the exit code matters.
+
 ## Where the logs are
 
 | Platform | Configuration | Data, memory and logs |

@@ -146,6 +146,28 @@ non visione: confronta la dimensione del frame nella riga del doctor con quella 
 - I tool il cui nome o schema sembra sintesi di input o controllo di processi vengono negati per
   design e non si possono abilitare.
 
+## L'app si comporta male e mi serve farla partire nuda
+
+`--safe-mode` avvia questa esecuzione con i sottosistemi opzionali spenti: ricerca web, memoria e MCP
+sono riportati spenti con `app.safe_mode` come motivo, e il ciclo di coaching resta armato ma in
+pausa con il motivo `safe-mode`, quindi non viene catturato nulla e non parte nessuna richiesta. La
+cattura, il provider e il prompt restano intatti, ed è il punto: risponde a "il problema è la
+macchineria opzionale?" senza toccare la tua configurazione.
+
+```sh
+coachhud --safe-mode           # la finestra, solo questa esecuzione
+coachhud --safe-mode --doctor  # la stessa vista in testo
+```
+
+Niente viene riscritto: l'avvio successivo senza flag è quello normale. Per renderlo stabile, gira
+**Impostazioni → Avanzate → Modalità sicura**: è una chiave salvata e mostra un banner nella finestra
+finché è attiva.
+
+`--gui` serve a scorciatoie e launcher: chiede la finestra e, quando non c'è display o manca il
+runtime Qt, stampa il motivo reale ed esce con codice diverso da zero invece di ripiegare sul testo
+di aiuto. Un `coachhud` nudo fa lo stesso quando un display c'è, ed è per questo che il flag serve
+solo dove conta il codice di uscita.
+
 ## Dove sono i log
 
 | Piattaforma | Configurazione | Dati, memoria e log |

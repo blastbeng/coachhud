@@ -211,6 +211,13 @@ coachhud --llamacpp models rm qwen2.5-vl-7b-instruct --llamacpp-purge
 `add` rifiuta di scaricare senza `--llamacpp-accept-license`: la licenza del modello che
 stai per scaricare fa parte della decisione, non è una casella che nessuno legge.
 
+Due flag esistono per i casi in cui la parte scomoda sono le parole. `--llamacpp add
+--llamacpp-repo <owner/name>` nomina il repository invece di accodarlo — lo stesso comando di
+`models add <owner/name>`, cioè quello che uno script o un messaggio della schermata di ricerca
+possono incollare. `--llamacpp start --llamacpp-model <path.gguf>` carica un file che hai già, senza
+legarlo a una voce: il server lo esegue così com'è, lo dice nel suo output, e le impostazioni
+per-voce dell'elenco Models non si applicano.
+
 **Il download** è riprendibile e verificato. Il file arriva come `<nome>.part`, riprende
 con una richiesta `Range`, viene hashato mentre scorre e viene rinominato solo quando la
 dimensione e — se HuggingFace la pubblica — la SHA256 coincidono; una discrepanza

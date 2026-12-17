@@ -50,7 +50,9 @@ coachhud --coach --ticks 5
 ```
 
 `--coach` ticks the loop against the synthetic `fake` grabber, so the scheduler is exercised
-even with no footage at all.
+even with no footage at all. Both accept `--replay-out <dir>` to choose where the log goes
+instead of `artifacts/replay/<recording>/`, which is what a run over someone else's sequence
+wants: one directory per attempt, nothing overwritten.
 
 ### What a run writes
 

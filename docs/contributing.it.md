@@ -82,7 +82,9 @@ fallisce. Subito prima gira `scripts/docs-check.py`: ogni pagina è nella nav, o
 si risolve, ogni chiave, flag, script e target `make` citato nel codice esiste, e le
 affermazioni del README — numero di provider, tabella delle lingue, default degli strumenti
 integrati, nomi degli asset di release — vengono confrontate con lo schema, il catalogo e i
-workflow invece di essere credute sulla parola.
+workflow invece di essere credute sulla parola. Sui flag il controllo gira in due direzioni:
+fallisce uno che una pagina inventa, e fallisce anche uno che il parser accetta e nessuna pagina
+nomina.
 
 Aggiorna il CHANGELOG sotto `## [Unreleased]` con cosa è cambiato e perché. Il numero di versione si
 incrementa con `scripts/bump.py X.Y.Z`, che tiene allineati pyproject, il pacchetto e il CHANGELOG.

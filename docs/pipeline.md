@@ -63,6 +63,21 @@ Context files are paths to text files you keep yourself — build notes, a route
 A relative path resolves from the configuration folder. A file that is missing is reported in
 the notes of the ask; it never silently disappears.
 
+### Switching a tool off for one request
+
+The per-request toggles of the window have a CLI form, one pair per tool, and they apply to the
+request they are typed on — never to the saved configuration:
+
+```sh
+coachhud --ask --ask-search "which patch is live?"     # or --ask-no-search
+coachhud --ask --ask-memory "what did I try last run?" # or --ask-no-memory
+coachhud --ask --ask-tools  "ask the gateway about it" # or --ask-no-tools
+```
+
+`--ask-clipboard` is the fourth: it attaches what you copied. The positive and the negative form
+of the same tool are refused together, and both are refused without `--ask`, because a toggle that
+silently applies to nothing is the kind of no-op this command line does not ship.
+
 ### The clipboard
 
 The clipboard is read only for a request that asks for it, and only text you copied yourself.

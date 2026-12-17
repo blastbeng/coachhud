@@ -79,7 +79,9 @@ stub. `mkdocs build --strict` is a blocking gate, so a nav entry without a page 
 `scripts/docs-check.py` runs just before it: every page is in the nav, every relative link
 resolves, every key, flag, script and `make` target named in code exists, and the README claims
 — provider count, language table, built-in-tool defaults, release asset names — are compared
-with the schema, the catalog and the workflows instead of being trusted.
+with the schema, the catalog and the workflows instead of being trusted. The check runs in both
+directions for flags: one a page invents fails, and so does one the parser accepts that no page
+names.
 
 Update the CHANGELOG under `## [Unreleased]` with what changed and why. Version numbers are
 bumped with `scripts/bump.py X.Y.Z`, which keeps pyproject, the package and the CHANGELOG in step.

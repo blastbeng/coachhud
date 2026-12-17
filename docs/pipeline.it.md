@@ -64,6 +64,21 @@ I file di contesto sono percorsi a file di testo tuoi: note sulla build, un pian
 checklist. Un percorso relativo si risolve dalla cartella di configurazione. Un file mancante
 compare nelle note della richiesta: non sparisce in silenzio.
 
+### Spegnere un tool per una sola richiesta
+
+Gli interruttori per-richiesta della finestra hanno una forma da terminale, una coppia per tool, e
+valgono per la richiesta su cui sono scritti — mai per la configurazione salvata:
+
+```sh
+coachhud --ask --ask-search "quale patch è attiva?"      # oppure --ask-no-search
+coachhud --ask --ask-memory "cosa avevo provato prima?"  # oppure --ask-no-memory
+coachhud --ask --ask-tools  "chiedilo al gateway"        # oppure --ask-no-tools
+```
+
+`--ask-clipboard` è il quarto: allega quello che hai copiato. La forma positiva e quella negativa
+dello stesso tool vengono rifiutate insieme, ed entrambe vengono rifiutate senza `--ask`, perché un
+interruttore che si applica in silenzio a niente è il no-op che questa riga di comando non spedisce.
+
 ### Gli appunti
 
 Gli appunti vengono letti solo per una richiesta che lo chiede e solo per il testo che hai

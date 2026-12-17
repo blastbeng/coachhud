@@ -53,7 +53,8 @@ coachhud --coach --ticks 5
 ```
 
 `--coach` fa scattare il ciclo sul grabber sintetico `fake`, così lo scheduler viene esercitato
-anche senza alcun filmato.
+anche senza alcun filmato. Entrambi accettano `--replay-out <dir>` per scegliere dove finisce il
+log invece di `artifacts/replay/<registrazione>/`: una cartella per tentativo, niente sovrascritto.
 
 ### Cosa scrive un'esecuzione
 

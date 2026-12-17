@@ -16,6 +16,8 @@ What it verifies:
 * **references** — a configuration key named in prose exists in the schema, a CLI
   flag exists in the parser, a ``scripts/…`` path exists in the tree, a ``make``
   target exists in the Makefile, and every shipped theme is documented;
+* **flags** — the other direction: every flag the parser accepts is named in a page,
+  so a switch nobody wrote down cannot ship;
 * **README** — the statements that drift silently: the provider count, the badge
   language count, the language table, the built-in-tool defaults and the release
   asset names;
@@ -454,6 +456,26 @@ def check_prose_references() -> list[Problem]:
     return problems
 
 
+#: Flags the parser must offer but no page has to name: they are the parser's own output.
+UNDOCUMENTED_FLAGS_ALLOWED = frozenset({"--help", "-h"})
+
+
+def check_cli_flags() -> list[Problem]:
+    """Every flag the parser accepts is named in a page, not only the ones prose happens to use.
+
+    ``references`` already fails a flag a page *invents*. The other direction is the one a
+    reader feels: a switch the parser accepts and no page mentions is invisible, so a
+    recovery path like ``--safe-mode`` exists in the product and nowhere in the manual.
+    """
+    problems: list[Problem] = []
+    flags = _cli_flags()
+    docs_text = "\n".join(_current_text(page) for page in _tracked_markdown())
+    for flag in sorted(flags - UNDOCUMENTED_FLAGS_ALLOWED):
+        if flag not in docs_text:
+            problems.append(Problem("docs/getting-started.md", 1, f"CLI flag undocumented: {flag}"))
+    return problems
+
+
 def _theme_files() -> list[str]:
     return sorted(path.name for path in (ROOT / "coachhud" / "themes").glob("*.json"))
 
@@ -775,6 +797,7 @@ CHECKS = {
     "nav": check_nav,
     "links": check_links,
     "references": check_prose_references,
+    "flags": check_cli_flags,
     "home": check_home_counts,
     "readme": _readme_statements,
     "versions": check_versions,

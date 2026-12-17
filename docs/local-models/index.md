@@ -214,6 +214,13 @@ models: the active entry has no mmproj, so it is text-only. Vision models that s
 `add` refuses to download without `--llamacpp-accept-license`: the licence of the model
 you are about to fetch is part of the decision, not a checkbox nobody reads.
 
+Two flags exist for the cases where the words are the awkward part. `--llamacpp add
+--llamacpp-repo <owner/name>` names the repository instead of trailing it — the same command as
+`models add <owner/name>`, which is what a script or a message from the search screen can paste.
+`--llamacpp start --llamacpp-model <path.gguf>` loads a file you already own, bound to no entry: the
+server runs it as it is, said plainly in its output, and the per-entry settings of the Models list do
+not apply.
+
 **The download** is resumable and verified. The file lands as `<name>.part`, resumes
 with a `Range` request, is hashed while it streams, and is renamed only when the size
 and — when HuggingFace publishes one — the SHA256 match; a mismatch deletes the partial
