@@ -1427,6 +1427,10 @@
         <translation>Télécharger la mise à jour</translation>
     </message>
     <message>
+        <source>local.check_updates</source>
+        <translation>Rechercher les mises à jour</translation>
+    </message>
+    <message>
         <source>local.coexistence</source>
         <translation>Un seul GPU : l'inférence rivalise avec le jeu pour la VRAM et le calcul. Attendez-vous à des chutes d'images pendant qu'une réponse se produit. Le préréglage de cohabitation s'applique : {values}.</translation>
     </message>
@@ -1575,12 +1579,28 @@
         <translation>Réparti sur les GPU</translation>
     </message>
     <message>
+        <source>local.previous_confirm</source>
+        <translation>Supprimer les fichiers précédents de {model} ({mb} Mo) ? Ils ne seront pas restaurés.</translation>
+    </message>
+    <message>
+        <source>local.previous_none</source>
+        <translation>{model} n'a aucun fichier précédent sur le disque</translation>
+    </message>
+    <message>
+        <source>local.previous_removed</source>
+        <translation>Fichiers précédents de {model} supprimés ({mb} Mo libérés)</translation>
+    </message>
+    <message>
         <source>local.refresh</source>
         <translation>Actualiser</translation>
     </message>
     <message>
         <source>local.remove</source>
         <translation>Supprimer les fichiers</translation>
+    </message>
+    <message>
+        <source>local.remove_previous</source>
+        <translation>Supprimer les anciens fichiers</translation>
     </message>
     <message>
         <source>local.remove_question</source>
@@ -1671,12 +1691,56 @@
         <translation>non installé</translation>
     </message>
     <message>
+        <source>local.state_update</source>
+        <translation>mise à jour disponible</translation>
+    </message>
+    <message>
         <source>local.stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
         <source>local.unit_mb</source>
         <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.update_available</source>
+        <translation>Mise à jour disponible pour {model} : {size} à télécharger</translation>
+    </message>
+    <message>
+        <source>local.update_check_first</source>
+        <translation>Recherchez d'abord les mises à jour</translation>
+    </message>
+    <message>
+        <source>local.update_confirm</source>
+        <translation>Télécharger la nouvelle version de {model} ({size}) ? Les poids déjà sur le disque restent jusqu'à leur suppression.</translation>
+    </message>
+    <message>
+        <source>local.update_current</source>
+        <translation>{model} est à jour</translation>
+    </message>
+    <message>
+        <source>local.update_done</source>
+        <translation>{model} mis à jour vers la nouvelle version. Les fichiers précédents restent sur le disque jusqu'à leur suppression.</translation>
+    </message>
+    <message>
+        <source>local.update_error</source>
+        <translation>Impossible de vérifier {model} : {reason}</translation>
+    </message>
+    <message>
+        <source>local.update_local</source>
+        <translation>{model} a été installé depuis un fichier : il n'y a aucun dépôt à vérifier</translation>
+    </message>
+    <message>
+        <source>local.update_model</source>
+        <translation>Mettre à jour le modèle sélectionné</translation>
+    </message>
+    <message>
+        <source>local.update_nothing</source>
+        <translation>Aucune mise à jour de modèle disponible</translation>
+    </message>
+    <message>
+        <source>local.update_running</source>
+        <translation>Arrêtez d'abord le serveur : une mise à jour ne remplace jamais les poids sous un serveur actif.</translation>
     </message>
     <message>
         <source>local.use</source>

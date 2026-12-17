@@ -1427,6 +1427,10 @@ Tool state: {notes}</translation>
         <translation>Download the update</translation>
     </message>
     <message>
+        <source>local.check_updates</source>
+        <translation>Check for updates</translation>
+    </message>
+    <message>
         <source>local.coexistence</source>
         <translation>One GPU: inference competes with the game for VRAM and compute. Expect frame drops while an answer is produced. The coexistence preset applies: {values}.</translation>
     </message>
@@ -1575,12 +1579,28 @@ Tool state: {notes}</translation>
         <translation>Split across GPUs</translation>
     </message>
     <message>
+        <source>local.previous_confirm</source>
+        <translation>Delete the previous files of {model} ({mb} MB)? They will not be restored.</translation>
+    </message>
+    <message>
+        <source>local.previous_none</source>
+        <translation>{model} has no previous files on disk</translation>
+    </message>
+    <message>
+        <source>local.previous_removed</source>
+        <translation>Previous files of {model} deleted ({mb} MB freed)</translation>
+    </message>
+    <message>
         <source>local.refresh</source>
         <translation>Refresh</translation>
     </message>
     <message>
         <source>local.remove</source>
         <translation>Delete the files</translation>
+    </message>
+    <message>
+        <source>local.remove_previous</source>
+        <translation>Delete the old files</translation>
     </message>
     <message>
         <source>local.remove_question</source>
@@ -1671,12 +1691,56 @@ Tool state: {notes}</translation>
         <translation>not installed</translation>
     </message>
     <message>
+        <source>local.state_update</source>
+        <translation>update available</translation>
+    </message>
+    <message>
         <source>local.stop</source>
         <translation>Stop</translation>
     </message>
     <message>
         <source>local.unit_mb</source>
         <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.update_available</source>
+        <translation>Update available for {model}: {size} to download</translation>
+    </message>
+    <message>
+        <source>local.update_check_first</source>
+        <translation>Check for updates first</translation>
+    </message>
+    <message>
+        <source>local.update_confirm</source>
+        <translation>Download the new build of {model} ({size})? The weights already on disk are kept until you delete them.</translation>
+    </message>
+    <message>
+        <source>local.update_current</source>
+        <translation>{model} is current</translation>
+    </message>
+    <message>
+        <source>local.update_done</source>
+        <translation>{model} updated to the new build. The previous files stay on disk until you delete them.</translation>
+    </message>
+    <message>
+        <source>local.update_error</source>
+        <translation>Could not check {model}: {reason}</translation>
+    </message>
+    <message>
+        <source>local.update_local</source>
+        <translation>{model} was installed from a file path: there is no repository to check</translation>
+    </message>
+    <message>
+        <source>local.update_model</source>
+        <translation>Update the selected model</translation>
+    </message>
+    <message>
+        <source>local.update_nothing</source>
+        <translation>No model update is available</translation>
+    </message>
+    <message>
+        <source>local.update_running</source>
+        <translation>Stop the server first: an update never replaces the weights under a live server.</translation>
     </message>
     <message>
         <source>local.use</source>

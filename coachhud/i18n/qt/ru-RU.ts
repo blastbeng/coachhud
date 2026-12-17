@@ -1467,6 +1467,10 @@
         <translation>Скачать обновление</translation>
     </message>
     <message>
+        <source>local.check_updates</source>
+        <translation>Проверить обновления</translation>
+    </message>
+    <message>
         <source>local.coexistence</source>
         <translation>Одна GPU: вывод конкурирует с игрой за VRAM и вычисления. Ожидайте просадки кадров, пока формируется ответ. Применяется профиль сосуществования: {values}.</translation>
     </message>
@@ -1615,12 +1619,28 @@
         <translation>Разделить между GPU</translation>
     </message>
     <message>
+        <source>local.previous_confirm</source>
+        <translation>Удалить предыдущие файлы {model} ({mb} МБ)? Восстановить их будет нельзя.</translation>
+    </message>
+    <message>
+        <source>local.previous_none</source>
+        <translation>У {model} нет предыдущих файлов на диске</translation>
+    </message>
+    <message>
+        <source>local.previous_removed</source>
+        <translation>Предыдущие файлы {model} удалены (освобождено {mb} МБ)</translation>
+    </message>
+    <message>
         <source>local.refresh</source>
         <translation>Обновить</translation>
     </message>
     <message>
         <source>local.remove</source>
         <translation>Удалить файлы</translation>
+    </message>
+    <message>
+        <source>local.remove_previous</source>
+        <translation>Удалить старые файлы</translation>
     </message>
     <message>
         <source>local.remove_question</source>
@@ -1711,12 +1731,56 @@
         <translation>не установлена</translation>
     </message>
     <message>
+        <source>local.state_update</source>
+        <translation>доступно обновление</translation>
+    </message>
+    <message>
         <source>local.stop</source>
         <translation>Остановить</translation>
     </message>
     <message>
         <source>local.unit_mb</source>
         <translation>МБ</translation>
+    </message>
+    <message>
+        <source>local.update_available</source>
+        <translation>Доступно обновление для {model}: {size} для загрузки</translation>
+    </message>
+    <message>
+        <source>local.update_check_first</source>
+        <translation>Сначала проверьте обновления</translation>
+    </message>
+    <message>
+        <source>local.update_confirm</source>
+        <translation>Загрузить новую сборку {model} ({size})? Веса на диске сохраняются, пока вы их не удалите.</translation>
+    </message>
+    <message>
+        <source>local.update_current</source>
+        <translation>{model} актуальна</translation>
+    </message>
+    <message>
+        <source>local.update_done</source>
+        <translation>{model} обновлена до новой сборки. Предыдущие файлы остаются на диске, пока вы их не удалите.</translation>
+    </message>
+    <message>
+        <source>local.update_error</source>
+        <translation>Не удалось проверить {model}: {reason}</translation>
+    </message>
+    <message>
+        <source>local.update_local</source>
+        <translation>{model} установлена из файла: нет репозитория для проверки</translation>
+    </message>
+    <message>
+        <source>local.update_model</source>
+        <translation>Обновить выбранную модель</translation>
+    </message>
+    <message>
+        <source>local.update_nothing</source>
+        <translation>Обновлений моделей нет</translation>
+    </message>
+    <message>
+        <source>local.update_running</source>
+        <translation>Сначала остановите сервер: обновление никогда не заменяет веса при работающем сервере.</translation>
     </message>
     <message>
         <source>local.use</source>

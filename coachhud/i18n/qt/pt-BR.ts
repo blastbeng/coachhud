@@ -1427,6 +1427,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Baixar a atualização</translation>
     </message>
     <message>
+        <source>local.check_updates</source>
+        <translation>Verificar atualizações</translation>
+    </message>
+    <message>
         <source>local.coexistence</source>
         <translation>Uma GPU só: a inferência disputa VRAM e cálculo com o jogo. Espere quedas de quadros enquanto uma resposta é gerada. O preset de convivência se aplica: {values}.</translation>
     </message>
@@ -1575,12 +1579,28 @@ Estado das ferramentas: {notes}</translation>
         <translation>Dividido entre as GPU</translation>
     </message>
     <message>
+        <source>local.previous_confirm</source>
+        <translation>Excluir os arquivos anteriores de {model} ({mb} MB)? Eles não serão restaurados.</translation>
+    </message>
+    <message>
+        <source>local.previous_none</source>
+        <translation>{model} não tem arquivos anteriores no disco</translation>
+    </message>
+    <message>
+        <source>local.previous_removed</source>
+        <translation>Arquivos anteriores de {model} excluídos ({mb} MB liberados)</translation>
+    </message>
+    <message>
         <source>local.refresh</source>
         <translation>Atualizar</translation>
     </message>
     <message>
         <source>local.remove</source>
         <translation>Apagar os arquivos</translation>
+    </message>
+    <message>
+        <source>local.remove_previous</source>
+        <translation>Excluir os arquivos antigos</translation>
     </message>
     <message>
         <source>local.remove_question</source>
@@ -1671,12 +1691,56 @@ Estado das ferramentas: {notes}</translation>
         <translation>não instalado</translation>
     </message>
     <message>
+        <source>local.state_update</source>
+        <translation>atualização disponível</translation>
+    </message>
+    <message>
         <source>local.stop</source>
         <translation>Parar</translation>
     </message>
     <message>
         <source>local.unit_mb</source>
         <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.update_available</source>
+        <translation>Atualização disponível para {model}: {size} para baixar</translation>
+    </message>
+    <message>
+        <source>local.update_check_first</source>
+        <translation>Verifique as atualizações primeiro</translation>
+    </message>
+    <message>
+        <source>local.update_confirm</source>
+        <translation>Baixar a nova compilação de {model} ({size})? Os pesos já no disco são mantidos até você excluí-los.</translation>
+    </message>
+    <message>
+        <source>local.update_current</source>
+        <translation>{model} está atualizado</translation>
+    </message>
+    <message>
+        <source>local.update_done</source>
+        <translation>{model} atualizado para a nova compilação. Os arquivos anteriores permanecem no disco até você excluí-los.</translation>
+    </message>
+    <message>
+        <source>local.update_error</source>
+        <translation>Não foi possível verificar {model}: {reason}</translation>
+    </message>
+    <message>
+        <source>local.update_local</source>
+        <translation>{model} foi instalado a partir de um arquivo: não há repositório para verificar</translation>
+    </message>
+    <message>
+        <source>local.update_model</source>
+        <translation>Atualizar o modelo selecionado</translation>
+    </message>
+    <message>
+        <source>local.update_nothing</source>
+        <translation>Nenhuma atualização de modelo disponível</translation>
+    </message>
+    <message>
+        <source>local.update_running</source>
+        <translation>Pare o servidor primeiro: uma atualização nunca substitui os pesos com um servidor em execução.</translation>
     </message>
     <message>
         <source>local.use</source>

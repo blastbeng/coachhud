@@ -1427,6 +1427,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Scarica l'aggiornamento</translation>
     </message>
     <message>
+        <source>local.check_updates</source>
+        <translation>Controlla aggiornamenti</translation>
+    </message>
+    <message>
         <source>local.coexistence</source>
         <translation>Una sola GPU: l'inferenza compete con il gioco per VRAM e calcolo. Aspettati cali di frame mentre un'ascia viene generata. Si applica il preset di convivenza: {values}.</translation>
     </message>
@@ -1575,12 +1579,28 @@ Stato degli strumenti: {notes}</translation>
         <translation>Diviso fra le GPU</translation>
     </message>
     <message>
+        <source>local.previous_confirm</source>
+        <translation>Eliminare i vecchi file di {model} ({mb} MB)? Non verranno ripristinati.</translation>
+    </message>
+    <message>
+        <source>local.previous_none</source>
+        <translation>{model} non ha vecchi file sul disco</translation>
+    </message>
+    <message>
+        <source>local.previous_removed</source>
+        <translation>Vecchi file di {model} eliminati ({mb} MB liberati)</translation>
+    </message>
+    <message>
         <source>local.refresh</source>
         <translation>Aggiorna</translation>
     </message>
     <message>
         <source>local.remove</source>
         <translation>Elimina i file</translation>
+    </message>
+    <message>
+        <source>local.remove_previous</source>
+        <translation>Elimina i vecchi file</translation>
     </message>
     <message>
         <source>local.remove_question</source>
@@ -1671,12 +1691,56 @@ Stato degli strumenti: {notes}</translation>
         <translation>non installato</translation>
     </message>
     <message>
+        <source>local.state_update</source>
+        <translation>aggiornamento disponibile</translation>
+    </message>
+    <message>
         <source>local.stop</source>
         <translation>Ferma</translation>
     </message>
     <message>
         <source>local.unit_mb</source>
         <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.update_available</source>
+        <translation>Aggiornamento disponibile per {model}: {size} da scaricare</translation>
+    </message>
+    <message>
+        <source>local.update_check_first</source>
+        <translation>Controlla prima gli aggiornamenti</translation>
+    </message>
+    <message>
+        <source>local.update_confirm</source>
+        <translation>Scaricare la nuova build di {model} ({size})? I pesi già sul disco restano finché non li elimini.</translation>
+    </message>
+    <message>
+        <source>local.update_current</source>
+        <translation>{model} è aggiornato</translation>
+    </message>
+    <message>
+        <source>local.update_done</source>
+        <translation>{model} aggiornato alla nuova build. I vecchi file restano sul disco finché non li elimini.</translation>
+    </message>
+    <message>
+        <source>local.update_error</source>
+        <translation>Impossibile controllare {model}: {reason}</translation>
+    </message>
+    <message>
+        <source>local.update_local</source>
+        <translation>{model} è stato installato da un file locale: non c'è un repository da controllare</translation>
+    </message>
+    <message>
+        <source>local.update_model</source>
+        <translation>Aggiorna il modello selezionato</translation>
+    </message>
+    <message>
+        <source>local.update_nothing</source>
+        <translation>Nessun aggiornamento disponibile per i modelli</translation>
+    </message>
+    <message>
+        <source>local.update_running</source>
+        <translation>Ferma prima il server: un aggiornamento non sostituisce mai i pesi sotto un server attivo.</translation>
     </message>
     <message>
         <source>local.use</source>

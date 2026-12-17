@@ -1427,6 +1427,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Update herunterladen</translation>
     </message>
     <message>
+        <source>local.check_updates</source>
+        <translation>Auf Aktualisierungen prüfen</translation>
+    </message>
+    <message>
         <source>local.coexistence</source>
         <translation>Eine GPU: Inferenz konkurriert mit dem Spiel um VRAM und Rechenzeit. Rechne mit Bildraten-Einbrüchen, während eine Antwort entsteht. Das Koexistenz-Preset greift: {values}.</translation>
     </message>
@@ -1575,12 +1579,28 @@ Werkzeugstatus: {notes}</translation>
         <translation>Auf GPUs aufteilen</translation>
     </message>
     <message>
+        <source>local.previous_confirm</source>
+        <translation>Vorherige Dateien von {model} ({mb} MB) löschen? Sie werden nicht wiederhergestellt.</translation>
+    </message>
+    <message>
+        <source>local.previous_none</source>
+        <translation>{model} hat keine vorherigen Dateien auf der Festplatte</translation>
+    </message>
+    <message>
+        <source>local.previous_removed</source>
+        <translation>Vorherige Dateien von {model} gelöscht ({mb} MB freigegeben)</translation>
+    </message>
+    <message>
         <source>local.refresh</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
         <source>local.remove</source>
         <translation>Dateien löschen</translation>
+    </message>
+    <message>
+        <source>local.remove_previous</source>
+        <translation>Alte Dateien löschen</translation>
     </message>
     <message>
         <source>local.remove_question</source>
@@ -1671,12 +1691,56 @@ Werkzeugstatus: {notes}</translation>
         <translation>nicht installiert</translation>
     </message>
     <message>
+        <source>local.state_update</source>
+        <translation>Aktualisierung verfügbar</translation>
+    </message>
+    <message>
         <source>local.stop</source>
         <translation>Stoppen</translation>
     </message>
     <message>
         <source>local.unit_mb</source>
         <translation>MB</translation>
+    </message>
+    <message>
+        <source>local.update_available</source>
+        <translation>Aktualisierung für {model} verfügbar: {size} zum Herunterladen</translation>
+    </message>
+    <message>
+        <source>local.update_check_first</source>
+        <translation>Zuerst nach Aktualisierungen suchen</translation>
+    </message>
+    <message>
+        <source>local.update_confirm</source>
+        <translation>Neuen Build von {model} ({size}) herunterladen? Die bereits auf der Festplatte liegenden Gewichte bleiben, bis du sie löschst.</translation>
+    </message>
+    <message>
+        <source>local.update_current</source>
+        <translation>{model} ist aktuell</translation>
+    </message>
+    <message>
+        <source>local.update_done</source>
+        <translation>{model} auf den neuen Build aktualisiert. Die vorherigen Dateien bleiben auf der Festplatte, bis du sie löschst.</translation>
+    </message>
+    <message>
+        <source>local.update_error</source>
+        <translation>{model} konnte nicht geprüft werden: {reason}</translation>
+    </message>
+    <message>
+        <source>local.update_local</source>
+        <translation>{model} wurde aus einer Datei installiert: Es gibt kein Repository zum Prüfen</translation>
+    </message>
+    <message>
+        <source>local.update_model</source>
+        <translation>Ausgewähltes Modell aktualisieren</translation>
+    </message>
+    <message>
+        <source>local.update_nothing</source>
+        <translation>Keine Modellaktualisierung verfügbar</translation>
+    </message>
+    <message>
+        <source>local.update_running</source>
+        <translation>Erst den Server stoppen: Eine Aktualisierung ersetzt niemals die Gewichte unter einem laufenden Server.</translation>
     </message>
     <message>
         <source>local.use</source>
