@@ -167,7 +167,8 @@ coachhud --dump-config          # print the complete effective configuration
 ```
 
 `--set` validates before writing, writes atomically, and refuses typos: an
-unknown key is an error, not a silent no-op. See
+unknown key is an error, not a silent no-op. Add `--dump-config` (or
+`--dump-theme`) to the same command to see the tree it just wrote. See
 [Configuration](configuration/index.md) for the format, the profiles and the
 [schema reference](configuration/reference.md) for every key.
 

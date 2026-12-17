@@ -142,6 +142,30 @@ def test_set_writes_an_atomic_file(tmp_path) -> None:
     assert 'language = "it"' in written
 
 
+def test_a_dump_asked_for_with_set_shows_the_value_it_just_wrote(tmp_path, capsys) -> None:
+    """`--set` used to return before the dump ran, so a flag given in the same run vanished.
+
+    The two belong together: setting a key and seeing the effective tree is one question,
+    and a flag that is accepted by the parser and then ignored is the silent no-op the
+    command line refuses everywhere else.
+    """
+    path = tmp_path / "config.toml"
+    code = main(["--config", str(path), "--set", "provider.max_tokens=900", "--dump-config"])
+    assert code == EXIT_OK
+    output = capsys.readouterr().out
+    assert "configuration written to" in output
+    assert "max_tokens = 900" in output
+
+
+def test_a_dump_theme_asked_for_with_set_shows_the_theme(tmp_path, capsys) -> None:
+    path = tmp_path / "config.toml"
+    code = main(["--config", str(path), "--set", "app.theme=high-contrast", "--dump-theme"])
+    assert code == EXIT_OK
+    output = capsys.readouterr().out
+    assert "configuration written to" in output
+    assert "high-contrast" in output
+
+
 @pytest.mark.parametrize(
     "assignment",
     ["provider.max_tokens=999999", "app.language=de", "nope.value=1", "provider.max_tokens"],

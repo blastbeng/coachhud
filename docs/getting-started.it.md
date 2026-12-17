@@ -169,7 +169,8 @@ coachhud --dump-config          # stampa la configurazione effettiva completa
 ```
 
 `--set` valida prima di scrivere, scrive in modo atomico e rifiuta i refusi: una
-chiave sconosciuta è un errore, non un no-op silenzioso. Vedi
+chiave sconosciuta è un errore, non un no-op silenzioso. Aggiungi `--dump-config`
+(o `--dump-theme`) allo stesso comando per vedere l'albero appena scritto. Vedi
 [Configurazione](configuration/index.md) per formato e profili, e il
 [riferimento dello schema](configuration/reference.md) per ogni chiave.
 

@@ -1502,7 +1502,10 @@ def main(argv: list[str] | None = None) -> int:
             print(str(exc), file=sys.stderr)
             return EXIT_USAGE
         print(f"configuration written to {saved}")
-        return EXIT_OK
+        # ``--set`` used to return here, which dropped a ``--dump-config`` asked for in the
+        # same run: the write is done, so the dump answers for what is on disk now.
+        if not (args.dump_config or args.dump_theme):
+            return EXIT_OK
 
     if args.locale:
         # The interface language for this run only: nothing is written back, which is
