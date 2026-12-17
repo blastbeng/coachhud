@@ -376,8 +376,9 @@ def build_parser() -> argparse.ArgumentParser:
             "Local model: status prints the devices, the build and the server; install "
             "fetches a verified llama-server; update replaces it when nothing is running; "
             "start/stop manage the server; rollback returns to the previous build; models "
-            "lists the entries; models add <repo>, models search <query> and models rm "
-            "<id> manage the weights (the one-word forms add/search/rm still work)"
+            "lists the entries; models add <repo>, models search <query>, models rm <id>, "
+            "models check [<id>], models update [<id>] and models cleanup [<id>] manage the "
+            "weights (the one-word forms add/search/rm still work)"
         ),
     )
     parser.add_argument(
@@ -402,8 +403,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--llamacpp-id",
         metavar="ID",
         help=(
-            "with --llamacpp models|start|rm|add: the model entry; on add it overrides "
-            "the id the repository would install as"
+            "with --llamacpp models|start|rm|add|models check|models update|models cleanup: "
+            "the model entry; on add it overrides the id the repository would install as"
         ),
     )
     parser.add_argument(
@@ -419,7 +420,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--llamacpp-accept-license",
         action="store_true",
-        help="with --llamacpp add: confirm you read the model licence before the download",
+        help=(
+            "with --llamacpp add or models update: confirm you read the model licence before "
+            "the download"
+        ),
     )
     parser.add_argument(
         "--llamacpp-purge",
@@ -861,6 +865,13 @@ LLAMACPP_WORD_FORMS = {
     ("rm",): ("rm", "llamacpp_id"),
 }
 
+#: Two-word forms whose trailing value is optional (the flag can carry it instead).
+LLAMACPP_OPTIONAL_FORMS = {
+    ("models", "check"): ("models-check", "llamacpp_id"),
+    ("models", "update"): ("models-update", "llamacpp_id"),
+    ("models", "cleanup"): ("models-cleanup", "llamacpp_id"),
+}
+
 
 def _fold_llamacpp_words(args: Any) -> tuple[str | None, str]:
     """Fold ``--llamacpp``'s words into ``(action, error)``.
@@ -894,8 +905,25 @@ def _fold_llamacpp_words(args: Any) -> tuple[str | None, str]:
         elif not getattr(args, attribute, ""):
             return None, f"--llamacpp {' '.join(form)} needs a value, or pass {flag} <value>"
         return action, ""
+    for form, (action, attribute) in LLAMACPP_OPTIONAL_FORMS.items():
+        if tuple(words[: len(form)]) != form:
+            continue
+        rest = words[len(form) :]
+        flag = "--" + attribute.replace("_", "-")
+        if len(rest) > 1:
+            return None, (
+                f"--llamacpp {' '.join(form)} takes at most one value, not {len(rest)}: "
+                f"quote the value if it contains spaces"
+            )
+        if rest and getattr(args, attribute, ""):
+            return None, f"--llamacpp {' '.join(form)}: the value is already given by {flag}"
+        if rest:
+            setattr(args, attribute, rest[0])
+        return action, ""
     forms = ", ".join(
-        [*LLAMACPP_ACTIONS] + [" ".join(form) for form in LLAMACPP_WORD_FORMS if len(form) > 1]
+        [*LLAMACPP_ACTIONS]
+        + [" ".join(form) for form in LLAMACPP_WORD_FORMS if len(form) > 1]
+        + [" ".join(form) for form in LLAMACPP_OPTIONAL_FORMS]
     )
     return None, f"unknown --llamacpp action: {' '.join(words)}; the actions are {forms}"
 
@@ -1060,6 +1088,101 @@ def _llamacpp_action(config: Config, args: Any) -> int:
                 print(f"  {suggestion.repo}")
         for installed in status["installed"]:
             print(f"  on disk: {installed}")
+        return EXIT_OK
+
+    if action == "models-check":
+        models = ModelManager(config)
+        identifier = str(args.llamacpp_id or "").strip()
+        if identifier:
+            if models.record(identifier) is None:
+                print(f"check: no installed entry called {identifier!r}", file=sys.stderr)
+                return EXIT_GATE_FAILED
+            checks = (models.check_update(identifier),)
+        else:
+            checks = models.check_updates()
+        if not checks:
+            print("models: nothing is installed to check", file=sys.stderr)
+            return EXIT_PENDING
+        for check in checks:
+            print(f"update: {check.describe()}")
+            if check.files:
+                print(f"  changed: {', '.join(check.files)}")
+        if any(check.state == "error" for check in checks):
+            return EXIT_GATE_FAILED
+        if any(check.due for check in checks):
+            return EXIT_OK
+        print("update: no model update is available", file=sys.stderr)
+        return EXIT_PENDING
+
+    if action == "models-update":
+        from coachhud.llamacpp.models import human_size
+
+        models = ModelManager(config)
+        identifier = str(args.llamacpp_id or "").strip()
+        if not identifier:
+            installed = [record.id for record in models.records()]
+            if len(installed) == 1:
+                identifier = installed[0]
+            elif not installed:
+                print("update: no model is installed: add one first", file=sys.stderr)
+                return EXIT_GATE_FAILED
+            else:
+                print(
+                    f"update: several models are installed ({', '.join(installed)}): "
+                    "pass --llamacpp-id <id>",
+                    file=sys.stderr,
+                )
+                return EXIT_USAGE
+        state = ServerManager(config, binary=binaries).status()
+        if state.running:
+            print(
+                "update: the model is running: `coachhud --llamacpp stop` first. "
+                "An update never replaces the weights under a live server.",
+                file=sys.stderr,
+            )
+            return EXIT_GATE_FAILED
+        last = [0]
+
+        def report_update(done: int, total: int) -> None:
+            if total <= 0:
+                return
+            percent = int(done * 100 / total)
+            if percent // 10 > last[0]:
+                last[0] = percent // 10
+                print(f"  {percent:3d}% of {total / (1024 * 1024):.0f} MB")
+
+        try:
+            record = models.upgrade(
+                identifier,
+                accept_license=bool(args.llamacpp_accept_license),
+                progress=report_update,
+            )
+        except ModelError as exc:
+            print(f"update failed: {exc}", file=sys.stderr)
+            return EXIT_GATE_FAILED
+        print(f"updated: {record.describe()}")
+        if models.has_previous(identifier):
+            print(
+                f"previous: kept on disk ({human_size(models.previous_bytes(identifier))}); "
+                f"remove with `coachhud --llamacpp models cleanup {identifier}`"
+            )
+        return EXIT_OK
+
+    if action == "models-cleanup":
+        models = ModelManager(config)
+        identifier = str(args.llamacpp_id or "").strip()
+        if not identifier:
+            with_previous = [r.id for r in models.records() if models.has_previous(r.id)]
+            if len(with_previous) == 1:
+                identifier = with_previous[0]
+            else:
+                print("cleanup: pass --llamacpp-id <id>", file=sys.stderr)
+                return EXIT_USAGE
+        freed = models.discard_previous(identifier)
+        if not freed:
+            print(f"cleanup: no previous files for {identifier}")
+            return EXIT_OK
+        print(f"cleanup: removed the previous files of {identifier} ({freed} MB freed)")
         return EXIT_OK
 
     if action == "search":
@@ -1646,17 +1769,29 @@ def main(argv: list[str] | None = None) -> int:
         print("--llamacpp-repo only applies with --llamacpp add", file=sys.stderr)
         return EXIT_USAGE
 
-    if args.llamacpp_accept_license and args.llamacpp != "add":
-        print("--llamacpp-accept-license only applies with --llamacpp add", file=sys.stderr)
+    if args.llamacpp_accept_license and args.llamacpp not in {"add", "models-update"}:
+        print(
+            "--llamacpp-accept-license only applies with --llamacpp add or models update",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
 
     if args.llamacpp_purge and args.llamacpp != "rm":
         print("--llamacpp-purge only applies with --llamacpp rm", file=sys.stderr)
         return EXIT_USAGE
 
-    if args.llamacpp_id and args.llamacpp not in {"models", "start", "rm", "add"}:
+    if args.llamacpp_id and args.llamacpp not in {
+        "models",
+        "models-check",
+        "models-update",
+        "models-cleanup",
+        "start",
+        "rm",
+        "add",
+    }:
         print(
-            "--llamacpp-id applies with --llamacpp models, start, rm or add",
+            "--llamacpp-id applies with --llamacpp models, models check, models update, "
+            "models cleanup, start, rm or add",
             file=sys.stderr,
         )
         return EXIT_USAGE

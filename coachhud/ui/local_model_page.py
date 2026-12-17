@@ -32,6 +32,7 @@ from coachhud.llamacpp.models import (
     ModelEntry,
     ModelError,
     ModelManager,
+    ModelUpdate,
     RepoPlan,
     human_size,
     slug_of,
@@ -180,6 +181,8 @@ class LocalModelPage(QWidget):
         #: The last update check. ``None`` means nobody has asked yet, which is not the
         #: same as "nothing to update" and must not render as one.
         self._offer: Update | None = None
+        #: What the last model update check found, by entry id.
+        self._model_updates: dict[str, ModelUpdate] = {}
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
@@ -339,12 +342,33 @@ class LocalModelPage(QWidget):
         self.refresh_models_button = QPushButton(self.translator.text("local.refresh"), card)
         self.refresh_models_button.setProperty("variant", "ghost")
         self.refresh_models_button.clicked.connect(self.refresh)
+        self.check_updates_button = QPushButton(self.translator.text("local.check_updates"), card)
+        self.check_updates_button.clicked.connect(self.check_model_updates)
+        self.update_model_button = QPushButton(self.translator.text("local.update_model"), card)
+        self.update_model_button.clicked.connect(self.update_selected)
+        self.remove_previous_button = QPushButton(
+            self.translator.text("local.remove_previous"), card
+        )
+        self.remove_previous_button.setProperty("variant", "danger")
+        self.remove_previous_button.clicked.connect(self.remove_previous_selected)
 
         buttons = QHBoxLayout()
         buttons.addWidget(self.use_model_button)
         buttons.addWidget(self.remove_model_button)
         buttons.addWidget(self.refresh_models_button)
         buttons.addStretch(1)
+        update_buttons = QHBoxLayout()
+        update_buttons.addWidget(self.check_updates_button)
+        update_buttons.addWidget(self.update_model_button)
+        update_buttons.addWidget(self.remove_previous_button)
+        update_buttons.addStretch(1)
+
+        self.model_update_note = QLabel(card)
+        self.model_update_note.setWordWrap(True)
+        self.model_update_note.setProperty("role", "muted")
+        self.model_update_note.setVisible(False)
+        self.model_progress = QProgressBar(card)
+        self.model_progress.setVisible(False)
 
         self.vision_note = QLabel(card)
         self.vision_note.setWordWrap(True)
@@ -357,8 +381,12 @@ class LocalModelPage(QWidget):
 
         layout.addWidget(self.models_table)
         layout.addLayout(buttons)
+        layout.addLayout(update_buttons)
+        layout.addWidget(self.model_update_note)
+        layout.addWidget(self.model_progress)
         layout.addWidget(self.vision_note)
         layout.addWidget(self.suggestions)
+        self.models_table.itemSelectionChanged.connect(self._on_model_selection_changed)
         return card
 
     def _build_search_card(self) -> QWidget:
@@ -638,6 +666,16 @@ class LocalModelPage(QWidget):
         rows: list[tuple[str, str, str, str, str]] = []
         installed = {record.id: record for record in manager.records()}
         seen: set[str] = set()
+
+        def state_text(identifier: str, present: bool) -> str:
+            text = self.translator.text(
+                "local.state_installed" if present else "local.state_missing"
+            )
+            update = self._model_updates.get(identifier)
+            if present and update is not None and update.due:
+                text += " · " + self.translator.text("local.state_update")
+            return text
+
         for entry in manager.entries():
             seen.add(entry.id)
             record = installed.get(entry.id)
@@ -649,9 +687,7 @@ class LocalModelPage(QWidget):
                     self.translator.text("local.vision_yes")
                     if manager.vision(entry)
                     else self.translator.text("local.vision_no"),
-                    self.translator.text("local.state_installed")
-                    if record
-                    else self.translator.text("local.state_missing"),
+                    state_text(entry.id, record is not None),
                 )
             )
         for identifier, record in installed.items():
@@ -665,7 +701,7 @@ class LocalModelPage(QWidget):
                     self.translator.text("local.vision_yes")
                     if record.projector
                     else self.translator.text("local.vision_no"),
-                    self.translator.text("local.state_installed"),
+                    state_text(identifier, True),
                 )
             )
         self.models_table.setRowCount(len(rows))
@@ -678,6 +714,7 @@ class LocalModelPage(QWidget):
             if row[0] == active:
                 self.models_table.selectRow(index)
         self.use_model_button.setEnabled(bool(rows))
+        self._on_model_selection_changed()
 
         entry = manager.entry(active) if active else None
         vision = manager.vision(entry) if entry is not None else False
@@ -1162,6 +1199,153 @@ class LocalModelPage(QWidget):
         self.changed.emit()
         return True
 
+    def _on_model_selection_changed(self) -> None:
+        """Enable the row actions for what is selected and refresh the update sentence."""
+        identifier = self.selected_model()
+        records = {record.id: record for record in self.models().records()}
+        installed = identifier in records
+        self.update_model_button.setEnabled(installed)
+        self.remove_previous_button.setEnabled(
+            bool(identifier) and installed and self.models().has_previous(identifier)
+        )
+        self._render_model_update_note()
+
+    def _render_model_update_note(self) -> None:
+        """Show the last model update check in one full sentence."""
+        if not self._model_updates:
+            return
+        identifier = self.selected_model()
+        update = self._model_updates.get(identifier)
+        if update is None:
+            update = next(
+                (item for item in self._model_updates.values() if item.due),
+                next(iter(self._model_updates.values())),
+            )
+        if update.due:
+            text = self.translator.text(
+                "local.update_available",
+                model=update.id,
+                size=megabytes(update.size / MIB),
+            )
+        elif update.state == "current":
+            text = self.translator.text("local.update_current", model=update.id)
+        elif update.state == "local":
+            text = self.translator.text("local.update_local", model=update.id)
+        elif update.state == "error":
+            text = self.translator.text("local.update_error", model=update.id, reason=update.reason)
+        else:
+            text = self.translator.text("local.update_nothing")
+        self.model_update_note.setText(text)
+        self.model_update_note.setVisible(True)
+
+    def check_model_updates(self) -> Worker:
+        """Ask the repository of every installed model whether it published a new build."""
+        return self._run(
+            lambda _progress: self.models().check_updates(),
+            None,
+            self._on_model_updates_checked,
+            self.check_updates_button,
+            after=self._refresh_models,
+        )
+
+    def _on_model_updates_checked(self, outcome: object) -> None:
+        updates = outcome if isinstance(outcome, tuple) else ()
+        self._model_updates = {item.id: item for item in updates if isinstance(item, ModelUpdate)}
+        self._refresh_models()
+        self.changed.emit()
+        if not self._model_updates:
+            self.model_update_note.setText(self.translator.text("local.update_nothing"))
+            self.model_update_note.setVisible(True)
+            return
+        self._render_model_update_note()
+
+    def update_selected(self) -> Worker | None:
+        """Download the newer build of the selected model beside the old one."""
+        identifier = self.selected_model()
+        records = {record.id: record for record in self.models().records()}
+        if not identifier or identifier not in records:
+            self.model_update_note.setText(self.translator.text("local.update_nothing"))
+            self.model_update_note.setVisible(True)
+            return None
+        if self.server().status().running:
+            self.model_update_note.setText(self.translator.text("local.update_running"))
+            self.model_update_note.setVisible(True)
+            return None
+        update = self._model_updates.get(identifier)
+        if update is None:
+            self.model_update_note.setText(self.translator.text("local.update_check_first"))
+            self.model_update_note.setVisible(True)
+            return None
+        if not update.due:
+            if update.state == "current":
+                self.model_update_note.setText(
+                    self.translator.text("local.update_current", model=identifier)
+                )
+            elif update.state == "local":
+                self.model_update_note.setText(
+                    self.translator.text("local.update_local", model=identifier)
+                )
+            elif update.state == "error":
+                self.model_update_note.setText(
+                    self.translator.text(
+                        "local.update_error", model=identifier, reason=update.reason
+                    )
+                )
+            else:
+                self.model_update_note.setText(update.describe())
+            self.model_update_note.setVisible(True)
+            return None
+        if not self._confirm(
+            self.translator.text("local.update_model"),
+            self.translator.text(
+                "local.update_confirm",
+                model=identifier,
+                size=megabytes(update.size / MIB),
+            ),
+        ):
+            return None
+        return self._run(
+            lambda progress: self.models().upgrade(
+                identifier, accept_license=True, progress=progress
+            ),
+            self.model_progress,
+            self._on_model_upgraded,
+            self.update_model_button,
+            after=self._refresh_models,
+        )
+
+    def _on_model_upgraded(self, outcome: object) -> None:
+        identifier = str(getattr(outcome, "id", "") or self.selected_model())
+        self._model_updates.pop(identifier, None)
+        self.model_update_note.setText(self.translator.text("local.update_done", model=identifier))
+        self.model_update_note.setVisible(True)
+        self._refresh_models()
+        self.changed.emit()
+
+    def remove_previous_selected(self) -> bool:
+        """Delete the weights the last update kept, after an explicit confirmation."""
+        identifier = self.selected_model()
+        if not identifier or not self.models().has_previous(identifier):
+            self.model_update_note.setText(
+                self.translator.text("local.previous_none", model=identifier or "—")
+            )
+            self.model_update_note.setVisible(True)
+            return False
+        mb = int(self.models().previous_bytes(identifier) / MIB)
+        if not self._confirm(
+            self.translator.text("local.remove_previous"),
+            self.translator.text("local.previous_confirm", model=identifier, mb=mb),
+        ):
+            return False
+        freed = self.models().discard_previous(identifier)
+        self.model_update_note.setText(
+            self.translator.text("local.previous_removed", model=identifier, mb=freed)
+        )
+        self.model_update_note.setVisible(True)
+        self._refresh_models()
+        self.changed.emit()
+        return True
+
     # ------------------------------------------------------------------ devices
     def _on_device_changed(self) -> None:
         policy = str(self.policy.currentData() or "auto")
@@ -1259,6 +1443,9 @@ class LocalModelPage(QWidget):
         message = detail if detail else self.translator.text("local.failed_generic")
         if progress_bar is self.binary_progress:
             self.binary_note.setText(message)
+        elif progress_bar is self.model_progress:
+            self.model_update_note.setText(message)
+            self.model_update_note.setVisible(True)
         else:
             self.search_status.setText(message)
 

@@ -6,6 +6,7 @@ answers come from saved fixtures, and the download reads a ``file://`` source.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import struct
 from pathlib import Path
@@ -722,3 +723,195 @@ def test_an_installed_entry_the_config_does_not_list_is_still_the_entry(tmp_path
 
     assert entry.id == "downloaded"
     assert manager.model_path(entry) is not None
+
+
+# ------------------------------------------------------------ checking an update
+def _digest_manager(tmp_path: Path, files: dict[str, bytes]) -> tuple[ModelManager, object]:
+    """A manager whose repository can publish a new tree between calls."""
+    hf_root = tmp_path / "hf"
+    state: dict[str, list[dict[str, object]]] = {}
+
+    def publish(payloads: dict[str, bytes]) -> None:
+        tree: list[dict[str, object]] = []
+        for relative, payload in payloads.items():
+            target = hf_root / "owner" / "repo" / "resolve" / "main" / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            tree.append(
+                {
+                    "type": "file",
+                    "path": relative,
+                    "size": len(payload),
+                    "lfs": {"oid": digest, "size": len(payload)},
+                }
+            )
+        state["tree"] = tree
+
+    publish(files)
+    client = HuggingFaceClient(
+        base_url=f"file://{hf_root}",
+        get_json=lambda url: json.loads(json.dumps(state["tree"])),
+    )
+    manager = ModelManager(Config.defaults(), root=tmp_path / "models", client=client)
+    return manager, publish
+
+
+def test_install_records_the_revision_and_each_digest(tmp_path: Path) -> None:
+    manager, _publish = _digest_manager(
+        tmp_path,
+        {"model-Q4_K_M.gguf": b"m" * 100, "mmproj-model-f16.gguf": b"p" * 20},
+    )
+    entry = ModelEntry(id="test", repo="owner/repo")
+
+    record = manager.install(entry, accept_license=True)
+
+    plan = manager.plan("owner/repo")
+    assert record.revision == plan.revision
+    assert len(record.revision) == 64
+    assert record.digest("model-Q4_K_M.gguf") == hashlib.sha256(b"m" * 100).hexdigest()
+    assert record.digest("mmproj-model-f16.gguf") == hashlib.sha256(b"p" * 20).hexdigest()
+    manifest = json.loads(manager.manifest_file.read_text())
+    table = manifest["entries"][0]
+    assert table["revision"] == record.revision
+    assert table["files"][0]["sha256"] == record.digest("model-Q4_K_M.gguf")
+
+
+def test_check_update_is_current_until_the_repository_publishes_new_bytes(
+    tmp_path: Path,
+) -> None:
+    manager, publish = _digest_manager(
+        tmp_path,
+        {"model-Q4_K_M.gguf": b"m" * 100, "mmproj-model-f16.gguf": b"p" * 20},
+    )
+    manager.install(ModelEntry(id="test", repo="owner/repo"), accept_license=True)
+
+    current = manager.check_update("test")
+    assert current.state == "current" and current.due is False
+
+    publish({"model-Q4_K_M.gguf": b"n" * 100, "mmproj-model-f16.gguf": b"p" * 20})
+    available = manager.check_update("test")
+    assert available.state == "available" and available.due is True
+    assert available.files == ("model-Q4_K_M.gguf",)
+    assert available.offered != available.installed
+    assert available.size == 120
+    assert "update available" in available.describe()
+    assert [item.state for item in manager.check_updates()] == ["available"]
+
+
+def test_a_newer_build_is_downloaded_beside_the_old_one_and_switched(tmp_path: Path) -> None:
+    manager, publish = _digest_manager(
+        tmp_path,
+        {"model-Q4_K_M.gguf": b"m" * (2 * MiB), "mmproj-model-f16.gguf": b"p" * 20},
+    )
+    entry = ModelEntry(id="test", repo="owner/repo")
+    old = manager.install(entry, accept_license=True)
+    old_path = manager.model_path(entry)
+    assert old_path is not None and old_path.read_bytes()[:1] == b"m"
+
+    publish({"model-Q4_K_M.gguf": b"n" * (2 * MiB), "mmproj-model-f16.gguf": b"p" * 20})
+    new = manager.upgrade("test", accept_license=True)
+
+    assert new.revision != old.revision
+    assert manager.model_path(entry).read_bytes()[:1] == b"n"
+    assert manager.has_previous("test") is True
+    assert manager.previous_bytes("test") >= 2 * MiB
+    assert manager.record("test").revision == new.revision
+    # The old weights stay on disk until the user explicitly deletes them.
+    freed = manager.discard_previous("test")
+    assert freed >= 2
+    assert manager.has_previous("test") is False
+    assert manager.model_path(entry).read_bytes()[:1] == b"n"
+    assert manager.check_update("test").state == "current"
+
+
+def test_a_failed_update_leaves_the_working_model_untouched(tmp_path: Path) -> None:
+    manager, publish = _digest_manager(tmp_path, {"model-Q4_K_M.gguf": b"m" * 100})
+    entry = ModelEntry(id="test", repo="owner/repo")
+    old = manager.install(entry, accept_license=True)
+
+    publish({"model-Q4_K_M.gguf": b"n" * 100})
+    # Break the published digest: the new file is refused after the download.
+    broken = manager.client()
+    broken._get_json = lambda url: (
+        [
+            {
+                "type": "file",
+                "path": "model-Q4_K_M.gguf",
+                "size": 100,
+                "lfs": {"oid": "0" * 64, "size": 100},
+            }
+        ]
+    )
+
+    with pytest.raises(ModelError, match="SHA256"):
+        manager.upgrade("test", accept_license=True)
+
+    assert manager.model_path(entry).read_bytes() == b"m" * 100
+    assert manager.record("test").revision == old.revision
+    assert manager.has_previous("test") is False
+    leftovers = [item.name for item in manager.root.iterdir() if "staging" in item.name]
+    assert leftovers == []
+
+
+def test_upgrade_refuses_without_the_licence_and_while_previous_weights_exist(
+    tmp_path: Path,
+) -> None:
+    manager, publish = _digest_manager(tmp_path, {"model-Q4_K_M.gguf": b"m" * 100})
+    manager.install(ModelEntry(id="test", repo="owner/repo"), accept_license=True)
+
+    publish({"model-Q4_K_M.gguf": b"n" * 100})
+    with pytest.raises(ModelError, match="accept-license"):
+        manager.upgrade("test")
+
+    manager.upgrade("test", accept_license=True)
+    publish({"model-Q4_K_M.gguf": b"o" * 100})
+    with pytest.raises(ModelError, match="still on disk"):
+        manager.upgrade("test", accept_license=True)
+
+
+def test_a_local_entry_has_no_repository_to_update(tmp_path: Path) -> None:
+    source = tmp_path / "local-Q4_K_S.gguf"
+    source.write_bytes(b"w" * 32)
+    manager = ModelManager(Config.defaults(), root=tmp_path / "models")
+    manager.install(ModelEntry(id="local", path=str(source)), accept_license=True)
+
+    checked = manager.check_update("local")
+
+    assert checked.state == "local"
+    assert "no repository" in checked.describe()
+    with pytest.raises(ModelError, match="no repository"):
+        manager.upgrade("local", accept_license=True)
+
+
+def test_check_update_reports_an_unreachable_repository_as_an_error(tmp_path: Path) -> None:
+    manager, _publish = _digest_manager(tmp_path, {"model-Q4_K_M.gguf": b"m" * 100})
+    manager.install(ModelEntry(id="test", repo="owner/repo"), accept_license=True)
+
+    def offline(url: str) -> object:
+        raise RuntimeError("offline")
+
+    unreachable = ModelManager(
+        Config.defaults(),
+        root=manager.root,
+        client=HuggingFaceClient(get_json=offline),
+    )
+
+    checked = unreachable.check_update("test")
+
+    assert checked.state == "error"
+    assert "offline" in checked.reason
+    assert unreachable.check_update("absent").state == "not-installed"
+
+
+def test_removing_a_model_also_removes_the_previous_weights(tmp_path: Path) -> None:
+    manager, publish = _digest_manager(tmp_path, {"model-Q4_K_M.gguf": b"m" * 100})
+    manager.install(ModelEntry(id="test", repo="owner/repo"), accept_license=True)
+    publish({"model-Q4_K_M.gguf": b"n" * 100})
+    manager.upgrade("test", accept_license=True)
+    assert manager.has_previous("test")
+
+    manager.remove("test", purge=True)
+
+    assert manager.record("test") is None
+    assert manager.has_previous("test") is False

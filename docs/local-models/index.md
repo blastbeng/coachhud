@@ -2,8 +2,7 @@
 
 CoachHUD can run the model itself: a managed `llama-server` on loopback, with the
 advice produced on your machine and nothing sent anywhere. This page describes what
-the manager does today, how to drive it from the command line, and — plainly — the
-parts that are not written yet.
+the manager does today and how to drive it from the command line.
 
 ## What is implemented
 
@@ -40,6 +39,23 @@ update never replaces the executable a live `llama-server` has open. A build tha
 current exits with code `3` instead of re-downloading the archive it already has. The build
 that was current stays on disk as the previous one, so **Roll back** in the same page (or
 `--llamacpp rollback`) puts it back, and the note names the build that is current again.
+
+**The weights update.** Every installed entry records the HuggingFace file digests and a
+revision of the build it came from, so an update is a comparison against facts instead of
+file names. `--llamacpp models check [<id>]` is read-only: it asks each installed model's
+repository once, prints whether the build is current or a newer one is available with the
+changed files and download size, exits `0` when an update is due and `3` when there is
+nothing to install. `--llamacpp models update [<id>] --llamacpp-accept-license` downloads
+the newer files into a staging folder beside the installed ones, verifies every size and
+SHA256, and only then moves the working weights to `<id>.previous` and switches the new
+build into place; a cancelled or corrupt download leaves the working model untouched and
+refuses to run while `llama-server` is live. The previous weights are never deleted as a
+side effect: `--llamacpp models cleanup [<id>]` removes them after an explicit action, and
+`--llamacpp rm <id>` also removes them when the whole entry goes. An entry added from a
+local file path has no repository to compare, and the check says so instead of failing.
+The Local model page exposes the same flow: **Check for updates** marks a due row with
+`update available`, **Update the selected model** asks for confirmation before the
+download, and **Remove previous files** asks again before freeing the old weights.
 
 **The build.** Which llama.cpp backend is downloaded is decided by the cards, never by
 guesswork: an NVIDIA GPU gets the **CUDA** build — its own runtime, the fastest path there —
@@ -143,10 +159,12 @@ becomes true. Nothing here needs the command line.
    have — the digest is checked before anything is extracted, so a tampered or truncated
    archive is refused, not installed. In `external` mode the button is hidden and the
    path you configured is shown instead.
-2. **Models.** The weights on disk with quant, size, vision and state. *Use this model*
-   points the app at the row, *Delete the files* asks first and then frees the space.
-   When the active model has no projector the page says "text only" once and lists
-   real vision models that ship one.
+2. **Models.** The weights on disk with quant, size, vision and state, plus *Check for
+   updates*, *Update the selected model* and *Remove previous files*: an update keeps the
+   old weights until you explicitly delete them, and walks through a confirmation before
+   it downloads. *Use this model* points the app at the row, *Delete the files* asks
+   first and then frees the space. When the active model has no projector the page says
+   "text only" once and lists real vision models that ship one.
 3. **Add a model.** Search Hugging Face, then *What would this download?* resolves the
    repository and shows the files, the total size and whether a projector exists.
    *Download* stays disabled until the licence tick is on: consent is the button.
@@ -166,11 +184,7 @@ The provider card follows: selecting **Local model (managed llama.cpp)** shows n
 endpoint and no API key, because there is nothing to type — it shows what is installed
 and a button that opens this screen.
 
-## Not implemented yet
-
-Automatic update checks for models (replacing a quant with a newer build of the same
-repository) are still to come: for now you add a new entry, start it, and remove the old
-one with `--llamacpp-purge`.
+## What is not in the archive
 
 No weights and no `llama-server` binary are ever shipped in a release archive: first
 use downloads them, with explicit consent.

@@ -24,7 +24,7 @@ from coachhud.config import Config
 from coachhud.i18n import translator as make_translator
 from coachhud.llamacpp.binary import Update
 from coachhud.llamacpp.device import Device, DevicesReport
-from coachhud.llamacpp.models import HfFile, HfModel, ModelEntry, ModelRecord, RepoPlan
+from coachhud.llamacpp.models import HfFile, HfModel, ModelEntry, ModelRecord, ModelUpdate, RepoPlan
 from coachhud.llamacpp.server import ServerState
 from coachhud.ui.local_model_page import LocalModelPage, megabytes, slug_of
 
@@ -109,6 +109,11 @@ class FakeModels:
         #: Repositories the fake describes differently, so the policy has something to judge.
         self.text_only: set[str] = set()
         self.huge: set[str] = set()
+        self.updates: dict[str, ModelUpdate] = {}
+        self.checks = 0
+        self.upgraded: list[str] = []
+        self.previous: set[str] = set()
+        self.discarded: list[str] = []
 
     def entries(self):
         return (ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B"),)
@@ -169,6 +174,55 @@ class FakeModels:
         self.removed.append(identifier)
         self._records = [item for item in self._records if item.id != identifier]
         return 512
+
+    def check_updates(self):
+        self.checks += 1
+        return tuple(self.updates.values())
+
+    def check_update(self, identifier: str):
+        return self.updates.get(
+            identifier, ModelUpdate(id=identifier, state="current", installed="a" * 12)
+        )
+
+    def upgrade(self, identifier: str, *, accept_license=False, progress=None, cancel=None):
+        assert accept_license is True
+        self.upgraded.append(identifier)
+        if progress is not None:
+            progress(50, 100)
+            progress(100, 100)
+        self.previous.add(identifier)
+        self.updates.pop(identifier, None)
+        for index, item in enumerate(self._records):
+            if item.id == identifier:
+                self._records[index] = ModelRecord(
+                    id=item.id,
+                    repo=item.repo,
+                    files=(("w.gguf", 6 * 2**20),),
+                    digests=(("w.gguf", "b" * 64),),
+                    revision="b" * 64,
+                    projector=item.projector,
+                    context=item.context,
+                    quant=item.quant,
+                )
+                return self._records[index]
+        return ModelRecord(
+            id=identifier,
+            repo="ornith-ai/Ornith-1.5-9B",
+            files=(("w.gguf", 6 * 2**20),),
+        )
+
+    def has_previous(self, identifier: str) -> bool:
+        return identifier in self.previous
+
+    def previous_bytes(self, identifier: str) -> int:
+        return 5 * 2**20 if identifier in self.previous else 0
+
+    def discard_previous(self, identifier: str) -> int:
+        self.discarded.append(identifier)
+        if identifier not in self.previous:
+            return 0
+        self.previous.remove(identifier)
+        return 5
 
 
 class FakeServer:
@@ -807,6 +861,92 @@ def test_a_check_that_cannot_reach_the_feed_is_a_sentence_not_a_crash(app, tmp_p
     assert page.update_binary_note.isHidden() is False
     assert "no route to host" in page.update_binary_note.text()
     assert page.update_binary_button.isHidden() is True
+
+
+def model_update(identifier: str = "ornith-1.5-9b") -> ModelUpdate:
+    return ModelUpdate(
+        id=identifier,
+        state="available",
+        installed="a" * 12,
+        offered="b" * 12,
+        size=50 * 2**20,
+        files=("w.gguf", "mmproj-f16.gguf"),
+    )
+
+
+def test_checking_a_model_update_states_the_offer_and_marks_the_row(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(
+        tmp_path, records=(record(),), projector=True
+    )
+    models.updates["ornith-1.5-9b"] = model_update()
+
+    page.models_table.selectRow(0)
+    QTest.mouseClick(page.check_updates_button, Qt.MouseButton.LeftButton)
+    pump(3000, lambda: bool(page._model_updates))
+
+    assert models.checks == 1
+    assert "50 MB" in page.model_update_note.text()
+    row_state = page.models_table.item(0, 4).text()
+    assert "update available" in row_state
+    assert page.update_model_button.isEnabled() is True
+    assert "Update available" in page.model_update_note.text()
+
+
+def test_updating_a_model_switches_it_and_keeps_the_old_weights_for_cleanup(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(
+        tmp_path, records=(record(),), projector=True
+    )
+    models.updates["ornith-1.5-9b"] = model_update()
+    page.models_table.selectRow(0)
+    QTest.mouseClick(page.check_updates_button, Qt.MouseButton.LeftButton)
+    pump(3000, lambda: bool(page._model_updates))
+
+    QTest.mouseClick(page.update_model_button, Qt.MouseButton.LeftButton)
+    pump(3000, lambda: bool(models.upgraded))
+
+    assert models.upgraded == ["ornith-1.5-9b"]
+    assert "updated to the new build" in page.model_update_note.text()
+    assert page.remove_previous_button.isEnabled() is True
+
+    page.models_table.selectRow(0)
+    QTest.mouseClick(page.remove_previous_button, Qt.MouseButton.LeftButton)
+
+    assert models.discarded == ["ornith-1.5-9b"]
+    assert "5 MB freed" in page.model_update_note.text()
+    assert page.remove_previous_button.isEnabled() is False
+
+
+def test_updating_a_model_is_refused_while_the_server_is_running(app, tmp_path) -> None:
+    from coachhud.llamacpp.server import ServerState
+
+    running = FakeServer(ServerState(running=True, pid=7, port=9999))
+    page, _config, _binary, models, _server = make_page(
+        tmp_path, records=(record(),), projector=True, server=running
+    )
+    models.updates["ornith-1.5-9b"] = model_update()
+    page.models_table.selectRow(0)
+    QTest.mouseClick(page.check_updates_button, Qt.MouseButton.LeftButton)
+    pump(3000, lambda: bool(page._model_updates))
+
+    QTest.mouseClick(page.update_model_button, Qt.MouseButton.LeftButton)
+
+    assert models.upgraded == []
+    assert "Stop the server first" in page.model_update_note.text()
+
+
+def test_a_current_model_says_so_instead_of_offering_a_download(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(
+        tmp_path, records=(record(),), projector=True
+    )
+    models.updates["ornith-1.5-9b"] = ModelUpdate(
+        id="ornith-1.5-9b", state="current", installed="a" * 12, offered="a" * 12
+    )
+    page.models_table.selectRow(0)
+    QTest.mouseClick(page.check_updates_button, Qt.MouseButton.LeftButton)
+    pump(3000, lambda: bool(page._model_updates))
+
+    assert "is current" in page.model_update_note.text()
+    assert "update available" not in page.models_table.item(0, 4).text()
 
 
 def test_the_runtime_rows_are_editable_and_live_in_the_configuration(app, tmp_path) -> None:

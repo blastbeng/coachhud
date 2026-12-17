@@ -976,6 +976,26 @@
     - tests/test_ui_local_model.py::test_rollback_is_one_click_and_says_which_build_is_current_again
     - tests/test_ui_local_model.py::test_a_check_that_cannot_reach_the_feed_is_a_sentence_not_a_crash
 
+- id: local.model_update
+  name: An installed model is checked against its repository, upgraded beside the old weights and cleaned up only on request
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_llamacpp_models.py::test_install_records_the_revision_and_each_digest
+    - tests/test_llamacpp_models.py::test_check_update_is_current_until_the_repository_publishes_new_bytes
+    - tests/test_llamacpp_models.py::test_a_newer_build_is_downloaded_beside_the_old_one_and_switched
+    - tests/test_llamacpp_models.py::test_a_failed_update_leaves_the_working_model_untouched
+    - tests/test_llamacpp_models.py::test_upgrade_refuses_without_the_licence_and_while_previous_weights_exist
+    - tests/test_llamacpp_models.py::test_a_local_entry_has_no_repository_to_update
+    - tests/test_llamacpp_models.py::test_check_update_reports_an_unreachable_repository_as_an_error
+    - tests/test_llamacpp_models.py::test_removing_a_model_also_removes_the_previous_weights
+    - tests/test_cli.py::test_llamacpp_models_check_reports_a_due_update_and_exits_zero
+    - tests/test_cli.py::test_llamacpp_models_update_refuses_while_the_server_is_running
+    - tests/test_cli.py::test_llamacpp_models_update_switches_and_keeps_the_previous_weights
+    - tests/test_ui_local_model.py::test_checking_a_model_update_states_the_offer_and_marks_the_row
+    - tests/test_ui_local_model.py::test_updating_a_model_switches_it_and_keeps_the_old_weights_for_cleanup
+    - tests/test_ui_local_model.py::test_updating_a_model_is_refused_while_the_server_is_running
+
 - id: profiles.screen
   name: Game profiles can be created, renamed, removed, marked online and switched from the window
   milestone: M13

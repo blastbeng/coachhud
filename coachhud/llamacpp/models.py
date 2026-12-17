@@ -26,6 +26,7 @@ import os
 import re
 import shutil
 import struct
+import tempfile
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -440,6 +441,20 @@ class RepoPlan:
     @property
     def redirected(self) -> bool:
         return bool(self.origin) and self.origin != self.repo
+
+    @property
+    def revision(self) -> str:
+        """Return a content revision: the fingerprint of every file in the plan.
+
+        HuggingFace publishes a SHA256 for each large file (``lfs.oid``), which is what a
+        change check can compare without downloading anything. Small files without an LFS
+        digest fall back to their name and size. Hashing the whole selection gives one
+        stable revision string regardless of how many shards the quant has.
+        """
+        digest = hashlib.sha256()
+        for item in sorted(self.files, key=lambda entry: entry.path):
+            digest.update(f"{item.path}\0{item.size}\0{item.sha256}\n".encode("utf-8", "replace"))
+        return digest.hexdigest()
 
     def describe(self) -> str:
         detail = f"{self.repo}: {len(self.shards)} file(s), {self.total_bytes / MIB:.0f} MB"
@@ -913,6 +928,10 @@ class ModelRecord:
     id: str
     repo: str = ""
     files: tuple[tuple[str, int], ...] = ()
+    #: SHA256 the repository published for each file at install time, when it had one.
+    digests: tuple[tuple[str, str], ...] = ()
+    #: Content revision of the file set the install resolved (see :attr:`RepoPlan.revision`).
+    revision: str = ""
     projector: str = ""
     context: int = DEFAULT_CONTEXT
     quant: str = ""
@@ -921,6 +940,10 @@ class ModelRecord:
     @property
     def total_bytes(self) -> int:
         return sum(size for _, size in self.files)
+
+    def digest(self, path: str) -> str:
+        """Return the recorded SHA256 of one installed file, or an empty string."""
+        return dict(self.digests).get(path, "")
 
     def describe(self) -> str:
         detail = f"{self.id}"
@@ -931,6 +954,40 @@ class ModelRecord:
         detail += f", {len(self.files)} file(s), {self.total_bytes / MIB:.0f} MB"
         detail += ", vision" if self.projector else ", text-only"
         return detail
+
+
+@dataclass(frozen=True)
+class ModelUpdate:
+    """What one read-only model update check found, without touching the weights."""
+
+    id: str
+    state: str = ""
+    installed: str = ""
+    offered: str = ""
+    size: int = 0
+    files: tuple[str, ...] = ()
+    reason: str = ""
+
+    @property
+    def due(self) -> bool:
+        return self.state == "available"
+
+    def describe(self) -> str:
+        if self.state == "available":
+            old = self.installed[:12] or "unknown"
+            new = self.offered[:12] or "unknown"
+            return (
+                f"{self.id}: update available ({human_size(self.size)} to download, {old} -> {new})"
+            )
+        if self.state == "current":
+            return f"{self.id}: current ({self.installed[:12] or 'same files'})"
+        if self.state == "local":
+            return f"{self.id}: installed from a file path, there is no repository to check"
+        if self.state == "not-installed":
+            return f"{self.id}: not installed"
+        if self.state == "error":
+            return f"{self.id}: update check failed: {self.reason}"
+        return f"{self.id}: {self.state or 'unknown'}"
 
 
 class ModelManager:
@@ -1023,16 +1080,26 @@ class ModelManager:
         for table in payload.get("entries") or []:
             if not isinstance(table, dict) or not table.get("id"):
                 continue
-            files = tuple(
-                (str(item.get("path", "")), int(item.get("bytes", 0) or 0))
+            file_tables = [
+                item
                 for item in (table.get("files") or [])
                 if isinstance(item, dict) and item.get("path")
+            ]
+            files = tuple(
+                (str(item.get("path", "")), int(item.get("bytes", 0) or 0)) for item in file_tables
+            )
+            digests = tuple(
+                (str(item.get("path", "")), str(item.get("sha256", "") or ""))
+                for item in file_tables
+                if item.get("sha256")
             )
             found.append(
                 ModelRecord(
                     id=str(table["id"]),
                     repo=str(table.get("repo", "") or ""),
                     files=files,
+                    digests=digests,
+                    revision=str(table.get("revision", "") or ""),
                     projector=str(table.get("projector", "") or ""),
                     context=int(table.get("context", DEFAULT_CONTEXT) or DEFAULT_CONTEXT),
                     quant=str(table.get("quant", "") or ""),
@@ -1101,6 +1168,199 @@ class ModelManager:
         """Ask HuggingFace what installing ``repo`` would cost."""
         return self.client().resolve(repo, prefer=prefer)
 
+    def _previous_dir(self, identifier: str) -> Path:
+        return self.root / f"{identifier}.previous"
+
+    def has_previous(self, identifier: str) -> bool:
+        """Return True when the weights replaced by the last update are still on disk."""
+        directory = self._previous_dir(identifier)
+        return directory.is_dir() and any(item.is_file() for item in directory.rglob("*"))
+
+    def previous_bytes(self, identifier: str) -> int:
+        """Return how many bytes the kept previous weights occupy."""
+        directory = self._previous_dir(identifier)
+        if not directory.is_dir():
+            return 0
+        return sum(item.stat().st_size for item in directory.rglob("*") if item.is_file())
+
+    def discard_previous(self, identifier: str) -> int:
+        """Delete the weights replaced by the last update; returns the MB freed.
+
+        This is the explicit confirmation the update contract asks for: an update keeps
+        the old files beside the new ones until the user asks for them to go.
+        """
+        directory = self._previous_dir(identifier)
+        if not directory.is_dir():
+            return 0
+        freed = int(self.previous_bytes(identifier) / MIB)
+        shutil.rmtree(directory, ignore_errors=True)
+        return freed
+
+    # ---------------------------------------------------------------- updates
+    @staticmethod
+    def _record_signature(record: ModelRecord) -> set[tuple[str, int, str]]:
+        return {(path, size, record.digest(path)) for path, size in record.files}
+
+    @staticmethod
+    def _plan_signature(plan: RepoPlan) -> set[tuple[str, int, str]]:
+        return {(item.path, item.size, item.sha256) for item in plan.files}
+
+    def _same_build(self, record: ModelRecord, plan: RepoPlan) -> bool:
+        if record.revision and record.revision == plan.revision:
+            return True
+        if record.digests:
+            return self._record_signature(record) == self._plan_signature(plan)
+        # A manifest written before digests were recorded still answers the question the
+        # cheap way: the same file names and sizes mean the same build.
+        return {(path, size) for path, size in record.files} == {
+            (item.path, item.size) for item in plan.files
+        }
+
+    def _changed_files(self, record: ModelRecord, plan: RepoPlan) -> tuple[str, ...]:
+        installed = {(path, size, record.digest(path)) for path, size in record.files}
+        offered = self._plan_signature(plan)
+        changed = {item[0] for item in installed ^ offered}
+        # A changed digest with the same name shows up above; keep the order HF returned.
+        return tuple(item.path for item in plan.files if item.path in changed)
+
+    def check_update(self, identifier: str) -> ModelUpdate:
+        """Ask the repository whether it publishes a newer build than the installed one.
+
+        Read-only: one metadata request, no download, no write. Every outcome — current,
+        available, a local file with nothing to compare, a repository that cannot be read —
+        is a state in the returned value rather than an exception.
+        """
+        record = self.record(identifier)
+        if record is None:
+            return ModelUpdate(
+                id=identifier, state="not-installed", reason=f"{identifier} is not installed"
+            )
+        if not record.repo:
+            return ModelUpdate(id=identifier, state="local", installed=record.revision)
+        try:
+            plan = self.plan(record.repo)
+        except Exception as exc:  # a feed that cannot be read is reported, never raised
+            return ModelUpdate(
+                id=identifier, state="error", installed=record.revision, reason=str(exc)
+            )
+        if self._same_build(record, plan):
+            return ModelUpdate(
+                id=identifier,
+                state="current",
+                installed=record.revision,
+                offered=plan.revision,
+            )
+        return ModelUpdate(
+            id=identifier,
+            state="available",
+            installed=record.revision,
+            offered=plan.revision,
+            size=plan.total_bytes,
+            files=self._changed_files(record, plan),
+        )
+
+    def check_updates(self) -> tuple[ModelUpdate, ...]:
+        """Run :meth:`check_update` for every installed entry."""
+        return tuple(self.check_update(record.id) for record in self.records())
+
+    def upgrade(
+        self,
+        identifier: str,
+        *,
+        accept_license: bool = False,
+        progress: Callable[[int, int], None] | None = None,
+        cancel: Cancel | None = None,
+    ) -> ModelRecord:
+        """Download a newer build beside the installed one and switch once it verifies.
+
+        The old weights move to ``<id>.previous`` only after every new file is downloaded
+        and checked, so a cancelled or corrupt update leaves the working model exactly as it
+        was. They stay there until :meth:`discard_previous` is called: removing them is an
+        explicit act, never a side effect of updating.
+        """
+        record = self.record(identifier)
+        if record is None:
+            raise ModelError(f"{identifier} is not installed: add it first with --llamacpp add")
+        if not accept_license:
+            raise ModelError(
+                f"updating {identifier} downloads {record.repo or 'new files'} and is covered "
+                f"by that model's licence ({record.repo or 'see its model card'}): pass "
+                "--llamacpp-accept-license to confirm you read it"
+            )
+        if not record.repo:
+            raise ModelError(
+                f"{identifier} was installed from a file path: there is no repository to update"
+            )
+        previous = self._previous_dir(identifier)
+        if previous.exists():
+            raise ModelError(
+                f"the previous files of {identifier} are still on disk: remove them first "
+                f"with `coachhud --llamacpp models cleanup {identifier}`"
+            )
+        update = self.check_update(identifier)
+        if update.state == "current":
+            raise ModelError(
+                f"{identifier} is already current ({update.installed[:12] or 'same files'})"
+            )
+        if update.state != "available":
+            raise ModelError(
+                f"cannot update {identifier}: {update.reason or update.state or 'check failed'}"
+            )
+        target = self.plan(record.repo)
+        needed = target.total_bytes
+        free = shutil.disk_usage(_existing_ancestor(self.root)).free
+        if needed and free < needed * 1.05:
+            raise ModelError(
+                f"{identifier} needs {needed / MIB:.0f} MB and {free / MIB:.0f} MB are free in "
+                f"{self.root}: nothing was replaced"
+            )
+        self.root.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=f".{identifier}.staging-", dir=self.root))
+        try:
+            files: list[tuple[str, int]] = []
+            digests: list[tuple[str, str]] = []
+            for item in target.files:
+                url = f"{self.client().base_url}/{target.repo}/resolve/main/{quote(item.path)}"
+                destination = staging / item.path
+                download(
+                    url,
+                    destination,
+                    expected_bytes=item.size,
+                    expected_sha256=item.sha256,
+                    streamer=self._streamer,
+                    progress=progress,
+                    cancel=cancel,
+                )
+                files.append((item.path, destination.stat().st_size))
+                if item.sha256:
+                    digests.append((item.path, item.sha256))
+            new_record = ModelRecord(
+                id=identifier,
+                repo=target.repo,
+                files=tuple(files),
+                digests=tuple(digests),
+                revision=target.revision,
+                projector=target.projector.path if target.projector else "",
+                context=record.context,
+                quant=_quant_from_name(target.shards[0].name) if target.shards else "",
+                installed_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
+            )
+            current_dir = self.root / identifier
+            if current_dir.exists():
+                current_dir.rename(previous)
+            try:
+                staging.rename(current_dir)
+            except OSError:
+                # Put the working model back if the switch itself cannot complete.
+                if previous.exists() and not current_dir.exists():
+                    previous.rename(current_dir)
+                raise
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
+        self._remember(new_record)
+        return new_record
+
     # ---------------------------------------------------------------- install
     def install(
         self,
@@ -1140,6 +1400,7 @@ class ModelManager:
         directory = self.root / entry.id
         directory.mkdir(parents=True, exist_ok=True)
         files: list[tuple[str, int]] = []
+        digests: list[tuple[str, str]] = []
         for item in target.files:
             # A file name can carry a space: the URL needs it encoded, the path must not.
             url = f"{self.client().base_url}/{target.repo}/resolve/main/{quote(item.path)}"
@@ -1154,10 +1415,14 @@ class ModelManager:
                 cancel=cancel,
             )
             files.append((item.path, destination.stat().st_size))
+            if item.sha256:
+                digests.append((item.path, item.sha256))
         record = ModelRecord(
             id=entry.id,
             repo=target.repo,
             files=tuple(files),
+            digests=tuple(digests),
+            revision=target.revision,
             projector=target.projector.path if target.projector else "",
             context=entry.context,
             quant=_quant_from_name(target.shards[0].name) if target.shards else "",
@@ -1193,7 +1458,11 @@ class ModelManager:
             {
                 "id": record.id,
                 "repo": record.repo,
-                "files": [{"path": path, "bytes": size} for path, size in record.files],
+                "files": [
+                    {"path": path, "bytes": size, "sha256": record.digest(path)}
+                    for path, size in record.files
+                ],
+                "revision": record.revision,
                 "projector": record.projector,
                 "context": record.context,
                 "quant": record.quant,
@@ -1212,6 +1481,8 @@ class ModelManager:
                 sum(item.stat().st_size for item in directory.rglob("*") if item.is_file()) / MIB
             )
             shutil.rmtree(directory, ignore_errors=True)
+        if purge:
+            freed += self.discard_previous(identifier)
         payload = _read_json(self.manifest_file)
         kept = [
             table
@@ -1315,6 +1586,7 @@ __all__ = [
     "ModelError",
     "ModelManager",
     "ModelRecord",
+    "ModelUpdate",
     "RepoPlan",
     "choose_shards",
     "default_entry",

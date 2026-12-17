@@ -2,8 +2,7 @@
 
 CoachHUD può eseguire il modello da solo: un `llama-server` gestito su loopback, con il
 consiglio prodotto sulla tua macchina e niente inviato altrove. Questa pagina descrive
-cosa fa oggi il gestore, come pilotarlo da riga di comando e — senza giri di parole — le
-parti che non sono ancora scritte.
+cosa fa oggi il gestore e come pilotarlo da riga di comando.
 
 ## Cosa è implementato
 
@@ -43,6 +42,25 @@ attivo ha aperto. Una build già attuale esce con codice `3` invece di riscarica
 l'archivio che ha già. La build che era attiva resta sul disco come precedente, quindi
 **Roll back** nella stessa pagina (o `--llamacpp rollback`) la rimette, e la nota nomina la
 build di nuovo attiva.
+
+**L'aggiornamento dei pesi.** Ogni voce installata registra i digest dei file HuggingFace
+e una revisione della build da cui proviene, quindi un aggiornamento è un confronto con
+fatti, non con nomi di file. `--llamacpp models check [<id>]` è in sola lettura: interroga
+una volta il repository di ogni modello installato, stampa se la build è attuale oppure se
+ce n'è una più recente con i file cambiati e la dimensione del download, esce con `0`
+quando un aggiornamento è dovuto e con `3` quando non c'è nulla da installare.
+`--llamacpp models update [<id>] --llamacpp-accept-license` scarica i file nuovi in una
+cartella di staging accanto a quelli installati, verifica ogni dimensione e SHA256, e solo
+allora sposta i pesi funzionanti in `<id>.previous` e attiva la build nuova: un download
+annullato o corrotto lascia il modello funzionante intatto e l'operazione rifiuta di
+partire mentre `llama-server` è attivo. I pesi precedenti non vengono mai cancellati come
+effetto collaterale: `--llamacpp models cleanup [<id>]` li rimuove dopo un'azione
+esplicita, e `--llamacpp rm <id>` li rimuove anche quando sparisce l'intera voce. Una voce
+aggiunta da un file locale non ha un repository da confrontare, e il controllo lo dice
+invece di fallire. La pagina Modello locale espone lo stesso flusso: **Check for updates**
+segna una riga dovuta con `update available`, **Update the selected model** chiede
+conferma prima del download e **Remove previous files** chiede di nuovo prima di liberare
+i pesi vecchi.
 
 **La build.** Quale backend di llama.cpp viene scaricato lo decidono le schede, mai un
 tentativo: una GPU NVIDIA prende la build **CUDA** — il suo runtime, la via più veloce lì — e
@@ -148,10 +166,13 @@ in cui diventa vera. Qui non serve la riga di comando.
    controllato prima di estrarre qualsiasi cosa, quindi un archivio manomesso o troncato
    viene rifiutato, non installato. In modalità `external` il pulsante sparisce e si vede
    il percorso che hai configurato.
-2. **Modelli.** I pesi su disco con quantizzazione, dimensione, visione e stato. *Usa
-   questo modello* punta l'app sulla riga, *Elimina i file* chiede conferma e poi libera
-   lo spazio. Quando il modello attivo non ha proiettore la pagina lo dice una volta e
-   elenca modelli con visione veri che lo includono.
+2. **Modelli.** I pesi su disco con quantizzazione, dimensione, visione e stato, più
+   *Check for updates*, *Update the selected model* e *Remove previous files*: un
+   aggiornamento conserva i pesi vecchi finché non li elimini esplicitamente e chiede
+   conferma prima di scaricare. *Usa questo modello* punta l'app sulla riga, *Elimina i
+   file* chiede conferma e poi libera lo spazio. Quando il modello attivo non ha
+   proiettore la pagina lo dice una volta e elenca modelli con visione veri che lo
+   includono.
 3. **Aggiungi un modello.** Cerca su Hugging Face, poi *Quanto costa questo download?*
    risolve il repository e mostra i file, il totale e se esiste un proiettore. *Scarica*
    resta disabilitato finché non spunti la licenza: il consenso è il pulsante. Un file
@@ -171,11 +192,7 @@ La scheda del provider segue: scegliendo **Local model (managed llama.cpp)** non
 endpoint né chiave API, perché non c'è niente da digitare — mostra cosa è installato e un
 pulsante che apre questa schermata.
 
-## Cosa non è ancora implementato
-
-I controlli automatici di aggiornamento dei modelli (sostituire una quantizzazione con un
-build più recente dello stesso repository) devono ancora arrivare: per ora aggiungi una
-voce nuova, la avvii e rimuovi la vecchia con `--llamacpp-purge`.
+## Cosa non è nell'archivio
 
 Nessun peso e nessun binario `llama-server` viene mai incluso in un archivio di release:
 al primo uso si scaricano, con consenso esplicito.

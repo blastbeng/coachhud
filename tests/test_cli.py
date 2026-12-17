@@ -620,6 +620,10 @@ def test_the_documented_verb_forms_are_one_parser_not_a_list_of_choices() -> Non
         (["--llamacpp", "models", "add", "owner/model-GGUF"], ("add", "")),
         (["--llamacpp", "models", "search", "qwen vision"], ("search", "")),
         (["--llamacpp", "models", "rm", "ornith"], ("rm", "")),
+        (["--llamacpp", "models", "check"], ("models-check", "")),
+        (["--llamacpp", "models", "check", "ornith"], ("models-check", "")),
+        (["--llamacpp", "models", "update"], ("models-update", "")),
+        (["--llamacpp", "models", "cleanup", "ornith"], ("models-cleanup", "")),
         (["--llamacpp", "add", "owner/model"], ("add", "")),
         (["--llamacpp", "search", "qwen"], ("search", "")),
         (["--llamacpp", "rm", "ornith"], ("rm", "")),
@@ -638,6 +642,26 @@ def test_the_documented_verb_forms_are_one_parser_not_a_list_of_choices() -> Non
     args = build_parser().parse_args(["--llamacpp", "rm", "ornith"])
     assert _fold_llamacpp_words(args) == ("rm", "")
     assert args.llamacpp_id == "ornith"
+
+    args = build_parser().parse_args(["--llamacpp", "models", "cleanup", "ornith"])
+    assert _fold_llamacpp_words(args) == ("models-cleanup", "")
+    assert args.llamacpp_id == "ornith"
+
+    args = build_parser().parse_args(["--llamacpp", "models", "check", "--llamacpp-id", "ornith"])
+    assert _fold_llamacpp_words(args) == ("models-check", "")
+    assert args.llamacpp_id == "ornith"
+
+    action, error = _fold_llamacpp_words(
+        build_parser().parse_args(["--llamacpp", "models", "check", "a", "b"])
+    )
+    assert action is None
+    assert "at most one value" in error
+
+    action, error = _fold_llamacpp_words(
+        build_parser().parse_args(["--llamacpp", "models", "cleanup", "a", "--llamacpp-id", "b"])
+    )
+    assert action is None
+    assert "already given" in error
 
 
 def test_a_word_form_without_its_value_says_which_flag_to_use() -> None:
@@ -692,6 +716,186 @@ def test_the_verb_form_reaches_the_action_with_its_value(
     assert seen and seen[0].llamacpp == "add"
     assert seen[0].llamacpp_repo == "owner/model-GGUF"
     assert capsys.readouterr().err == ""
+
+
+class _UpdateModels:
+    """Just enough of ``ModelManager`` for the check/update branches."""
+
+    updates: tuple[object, ...] = ()
+
+    def __init__(self, config) -> None:
+        self.config = config
+
+    def records(self):
+        from coachhud.llamacpp.models import ModelRecord
+
+        return (
+            ModelRecord(
+                id="ornith-1.5-9b",
+                repo="ornith-ai/Ornith-1.5-9B",
+                files=(("w.gguf", 5 * 1024 * 1024),),
+            ),
+        )
+
+    def record(self, identifier: str):
+        return next((item for item in self.records() if item.id == identifier), None)
+
+    def check_update(self, identifier: str):
+        return self.updates[0]
+
+    def check_updates(self):
+        return self.updates
+
+
+class _UpdateServer:
+    running = False
+
+    def __init__(self, config, binary=None) -> None:
+        self.config = config
+
+    def status(self):
+        from coachhud.llamacpp.server import ServerState
+
+        return ServerState(running=self.running, pid=7 if self.running else 0, port=9999)
+
+
+def test_llamacpp_models_check_reports_a_due_update_and_exits_zero(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.llamacpp.models import ModelUpdate
+
+    _UpdateModels.updates = (
+        ModelUpdate(
+            id="ornith-1.5-9b",
+            state="available",
+            installed="a" * 12,
+            offered="b" * 12,
+            size=50 * 1024 * 1024,
+            files=("w-Q4_K_M.gguf", "mmproj-f16.gguf"),
+        ),
+    )
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _UpdateModels)
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "models", "check"])
+
+    assert code == EXIT_OK
+    output = capsys.readouterr().out
+    assert "update: ornith-1.5-9b: update available (50 MB" in output
+    assert "changed: w-Q4_K_M.gguf, mmproj-f16.gguf" in output
+
+
+def test_a_current_model_check_is_pending_not_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.llamacpp.models import ModelUpdate
+
+    _UpdateModels.updates = (
+        ModelUpdate(
+            id="ornith-1.5-9b",
+            state="current",
+            installed="a" * 12,
+            offered="a" * 12,
+        ),
+    )
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _UpdateModels)
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "models", "check"])
+
+    assert code == EXIT_PENDING
+    captured = capsys.readouterr()
+    assert "ornith-1.5-9b: current" in captured.out
+    assert "no model update is available" in captured.err
+
+
+def test_a_failed_model_check_is_reported_and_exits_nonzero(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.llamacpp.models import ModelUpdate
+
+    _UpdateModels.updates = (
+        ModelUpdate(id="ornith-1.5-9b", state="error", reason="no route to host"),
+    )
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _UpdateModels)
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "models", "check"])
+
+    assert code == EXIT_GATE_FAILED
+    assert "no route to host" in capsys.readouterr().out
+
+
+def test_llamacpp_models_update_refuses_while_the_server_is_running(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class _Running(_UpdateServer):
+        running = True
+
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _UpdateModels)
+    monkeypatch.setattr("coachhud.llamacpp.ServerManager", _Running)
+
+    code = main(
+        [
+            "--config",
+            str(tmp_path / "config.toml"),
+            "--llamacpp",
+            "models",
+            "update",
+            "--llamacpp-accept-license",
+        ]
+    )
+
+    assert code == EXIT_GATE_FAILED
+    assert "An update never replaces the weights under a live server." in capsys.readouterr().err
+
+
+def test_llamacpp_models_update_switches_and_keeps_the_previous_weights(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from coachhud.llamacpp.models import ModelRecord, ModelUpdate
+
+    calls: list[dict] = []
+
+    class _Models(_UpdateModels):
+        def upgrade(self, identifier: str, *, accept_license=False, progress=None):
+            calls.append({"id": identifier, "license": accept_license})
+            if progress is not None:
+                progress(50, 100)
+                progress(100, 100)
+            return ModelRecord(
+                id=identifier,
+                repo="ornith-ai/Ornith-1.5-9B",
+                files=(("w.gguf", 6 * 1024 * 1024),),
+                revision="new",
+            )
+
+        def has_previous(self, identifier: str) -> bool:
+            return True
+
+        def previous_bytes(self, identifier: str) -> int:
+            return 5 * 1024 * 1024
+
+        def check_update(self, identifier: str):
+            return ModelUpdate(id=identifier, state="available", size=100 * 1024 * 1024)
+
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _Models)
+    monkeypatch.setattr("coachhud.llamacpp.ServerManager", _UpdateServer)
+
+    code = main(
+        [
+            "--config",
+            str(tmp_path / "config.toml"),
+            "--llamacpp",
+            "models",
+            "update",
+            "ornith-1.5-9b",
+            "--llamacpp-accept-license",
+        ]
+    )
+
+    assert code == EXIT_OK
+    assert calls == [{"id": "ornith-1.5-9b", "license": True}]
+    output = capsys.readouterr().out
+    assert "updated: ornith-1.5-9b" in output
+    assert "models cleanup ornith-1.5-9b" in output
 
 
 def test_an_unknown_action_is_a_usage_error_before_anything_runs(
