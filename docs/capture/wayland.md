@@ -118,4 +118,4 @@ ScreenCast negotiation (`CreateSession` → `SelectSources` → `Start` →
 the interface, a stalled stream, the decoder-missing fallback, and the grabber preferring
 the stream and never touching the screenshot portal while it runs. A fake portal client and
 a fake stream return fixed frames, so the grabber runs on a machine with no session bus at
-all. The `xvfb` CI job keeps the X11 path from rotting meanwhile.
+all. The `test-x11` CI job keeps the X11 path from rotting meanwhile.

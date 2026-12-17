@@ -120,10 +120,29 @@ jobs:
           .venv/bin/python -m pip install --quiet -r requirements-dev.txt
       - name: Install the system packages from the manifest
         run: sh scripts/system-deps.sh --install
+      - name: Level-2 display render and scripted walk under Xvfb
+        env:
+          QT_QPA_PLATFORM: xcb
+          DISPLAY: ":99"
+        run: |
+          xvfb-run -n 99 -s "-screen 0 1920x1080x24" \
+            .venv/bin/python scripts/visual-check.py --display --out artifacts/visual/display
+          xvfb-run -n 99 -s "-screen 0 1920x1080x24" \
+            .venv/bin/python scripts/qa-walk.py --display --out artifacts/qa/display
       - name: Capture a real X11 window and take a real XGrabKey grab under Xvfb
         run: |
           xvfb-run -a -s "-screen 0 1280x800x24" \
             .venv/bin/python -m pytest tests/test_capture_x11_live.py tests/test_triggers_x11_live.py -q
+      - name: Upload display artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: display-x11
+          path: |
+            artifacts/visual/display
+            artifacts/qa/display
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7

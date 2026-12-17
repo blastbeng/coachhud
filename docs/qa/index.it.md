@@ -15,8 +15,8 @@ un desktop vero, e il report di sessione cita una riga da ciascuno.
 | `tests/qa/capabilities.yaml` | Ogni capacità visibile all'utente è dimostrata da un test che esiste? | `ci.yml`, job `test` e `qa` |
 | `tests/qa/test_qa_reachability.py` | Ogni schermata è raggiungibile da tastiera, e qualche pulsante abilitato non fa nulla? | `ci.yml`, job `test` e `qa` |
 | `tests/qa/test_qa_strings.py` | Ogni stringa visibile viene da una chiave tradotta, e quella chiave esiste? | `ci.yml`, job `test` e `qa` |
-| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `app` (offscreen); le esecuzioni su display sono il livello 2 sotto Xvfb e il livello 3 su un desktop vero |
-| `scripts/qa-walk.py` | L'intero flusso utente funziona quando i widget vengono davvero pilotati? | `ci.yml`, job `qa` (offscreen); livello 3 su un desktop vero |
+| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `app` (offscreen) e `test-x11` (livello 2 sotto Xvfb); livello 3 su un desktop vero |
+| `scripts/qa-walk.py` | L'intero flusso utente funziona quando i widget vengono davvero pilotati? | `ci.yml`, job `qa` (offscreen) e `test-x11` (livello 2 sotto Xvfb); livello 3 su un desktop vero |
 | `tests/qa/manual.yaml` | Cosa richiede un desktop vero, uno screen reader o delle casse? | Un desktop vero, una volta per sessione |
 
 ## L'inventario delle capacità
@@ -97,7 +97,8 @@ rispondere: DPI reale, font reali e compositor.
    `qa`, `security` e `all-green`. Un `make check` locale è una guardia contro un refuso su una
    macchina di sviluppo, mai la prova: la catena è il workflow.
 2. Negli artefatti della run, `artifacts/qa/walk.json` elenca ogni step della passeggiata con
-   il suo esito e il nome della sua schermata, e il render visivo di livello 2 sta accanto.
+   il suo esito e il nome della sua schermata, e il render visivo e la passeggiata di livello 2
+   stanno nell'artefatto `display-x11` (`artifacts/visual/display` e `artifacts/qa/display`).
 3. I conteggi delle capacità e la riga manuale vengono dai due file YAML qui sopra; il report
    li cita, e ogni voce `partial`, `broken` o `missing` è citata con il numero di issue.
 

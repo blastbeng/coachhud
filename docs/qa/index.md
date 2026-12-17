@@ -15,8 +15,8 @@ runs on a real desktop, and the session report quotes a line from each.
 | `tests/qa/capabilities.yaml` | Is every user-visible capability proved by a test that exists? | `ci.yml`, `test` and `qa` jobs |
 | `tests/qa/test_qa_reachability.py` | Can every screen be reached by keyboard, and is any enabled button a no-op? | `ci.yml`, `test` and `qa` jobs |
 | `tests/qa/test_qa_strings.py` | Does every visible string come from a translated key, and does that key exist? | `ci.yml`, `test` and `qa` jobs |
-| `scripts/visual-check.py` | Do the surfaces paint, with contrast and without tofu, in every shipped locale? | `ci.yml`, `app` job (offscreen); the display runs are level 2 under Xvfb and level 3 on a real desktop |
-| `scripts/qa-walk.py` | Does the whole user flow work when the widgets are actually driven? | `ci.yml`, `qa` job (offscreen); level 3 on a real desktop |
+| `scripts/visual-check.py` | Do the surfaces paint, with contrast and without tofu, in every shipped locale? | `ci.yml`, `app` job (offscreen) and `test-x11` (level 2 under Xvfb); level 3 on a real desktop |
+| `scripts/qa-walk.py` | Does the whole user flow work when the widgets are actually driven? | `ci.yml`, `qa` job (offscreen) and `test-x11` (level 2 under Xvfb); level 3 on a real desktop |
 | `tests/qa/manual.yaml` | What needs a real desktop, a screen reader or speakers? | A real desktop, once per session |
 
 ## The capability inventory
@@ -96,7 +96,8 @@ compositor.
    `app`, `qa`, `security` and `all-green`. A local `make check` is a guard against a typo
    on a development machine, never the proof: the chain is the workflow.
 2. In the run's artifacts, `artifacts/qa/walk.json` lists every walkthrough step with its
-   outcome and its screenshot name, and the level-2 visual render lives beside it.
+   outcome and its screenshot name, and the level-2 visual render and display walk live in
+   the `display-x11` artifact (`artifacts/visual/display` and `artifacts/qa/display`).
 3. The capability counts and the manual line come from the two YAML files above; the report
    quotes them, and any `partial`, `broken` or `missing` entry is quoted with its issue
    number.

@@ -60,6 +60,13 @@ def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
     # The accelerator's real grab is proved on a real server too, not only against a fake lib.
     assert "tests/test_triggers_x11_live.py" in text
     assert 'xvfb-run -a -s "-screen 0 1280x800x24"' in text
+    # Level 2: the real renderer and the scripted walk on a virtual X display, driven
+    # directly so the offscreen default of the chain cannot hide the display path.
+    assert "QT_QPA_PLATFORM: xcb" in text
+    assert 'DISPLAY: ":99"' in text
+    assert 'xvfb-run -n 99 -s "-screen 0 1920x1080x24"' in text
+    assert "scripts/visual-check.py --display" in text
+    assert "scripts/qa-walk.py --display" in text
     # One manifest, installed by the same script a developer runs, then re-checked.
     assert "deps-drift (system packages)" in text
     assert "scripts/system-deps.sh --install" in text

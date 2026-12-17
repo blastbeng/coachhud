@@ -119,4 +119,4 @@ copre la negoziazione ScreenCast (`CreateSession` → `SelectSources` → `Start
 l'interfaccia, il flusso fermo, il fallback quando manca il decoder, e il grabber che preferisce
 il flusso senza mai toccare il portale screenshot mentre gira. Un client portale finto e un
 flusso finto restituiscono frame fissi, così il grabber gira anche su una macchina senza bus di
-sessione. Il job CI `xvfb` tiene intanto vivo il percorso X11.
+sessione. Il job CI `test-x11` tiene intanto vivo il percorso X11.
