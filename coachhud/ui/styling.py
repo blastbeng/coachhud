@@ -5,8 +5,9 @@ so the ``#RRGGBBAA`` order of the theme files becomes a Qt ``rgba()``, and paint
 surface. That is what makes the theme picker and the token editor real: changing a
 token changes the window, because no widget carries its own colour.
 
-The visual language is one: a dark slate canvas, panels a shade above it, a teal accent
-for the one action that matters on a screen, pills for state, cards with a soft radius,
+The visual language is one: the dark Visual Studio blue canvas, panels a shade above it,
+a blue accent for the one action that matters on a screen, pills for state, cards with a
+soft radius,
 and a monospace surface for anything the model or a process printed. Sizes are expressed
 in points and in padding, never in fixed pixel widths, so the pseudo-locale (+30%) and a
 long translation wrap instead of clipping.
