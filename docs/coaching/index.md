@@ -229,8 +229,11 @@ dropped counters, and the exact pause reason.
 
 The loop has been proved on recorded footage: `scripts/coach-replay.py` runs it over a frame
 directory with a fake clock, and `coachhud --coach [--ticks N]` drives the same loop over the
-synthetic grabber. `--self-test` checks the warm-up, the change threshold, the cooldown, the
-dedupe and the typed pause without a display, a network or a real key.
+synthetic grabber. `--ticks N` counts **advisories**, not scheduler ticks: the loop keeps
+ticking until it has collected N of them, and stops early when the frames or the session budget
+run out — which is why a run of `--ticks 9` can print seven advisories and the pause reason that
+ended it. `--self-test` checks the warm-up, the change threshold, the cooldown, the dedupe and
+the typed pause without a display, a network or a real key.
 
 ## Inspect the configuration
 

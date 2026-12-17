@@ -366,6 +366,21 @@ def test_a_passing_capture_probe_exits_zero(
     assert "capture-probe: PASS (window: fakegame.exe)" in capsys.readouterr().out
 
 
+def test_the_ticks_flag_says_it_counts_advisories_and_serves_both_verbs() -> None:
+    """``--ticks`` was documented as a tick count and as a ``--coach``-only flag.
+
+    It is neither: the number is the advisories to collect, and ``--replay`` reads it too
+    (``cli._replay_run``). A help line that says "with --coach" sends a reader who wants a
+    short replay to the wrong mental model — the tick count in ``report.json`` is far
+    larger than the number typed, which reads as a bug in the loop.
+    """
+    from coachhud.cli import build_parser
+
+    (action,) = [action for action in build_parser()._actions if "--ticks" in action.option_strings]
+    assert "advisories" in action.help
+    assert "--replay" in action.help
+
+
 def test_the_probe_flag_says_a_handle_works_like_a_title_substring() -> None:
     """``--probe-window`` takes a handle or a substring, and the help has to say so.
 

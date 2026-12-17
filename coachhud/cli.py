@@ -71,7 +71,7 @@ examples:
   coachhud --capture --capture-save frame.png
   coachhud --replay ./replay-corpus/arpg/poe2 --fps 2
                                        play a recorded sequence through the real loop
-  coachhud --coach --ticks 5           tick the headless coaching loop, offline
+  coachhud --coach --ticks 5           collect 5 advisories from the headless loop, offline
   coachhud --capture-probe             list the windows a probe could read
   coachhud --capture-probe --probe-window Arena
                                        read that window once, assert, keep nothing
@@ -189,7 +189,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=3,
         metavar="N",
-        help="with --coach: how many advisories to collect (default 3)",
+        help=(
+            "with --coach or --replay: how many advisories to collect, not how many "
+            "ticks to run (default 3)"
+        ),
     )
     parser.add_argument(
         "--replay-out",

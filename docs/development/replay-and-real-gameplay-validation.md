@@ -50,7 +50,10 @@ coachhud --coach --ticks 5
 ```
 
 `--coach` ticks the loop against the synthetic `fake` grabber, so the scheduler is exercised
-even with no footage at all. Both accept `--replay-out <dir>` to choose where the log goes
+even with no footage at all. `--ticks N` is the number of **advisories** to collect, on `--coach`
+and on `--replay` alike: the loop keeps ticking until it has N of them, and stops earlier — with
+the pause reason printed — when the frames or the session budget run out, so the tick count in
+`report.json` is normally far larger than N. Both accept `--replay-out <dir>` to choose where the log goes
 instead of `artifacts/replay/<recording>/`, which is what a run over someone else's sequence
 wants: one directory per attempt, nothing overwritten.
 

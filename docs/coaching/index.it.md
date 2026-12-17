@@ -231,8 +231,11 @@ scartati e il motivo esatto della pausa.
 
 Il loop è provato su footage registrato: `scripts/coach-replay.py` lo esegue su una cartella di
 frame con un orologio finto, e `coachhud --coach [--ticks N]` guida lo stesso loop sul grabber
-sintetico. `--self-test` verifica riscaldamento, soglia di cambiamento, cooldown, deduplica e
-pausa tipizzata senza display, senza rete e senza tasti veri.
+sintetico. `--ticks N` conta i **consigli**, non i tick dello scheduler: il loop continua a
+scattare finché non ne ha raccolti N, e si ferma prima quando finiscono i fotogrammi o il budget
+della sessione — per questo un'esecuzione con `--ticks 9` può stampare sette consigli e il motivo
+della pausa che l'ha chiusa. `--self-test` verifica riscaldamento, soglia di cambiamento,
+cooldown, deduplica e pausa tipizzata senza display, senza rete e senza tasti veri.
 
 ## Ispezionare la configurazione
 

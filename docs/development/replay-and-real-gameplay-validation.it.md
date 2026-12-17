@@ -53,7 +53,10 @@ coachhud --coach --ticks 5
 ```
 
 `--coach` fa scattare il ciclo sul grabber sintetico `fake`, così lo scheduler viene esercitato
-anche senza alcun filmato. Entrambi accettano `--replay-out <dir>` per scegliere dove finisce il
+anche senza alcun filmato. `--ticks N` è il numero di **consigli** da raccogliere, sia con
+`--coach` sia con `--replay`: il ciclo continua a scattare finché non ne ha N, e si ferma prima —
+stampando il motivo della pausa — quando finiscono i fotogrammi o il budget della sessione, quindi
+il conteggio dei tick in `report.json` è normalmente molto più grande di N. Entrambi accettano `--replay-out <dir>` per scegliere dove finisce il
 log invece di `artifacts/replay/<registrazione>/`: una cartella per tentativo, niente sovrascritto.
 
 ### Cosa scrive un'esecuzione
