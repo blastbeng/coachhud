@@ -110,8 +110,9 @@ con il nome del passo, cosa ha dimostrato e se è stato guidato dal mouse o dall
 codici di uscita seguono il resto del progetto: `0` pass, `3` saltato perché manca una
 dipendenza reale (runtime Qt assente), `1` un passo nominato è fallito.
 
-La passeggiata non usa la rete, non cattura una finestra vera e non tocca
-`~/.config/coachhud` né `~/.local/share/coachhud`.
+La passeggiata non raggiunge la rete (il passo del motore integrato parla allo stub
+stdlib di `llama-server` su una porta di loopback), non cattura una finestra vera e non
+tocca `~/.config/coachhud` né `~/.local/share/coachhud`.
 
 ## L'inventario delle capacità
 

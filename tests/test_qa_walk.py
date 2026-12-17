@@ -158,6 +158,25 @@ def test_the_scripted_model_answers_two_advisories_and_keeps_each_prompt(app: An
     assert coach.prompts == ["first", "second"], "the walk reads the prompt the pipeline rendered"
 
 
+def test_the_bundled_engine_stub_serves_on_a_loopback_port(app: Any, tmp_path: Path) -> None:
+    """The offline step's engine is a real process on 127.0.0.1, stopped when the step ends."""
+    import json
+    import urllib.request
+
+    module = walk_module("qa_walk_bundled_under_test")
+    engine = module.BundledEngine(tmp_path / "last-request.json")
+    try:
+        assert engine.base_url.startswith("http://127.0.0.1:")
+        with urllib.request.urlopen(f"http://127.0.0.1:{engine.port}/health", timeout=5) as reply:
+            assert reply.status == 200
+            assert json.loads(reply.read())["status"] == "ok"
+        with pytest.raises(module.WalkError):
+            engine.last_request()
+    finally:
+        engine.stop()
+    assert engine.process.poll() is not None, "the stub outlived the step that started it"
+
+
 def test_the_scripted_model_can_be_made_unreachable(app: Any) -> None:
     """The provider-error step needs a failure at the boundary, not a broken widget."""
     from coachhud.providers import ProviderRequestError

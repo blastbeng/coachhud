@@ -105,7 +105,8 @@ the mouse or by the keyboard — which is how "the app is usable without a point
 proved rather than claimed. Exit codes follow the rest of the project: `0` pass, `3`
 skipped because a real dependency is absent (no Qt runtime), `1` a named step failed.
 
-The walk never uses the network, never captures a real window and never touches
+The walk never reaches the network (the bundled-engine step talks to the stdlib
+`llama-server` stub on a loopback port), never captures a real window and never touches
 `~/.config/coachhud` or `~/.local/share/coachhud`.
 
 ## The capability inventory

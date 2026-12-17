@@ -15,8 +15,9 @@ proved). One step per flow; a failing step names itself and stops the walk.
 
 Exit codes follow the rest of the project: ``0`` pass, ``3`` skipped because a real
 dependency is absent (no Qt runtime, no offscreen platform), ``1`` a step failed. The
-walk never uses the network, never opens a real window and never touches the user's
-configuration or data directories.
+walk never reaches the network (the bundled-engine step talks to a stdlib llama-server
+stub on loopback), never opens a real window and never touches the user's configuration
+or data directories.
 
 Usage::
 
@@ -31,8 +32,10 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,6 +79,15 @@ COACH_ADVICE = (
     "Walk left past the arch, then take the stairs.",
     "The arch you just passed had the marker: turn back and take the right lane.",
 )
+
+#: The bundled-engine step runs the stdlib llama-server stub on a loopback port: the real
+#: ``openai_compatible`` adapter talks to it over the wire with no network, and the stub
+#: records the last payload so the step can assert on what really went out.
+FAKE_LLAMA_SERVER = ROOT / "tests" / "fixtures" / "fake_llama_server.py"
+#: The ephemeral key the stub enforces the way llama-server does.
+STUB_KEY = "local-" + "k" * 20
+#: The one answer the stub gives to every chat request.
+STUB_ADVICE = "Move left now."
 
 
 class WalkError(RuntimeError):
@@ -264,6 +276,83 @@ class SwapProvider:
         from coachhud.providers.echo import EchoProvider
 
         return self.current or EchoProvider(self.config)
+
+
+class BundledEngine:
+    """The fake ``llama-server`` on a loopback port, as the bundled engine the app meets.
+
+    The offline step must not be another scripted provider object: it starts the same
+    stdlib stub the offline tests use, hands its loopback URL to the real
+    ``openai_compatible`` adapter, and keeps the stub's own copy of the last chat payload
+    so the step can assert on what went over the wire.
+    """
+
+    def __init__(self, record: Path) -> None:
+        self.record = record
+        self.process = subprocess.Popen(
+            [
+                sys.executable,
+                str(FAKE_LLAMA_SERVER),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "0",
+                "--api-key",
+                STUB_KEY,
+                "--record",
+                str(record),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        self.port = self._await_port()
+
+    def _await_port(self) -> int:
+        assert self.process.stdout is not None
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            line = self.process.stdout.readline()
+            if not line:
+                break
+            if "listening on" in line:
+                return int(line.rsplit(":", 1)[1].strip())
+        self.stop()
+        raise WalkError("the fake llama-server never reported its port")
+
+    @property
+    def base_url(self) -> str:
+        """Return the OpenAI-compatible base URL of the stub on loopback."""
+        return f"http://127.0.0.1:{self.port}/v1"
+
+    def last_request(self) -> dict[str, Any]:
+        """Return the last chat payload the stub received, as it went over the wire."""
+        if not self.record.exists():
+            raise WalkError("the bundled engine received no chat request")
+        payload: dict[str, Any] = json.loads(self.record.read_text(encoding="utf-8"))
+        return payload
+
+    def stop(self) -> None:
+        """Terminate the stub and close its pipe, on every exit path of the step."""
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:  # pragma: no cover - the stub always exits
+                self.process.kill()
+                self.process.wait(timeout=10)
+        if self.process.stdout is not None:
+            self.process.stdout.close()
+
+
+def _message_text(message: dict[str, Any]) -> str:
+    """Return the text of one wire message, whether its content is a string or parts."""
+    content = message.get("content", "")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    return str(content)
 
 
 @dataclass
@@ -461,6 +550,11 @@ class Walk:
         # product's main feature off.
         config.set("coach.tick_interval_s", 1)
         config.set("coach.advice_min_gap_s", 1)
+        # The compressed cadence sends more than the shipped 6 frames a minute in the few
+        # seconds the coaching steps take, so the ceiling is scaled with it; the guard
+        # itself is proved at its default by the policy tests. The scripted frames are
+        # synthetic, so nothing leaves the machine either way.
+        config.set("coach.frames_per_minute", 12)
         config.require_valid()
         self.notes.append(
             "boundary fakes: echo provider, fake capture backend, empty search chain, "
@@ -1354,6 +1448,7 @@ class Walk:
             window,
         )
         self.the_coach_survives_an_unreachable_provider(window, frames, swap)
+        self.the_bundled_engine_coaches_offline(window, frames, swap)
 
         # Back to the offline echo provider and a still screen: the rest of the walk asks
         # its own questions, and a coach that kept talking over them would be the failure
@@ -1424,6 +1519,79 @@ class Walk:
             window,
         )
         frames.change = False
+
+    def the_bundled_engine_coaches_offline(self, window: Any, frames: Any, swap: Any) -> None:
+        """Offline parity: the real adapter coaches through the stdlib llama-server stub.
+
+        The contract asks the walk for "the offline engine path with the fake llama-server".
+        This is not another scripted provider object: ``create()`` builds the real
+        ``openai_compatible`` adapter and points it at the stub's loopback port, so the
+        request the tick sends is the one llama-server would receive. The frame has to go
+        out as an image block, the prompt has to carry the advice already given, and the
+        answer has to land on the panel like any other advisory.
+        """
+        from PySide6.QtWidgets import QApplication
+
+        from coachhud.config import Config
+        from coachhud.providers.registry import create
+
+        workdir = Path(tempfile.mkdtemp(prefix="coachhud-llama-"))
+        engine = BundledEngine(workdir / "last-request.json")
+        try:
+            local = Config.defaults()
+            local.set("capture.backend", "fake")
+            local.set("pipeline.history_turns", 0)
+            local.set("pipeline.log_requests", False)
+            local.set("provider.id", "openai-compatible")
+            local.set("provider.base_url", engine.base_url)
+            local.set("provider.api_key", STUB_KEY)
+            local.set("provider.model", "fake-model")
+            # The custom-endpoint row ships ``vision = unknown``, which activation probes
+            # once; seeding the answer keeps the step on the tick path instead of
+            # re-proving the probe.
+            local.set("provider.vision_probed", {"openai-compatible:fake-model": "yes"})
+            local.require_valid()
+            swap.current = create(local)
+            frames.change = True
+            self.wait_for(
+                lambda: STUB_ADVICE in str((window.last_advice_record() or {}).get("answer") or ""),
+                "the bundled engine's advisory from a changed frame",
+                COACH_STEP_TIMEOUT_MS,
+            )
+            wire = engine.last_request()
+            last = wire["messages"][-1].get("content")
+            parts = last if isinstance(last, list) else []
+            images = [
+                part for part in parts if isinstance(part, dict) and part.get("type") == "image_url"
+            ]
+            if len(images) != 1:
+                raise WalkError("the bundled engine did not receive the frame as an image block")
+            prompt = " ".join(_message_text(message) for message in wire["messages"])
+            if COACH_ADVICE[1] not in prompt:
+                raise WalkError("the offline tick did not carry the earlier advice")
+            panels = [
+                widget
+                for widget in QApplication.topLevelWidgets()
+                if widget.objectName() == "panel" and widget.isVisible()
+            ]
+            if not panels:
+                raise WalkError("the offline advisory reached no channel: no panel is on screen")
+            self.wait_for(
+                lambda: STUB_ADVICE in panels[0].label.text(),
+                "the bundled engine's advisory on the panel",
+            )
+            self.record(
+                "shell.coach_offline",
+                "mouse",
+                "the bundled engine receives the frame and the earlier advice, and answers "
+                "on the panel",
+                panels[0],
+            )
+        finally:
+            engine.stop()
+            shutil.rmtree(workdir, ignore_errors=True)
+            swap.current = None
+            frames.change = False
 
     def browse_memory(self, window: Any) -> None:
         """Open the memory page and list what the answer just recorded."""
