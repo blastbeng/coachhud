@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.3] - 2026-12-17
+
+### Fixed
+
+- **The scripted walkthrough waits for the coach to retry a lost request after a provider
+  backoff.** The `qa` step's provider-error check now waits for the second attempt itself
+  rather than only the state flip, so the loop's next accepted tick — up to one interval
+  later — cannot race the assertion (`scripts/qa-walk.py`).
+- **The manual pass quotes the shared PENDING vocabulary.** Every pending item of
+  `tests/qa/manual.yaml` names one of the four brief strings (`other-os: down`,
+  `no game available`), enforced by `tests/qa/test_qa_manual.py`, and `docs/qa/index.md` with
+  its Italian page explains the list.
+- **The Linux package install survives an unrelated broken apt source and still verifies the
+  install.** `scripts/system-deps.sh` treats the cache refresh as best-effort (a third-party
+  `InRelease` returning 403 no longer fails the step) while a manifest package that still
+  cannot be installed fails loudly; covered by `tests/test_system_deps.py`.
+- **The troubleshooting pages describe `memory.autocapture` as it ships**: on by default, a
+  short redacted text summary per answer and never a frame. `scripts/docs-check.py` now
+  enforces that claim on both troubleshooting pages.
+
+### Changed
+
+- **The contract surface names the real gate chain and the Wayland capture path.** The README
+  and the getting-started, contributing and index pages list the exact `run_steps.py` order
+  (`deps → i18n → lint → test → selftest → doctor → config → gendocs → hygiene → qa → visual
+  → docs`), a new `chain` check in `scripts/docs-check.py` rejects a stale comment in prose
+  (`tests/test_docs_check.py`), and the README capture bullet names the Wayland portal.
+
 ## [1.39.2] - 2026-12-17
 
 ### Fixed
@@ -3341,7 +3369,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.3...HEAD
+[1.39.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.3
 [1.39.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.2
 [1.39.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.1
 [1.39.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.0
