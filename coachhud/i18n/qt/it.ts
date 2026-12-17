@@ -835,6 +835,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Finestra di osservazione</translation>
     </message>
     <message>
+        <source>field.coach.ocr_enabled.label</source>
+        <translation>OCR attivo</translation>
+    </message>
+    <message>
+        <source>field.coach.ocr_languages.label</source>
+        <translation>Lingue OCR</translation>
+    </message>
+    <message>
         <source>field.coach.paused_profiles.label</source>
         <translation>Profili in pausa</translation>
     </message>

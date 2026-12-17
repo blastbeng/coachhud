@@ -835,6 +835,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Beobachtungsfenster</translation>
     </message>
     <message>
+        <source>field.coach.ocr_enabled.label</source>
+        <translation>OCR aktiviert</translation>
+    </message>
+    <message>
+        <source>field.coach.ocr_languages.label</source>
+        <translation>OCR-Sprachen</translation>
+    </message>
+    <message>
         <source>field.coach.paused_profiles.label</source>
         <translation>Pausierte Profile</translation>
     </message>

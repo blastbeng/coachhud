@@ -835,6 +835,14 @@
         <translation>Fenêtre d'observation</translation>
     </message>
     <message>
+        <source>field.coach.ocr_enabled.label</source>
+        <translation>OCR activé</translation>
+    </message>
+    <message>
+        <source>field.coach.ocr_languages.label</source>
+        <translation>Langues OCR</translation>
+    </message>
+    <message>
         <source>field.coach.paused_profiles.label</source>
         <translation>Profils en pause</translation>
     </message>

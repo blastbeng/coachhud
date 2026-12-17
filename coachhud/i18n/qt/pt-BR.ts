@@ -835,6 +835,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>Janela de observação</translation>
     </message>
     <message>
+        <source>field.coach.ocr_enabled.label</source>
+        <translation>OCR ativado</translation>
+    </message>
+    <message>
+        <source>field.coach.ocr_languages.label</source>
+        <translation>Idiomas do OCR</translation>
+    </message>
+    <message>
         <source>field.coach.paused_profiles.label</source>
         <translation>Perfis em pausa</translation>
     </message>

@@ -835,6 +835,14 @@ Tool state: {notes}</translation>
         <translation>Observation window</translation>
     </message>
     <message>
+        <source>field.coach.ocr_enabled.label</source>
+        <translation>OCR enabled</translation>
+    </message>
+    <message>
+        <source>field.coach.ocr_languages.label</source>
+        <translation>OCR languages</translation>
+    </message>
+    <message>
         <source>field.coach.paused_profiles.label</source>
         <translation>Paused profiles</translation>
     </message>

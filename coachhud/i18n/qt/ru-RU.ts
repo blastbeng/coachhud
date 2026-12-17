@@ -875,6 +875,14 @@
         <translation>Окно наблюдения</translation>
     </message>
     <message>
+        <source>field.coach.ocr_enabled.label</source>
+        <translation>OCR включён</translation>
+    </message>
+    <message>
+        <source>field.coach.ocr_languages.label</source>
+        <translation>Языки OCR</translation>
+    </message>
+    <message>
         <source>field.coach.paused_profiles.label</source>
         <translation>Профили на паузе</translation>
     </message>
