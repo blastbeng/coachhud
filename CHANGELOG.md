@@ -20,6 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   overridable and forced off by safe mode. Change detection stays pixel-based: a text-only change
   under `change_threshold` remains silent. Proved by the tests named in
   `tests/qa/capabilities.yaml` (`coaching.local_ocr`).
+- **Optional Wayland layer-shell anchoring for the overlay panel** (#87). A new optional
+  `[layer-shell]` extra (`pywayland`) lets the panel open an anchored `zwlr_layer_shell_v1`
+  surface on the top layer, click-through and no-activate by construction, with the configured
+  anchor, margins, width, opacity and theme tokens painted into a shared-memory buffer. It is
+  used only when the binding imports *and* the compositor registry advertises the global; when
+  either is missing, the panel remains the frameless window whose placement the compositor
+  decides, and `--doctor` names which of the two paths is in force (including the exact reason
+  when the global is absent). The router falls back to the Qt panel if the anchored surface
+  cannot start. Proved by the tests named in `tests/qa/capabilities.yaml`
+  (`delivery.overlay_anchoring`) and documented in the Wayland, delivery and limitations pages,
+  EN and IT.
 
 ## [1.37.1] - 2026-12-17
 

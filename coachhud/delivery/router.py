@@ -76,14 +76,31 @@ class PanelChannel:
         self._reason = ""
 
     def widget(self) -> object | None:
-        """Return the panel widget, or None with the reason it cannot exist."""
+        """Return the panel widget, or None with the reason it cannot exist.
+
+        On Wayland with the optional ``[layer-shell]`` binding and a compositor that
+        advertises ``zwlr_layer_shell_v1``, the anchored surface is preferred; if it
+        cannot start, the frameless Qt window below is used and the doctor still names
+        the path in force.
+        """
         if self._widget is not None:
             return self._widget
+        layer_shell_reason = ""
+        from coachhud.delivery.transport import overlay_backend
+
+        if overlay_backend() == "layer-shell":
+            try:
+                from coachhud.delivery.layer_shell import LayerShellPresenter
+
+                self._widget = LayerShellPresenter(self.config, theme=self.theme)
+                return self._widget
+            except Exception as exc:
+                layer_shell_reason = f"layer-shell overlay unavailable: {exc}; "
         from coachhud.delivery.qtapp import ensure_app
 
         application, reason = ensure_app()
         if application is None:
-            self._reason = reason
+            self._reason = layer_shell_reason + reason
             return None
         from coachhud.delivery.panel import AnswerPanel
 

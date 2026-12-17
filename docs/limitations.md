@@ -19,8 +19,9 @@ process.
   and the desktop asks for permission once. Frames come from the `ScreenCast` portal as a
   live PipeWire stream when the optional `[fast-capture]` extra is installed; without it the
   portal hands one `Screenshot` per request, which means slower ticks and no live preview,
-  and the app says which of the two you have. Overlay placement is up to the compositor. See
-  [Wayland](capture/wayland.md).
+  and the app says which of the two you have. With the optional `[layer-shell]` extra and a
+  compositor that advertises `zwlr_layer_shell_v1` the panel is anchored in the layer shell;
+  otherwise its placement is up to the compositor. See [Wayland](capture/wayland.md).
 - **Only the client area** of the attached window is captured. Launchers, title bars and other
   windows are not part of the screenshot.
 - **One target at a time.** There is no multi-window, multi-monitor mosaic: you attach one window

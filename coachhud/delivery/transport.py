@@ -19,6 +19,7 @@ It imports nothing from Qt on purpose: the doctor and the log read it headless.
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import os
 import sys
@@ -130,10 +131,8 @@ def compositor_advertises_layer_shell() -> bool:
         return False
     finally:
         if display is not None:
-            try:
+            with contextlib.suppress(Exception):
                 display.disconnect()
-            except Exception:
-                pass
 
 
 def overlay_backend(display: str | None = None) -> str:

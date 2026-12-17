@@ -92,6 +92,11 @@ out of the game's way:
 - **nothing without a window** — with no attached window the panel hides instead of showing an
   orphan answer.
 
+On Wayland the panel is anchored in the compositor's layer shell when the optional
+`[layer-shell]` extra (pywayland) is installed and the compositor advertises
+`zwlr_layer_shell_v1`; otherwise it is the same frameless window and the compositor decides
+where it lands. `--doctor` names the path in use. See [Wayland](../capture/wayland.md).
+
 Where it appears:
 
 | Key | Meaning |

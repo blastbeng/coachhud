@@ -196,14 +196,19 @@
     - tests/test_delivery_ui.py::test_the_toast_never_takes_focus_or_a_click
 
 - id: delivery.overlay_anchoring
-  name: The overlay is a click-through frameless window; anchoring it to the compositor's wlr-layer-shell on Wayland is not implemented yet, and --doctor names the path in use
+  name: The overlay is a click-through frameless window, anchored in the compositor's wlr-layer-shell on Wayland when the optional extra and the compositor global are present, with the frameless fallback named by --doctor otherwise
   milestone: M6
-  state: partial
-  issue: 87
+  state: works
   tests:
     - tests/test_delivery_ui.py::test_the_panel_never_takes_focus_or_a_click
     - tests/test_delivery.py::test_the_overlay_transport_names_the_compositor_fallback_on_wayland
     - tests/test_doctor.py::test_the_delivery_line_names_the_overlay_path_it_really_uses
+    - tests/test_layer_shell.py::test_the_layer_shell_path_is_chosen_only_when_binding_and_compositor_agree
+    - tests/test_layer_shell.py::test_a_compositor_without_zwlr_layer_shell_keeps_the_frameless_fallback
+    - tests/test_layer_shell.py::test_the_presenter_refuses_to_invent_a_surface_without_the_binding
+    - tests/test_layer_shell.py::test_the_router_falls_back_to_the_qt_panel_when_the_presenter_cannot_start
+    - tests/test_layer_shell.py::test_anchor_names_map_to_the_protocol_edges
+    - tests/test_layer_shell.py::test_the_anchored_panel_renders_plain_text_with_the_theme_tokens
 
 - id: delivery.coach_mute_per_channel
   name: A channel can be kept quiet for the coach while an ask still reaches it

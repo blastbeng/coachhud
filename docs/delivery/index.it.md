@@ -93,6 +93,11 @@ proprietà che la tengono fuori dai piedi del gioco:
 - **nulla senza finestra** — senza una finestra allegata il pannello si nasconde invece di
   mostrare una risposta orfana.
 
+Su Wayland il pannello è ancorato nel layer shell del compositor quando è installato l'extra
+opzionale `[layer-shell]` (pywayland) e il compositor espone `zwlr_layer_shell_v1`; altrimenti
+è la stessa finestra senza cornice e il compositor decide dove finisce. `--doctor` dice quale
+percorso è in uso. Vedi [Wayland](../capture/wayland.md).
+
 Dove compare:
 
 | Chiave | Significato |

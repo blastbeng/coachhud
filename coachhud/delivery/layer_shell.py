@@ -14,6 +14,7 @@ the frameless Qt window instead of losing the answer.
 
 from __future__ import annotations
 
+import contextlib
 import mmap
 import os
 import queue
@@ -54,6 +55,24 @@ def _const(owner: Any, *names: str, default: int) -> int:
         if isinstance(value, int):
             return int(value)
     return default
+
+
+def anchor_mask(anchor: str) -> int:
+    """Return the layer-shell anchor bitmask for one configured anchor name.
+
+    Corner anchors pin both edges; centre anchors pin the vertical edge and both
+    horizontal edges so the surface stays centred at its requested width.
+    """
+    text = str(anchor or "top-right")
+    vertical, _, horizontal = text.partition("-")
+    mask = _ANCHORS["top"] if vertical == "top" else _ANCHORS["bottom"]
+    if horizontal == "left":
+        mask |= _ANCHORS["left"]
+    elif horizontal == "right":
+        mask |= _ANCHORS["right"]
+    else:
+        mask |= _ANCHORS["left"] | _ANCHORS["right"]
+    return mask
 
 
 def _hex_rgba(value: str, opacity: float = 1.0) -> tuple[int, int, int, int]:
@@ -203,9 +222,7 @@ class LayerShellPresenter:
         self._shm: Any = None
         self._buffer: Any = None
         self._pool: Any = None
-        self._thread = threading.Thread(
-            target=self._run, name="coachhud-layer-shell", daemon=True
-        )
+        self._thread = threading.Thread(target=self._run, name="coachhud-layer-shell", daemon=True)
         self._thread.start()
         if not self._ready.wait(4.0):
             self._error = "the layer surface did not become ready in time"
@@ -234,7 +251,6 @@ class LayerShellPresenter:
     def _geometry(self) -> tuple[int, int, int, int, int, int]:
         """Return anchor mask, margins (top, right, bottom, left) and width."""
         anchor = str(self.config.get("delivery.panel_anchor", "top-right"))
-        vertical, horizontal = anchor.split("-", 1)
         margin = max(0, int(self.config.get("delivery.panel_safe_margin", 24)))
         offset_x = int(self.config.get("delivery.panel_offset_x", -1))
         offset_y = int(self.config.get("delivery.panel_offset_y", -1))
@@ -242,23 +258,7 @@ class LayerShellPresenter:
         left = offset_x if offset_x >= 0 else margin
         right = offset_x if offset_x >= 0 else margin
         bottom = offset_y if offset_y >= 0 else margin
-        mask = 0
-        if vertical == "top":
-            mask |= _ANCHORS["top"]
-        else:
-            mask |= _ANCHORS["bottom"]
-        if horizontal == "left":
-            mask |= _ANCHORS["left"]
-        elif horizontal == "right":
-            mask |= _ANCHORS["right"]
-        else:
-            if vertical == "top":
-                mask &= ~_ANCHORS["top"]
-                mask |= _ANCHORS["left"] | _ANCHORS["right"]
-            else:
-                mask &= ~_ANCHORS["bottom"]
-                mask |= _ANCHORS["left"] | _ANCHORS["right"]
-        return mask, top, right, bottom, left, self._width
+        return anchor_mask(anchor), top, right, bottom, left, self._width
 
     # -- Wayland thread ---------------------------------------------------
 
@@ -275,9 +275,7 @@ class LayerShellPresenter:
     def _connect_and_loop(self) -> None:
         protocol = layer_shell_protocol()
         if protocol is None:
-            raise LayerShellUnavailable(
-                "the layer-shell protocol bindings are not importable"
-            )
+            raise LayerShellUnavailable("the layer-shell protocol bindings are not importable")
         from pywayland.client import Display
         from pywayland.protocol.wayland import WlCompositor, WlShm
 
@@ -305,9 +303,7 @@ class LayerShellPresenter:
         layer_top = _const(
             protocol.ZwlrLayerShellV1, "layer.top", "layer.TOP", "top", default=_LAYER_TOP
         )
-        layer_surface = shell.get_layer_surface(
-            surface, None, layer_top, "coachhud-overlay"
-        )
+        layer_surface = shell.get_layer_surface(surface, None, layer_top, "coachhud-overlay")
         self._surface = surface
         self._layer_surface = layer_surface
         self._shm = shm
@@ -324,16 +320,12 @@ class LayerShellPresenter:
                 "keyboard_interaction.NONE",
                 default=_KEYBOARD_NONE,
             )
-            try:
+            with contextlib.suppress(Exception):
                 layer_surface.set_keyboard_interaction(none)
-            except Exception:
-                pass
 
         def _on_configure(_ls: Any, serial: int, width: int, height: int) -> None:
-            try:
+            with contextlib.suppress(Exception):
                 _ls.ack_configure(serial)
-            except Exception:
-                pass
             self._configured = (max(1, width), max(1, height))
             if self._visible:
                 self._redraw()
@@ -352,17 +344,7 @@ class LayerShellPresenter:
             except Exception as exc:
                 self._error = str(exc) or exc.__class__.__name__
                 break
-            command = self._peek_command(timeout=0.02)
-            if command is not None:
-                self._commands.put(command)
-            if self._closed:
-                break
-
-    def _peek_command(self, timeout: float) -> tuple[str, Any] | None:
-        if not self._commands.empty():
-            return None
-        time.sleep(timeout)
-        return None
+            time.sleep(0.02)
 
     def _pump_commands(self) -> None:
         while True:
@@ -419,15 +401,11 @@ class LayerShellPresenter:
             os.close(fd)
         buffer = pool.create_buffer(0, width, height, stride, 0)
         if self._buffer is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._buffer.destroy()
-            except Exception:
-                pass
         if self._pool is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._pool.destroy()
-            except Exception:
-                pass
         self._pool = pool
         self._buffer = buffer
         self._surface.attach(buffer, 0, 0)
@@ -444,10 +422,8 @@ class LayerShellPresenter:
         ):
             if obj is None:
                 continue
-            try:
+            with contextlib.suppress(Exception):
                 getattr(obj, method)()
-            except Exception:
-                pass
         self._buffer = None
         self._pool = None
         self._layer_surface = None
@@ -456,9 +432,9 @@ class LayerShellPresenter:
 
 
 __all__ = [
-    "LayerShellPresenter",
-    "LayerShellUnavailable",
     "PADDING",
     "RADIUS",
+    "LayerShellPresenter",
+    "LayerShellUnavailable",
     "render_panel_image",
 ]

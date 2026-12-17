@@ -65,10 +65,15 @@ target a game on Wayland, and `--doctor` says exactly that.
   brings PyGObject; the GStreamer runtime and its PipeWire plugin come from the
   distribution (`gstreamer1.0-pipewire` on Debian/Ubuntu). Nothing is mandatory: the app
   works without both, one screenshot at a time.
-- **Overlay placement is up to the compositor.** Without `wlr-layer-shell` the panel is a
-  normal frameless, no-activate, click-through window, and the compositor decides where it
-  lands. The `delivery` line of `--doctor` names the path in use, so the limitation is a
-  printed answer and not something you have to infer from a misplaced panel:
+- **The panel is anchored when the compositor lets it.** With the optional
+  `[layer-shell]` extra (pywayland) and a compositor that advertises `zwlr_layer_shell_v1`,
+  the panel opens its own layer surface on the top layer, anchored to the configured corner
+  with the configured margins, and input stays suppressed — click-through and no-activate are
+  the contract, not options. Without the extra, or on a compositor that does not advertise the
+  global, the panel is a normal frameless, no-activate, click-through window and the
+  compositor decides where it lands. The `delivery` line of `--doctor` names the path in use,
+  so this is a printed answer and not something you have to infer from a misplaced panel:
+  `overlay: frameless click-through window, anchored to the compositor's layer shell` or
   `overlay: frameless click-through window, placement decided by the compositor (no
   [layer-shell] binding installed)`. See [delivery](../delivery/index.md) and
   [limitations](../limitations.md).

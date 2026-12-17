@@ -60,6 +60,10 @@ fast-capture = ["PyGObject>=3.46"]
 # when present; the tesseract binary comes from the distribution, and the vision model
 # remains the fallback that reads the screen on every install.
 ocr = ["pytesseract>=0.3.10"]
+# Optional Wayland layer-shell anchoring: a pywayland client uses the compositor's
+# zwlr_layer_shell_v1 surface when it advertises it. Imported only when present; without
+# it the overlay stays a frameless window whose placement the compositor decides.
+layer-shell = ["pywayland>=0.4.17"]
 
 [project.scripts]
 coachhud = "coachhud.__main__:main"

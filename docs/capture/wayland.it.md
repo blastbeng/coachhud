@@ -66,10 +66,15 @@ esplicitamente.
   PyGObject; il runtime GStreamer e il suo plugin PipeWire arrivano dalla distribuzione
   (`gstreamer1.0-pipewire` su Debian/Ubuntu). Nulla è obbligatorio: senza entrambi l'app
   funziona, uno screenshot alla volta.
-- **La posizione dell'overlay dipende dal compositor.** Senza `wlr-layer-shell` il pannello è
-  una normale finestra senza bordi, no-activate e click-through, e il compositor decide dove
+- **Il pannello si ancora quando il compositor lo consente.** Con l'extra opzionale
+  `[layer-shell]` (pywayland) e un compositor che espone `zwlr_layer_shell_v1`, il pannello
+  apre una propria layer surface sul layer top, ancorata all'angolo configurato con i margini
+  configurati, e l'input resta sospeso: click-through e no-activate sono il contratto, non
+  un'opzione. Senza l'extra, o su un compositor che non espone il global, il pannello è una
+  normale finestra senza bordi, no-activate e click-through, e il compositor decide dove
   finisce. La riga `delivery` di `--doctor` dice quale percorso è in uso, così il limite è una
   risposta stampata e non qualcosa da dedurre da un pannello fuori posto:
+  `overlay: frameless click-through window, anchored to the compositor's layer shell` oppure
   `overlay: frameless click-through window, placement decided by the compositor (no
   [layer-shell] binding installed)`. Vedi [delivery](../delivery/index.md) e
   [limitations](../limitations.md).

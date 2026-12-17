@@ -19,8 +19,10 @@ mai il processo di un gioco.
   regione dell'uscita e il desktop chiede il permesso una volta. I frame arrivano dal portale
   `ScreenCast` come flusso PipeWire dal vivo quando è installato l'extra opzionale
   `[fast-capture]`; senza quell'extra il portale fornisce uno `Screenshot` per richiesta,
-  quindi tick più lenti e nessuna anteprima dal vivo, e l'app dice quale dei due hai. La
-  posizione dell'overlay dipende dal compositor. Vedi [Wayland](capture/wayland.md).
+  quindi tick più lenti e nessuna anteprima dal vivo, e l'app dice quale dei due hai. Con
+  l'extra opzionale `[layer-shell]` e un compositor che espone `zwlr_layer_shell_v1` il
+  pannello è ancorato nel layer shell; altrimenti la sua posizione dipende dal compositor.
+  Vedi [Wayland](capture/wayland.md).
 - Viene catturata **solo l'area client** della finestra agganciata. Launcher, barre del titolo e
   altre finestre non fanno parte dello screenshot.
 - **Un solo bersaglio alla volta.** Non c'è mosaico multi-finestra o multi-monitor: agganci una
