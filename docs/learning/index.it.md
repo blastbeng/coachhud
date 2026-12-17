@@ -109,7 +109,9 @@ l'input è permesso:
    similarità. Con la memoria spenta il fatto viene comunque salvato e l'app lo dice.
 4. **Cosa ha imparato il coach**, sotto gli interruttori di Apprendimento nella schermata Coaching,
    elenca ogni fatto con sorgente ed età: modifica il valore, dimentica un fatto, dimentica questa
-   sessione, dimentica questo gioco, esporta o importa JSON.
+   sessione, dimentica questo gioco, esporta o importa JSON. Selezionando un fatto di sessione si
+   abilita **Ricorda per questo gioco**, che lo promuove nell'ambito di questo gioco così sopravvive
+   alla sessione; un fatto di gioco non viene mai promosso automaticamente a `global`.
 5. `coachhud --learned` stampa la stessa lista, con ambito, sorgente ed età.
 
 Ogni consiglio porta un id breve: è l'impronta che il loop usa già per sopprimere le ripetizioni,

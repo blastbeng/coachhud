@@ -20,6 +20,7 @@ from pathlib import Path
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import FactError, FactStore, age_label
+from coachhud.memory.facts import SCOPE_SESSION
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Signal
@@ -111,6 +112,10 @@ class LearnedPanel(QWidget):
         edit_row.addWidget(self.value, 1)
         edit_row.addWidget(self.save_button)
 
+        self.remember_button = QPushButton(text("coach.learning.remember_game"), self)
+        self.remember_button.setObjectName("learnedRemember")
+        self.remember_button.clicked.connect(self.remember_selected)
+
         self.forget_button = QPushButton(text("common.delete_selected"), self)
         self.forget_button.setObjectName("learnedForgetSelected")
         self.forget_button.clicked.connect(self.forget_selected)
@@ -134,6 +139,7 @@ class LearnedPanel(QWidget):
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
+        actions.addWidget(self.remember_button)
         actions.addWidget(self.forget_button)
         actions.addWidget(self.forget_session_button)
         actions.addWidget(self.forget_game_button)
@@ -225,6 +231,7 @@ class LearnedPanel(QWidget):
         self.value.setText(fact.value if fact is not None else "")
         self.value.setEnabled(fact is not None)
         self.save_button.setEnabled(fact is not None)
+        self.remember_button.setEnabled(fact is not None and fact.scope == SCOPE_SESSION)
         self.forget_button.setEnabled(fact is not None)
         return self.value.text()
 
@@ -258,6 +265,27 @@ class LearnedPanel(QWidget):
         message = text("coach.learning.saved", key=fact.key, value=value)
         self.status.setText(message)
         return message if updated is not None else ""
+
+    def remember_selected(self) -> str:
+        """Promote the selected session fact to this game and refresh the table."""
+        text = self.translator.text
+        fact = self.selected_fact()
+        if fact is None or fact.scope != SCOPE_SESSION:
+            self.status.setText(text("coach.learning.no_selection"))
+            return ""
+        try:
+            promoted = self.store().promote(fact.id)
+        except (FactError, OSError) as exc:
+            self.status.setText(text("coach.learning.unavailable", detail=str(exc)))
+            return ""
+        if promoted is None:
+            self.status.setText(text("coach.learning.no_selection"))
+            return ""
+        self.refresh()
+        self.changed.emit()
+        message = text("coach.learning.promoted", key=promoted.key, value=promoted.value)
+        self.status.setText(message)
+        return message
 
     def forget_selected(self) -> int:
         """Forget the selected fact and return how many went away."""

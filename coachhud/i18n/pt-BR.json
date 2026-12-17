@@ -136,6 +136,8 @@
   "coach.learning.no_selection": "Selecione um fato primeiro.",
   "coach.learning.panel_hint": "Cada fato que o coach carrega sobre este jogo e esta sessão, com a fonte e a idade. Edite um, esqueça um ou esqueça um escopo inteiro: o próximo prompt lê o que restou.",
   "coach.learning.panel_title": "O que o coach aprendeu",
+  "coach.learning.promoted": "Lembrado para este jogo: {key} = {value}.",
+  "coach.learning.remember_game": "Lembrar para este jogo",
   "coach.learning.save": "Salvar o novo valor",
   "coach.learning.saved": "Atualizado: {key} = {value}.",
   "coach.learning.scope_all": "Os dois escopos",

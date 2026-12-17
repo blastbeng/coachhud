@@ -506,6 +506,39 @@ class FactStore:
             weight=weight,
         )
 
+    def promote(self, fact_id: str) -> Fact | None:
+        """Turn a session fact into a game fact; return the new fact or ``None``.
+
+        This is the "remember this for this game" action: the player looks at what the
+        coach learned during this sitting and chooses to keep it for the game. Only a
+        session fact can be promoted, and the result stays in the game scope — nothing
+        here ever writes global knowledge.
+        """
+        if not self.enabled():
+            return None
+        source = next((fact for fact in self._rows.values() if fact.id == fact_id), None)
+        if source is None or source.scope != SCOPE_SESSION:
+            return None
+        now = self.now()
+        where = self.game_key()
+        previous = self._rows.get((SCOPE_GAME, where, source.key))
+        promoted = Fact(
+            id=previous.id if previous is not None else uuid.uuid4().hex,
+            scope=SCOPE_GAME,
+            scope_key=where,
+            key=source.key,
+            value=source.value,
+            source=source.source,
+            evidence=source.evidence,
+            weight=max(0.0, float(source.weight)),
+            created_at=previous.created_at if previous is not None else source.created_at,
+            updated_at=now,
+        )
+        self._remove(source)
+        self._write(promoted)
+        self._enforce_cap(now)
+        return promoted
+
     def _enforce_cap(self, now: float) -> None:
         """Drop expired session facts and the weakest game facts above the cap."""
         self._expire(now)

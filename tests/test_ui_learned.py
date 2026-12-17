@@ -377,6 +377,44 @@ def test_export_and_import_round_trip_through_files(widgets, tmp_path: Path) -> 
     assert facts.lookup(f"{OWNERSHIP_KEY}:the four minions").value == "mine"
 
 
+def test_remember_for_this_game_promotes_a_session_fact(widgets) -> None:
+    _panel, learned, facts, _history = widgets
+    session = facts.learn(
+        f"{OWNERSHIP_KEY}:the-four-minions",
+        "mine",
+        scope=SCOPE_SESSION,
+        source="user-corrected",
+        evidence="the player corrected: the four minions are mine",
+    )
+    assert session is not None
+    learned.refresh()
+    learned.table.selectRow(0)
+    assert learned.remember_button.isEnabled()
+    assert learned.remember_button.text() == make_translator("en").text(
+        "coach.learning.remember_game"
+    )
+
+    click(learned.remember_button)
+
+    assert learned.table.item(0, 2).text() == SCOPE_GAME
+    fact = facts.lookup(f"{OWNERSHIP_KEY}:the-four-minions")
+    assert fact is not None and fact.scope == SCOPE_GAME
+    assert facts.facts(scope=SCOPE_SESSION) == []
+    assert learned.status.text() == make_translator("en").text(
+        "coach.learning.promoted",
+        key=f"{OWNERSHIP_KEY}:the-four-minions",
+        value="mine",
+    )
+
+
+def test_a_game_fact_offers_no_further_promotion(widgets) -> None:
+    _panel, learned, facts, _history = widgets
+    facts.correct_ownership("the four minions", "mine", scope=SCOPE_GAME)
+    learned.refresh()
+    learned.table.selectRow(0)
+    assert learned.remember_button.isEnabled() is False
+
+
 def test_an_empty_learned_list_says_so_instead_of_showing_nothing(widgets) -> None:
     _panel, learned, _facts, _history = widgets
     learned.refresh()

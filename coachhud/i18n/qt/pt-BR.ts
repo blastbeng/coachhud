@@ -555,6 +555,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>O que o coach aprendeu</translation>
     </message>
     <message>
+        <source>coach.learning.promoted</source>
+        <translation>Lembrado para este jogo: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.remember_game</source>
+        <translation>Lembrar para este jogo</translation>
+    </message>
+    <message>
         <source>coach.learning.save</source>
         <translation>Salvar o novo valor</translation>
     </message>

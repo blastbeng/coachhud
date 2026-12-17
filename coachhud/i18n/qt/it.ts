@@ -555,6 +555,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Cosa ha imparato il coach</translation>
     </message>
     <message>
+        <source>coach.learning.promoted</source>
+        <translation>Ricordato per questo gioco: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.remember_game</source>
+        <translation>Ricorda per questo gioco</translation>
+    </message>
+    <message>
         <source>coach.learning.save</source>
         <translation>Salva il nuovo valore</translation>
     </message>

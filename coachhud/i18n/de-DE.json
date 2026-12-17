@@ -136,6 +136,8 @@
   "coach.learning.no_selection": "Wähle zuerst einen Fakt aus.",
   "coach.learning.panel_hint": "Jeder Fakt, den der Coach über dieses Spiel und diese Sitzung trägt, mit Quelle und Alter. Ändere einen, vergiss einen oder vergiss einen ganzen Bereich: der nächste Prompt liest, was bleibt.",
   "coach.learning.panel_title": "Was der Coach gelernt hat",
+  "coach.learning.promoted": "Für dieses Spiel gemerkt: {key} = {value}.",
+  "coach.learning.remember_game": "Für dieses Spiel merken",
   "coach.learning.save": "Neuen Wert speichern",
   "coach.learning.saved": "Aktualisiert: {key} = {value}.",
   "coach.learning.scope_all": "Beide Bereiche",

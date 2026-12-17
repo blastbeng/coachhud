@@ -555,6 +555,14 @@ Tool state: {notes}</translation>
         <translation>What the coach learned</translation>
     </message>
     <message>
+        <source>coach.learning.promoted</source>
+        <translation>Remembered for this game: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.remember_game</source>
+        <translation>Remember for this game</translation>
+    </message>
+    <message>
         <source>coach.learning.save</source>
         <translation>Save the new value</translation>
     </message>

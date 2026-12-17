@@ -389,6 +389,33 @@ def test_session_facts_stay_in_memory_unless_the_player_asks_to_persist(tmp_path
     ]
 
 
+def test_promoting_a_session_fact_keeps_it_for_the_game_and_never_globally(tmp_path) -> None:
+    config = make_config(tmp_path)
+    store = FactStore(config)
+    session = store.learn(
+        f"{OWNERSHIP_KEY}:the-four-minions",
+        "mine",
+        scope=SCOPE_SESSION,
+        source="user-corrected",
+        evidence="corrected this sitting",
+    )
+    assert session is not None
+    promoted = store.promote(session.id)
+    assert promoted is not None
+    assert promoted.scope == SCOPE_GAME
+    assert promoted.value == "mine"
+    assert promoted.source == "user-corrected"
+    assert store.facts(scope=SCOPE_SESSION) == []
+    assert store.promote(promoted.id) is None, "a game fact is never promoted further"
+    store.close()
+
+    reopened = FactStore(config)
+    assert [fact.key for fact in reopened.facts(scope=SCOPE_GAME)] == [
+        f"{OWNERSHIP_KEY}:the-four-minions"
+    ]
+    reopened.close()
+
+
 def test_the_game_cap_drops_the_weakest_facts_first(tmp_path) -> None:
     config = make_config(tmp_path)
     config.set("coach.learning.game_fact_cap", 3)

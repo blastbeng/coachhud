@@ -109,7 +109,9 @@ where input is allowed:
    similarity too. With memory off the fact is still stored and the app says so.
 4. **What the coach learned**, under the Learning switches on the Coaching screen, lists every fact
    with its source and its age: edit the value, forget one fact, forget this session, forget this
-   game, export or import JSON.
+   game, export or import JSON. Selecting a session fact enables **Remember for this game**, which
+   promotes it into this game's scope so it survives the sitting; a game fact is never promoted to
+   `global` automatically.
 5. `coachhud --learned` prints the same list, with its scope, source and age.
 
 Correcting costs a sentence and never a pause: the coach keeps reading the screen while you type,

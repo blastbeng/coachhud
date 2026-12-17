@@ -136,6 +136,8 @@
   "coach.learning.no_selection": "Selecciona primero un hecho.",
   "coach.learning.panel_hint": "Cada hecho que el coach lleva sobre este juego y esta sesión, con su fuente y su edad. Edita uno, olvida uno u olvida todo un ámbito: el siguiente prompt lee lo que queda.",
   "coach.learning.panel_title": "Lo que el coach ha aprendido",
+  "coach.learning.promoted": "Recordado para este juego: {key} = {value}.",
+  "coach.learning.remember_game": "Recordar para este juego",
   "coach.learning.save": "Guardar el nuevo valor",
   "coach.learning.saved": "Actualizado: {key} = {value}.",
   "coach.learning.scope_all": "Ambos ámbitos",

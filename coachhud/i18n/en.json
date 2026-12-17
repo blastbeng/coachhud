@@ -136,6 +136,8 @@
   "coach.learning.no_selection": "Select a fact first.",
   "coach.learning.panel_hint": "Every fact the coach carries about this game and this sitting, with its source and its age. Edit one, forget one, or forget a whole scope: the next prompt reads what is left.",
   "coach.learning.panel_title": "What the coach learned",
+  "coach.learning.promoted": "Remembered for this game: {key} = {value}.",
+  "coach.learning.remember_game": "Remember for this game",
   "coach.learning.save": "Save the new value",
   "coach.learning.saved": "Updated: {key} = {value}.",
   "coach.learning.scope_all": "Both scopes",

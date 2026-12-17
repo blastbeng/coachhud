@@ -595,6 +595,14 @@
         <translation>Чему научился тренер</translation>
     </message>
     <message>
+        <source>coach.learning.promoted</source>
+        <translation>Запомнено для этой игры: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.remember_game</source>
+        <translation>Запомнить для этой игры</translation>
+    </message>
+    <message>
         <source>coach.learning.save</source>
         <translation>Сохранить новое значение</translation>
     </message>

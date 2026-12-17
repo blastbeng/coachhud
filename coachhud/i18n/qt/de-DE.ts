@@ -555,6 +555,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Was der Coach gelernt hat</translation>
     </message>
     <message>
+        <source>coach.learning.promoted</source>
+        <translation>Für dieses Spiel gemerkt: {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.remember_game</source>
+        <translation>Für dieses Spiel merken</translation>
+    </message>
+    <message>
         <source>coach.learning.save</source>
         <translation>Neuen Wert speichern</translation>
     </message>

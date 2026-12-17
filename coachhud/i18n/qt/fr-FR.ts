@@ -555,6 +555,14 @@
         <translation>Ce que le coach a appris</translation>
     </message>
     <message>
+        <source>coach.learning.promoted</source>
+        <translation>Mémorisé pour ce jeu : {key} = {value}.</translation>
+    </message>
+    <message>
+        <source>coach.learning.remember_game</source>
+        <translation>Mémoriser pour ce jeu</translation>
+    </message>
+    <message>
         <source>coach.learning.save</source>
         <translation>Enregistrer la nouvelle valeur</translation>
     </message>

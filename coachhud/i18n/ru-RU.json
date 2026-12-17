@@ -146,6 +146,8 @@
   "coach.learning.no_selection": "Сначала выберите факт.",
   "coach.learning.panel_hint": "Каждый факт, который тренер несёт об этой игре и этом сеансе, с источником и возрастом. Измените один, забудьте один или забудьте всю область: следующий промпт прочитает то, что осталось.",
   "coach.learning.panel_title": "Чему научился тренер",
+  "coach.learning.promoted": "Запомнено для этой игры: {key} = {value}.",
+  "coach.learning.remember_game": "Запомнить для этой игры",
   "coach.learning.save": "Сохранить новое значение",
   "coach.learning.saved": "Обновлено: {key} = {value}.",
   "coach.learning.scope_all": "Обе области",

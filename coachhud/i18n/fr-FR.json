@@ -136,6 +136,8 @@
   "coach.learning.no_selection": "Sélectionnez d'abord un fait.",
   "coach.learning.panel_hint": "Chaque fait que le coach porte sur ce jeu et cette session, avec sa source et son âge. Modifiez-en un, oubliez-en un, ou oubliez tout un périmètre : le prochain prompt lit ce qui reste.",
   "coach.learning.panel_title": "Ce que le coach a appris",
+  "coach.learning.promoted": "Mémorisé pour ce jeu : {key} = {value}.",
+  "coach.learning.remember_game": "Mémoriser pour ce jeu",
   "coach.learning.save": "Enregistrer la nouvelle valeur",
   "coach.learning.saved": "Mis à jour : {key} = {value}.",
   "coach.learning.scope_all": "Les deux périmètres",

@@ -733,6 +733,15 @@
     - tests/test_learning.py::test_the_cli_lists_what_the_coach_learned
     - scripts/qa-walk.py#shell.learning
 
+- id: learning.promotion
+  name: Remember for this game turns a session fact into a game fact and never into global
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_learning.py::test_promoting_a_session_fact_keeps_it_for_the_game_and_never_globally
+    - tests/test_ui_learned.py::test_remember_for_this_game_promotes_a_session_fact
+    - tests/test_ui_learned.py::test_a_game_fact_offers_no_further_promotion
+
 - id: triggers.hotkey_and_continuous
   name: The coach runs by default, the accelerator is optional, and one switch silences both
   milestone: M7

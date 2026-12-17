@@ -136,6 +136,8 @@
   "coach.learning.no_selection": "Seleziona prima un fatto.",
   "coach.learning.panel_hint": "Ogni fatto che il coach porta con sé su questo gioco e su questa sessione, con la fonte e l'età. Modificane uno, dimenticane uno, o dimentica un intero ambito: il prossimo prompt legge quello che resta.",
   "coach.learning.panel_title": "Cosa ha imparato il coach",
+  "coach.learning.promoted": "Ricordato per questo gioco: {key} = {value}.",
+  "coach.learning.remember_game": "Ricorda per questo gioco",
   "coach.learning.save": "Salva il nuovo valore",
   "coach.learning.saved": "Aggiornato: {key} = {value}.",
   "coach.learning.scope_all": "Entrambi gli ambiti",
