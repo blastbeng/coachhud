@@ -335,12 +335,25 @@ def _check_delivery(config: Config) -> Result:
     return Result(PASS, "delivery", detail)
 
 
+def _off_reason(config: Config, key: str) -> str:
+    """Say who switched a tool off: safe mode, or the file itself.
+
+    ``--doctor`` is handed the *effective* configuration, so under safe mode a tool the
+    file still enables arrives here already off. Saying "disabled in the config
+    (search.enabled = false)" about a key that says ``true`` is the same lie the coach
+    line used to tell, and safe mode is only named when it is the reason in force.
+    """
+    if config.get("app.safe_mode"):
+        return "disabled (safe mode forces it off)"
+    return f"disabled in the config ({key} = false)"
+
+
 def _check_search(config: Config) -> Result:
     from coachhud.pipeline.availability import search_state
     from coachhud.search import SearchService, search_enabled
 
     if not search_enabled(config):
-        return Result(SKIP, "search", "disabled in the config (search.enabled = false)")
+        return Result(SKIP, "search", _off_reason(config, "search.enabled"))
 
     service = SearchService(config)
     usable = [slot.name for slot in service.slots if slot.usable]
@@ -375,7 +388,7 @@ def _check_search_live(config: Config) -> Result:
     from coachhud.search import SearchError, SearchService, search_enabled
 
     if not search_enabled(config):
-        return Result(SKIP, "search live", "disabled in the config")
+        return Result(SKIP, "search live", _off_reason(config, "search.enabled"))
     service = SearchService(config)
     if not any(slot.usable for slot in service.slots):
         return Result(SKIP, "search live", "no provider is configured; exit 0")
@@ -396,7 +409,7 @@ def _check_memory(config: Config) -> Result:
     from coachhud.security.redaction import redact
 
     if not memory_enabled(config):
-        return Result(SKIP, "memory", "disabled in the config (memory.enabled = false)")
+        return Result(SKIP, "memory", _off_reason(config, "memory.enabled"))
 
     try:
         embedder = build_embedder(config)
@@ -499,7 +512,7 @@ def _check_memory_live(config: Config) -> Result:
     from coachhud.memory import MemoryError, MemoryStore, memory_enabled
 
     if not memory_enabled(config):
-        return Result(SKIP, "memory live", "disabled in the config")
+        return Result(SKIP, "memory live", _off_reason(config, "memory.enabled"))
     started = time.monotonic()
     probe = f"coachhud memory probe {int(time.time())}"
     try:

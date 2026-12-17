@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--doctor` said search and memory were "disabled in the config" when safe mode had done it.**
+  The doctor is handed the *effective* tree, so a tool the file still enables arrives already off,
+  and the line blamed a key that reads `true`. Both lines (and their `--live` variants) now name the
+  reason in force — `disabled (safe mode forces it off)` — through one helper the coach and MCP lines
+  already follow, so the file's own switch is only quoted when it really is the one. Proved by
+  `tests/test_doctor.py::test_the_tool_lines_name_safe_mode_instead_of_a_key_that_still_says_true`.
+
 - **`--doctor` blamed the player for a coach that safe mode had paused.** With `app.safe_mode` on,
   `effective()` forces `coach.enabled` off, so the CLI printed
   `continuous: off (switched off by the player)` while the window said `Paused: safe-mode`: two

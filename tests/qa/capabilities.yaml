@@ -237,6 +237,7 @@
   tests:
     - tests/test_tool_state.py::test_search_enabled_without_a_provider_needs_setup
     - tests/test_ui_main.py::test_a_badge_says_needs_setup_when_the_tool_has_no_backend
+    - tests/test_doctor.py::test_the_tool_lines_name_safe_mode_instead_of_a_key_that_still_says_true
 
 - id: memory.autocapture_and_browser
   name: The answer is recorded and the browser lists it

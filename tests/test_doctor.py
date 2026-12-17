@@ -381,6 +381,39 @@ def test_the_coach_line_says_safe_mode_paused_it_instead_of_blaming_the_player()
     )
 
 
+def test_the_tool_lines_name_safe_mode_instead_of_a_key_that_still_says_true() -> None:
+    """Safe mode switches search and memory off inside ``effective()``; the file did not.
+
+    The doctor is handed the effective tree, so the old sentence blamed a key the user had
+    left at ``true``. The reason in force is the one printed, and only when it is in force.
+    """
+    config = Config.defaults()
+    _, output = _lines(config)
+    assert "safe mode" not in next(item for item in output if item.startswith("WARN search:"))
+    assert "safe mode" not in next(item for item in output if item.startswith("PASS memory:"))
+
+    config.set("app.safe_mode", True)
+    _, safe = _lines(config)
+    assert next(item for item in safe if item.startswith("SKIP search:")) == (
+        "SKIP search: disabled (safe mode forces it off)"
+    )
+    assert next(item for item in safe if item.startswith("SKIP memory:")) == (
+        "SKIP memory: disabled (safe mode forces it off)"
+    )
+
+    # A tool the file really disabled keeps the key in the reason: nothing forced it.
+    plain = Config.defaults()
+    plain.set("search.enabled", False)
+    plain.set("memory.enabled", False)
+    _, plain_output = _lines(plain)
+    assert next(item for item in plain_output if item.startswith("SKIP search:")) == (
+        "SKIP search: disabled in the config (search.enabled = false)"
+    )
+    assert next(item for item in plain_output if item.startswith("SKIP memory:")) == (
+        "SKIP memory: disabled in the config (memory.enabled = false)"
+    )
+
+
 def test_the_mcp_line_names_safe_mode_only_when_it_is_the_reason() -> None:
     _, output = _lines(Config.defaults())
     line = next(line for line in output if line.startswith("SKIP mcp:"))
