@@ -23,7 +23,7 @@ from coachhud.config import Config
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.providers.keys import env_names, key_source, store_api_key
-from coachhud.ui.form import SettingsForm, show_url
+from coachhud.ui.form import SettingsForm, show_from_start
 from coachhud.ui.provider_info import (
     VISION_BLOCKED_KEY,
     connection_label,
@@ -329,7 +329,7 @@ class ProviderSettings(QWidget):
         self.notes.setVisible(bool(spec.notes))
 
         self.endpoint.blockSignals(True)
-        show_url(self.endpoint, endpoint_of(self.config, spec))
+        show_from_start(self.endpoint, endpoint_of(self.config, spec))
         self.endpoint.blockSignals(False)
 
         self.model.blockSignals(True)
@@ -469,7 +469,7 @@ class ProviderSettings(QWidget):
     def _on_reset_endpoint(self) -> None:
         spec = self.spec()
         if spec is not None:
-            show_url(self.endpoint, spec.base_url.rstrip("/"))
+            show_from_start(self.endpoint, spec.base_url.rstrip("/"))
         self._validate()
         self.changed.emit()
 

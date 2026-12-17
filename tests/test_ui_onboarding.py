@@ -707,3 +707,17 @@ def test_switching_search_off_on_the_tools_step_says_off(app, tmp_path) -> None:
 
     wizard.search.setChecked(True)
     assert wizard.search_state.text().startswith("On —")
+
+
+def test_a_configured_searxng_url_is_read_from_its_start(app, tmp_path) -> None:
+    """A second run shows the instance the user already configured, from its beginning."""
+    from coachhud.config import SCHEMA_VERSION
+
+    url = "https://searx.example.com/search/v1/instance"
+    (tmp_path / "config.toml").write_text(
+        f'schema_version = {SCHEMA_VERSION}\n[search]\nsearxng_url = "{url}"\n',
+        encoding="utf-8",
+    )
+    wizard, _config = make_wizard(tmp_path)
+    assert wizard.search_url.text() == url
+    assert wizard.search_url.cursorPosition() == 0

@@ -299,3 +299,11 @@ def test_a_long_chroma_url_is_read_from_its_start(app, tmp_path) -> None:
     )
     assert panel.chroma_url.text().startswith("https://chroma.example.com")
     assert panel.chroma_url.cursorPosition() == 0
+
+
+def test_a_long_database_path_is_read_from_its_start(app, tmp_path) -> None:
+    """The box shows the beginning of the file it opens, not the tail past a wide path."""
+    deep = tmp_path / ("long-folder-" + "x" * 40) / "share" / "coachhud" / "memory.db"
+    panel = memory_settings.MemorySettings(make_config(tmp_path, db_path=str(deep)))
+    assert panel.db_path.text() == str(deep)
+    assert panel.db_path.cursorPosition() == 0

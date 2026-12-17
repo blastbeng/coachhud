@@ -18,7 +18,7 @@ from coachhud.config import Config, memory_db_path
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryError, MemoryStore
-from coachhud.ui.form import show_url
+from coachhud.ui.form import show_from_start
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -283,7 +283,7 @@ class MemorySettings(QWidget):
         """Show the file the store opens, and the folder it follows when none is set."""
         configured = str(config.get("memory.db_path", "") or "").strip()
         database = Path(configured).expanduser() if configured else memory_db_path()
-        self.db_path.setText(str(database))
+        show_from_start(self.db_path, str(database))
         self.db_path.setToolTip(str(database))
         self.db_path_hint.setText(
             self.translator.text("memory.db_path_hint", path=str(memory_db_path()))
@@ -294,7 +294,7 @@ class MemorySettings(QWidget):
         self.config = config
         self.enabled.setChecked(bool(config.get("memory.enabled", False)))
         self.backend.setCurrentText(str(config.get("memory.backend", "sqlite") or "sqlite"))
-        show_url(self.chroma_url, str(config.get("memory.chroma_url", "") or ""))
+        show_from_start(self.chroma_url, str(config.get("memory.chroma_url", "") or ""))
         env_name = str(config.get("memory.chroma_url_env", "COACH_CHROMA_URL") or "")
         self.env_hint.setText(self.translator.text("memory.env_hint", variable=env_name))
         self._show_db_path(config)

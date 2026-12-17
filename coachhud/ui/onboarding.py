@@ -32,7 +32,7 @@ from coachhud.memory import memory_enabled
 from coachhud.pipeline.availability import search_state
 from coachhud.providers.keys import store_api_key
 from coachhud.search import build_providers, search_enabled
-from coachhud.ui.form import ChannelList, key_bounds
+from coachhud.ui.form import ChannelList, key_bounds, show_from_start
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, QThread, Signal
@@ -690,7 +690,7 @@ class OnboardingWizard(QDialog):
         self.search_url.setPlaceholderText(text("search.url_placeholder"))
         self.search_url.setClearButtonEnabled(True)
         self.search_url.setAccessibleName(text("search.url"))
-        self.search_url.setText(str(effective.get("search.searxng_url", "") or ""))
+        show_from_start(self.search_url, str(effective.get("search.searxng_url", "") or ""))
         self.search_url.textChanged.connect(lambda _value: self.refresh_search_state())
         self.search_test = QPushButton(text("search.test"), self.search_setup)
         self.search_test.setObjectName("onboardingSearchTest")

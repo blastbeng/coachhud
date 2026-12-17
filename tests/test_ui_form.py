@@ -336,14 +336,14 @@ def test_the_theme_picker_writes_the_chosen_id_and_can_clear_it(app, tmp_path) -
 
 
 def test_a_url_box_is_left_read_from_its_start(app) -> None:
-    """``show_url`` fills the box and scrolls it to the beginning of the address.
+    """``show_from_start`` fills the box and scrolls it to the beginning of the value.
 
     ``QLineEdit.setText`` leaves the caret at the end, so a URL wider than the field paints
     its tail: the right characters, read as a broken address.
     """
-    from coachhud.ui.form import show_url
+    from coachhud.ui.form import show_from_start
 
     field = QLineEdit()
-    show_url(field, "https://api.openai.com/v1")
+    show_from_start(field, "https://api.openai.com/v1")
     assert field.text() == "https://api.openai.com/v1"
     assert field.cursorPosition() == 0

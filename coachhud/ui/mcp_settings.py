@@ -31,7 +31,7 @@ from coachhud.mcpclient import (
     validate_servers,
 )
 from coachhud.security.policy import denied_reason
-from coachhud.ui.form import show_url
+from coachhud.ui.form import show_from_start
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Signal
@@ -617,7 +617,7 @@ class MCPSettings(QWidget):
         self.command.setText(str(server.get("command", "")))
         self.args.setText(", ".join(str(item) for item in server.get("args", []) or []))
         self.cwd.setText(str(server.get("cwd", "")))
-        show_url(self.url, str(server.get("url", "")))
+        show_from_start(self.url, str(server.get("url", "")))
         self.headers.setText(_pairs_text(server.get("headers")))
         self.env.setText(_pairs_text(server.get("env")))
         self.enable_server.setChecked(bool(server.get("enabled", False)))

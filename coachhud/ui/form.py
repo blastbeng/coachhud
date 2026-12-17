@@ -43,13 +43,14 @@ FLOAT_LIMIT = 1_000_000.0
 TEXT_KINDS = ("str", "regex", "hotkey")
 
 
-def show_url(field: QLineEdit, text: str) -> None:
-    """Fill a URL box and leave it scrolled to its start.
+def show_from_start(field: QLineEdit, text: str) -> None:
+    """Fill a box that is narrower than its content and leave it reading from the start.
 
-    ``QLineEdit.setText`` leaves the caret at the end, so an address wider than the box
-    painted its tail — ``s://api.openai.com/v1`` — the right characters read as a broken
-    URL. Every endpoint, gateway and portal URL in the settings goes through here, so the
-    convention lives in one place instead of four.
+    ``QLineEdit.setText`` leaves the caret at the end, so an address or a path wider than its
+    field painted its tail — ``s://api.openai.com/v1`` for an endpoint,
+    ``achud/memory.db`` for a database — the right characters, read as a broken value. Every
+    endpoint, gateway, portal URL and absolute path in the windows goes through here, so the
+    convention lives in one place instead of seven.
     """
     field.setText(text)
     field.setCursorPosition(0)
@@ -391,5 +392,5 @@ __all__ = [
     "fields_for",
     "key_bounds",
     "label_for",
-    "show_url",
+    "show_from_start",
 ]
