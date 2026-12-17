@@ -231,8 +231,11 @@ class SystemSpeaker:
     def _command(self, text: str) -> tuple[list[str], str | None]:
         """Return the command and the text to feed on stdin, if any."""
         if self.platform == "win32":
+            # PowerShell does not load the System.Speech assembly on its own: without
+            # this line New-Object fails with TypeNotFound and the voice never speaks.
             script = (
                 "$ErrorActionPreference='Stop';"
+                "Add-Type -AssemblyName System.Speech;"
                 "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
                 + self._select_voice()
                 + f"$s.Rate={_sapi_rate(self.rate)};"

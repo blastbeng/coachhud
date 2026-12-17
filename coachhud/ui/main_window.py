@@ -354,8 +354,13 @@ class MainWindow(QWidget):
     def _build_topbar(self) -> QWidget:
         bar = QFrame(self)
         bar.setObjectName("topbar")
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(20, 12, 20, 12)
+        # Two rows: the brand and the window buttons on top, the state badges below.
+        # One row squeezed every badge below its text as soon as the window reached
+        # its minimum width.
+        stack = QVBoxLayout(bar)
+        stack.setContentsMargins(20, 10, 20, 10)
+        stack.setSpacing(6)
+        layout = QHBoxLayout()
         layout.setSpacing(14)
 
         self.brand_mark = QLabel(self.translator.text("app.mark"), bar)
@@ -405,11 +410,13 @@ class MainWindow(QWidget):
 
         layout.addWidget(self.brand_mark)
         layout.addLayout(titles)
-        layout.addSpacing(10)
-        layout.addLayout(badges, 1)
+        layout.addStretch(1)
         layout.addWidget(self.settings_button)
         layout.addWidget(self.history_button)
         layout.addWidget(self.log_button)
+        badges.addStretch(1)
+        stack.addLayout(layout)
+        stack.addLayout(badges)
         return bar
 
     # --------------------------------------------------------------------- body
@@ -665,6 +672,8 @@ class MainWindow(QWidget):
         correction_row.setSpacing(8)
         correction_row.addWidget(self.correction_label)
         correction_row.addWidget(self.correction_subject, 1)
+        correction_actions = QHBoxLayout()
+        correction_actions.setSpacing(8)
         for ownership, key in (
             ("mine", "history.correct_mine"),
             ("enemy", "history.correct_enemy"),
@@ -678,7 +687,8 @@ class MainWindow(QWidget):
                 lambda _checked=False, label=ownership: self.correct_last_advice(label)
             )
             self.correction_buttons[ownership] = button
-            correction_row.addWidget(button)
+            correction_actions.addWidget(button)
+        correction_actions.addStretch(1)
 
         self.correction_status = QLabel(composer)
         self.correction_status.setObjectName("correctionStatus")
@@ -691,6 +701,7 @@ class MainWindow(QWidget):
         composer_body.addLayout(row)
         composer_body.addLayout(toggles)
         composer_body.addLayout(correction_row)
+        composer_body.addLayout(correction_actions)
         composer_body.addWidget(self.correction_status)
 
         layout.addWidget(answer_card, 1)

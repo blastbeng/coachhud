@@ -50,6 +50,10 @@ def test_the_windows_voice_uses_the_speech_synthesizer() -> None:
 
     command, stdin_text, _ = launcher.calls[0]
     script = " ".join(command)
+    # Windows PowerShell does not load System.Speech by default: the synthesized
+    # command must load it before New-Object, or the voice fails with TypeNotFound.
+    assert "Add-Type -AssemblyName System.Speech" in script
+    assert script.index("Add-Type -AssemblyName System.Speech") < script.index("SpeechSynthesizer")
     assert "SpeechSynthesizer" in script
     assert ".Rate=5" in script
     assert ".Volume=50" in script

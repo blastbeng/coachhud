@@ -165,6 +165,46 @@ def test_the_dialog_fits_a_laptop_screen_in_any_shipped_language(windows) -> Non
         assert minimum <= MAX_WIDTH, f"{locale}: {minimum}px exceeds the declared cap"
 
 
+def test_the_main_window_is_not_squeezed_at_its_minimum_size(windows) -> None:
+    """The first screen clips nothing when shrunk to its minimum, in every shipped locale.
+
+    The top bar squeezed every state badge below its text at 980x620, and the correction
+    row clipped its caption and the wider buttons. The badges now sit on their own row and
+    the correction buttons wrap to a second line.
+    """
+    problems: list[str] = []
+    for locale, window in windows.items():
+        window.show()
+        window.resize(window.minimumSize())
+        QApplication.processEvents()
+        for kind in TEXT_CONTROLS:
+            for widget in window.findChildren(kind):
+                if not widget.isVisible() or not widget.text():
+                    continue
+                if isinstance(widget, QLabel) and widget.wordWrap():
+                    continue
+                needed = widget.sizeHint().width()
+                if widget.width() + 1 < needed:
+                    problems.append(
+                        f"{locale}: {type(widget).__name__} {widget.text()[:40]!r}: "
+                        f"{widget.width()}px for {needed}px of text"
+                    )
+    for window in windows.values():
+        window.resize(1260, 860)
+        QApplication.processEvents()
+    assert not problems, (
+        "main-window controls narrower than their text at the minimum size:\n" + "\n".join(problems)
+    )
+
+
+def test_the_main_window_minimum_fits_a_laptop_screen(windows) -> None:
+    """A minimum wider than a 1024-wide screen cannot be shown on a laptop."""
+    for locale, window in windows.items():
+        assert window.minimumWidth() <= LAPTOP_WIDTH, (
+            f"{locale}: main window minimum width {window.minimumWidth()}px"
+        )
+
+
 def test_a_control_below_its_text_is_reported(windows) -> None:
     """The gate really fails: squeeze a caption and it is named, not overlooked."""
     window = windows["en"]
