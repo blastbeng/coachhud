@@ -219,6 +219,33 @@ Two rules make the round readable instead of ambiguous:
 refused locally with exit 1 before anything is uploaded. A routine render never pays for the walk:
 without the flag the payload does not mention `qa-walk.py` at all.
 
+## The manual pass rides in the same round
+
+The pixels and the widgets can both be green while the things a runner structurally cannot see are
+still broken: real DPI scaling, an overlay over a real window, audible speech, a screen reader, the
+compositor's own minimum size. `scripts/manual-pass.py` is the driver for those entries of
+`tests/qa/manual.yaml`, and `scripts/visual-remote-win.sh --manual` schedules it in the same
+interactive task as the renderer and the walk:
+
+```console
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> --manual
+```
+
+Inside the logged-in session it builds the real widgets on the real display and writes one JSON
+record plus the evidence images, the Notepad window grab, the WAV files it synthesizes and the UI
+Automation tree dump into `<BUILD_DIR>\manual-remote`. Each item is `pass`, `fail` or `pending` with
+a reason from the shared vocabulary — `portal consent` and `real gameplay cadence` are `other-os:
+down` or `no game available` on a host that cannot check them — and the round exits `0` when no
+item failed, `1` when one did, `3` when there is no real display or no Qt runtime.
+
+The overlay check raises its synthetic Notepad target topmost without activating it, shows the
+panel and asserts that the foreground window did not change, measures contrast over a bright scene,
+flicker and the panel's click-through style, then closes the window and restores the desktop. The
+driver needs the checkout (a packaged build ships no `scripts/` tree), so `--manual --binary` is
+refused locally like `--walk --binary`. Its artifacts travel back into
+`artifacts/manual/remote-<os>-<timestamp>/`; a failing manual item fails the round with
+`manual FAILED (exit N)` and the log is pulled back as evidence.
+
 ## Exit codes and PENDING reasons
 
 Both scripts follow the project convention: `0` PASS, `3` PENDING, `1` a setup error.

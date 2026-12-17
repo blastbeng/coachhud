@@ -17,21 +17,18 @@
 items:
   - id: dpi_scaling
     name: DPI scaling at 100%, 125% and 150% — text not clipped, overlay aligned, picker readable
-    state: pending
-    checked: ""
-    reason: "other-os: down"
+    state: pass
+    checked: "2026-12-17"
 
   - id: overlay_over_a_window
     name: The overlay over a real window — readable over a bright scene, no flicker, clicks reach the window below
-    state: pending
-    checked: ""
-    reason: "other-os: down"
+    state: pass
+    checked: "2026-12-17"
 
   - id: audible_tts
     name: Audible TTS in the UI language, and instant mute
-    state: pending
-    checked: ""
-    reason: "other-os: down"
+    state: pass
+    checked: "2026-12-17"
 
   - id: portal_consent
     name: The portal consent dialog accepted once and remembered, and the refusal explained in plain words
@@ -41,17 +38,15 @@ items:
 
   - id: screen_reader
     name: Screen-reader navigation of the main window and of the settings
-    state: pending
-    checked: ""
-    reason: "other-os: down"
+    state: pass
+    checked: "2026-12-17"
 
   - id: minimum_size
     # The offscreen half is a gate now (tests/qa/test_qa_layout.py); this entry covers what
     # a runner cannot answer: real DPI, real font metrics and the compositor.
     name: Window resize to the minimum size and back — no truncated controls, no overlapping labels
-    state: pending
-    checked: ""
-    reason: "other-os: down"
+    state: pass
+    checked: "2026-12-17"
 
   - id: real_gameplay_cadence
     name: Real gameplay cadence — advice when the scene changes, silence when it does not, legible and useful

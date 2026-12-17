@@ -215,6 +215,33 @@ Due regole rendono il giro leggibile invece che ambiguo:
 `--walk --binary` viene rifiutato in locale con exit 1 prima di caricare qualsiasi cosa. Un render
 di routine non paga mai la walk: senza il flag il payload non nomina affatto `qa-walk.py`.
 
+## Il passaggio manuale viaggia nello stesso giro
+
+I pixel e i widget possono essere entrambi verdi mentre le cose che un runner strutturalmente non
+può vedere sono ancora rotte: il DPI reale, un overlay sopra una finestra vera, la voce, uno screen
+reader, la dimensione minima del compositor. `scripts/manual-pass.py` è il driver di quelle voci di
+`tests/qa/manual.yaml`, e `scripts/visual-remote-win.sh --manual` lo pianifica nello stesso task
+interattivo del renderer e della walk:
+
+```console
+$ scripts/visual-remote-win.sh --host <user>@<windows-host> --manual
+```
+
+Nella sessione connessa costruisce i widget veri sul display vero e scrive un record JSON più le
+immagini di prova, lo scatto della finestra Notepad, i file WAV sintetizzati e il dump dell'albero
+UI Automation in `<BUILD_DIR>\manual-remote`. Ogni voce è `pass`, `fail` o `pending` con un motivo
+dal vocabolario condiviso — `portal consent` e `real gameplay cadence` sono `other-os: down` o
+`no game available` su un host che non può verificarli — e il giro esce `0` quando nessuna voce è
+fallita, `1` quando una fallisce, `3` quando non c'è display reale o runtime Qt.
+
+Il controllo dell'overlay porta in cima il bersaglio Notepad sintetico senza attivarlo, mostra il
+pannello e verifica che la finestra in primo piano non sia cambiata, misura contrasto sopra una
+scena chiara, sfarfallio e lo stile click-through del pannello, poi chiude la finestra e ripristina
+il desktop. Il driver richiede il checkout (un build impacchettato non porta l'albero `scripts/`),
+quindi `--manual --binary` viene rifiutato in locale come `--walk --binary`. I suoi artefatti
+tornano in `artifacts/manual/remote-<os>-<timestamp>/`; una voce manuale fallita fa fallire il giro
+con `manual FAILED (exit N)` e il log torna come prova.
+
 ## Codici di uscita e motivi PENDING
 
 Entrambi gli script seguono la convenzione del progetto: `0` PASS, `3` PENDING, `1` errore

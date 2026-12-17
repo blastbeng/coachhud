@@ -80,6 +80,12 @@ The session report quotes `manual: <k>/7 pass`. An item that is not `pass` stays
 not `pass`: it is never quietly dropped, and `tests/qa/test_qa_manual.py` fails when a
 pending reason is invented prose instead of one of those four strings.
 
+`scripts/manual-pass.py` gathers the machine-checkable evidence for these items inside the
+logged-in session — `scripts/visual-remote-win.sh --manual` schedules it in the same interactive
+round as the renderer and the walk — and writes `manual-pass.json` plus its images, WAV files and
+UI Automation dump into the pulled-back `artifacts/manual/remote-<os>-<timestamp>/` directory. The
+YAML record is updated from that run, never from memory.
+
 ## The layout gate
 
 `minimum_size` used to be manual in full. The half of it that breaks first does not need a

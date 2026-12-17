@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The manual pass is now driven and evidenced inside the LAN host's interactive session.**
+  `scripts/manual-pass.py`, scheduled by `scripts/visual-remote-win.sh --manual`, builds the real
+  widgets on the real display and writes `manual-pass.json` plus its images, WAV files and UI
+  Automation tree into the pulled-back `artifacts/manual/remote-<os>-<timestamp>/` directory. The
+  Windows round records `dpi_scaling`, `overlay_over_a_window`, `audible_tts`, `screen_reader` and
+  `minimum_size` as `pass`, leaving `portal_consent` pending (`other-os: down`) and
+  `real_gameplay_cadence` pending (`no game available`).
+
+### Fixed
+
+- The Windows system voice loads `System.Speech` explicitly, and the main window no longer clips
+  its controls at the minimum size.
+- The overlay probe raises its synthetic Notepad target topmost with pointer-sized window handles
+  and without taking foreground focus, and the screen-reader probe writes the UI Automation tree to
+  a file instead of a pipe that could deadlock.
+
 ## [1.41.1] - 2026-12-17
 
 ### Fixed

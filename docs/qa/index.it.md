@@ -81,6 +81,12 @@ Il report di sessione cita `manual: <k>/7 pass`. Una voce che non è `pass` rest
 non `pass`: non viene mai tolta in silenzio, e `tests/qa/test_qa_manual.py` fallisce quando un
 motivo pending è prosa inventata invece di una di quelle quattro stringhe.
 
+`scripts/manual-pass.py` raccoglie la prova verificabile a macchina per queste voci dentro la
+sessione connessa — `scripts/visual-remote-win.sh --manual` lo pianifica nello stesso giro
+interattivo di renderer e walk — e scrive `manual-pass.json` più immagini, file WAV e dump UI
+Automation nella cartella riportata `artifacts/manual/remote-<os>-<timestamp>/`. Il record YAML
+viene aggiornato da quella run, mai a memoria.
+
 ## Il gate del layout
 
 `minimum_size` era manuale per intero. La metà che si rompe per prima non richiede un
