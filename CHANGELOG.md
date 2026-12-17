@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The MCP handshake test no longer fails on a cold spawn.** Its session fixture set a
+  five-second budget, which the first subprocess start in a run can exceed because the child
+  pays for an interpreter and the SDK import; the failure came and went with the machine's
+  load. The fixture now allows thirty seconds, the same reasoning the walkthrough applies to its
+  tool step, while the timeout path keeps its own deliberate one-second budget
+  (`tests/test_mcp.py`).
 - **The answer history is redacted before it reaches the disk.** The request log, the MCP
   call log, the memory notes and the learned facts all passed through the runtime redaction;
   the history did not, so an answer that quoted a key, an e-mail address, a private address or

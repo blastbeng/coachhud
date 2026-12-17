@@ -591,7 +591,12 @@ def test_an_unknown_server_is_named_in_the_error(logs: MCPCallLog) -> None:
 
 @pytest.fixture()
 def session(tmp_path: Path) -> ServerSession:
-    spec = load_servers([server_table(timeout_s=5)])[0]
+    # The first spawn in a run pays for a cold interpreter plus the SDK import, which is
+    # seconds on a loaded host (the walkthrough budgets the same step at a minute, with the
+    # same reason). A tight per-call timeout belongs to the timeout test below, which builds
+    # its own one-second spec; here the budget has to be wide enough that only a broken
+    # handshake can fail it.
+    spec = load_servers([server_table(timeout_s=30)])[0]
     running = ServerSession(spec, stderr_path=tmp_path / "fake.log")
     yield running
     running.stop()
