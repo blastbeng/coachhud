@@ -74,7 +74,8 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 ## Come nasce una release
 
 1. `scripts/release-check.py` dice se una release è dovuta: l'ultimo tag, i commit da allora e la
-   versione calcolata dalla regola (`feat:` alza la minor, il resto la patch, un `!` la major).
+   versione calcolata dalla regola (`feat:` alza la minor, il resto la patch; prima della 1.0.0
+   anche un `!` resta nella serie `0.x.y`, e la 1.0.0 si taglia solo con `--finalize 1.0.0`).
    Esce `0` dovuta, `3` non dovuta e `1` in errore, e non fa mai parte di `make check`.
 2. `scripts/bump.py X.Y.Z` aggiorna `pyproject.toml`, `coachhud/__init__.py`, sposta il corpo di
    `Unreleased` in una sezione datata del CHANGELOG e aggiunge la riga a questa pagina e a
@@ -93,7 +94,9 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
    quello stato: una release senza descrizione non si può taggare.
 5. Si committa `chore(release): vX.Y.Z` e si creano e pushano il tag `vX.Y.Z`.
 6. Il tag avvia il workflow Build. Un passo di preflight controlla prima `gh release view "vX.Y.Z"`:
-   una release già esistente viene saltata, così rieseguire il workflow non duplica gli asset.
+   una release pubblicata che porta già tutti e tre gli asset viene saltata, così rieseguire il
+   workflow non duplica gli asset; un tag o una bozza a cui manca un asset è una pubblicazione
+   fallita e viene ricostruita.
 7. Dopo la pubblicazione il workflow Docs viene invocato di nuovo, così la cronologia delle release
    sul sito corrisponde al repository.
 8. Una release vecchia la cui pagina è ancora un link di confronto si ripara dalla stessa fonte:

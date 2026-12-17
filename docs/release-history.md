@@ -74,8 +74,9 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 ## How a release is cut
 
 1. `scripts/release-check.py` says whether a release is due: the last tag, the commits since it
-   and the version the rule computes (`feat:` bumps the minor, anything else the patch, a `!` the
-   major). It exits `0` due, `3` not due and `1` on error, and it is never part of `make check`.
+   and the version the rule computes (`feat:` bumps the minor, anything else the patch; before
+   1.0.0 even a `!` stays in `0.x.y`, and 1.0.0 is cut only with `--finalize 1.0.0`). It exits `0`
+   due, `3` not due and `1` on error, and it is never part of `make check`.
 2. `scripts/bump.py X.Y.Z` updates `pyproject.toml`, `coachhud/__init__.py`, moves the
    `Unreleased` body into a dated CHANGELOG section and adds the row to this page and to
    `release-history.it.md`.
@@ -93,7 +94,8 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
    description cannot be tagged.
 5. `chore(release): vX.Y.Z` is committed and `vX.Y.Z` is tagged and pushed.
 6. The tag runs the Build workflow. A preflight step checks `gh release view "vX.Y.Z"` first: a
-   release that already exists is skipped, so re-running the workflow never duplicates assets.
+   published release that already carries all three assets is skipped, so re-running the workflow
+   never duplicates assets; a tag or draft missing an asset is a failed publish and is rebuilt.
 7. The Docs workflow is invoked again after publishing, so the release history on the site matches
    the repository.
 8. An older release whose page is still a compare link is repaired from the same source:

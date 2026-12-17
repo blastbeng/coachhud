@@ -5,8 +5,8 @@ The rule is deterministic and offline: a release is DUE when at least one commit
 since the newest ``vX.Y.Z`` tag is ``feat:``, ``fix:`` or ``perf:``. Before 1.0.0
 the version is computed, never chosen: any ``feat:`` bumps the minor, anything else
 bumps the patch; even a ``!`` breaking marker stays in 0.x.y. ``--finalize X.Y.Z``
-is the one explicit exception — it is how 1.0.0 is cut — and refuses to run when
-the tag and pyproject disagree with it. A last tag more than 40 commits or more
+is the one explicit exception — it is how 1.0.0 is cut — and must be newer than
+the last tag. A last tag more than 40 commits or more
 than 14 days behind while commits keep landing is a STALE pipeline and an error.
 
 This script is not part of ``make check``: it answers one question, on demand, and
