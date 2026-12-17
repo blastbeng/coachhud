@@ -1661,8 +1661,30 @@ def _refuse_removed_flags(argv: list[str]) -> int | None:
     return None
 
 
+def _write_utf8_streams() -> None:
+    """Reconfigure a redirected stdout/stderr to UTF-8 so symbols never crash the CLI.
+
+    On Windows a pipe inherits the legacy code page (cp1252), and ``--doctor`` prints
+    arrows and dashes: one unencodable character used to abort the whole report with a
+    UnicodeEncodeError. An interactive console already reports utf-8 through the console
+    API, so this only touches streams whose encoding is narrower than what we print.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = getattr(stream, "encoding", None)
+        if not encoding or encoding.lower().replace("_", "-") == "utf-8":
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
+    _write_utf8_streams()
     parser = build_parser()
     argv = list(sys.argv[1:] if argv is None else argv)
     refusal = _refuse_removed_flags(argv)

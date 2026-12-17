@@ -1346,3 +1346,36 @@ def test_the_mcp_word_form_reaches_the_action_with_its_server(
     assert code == EXIT_OK
     assert seen == [("tools", "local")]
     assert capsys.readouterr().err == ""
+
+
+def test_a_redirected_cp1252_stream_is_switched_to_utf8_before_printing() -> None:
+    """Windows pipes inherit cp1252 and --doctor prints '→'; the CLI must not crash on it."""
+    from coachhud.cli import _write_utf8_streams
+
+    class _Stream:
+        encoding = "cp1252"
+
+        def __init__(self, fail: bool = False) -> None:
+            self.fail = fail
+            self.calls: list[dict[str, str]] = []
+
+        def reconfigure(self, **options: str) -> None:
+            if self.fail:
+                raise ValueError("detached")
+            self.calls.append(options)
+
+    import sys
+
+    narrow = _Stream()
+    already = _Stream()
+    already.encoding = "utf-8"
+    detached = _Stream(fail=True)
+    original_out, original_err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = narrow, detached
+    try:
+        _write_utf8_streams()
+    finally:
+        sys.stdout, sys.stderr = original_out, original_err
+    assert narrow.calls == [{"encoding": "utf-8", "errors": "replace"}]
+    assert not detached.calls
+    assert already.encoding == "utf-8"
