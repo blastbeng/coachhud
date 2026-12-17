@@ -1033,8 +1033,12 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         print(f"models: {status['root']}")
         for item in status["entries"]:
             state = "installed" if item["installed"] else "not installed"
-            vision = "vision" if item["vision"] else "text-only"
-            detail = f"  {item['id']}: {state}, {vision}"
+            detail = f"  {item['id']}: {state}"
+            # Vision is decided by the projector on disk, so an entry that is not
+            # installed has no verdict yet: calling it text-only would claim something
+            # the manager cannot know before the weights are here.
+            if item["installed"]:
+                detail += ", vision" if item["vision"] else ", text-only"
             if item.get("quant"):
                 detail += f", {item['quant']}"
             if item.get("estimate"):

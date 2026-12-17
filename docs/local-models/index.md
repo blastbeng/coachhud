@@ -174,7 +174,16 @@ coachhud --llamacpp models rm qwen2.5-vl-7b-instruct --llamacpp-purge
 
 ```text
 models: /home/<user>/.local/share/coachhud/models
-  ornith-1.5-9b: installed, text-only, Q4_K_M, 5712 MB at 8192 ctx (weights 5100, projector 0, KV 96, buffers 512)
+  ornith-1.5-9b: installed, vision, Q4_K_M, 5926 MB at 8192 ctx (weights 5100, projector 218, KV 96, buffers 512)
+  on disk: ornith-1.5-9b from ornith-ai/Ornith-1.5-9B-GGUF, Q4_K_M, 2 file(s), 5318 MB, vision
+```
+
+`text-only` is printed only for an entry whose projector is really missing from disk: an
+entry that is not installed yet has no verdict, so its line stops at `not installed`
+instead of claiming a capability the manager cannot see. When the only installed entry
+has no projector, the command names the vision models that ship one:
+
+```text
 models: the active entry has no mmproj, so it is text-only. Vision models that ship a projector:
   ggml-org/Qwen2.5-VL-7B-Instruct-GGUF
   ggml-org/gemma-3-4b-it-GGUF

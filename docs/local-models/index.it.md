@@ -179,6 +179,25 @@ coachhud --llamacpp start --llamacpp-id qwen2.5-vl-7b-instruct
 coachhud --llamacpp models rm qwen2.5-vl-7b-instruct --llamacpp-purge
 ```
 
+```text
+models: /home/<user>/.local/share/coachhud/models
+  ornith-1.5-9b: installed, vision, Q4_K_M, 5926 MB at 8192 ctx (weights 5100, projector 218, KV 96, buffers 512)
+  on disk: ornith-1.5-9b from ornith-ai/Ornith-1.5-9B-GGUF, Q4_K_M, 2 file(s), 5318 MB, vision
+```
+
+`text-only` viene stampato solo per una voce il cui proiettore manca davvero su disco:
+una voce non ancora installata non ha un verdetto, quindi la sua riga si ferma a
+`not installed` invece di dichiarare una capacità che il manager non può vedere. Quando
+l'unica voce installata non ha un proiettore, il comando elenca i modelli di visione che
+lo portano:
+
+```text
+models: the active entry has no mmproj, so it is text-only. Vision models that ship a projector:
+  ggml-org/Qwen2.5-VL-7B-Instruct-GGUF
+  ggml-org/gemma-3-4b-it-GGUF
+  ggml-org/SmolVLM2-2.2B-Instruct-GGUF
+```
+
 `add` rifiuta di scaricare senza `--llamacpp-accept-license`: la licenza del modello che
 stai per scaricare fa parte della decisione, non è una casella che nessuno legge.
 

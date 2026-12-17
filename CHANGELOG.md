@@ -41,6 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--llamacpp models` no longer calls an absent download "text-only".** The listing decided
+  vision from the projector on disk, so the shipped `ornith-1.5-9b` entry printed
+  `not installed, text-only` before anything had been downloaded — a verdict about a capability
+  the manager cannot see yet, and the opposite of what the page says the `-GGUF` release carries.
+  The word is now printed only for an installed entry whose projector is really missing; an entry
+  that is not installed stops at `not installed`, and the warning with the vision suggestions is
+  unchanged. Proved by
+  `tests/test_cli.py::test_an_entry_that_is_not_installed_has_no_vision_verdict_yet`; the
+  `models` sample in `docs/local-models/index.md` and its Italian mirror were regenerated from
+  the real format, `on disk:` line included.
 - **The provider endpoint fits its box.** "Use default" shared the row with the address and
   took a third of the card, so the shipped default stopped at `https://api.openai.cor` — a reader
   of the settings, and of the screenshot in the docs, saw a broken URL. The button sits with the

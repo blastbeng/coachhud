@@ -566,6 +566,43 @@ def test_llamacpp_search_offers_only_models_that_see_and_fit(
     assert "hidden owner/no-gguf: no-gguf" in output
 
 
+def test_an_entry_that_is_not_installed_has_no_vision_verdict_yet(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``text-only`` is decided by the projector on disk, not by an absent download."""
+
+    class _Models:
+        def __init__(self, config) -> None:
+            self.config = config
+
+        def status(self) -> dict[str, object]:
+            return {
+                "root": str(tmp_path / "models"),
+                "entries": [
+                    {"id": "ornith-1.5-9b", "installed": False, "vision": False},
+                    {
+                        "id": "text-only-entry",
+                        "installed": True,
+                        "vision": False,
+                        "quant": "Q4_K_M",
+                    },
+                ],
+                "installed": [],
+                "ready": True,
+                "reason": "",
+            }
+
+    monkeypatch.setattr("coachhud.llamacpp.ModelManager", _Models)
+
+    code = main(["--config", str(tmp_path / "config.toml"), "--llamacpp", "models"])
+
+    assert code == EXIT_OK
+    output = capsys.readouterr().out
+    assert "  ornith-1.5-9b: not installed\n" in output
+    assert "ornith-1.5-9b: not installed, text-only" not in output
+    assert "text-only-entry: installed, text-only" in output
+
+
 # ---------------------------------------------------- how --llamacpp takes its words
 def test_the_documented_verb_forms_are_one_parser_not_a_list_of_choices() -> None:
     """``--llamacpp models add <repo>`` used to be ``unrecognized arguments: add``."""
