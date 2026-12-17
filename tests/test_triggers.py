@@ -617,6 +617,33 @@ def test_the_trigger_summary_calls_the_coach_armed_and_agrees_with_the_doctor() 
     assert "on (coaching loop)" in describe_triggers(config)
 
 
+def test_the_triggers_line_names_the_safe_mode_pause_instead_of_the_player(capsys) -> None:
+    """``--triggers`` builds the loop and never starts it, so safe mode used to read as a switch.
+
+    The window says ``Paused: safe-mode`` and ``--doctor`` says the same; the third surface
+    that answers this question is ``--triggers``, and it has to answer it the same way.
+    """
+    from coachhud.cli import _print_triggers
+
+    config = Config.defaults()
+    config.set("app.safe_mode", True)
+    assert _print_triggers(config.effective()) == 0
+    printed = capsys.readouterr().out
+    continuous = next(line for line in printed.splitlines() if line.startswith("continuous"))
+    assert "paused: safe-mode" in continuous
+    assert "switched off by the player" not in continuous
+    # One line, one reason: the refusal that produces the state is not repeated underneath.
+    assert "note:" not in printed
+
+    plain = Config.defaults()
+    plain.set("coach.enabled", False)
+    _print_triggers(plain)
+    plain_printed = capsys.readouterr().out
+    assert "switched off by the player" in next(
+        line for line in plain_printed.splitlines() if line.startswith("continuous")
+    )
+
+
 def test_a_switched_off_config_says_so_instead_of_armed() -> None:
     config = Config.defaults()
     config.set("coach.enabled", False)

@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--triggers` called a safe-mode pause "switched off by the player".** The line comes from the
+  loop's own description, which a controller that was never started reports as the player's switch;
+  under safe mode the state is a pause with its reason, so the third surface that answers this
+  question now agrees with the window and with `--doctor`, and no longer repeats the same reason as
+  a `note:` underneath. Proved by
+  `tests/test_triggers.py::test_the_triggers_line_names_the_safe_mode_pause_instead_of_the_player`.
+
 - **`--help` offered less than the probe accepts.** The live probe names its window by native
   handle first and by a title, process or class substring only after that, and the candidate
   list prints the handle in its first column — but the flag was rendered as `<substring>`, so

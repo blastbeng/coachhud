@@ -545,7 +545,7 @@ def _print_windows(config: Config) -> int:
 
 def _print_triggers(config: Config) -> int:
     """Print how Ask now, the hotkey and continuous mode are configured right now."""
-    from coachhud.triggers import TriggerController
+    from coachhud.triggers import PAUSE_SAFE_MODE, TriggerController
 
     # Printing the configuration: no ask runs, so the attachment probe is moot.
     controller = TriggerController(config, lambda question: None, attached=lambda: True)
@@ -554,7 +554,9 @@ def _print_triggers(config: Config) -> int:
     for key, value in status.items():
         print(f"{key.ljust(width)}  {value}")
     refusal = controller.continuous.refusal()
-    if refusal:
+    # Safe mode is already the state line: printing it again as a note would tell the
+    # player the same thing twice, once as a state and once as a refusal.
+    if refusal and not refusal.startswith(PAUSE_SAFE_MODE):
         print(f"note: {refusal}")
     return EXIT_OK
 

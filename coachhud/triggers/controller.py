@@ -546,6 +546,10 @@ class ContinuousMode:
             )
         if self._state == STOPPED:
             return f"stopped: {self._reason}"
+        if self.safe_mode:
+            # Held before the first tick: "off (switched off by the player)" would name the
+            # wrong hand, the same way ``--doctor`` used to. The reason is the state.
+            return f"paused: {PAUSE_SAFE_MODE} (until safe mode is off) (profile {self.context})"
         if not self.armed:
             return "off (switched off by the player)"
         if self._reason:
