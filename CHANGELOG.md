@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-17
+
+### Added
+
+- **A managed model entry can now be checked for a newer build and upgraded in place** (#93).
+  The model manifest records each installed file's SHA256 digest and a derived revision; a
+  read-only `--llamacpp models check [<id>]` compares the installed revision with what the
+  HuggingFace repository publishes and names the changed files and total size, while
+  `--llamacpp models update <id> --llamacpp-accept-license` downloads the new files into a
+  staging folder, verifies every digest, refuses to run while `llama-server` is active, and
+  swaps the build only after everything checked — a cancelled, corrupt or unreachable update
+  leaves the working model untouched. The replaced weights stay in `<id>.previous` until the
+  explicit `--llamacpp models cleanup <id>` (and Local model screen's *Check for updates*,
+  *Update selected*, *Remove previous files*) deletes them; a local file-path entry reports
+  that it has no repository to compare. Translations are complete in all eight shipped
+  catalogues, the Qt catalogues are regenerated, and the behaviour is documented in both
+  languages. Proved by `tests/test_llamacpp_models.py`, `tests/test_cli.py`,
+  `tests/test_ui_local_model.py` and the `local.model_update` capability entry.
+
 ## [1.38.2] - 2026-12-17
 
 ### Fixed
@@ -3282,7 +3301,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.38.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.0...HEAD
+[1.39.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.0
 [1.38.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.2
 [1.38.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.1
 [1.38.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.0
