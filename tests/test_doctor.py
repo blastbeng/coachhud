@@ -346,6 +346,41 @@ def test_live_llamacpp_without_huggingface_is_a_skip_not_a_failure(monkeypatch, 
     assert "exit 0" in next(line for line in output if line.startswith("SKIP llamacpp live"))
 
 
+def test_the_coach_line_says_safe_mode_paused_it_instead_of_blaming_the_player() -> None:
+    """Safe mode holds the loop, and ``--doctor`` asks the same question the indicator does.
+
+    The effective configuration forces ``coach.enabled`` off under safe mode, so the line
+    used to read ``off (switched off by the player)`` for a switch nobody had touched while
+    the window said ``Paused: safe-mode``: two surfaces, two answers, one of them a lie.
+    """
+    config = Config.defaults()
+    config.set("app.safe_mode", True)
+
+    code, output = _lines(config)
+    line = next(item for item in output if "coach:" in item)
+    assert line.startswith("WARN coach:")
+    assert "paused: safe-mode" in line
+    assert "switched off by the player" not in line
+    assert "waits for an attached window" not in line
+    assert code == 0
+
+    # The same line as the CLI builds it: the safe-mode overlay switches the coach off
+    # inside ``effective()``, and the reason must still be the pause, not the player.
+    effective = config.effective()
+    assert effective.get("coach.enabled") is False
+    from coachhud.triggers import describe_triggers
+
+    assert "paused: safe-mode" in describe_triggers(effective)
+
+    # Without safe mode the same config keeps the old, true sentence.
+    plain = Config.defaults()
+    plain.set("coach.enabled", False)
+    _, plain_output = _lines(plain)
+    assert "off (switched off by the player)" in next(
+        item for item in plain_output if "coach:" in item
+    )
+
+
 def test_the_mcp_line_names_safe_mode_only_when_it_is_the_reason() -> None:
     _, output = _lines(Config.defaults())
     line = next(line for line in output if line.startswith("SKIP mcp:"))

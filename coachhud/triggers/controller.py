@@ -1053,8 +1053,15 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
             )
 
     enabled = bool(config.get("coach.enabled"))
-    continuous = "on (coaching loop)" if enabled else "off (switched off by the player)"
-    if enabled and attached is not None and not attached():
+    if config.get("app.safe_mode"):
+        # Safe mode is a typed pause, not the player's switch: the CLI has to say what the
+        # indicator says, or ``--doctor`` blames them for a control they never touched.
+        continuous = f"paused: {PAUSE_SAFE_MODE} (until safe mode is off)"
+    else:
+        continuous = "on (coaching loop)" if enabled else "off (switched off by the player)"
+    if enabled and continuous.startswith("on") and attached is not None and not attached():
+        # Only a loop that could tick is "waiting for a window"; a paused one would be
+        # telling the player to attach something that still would not start it.
         continuous += ", waits for an attached window"
     if context == "online":
         continuous += "; online profile warning shown"

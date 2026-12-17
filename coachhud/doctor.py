@@ -270,7 +270,12 @@ def _check_triggers(config: Config) -> Result:
     from coachhud.triggers import describe_triggers
 
     attached = not Identity.from_config(config).empty
-    return Result(PASS, "coach", describe_triggers(config, attached=lambda: attached))
+    line = describe_triggers(config, attached=lambda: attached)
+    if config.get("app.safe_mode"):
+        # Silent by design, but the reason is actionable: leaving safe mode is the fix,
+        # so the line warns instead of claiming the coach is ready.
+        return Result(WARN, "coach", line)
+    return Result(PASS, "coach", line)
 
 
 def _check_delivery(config: Config) -> Result:

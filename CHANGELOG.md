@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--doctor` blamed the player for a coach that safe mode had paused.** With `app.safe_mode` on,
+  `effective()` forces `coach.enabled` off, so the CLI printed
+  `continuous: off (switched off by the player)` while the window said `Paused: safe-mode`: two
+  surfaces answering the same question with opposite answers, and the CLI one was false. The line now
+  reads `paused: safe-mode (until safe mode is off)`, no longer adds "waits for an attached window"
+  to a loop that could not tick anyway, and the result is a `WARN` because the fix is actionable.
+  Proved by
+  `tests/test_doctor.py::test_the_coach_line_says_safe_mode_paused_it_instead_of_blaming_the_player`.
+  The sample doctor output in `docs/getting-started` was regenerated from a real headless run, since
+  it still showed the retired `PASS triggers:` label, the old search and memory lines and a 1.1.0
+  version.
+
 - **The tracker's facts never reached the learned store in the app or in `--replay`.** The loop
   promoted a region that kept its identity and handed the fact to its coordinator, but the
   coordinator the window and the replay build is `AskCoordinator`, which had no such method: the

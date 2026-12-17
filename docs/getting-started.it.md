@@ -122,10 +122,10 @@ costruiscono nello stesso `.venv` e verificano il risultato con `--self-test`.
 coachhud --doctor
 ```
 
-Output tipico su un checkout Linux pulito, prima che esista una configurazione:
+Output tipico su un checkout Linux pulito e senza display, prima che esista una configurazione (`<version>` è la build che parla, i percorsi sono i tuoi):
 
 ```text
-CoachHUD 1.1.0 doctor
+CoachHUD <version> doctor
 PASS python: 3.13.5 on Linux x86_64
 PASS runtime: source checkout in .../.venv
 WARN config: no file at ~/.config/coachhud/config.toml: built-in defaults are in use
@@ -133,15 +133,19 @@ PASS config dir: ~/.config/coachhud
 PASS data dir: ~/.local/share/coachhud
 WARN keyring: no OS keyring backend available; keys fall back to the environment variable
 PASS provider: echo/echo-1 — offline, no key required
-SKIP capture: mss region, no window attached, downscaled to 1920px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session
+PASS budget: 200,000 tokens, unlimited requests per session (per provider, reset when the app starts)
+SKIP capture: mss region, no window attached, downscaled to 1920px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session; privacy: 0 redaction region(s)
+WARN portal: Wayland screenshot portal unavailable: the session bus could not be reached: no session bus (DBUS_SESSION_BUS_ADDRESS is unset): the portal needs the graphical session, not a bare SSH login; live stream unavailable: the [fast-capture] extra (PyGObject + GStreamer) is not installed: pip install -e '.[fast-capture]' (ModuleNotFoundError)
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
-PASS triggers: Ask now button; hotkey: none configured (Ask now button only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, profile singleplayer)
-PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24
-PASS prompt: shipped default (1.1.0)
-PASS search: chain: duckduckgo; cache 900s, 16 MB; 0 KB cached; skipped: searxng: no SearXNG URL
-PASS memory: backend sqlite, 0 entries, top 5 at >= 0.20, local hashing; autocapture on
-SKIP mcp: disabled (opt-in, and safe mode forces it off)
-doctor: 10 PASS, 2 WARN, 0 FAIL, 3 SKIP
+SKIP probe: not acknowledged: one real frame is only read on request — run --capture-probe --probe-window <substring>
+PASS coach: Ask now button; hotkey: none configured (Ask now button only); stop hotkey: none configured (Stop control only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, profile singleplayer)
+PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24; panel theme follows the app; toast theme follows the app; overlay: frameless click-through window
+PASS prompt: shipped default (<version>)
+WARN search: needs setup: only keyless engines are configured, and they answer a bot challenge instead of results: set search.searxng_url or a keyed provider; asks continue without search
+PASS memory: backend sqlite at .../memory.db, 0 entries, 0.0 KB, top 5 at >= 0.20, local hashing (256 dimensions); collections global, game; autocapture on; ttl 30 d
+PASS learning: nothing learned yet for default; a correction is stored in .../learning.db; carry at most 12 per request
+SKIP mcp: disabled: MCP is opt-in
+doctor: 11 PASS, 4 WARN, 0 FAIL, 4 SKIP
 ```
 
 Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzabile,
