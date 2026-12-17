@@ -245,7 +245,12 @@ stop_hotkey  none configured (Stop control only)
 continuous   armed, waits for an attached window (profile singleplayer)
 profile      default (singleplayer)
 interval     4s, no ask cap
+guards       change threshold 0.02, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s
 ```
+
+The `guards` row is the pacing clause in one place: the share of the frame that must change,
+both advice caps, the ceiling on frames sent to the model and the silence that counts as stuck.
+`--doctor` prints the same numbers on its `coach:` line.
 
 The continuous line reports the configuration, not a run: the coach is *armed* on every profile
 and starts on its own once a window is attached. While it runs the same line reads

@@ -247,7 +247,12 @@ stop_hotkey  none configured (Stop control only)
 continuous   armed, waits for an attached window (profile singleplayer)
 profile      default (singleplayer)
 interval     4s, no ask cap
+guards       change threshold 0.02, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s
 ```
+
+La riga `guards` è la clausola sul ritmo in un posto solo: la quota di fotogramma che deve
+cambiare, i due tetti sugli avvisi, il tetto sui fotogrammi inviati al modello e la quiete che
+conta come "bloccato". `--doctor` stampa gli stessi numeri sulla riga `coach:`.
 
 La riga `continuous` riporta la configurazione, non un'esecuzione: il coach è *armato* su ogni
 profilo e parte da solo appena una finestra è agganciata. Mentre gira la stessa riga dice

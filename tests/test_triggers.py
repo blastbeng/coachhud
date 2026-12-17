@@ -617,6 +617,37 @@ def test_the_trigger_summary_calls_the_coach_armed_and_agrees_with_the_doctor() 
     assert "on (coaching loop)" in describe_triggers(config)
 
 
+def test_the_trigger_summary_prints_every_pacing_guard_the_loop_obeys() -> None:
+    """The summary is where an operator checks the cadence, so every cap belongs on it.
+
+    Tick, cooldown and change threshold were printed while the per-minute and per-hour
+    caps, the frames-per-minute ceiling and the stuck detection were not, which left half
+    the pacing clause unverifiable from the CLI short of editing the TOML and hoping.
+    """
+    line = describe_triggers(Config.defaults())
+    assert "6/min and 60/h advice caps" in line
+    assert "6 frame(s)/min to the model" in line
+    assert "stuck after 90s" in line
+
+    tuned = Config.defaults()
+    tuned.set("coach.advice_per_minute", 3)
+    tuned.set("coach.advice_per_hour", 20)
+    tuned.set("coach.frames_per_minute", 2)
+    tuned.set("coach.stuck_after_s", 150)
+    tuned_line = describe_triggers(tuned)
+    assert "3/min and 20/h advice caps" in tuned_line
+    assert "2 frame(s)/min to the model" in tuned_line
+    assert "stuck after 150s" in tuned_line
+
+    # The other surface that answers "what will the loop do" is the --triggers table, and
+    # it prints the same fragment: one helper, so the two can never disagree.
+    rows = TriggerController(tuned, lambda question: None, attached=lambda: True).status()
+    assert rows["guards"] == (
+        "change threshold 0.02, 3/min and 20/h advice caps, "
+        "2 frame(s)/min to the model, stuck after 150s"
+    )
+
+
 def test_the_triggers_line_names_the_safe_mode_pause_instead_of_the_player(capsys) -> None:
     """``--triggers`` builds the loop and never starts it, so safe mode used to read as a switch.
 

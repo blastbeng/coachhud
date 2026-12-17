@@ -137,7 +137,7 @@ SKIP capture: mss region, no window attached, downscaled to 1920px wide at most;
 WARN portal: Wayland screenshot portal unavailable: the session bus could not be reached: no session bus (DBUS_SESSION_BUS_ADDRESS is unset): the portal needs the graphical session, not a bare SSH login; live stream unavailable: the [fast-capture] extra (PyGObject + GStreamer) is not installed: pip install -e '.[fast-capture]' (ModuleNotFoundError)
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 SKIP probe: not acknowledged: one real frame is only read on request — run --capture-probe --probe-window <substring>
-PASS coach: Ask now button; hotkey: none configured (Ask now button only); stop hotkey: none configured (Stop control only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, profile singleplayer)
+PASS coach: Ask now button; hotkey: none configured (Ask now button only); stop hotkey: none configured (Stop control only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s, profile singleplayer)
 PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24; panel theme follows the app; toast theme follows the app; overlay: frameless click-through window
 PASS prompt: shipped default (<version>)
 WARN search: needs setup: only keyless engines are configured, and they answer a bot challenge instead of results: set search.searxng_url or a keyed provider; asks continue without search

@@ -1036,11 +1036,31 @@ class TriggerController:
                 if not self.continuous.max_asks
                 else f"{self.continuous.interval_s}s, cap {self.continuous.max_asks} asks"
             ),
+            # The cadence is half the pacing clause; the caps and the stuck detection are
+            # the other half, and they were printed nowhere before this row existed.
+            "guards": (
+                f"change threshold {self.config.get('coach.change_threshold')}, "
+                f"{_pacing_guards(self.config)}"
+            ),
         }
 
     def describe(self) -> str:
         """Return one line summarising the triggers, for ``--doctor``."""
         return describe_triggers(self.config)
+
+
+def _pacing_guards(config: Config) -> str:
+    """Return the pacing clause as one fragment: both advice caps, the frame ceiling, stuck.
+
+    One helper, so ``--doctor``'s line and the ``--triggers`` table cannot report different
+    numbers for the same configuration.
+    """
+    return (
+        f"{config.get('coach.advice_per_minute')}/min and "
+        f"{config.get('coach.advice_per_hour')}/h advice caps, "
+        f"{config.get('coach.frames_per_minute')} frame(s)/min to the model, "
+        f"stuck after {config.get('coach.stuck_after_s')}s"
+    )
 
 
 def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = None) -> str:
@@ -1100,12 +1120,16 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
         continuous += "; online profile warning shown"
     cap = int(config.get("coach.max_asks", 0) or 0)
     cap_text = f"cap {cap} advice" if cap else "no ask cap"
+    # Every guard the pacing clause names is printed, not only the two the cooldown uses:
+    # this line is the one place an operator confirms what the loop will really do, and a
+    # cap left out is a cap nobody can verify short of editing the TOML and guessing.
     return (
         f"Ask now button; hotkey: {hotkey}; stop hotkey: {stop_hotkey}; "
         f"continuous: {continuous} "
         f"({config.get('coach.tick_interval_s')}s, {cap_text}, "
         f"change threshold {config.get('coach.change_threshold')}, "
-        f"min gap {config.get('coach.advice_min_gap_s')}s, profile {context})"
+        f"min gap {config.get('coach.advice_min_gap_s')}s, "
+        f"{_pacing_guards(config)}, profile {context})"
     )
 
 
