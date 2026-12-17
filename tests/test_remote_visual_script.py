@@ -567,3 +567,49 @@ def test_the_helper_prints_the_renderers_diff_summary_not_only_the_skip(script) 
     assert "visual-check: (diffed|wrote|" in text
     assert "baseline difference" in text
     assert "no baseline/p" not in text
+
+
+def test_the_windows_manual_round_runs_the_driver_in_the_same_task(tmp_path) -> None:
+    """The manual pass opens one synthetic notepad, runs the driver, and closes it again."""
+    completed = _run(
+        WINDOWS,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--build-dir",
+        r"D:\builds",
+        "--manual",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    body = payload.split("--- visual-win.cmd ---")[-1]
+    assert r"scripts\manual-pass.py --out" in body
+    assert r"D:\builds\manual-remote" in body
+    assert 'start "" notepad.exe' in body
+    assert "taskkill /im notepad.exe /f" in body
+    assert r"D:\builds\manual.rc" in body
+    assert "scripts\\manual-pass.py" in payload.split("--- visual-win.cmd ---")[0]
+
+
+def test_the_windows_manual_round_is_refused_for_a_packaged_build(tmp_path) -> None:
+    completed = _run(
+        WINDOWS,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--binary",
+        r"D:\builds\CoachHUD.exe",
+        "--manual",
+        "--dry-run",
+    )
+    assert completed.returncode == 1
+    assert "--manual needs the checkout" in completed.stderr
+
+
+def test_without_manual_the_payload_never_mentions_manual_pass(tmp_path) -> None:
+    completed = _run(WINDOWS, tmp_path, "--host", "tester@example.invalid", "--dry-run")
+    assert completed.returncode == 0, completed.stderr
+    assert "manual-pass.py" not in completed.stdout
+    assert "notepad.exe" not in completed.stdout
+    assert "manual: no" in completed.stdout

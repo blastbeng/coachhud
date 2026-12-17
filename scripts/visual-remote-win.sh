@@ -5,6 +5,7 @@
 #   scripts/visual-remote-win.sh --host <user>@<windows-host> --build-dir 'G:\coachhud-build' --dry-run
 #   scripts/visual-remote-win.sh --binary 'G:\coachhud-build\dist\CoachHUD\CoachHUD.exe'
 #   scripts/visual-remote-win.sh --walk
+#   scripts/visual-remote-win.sh --manual
 #   scripts/visual-remote-win.sh --update-baseline
 #
 # Without --binary the renderer runs from the checkout's venv, which is the routine level 3.
@@ -15,6 +16,11 @@
 # pixels, and the walk is what proves the widgets behind them still work on a real desktop.
 # Its `walk.json` and its step screenshots travel back with the visual dump, so one round on
 # the host answers both questions.
+#
+# With --manual the same task also runs `scripts/manual-pass.py`: the checks a runner cannot
+# answer (real DPI, overlay over a real synthetic window, real SAPI voice, screen-reader tree,
+# minimum window size). The payload opens one synthetic notepad window, the driver asserts
+# against it, and notepad is closed on every exit path.
 #
 # Why a scheduled task: sshd spawns its children in session 0, which has no interactive
 # window station, so a Qt process started over SSH renders nothing usable. A one-shot task
@@ -42,6 +48,8 @@ TIMEOUT=240
 DRY_RUN=0
 PULL=0
 WALK=0
+MANUAL=0
+MANUAL_OUT=${MANUAL_OUT_DIR:-}
 UPDATE_BASELINE=0
 QA_OUT=${QA_WALK_OUT_DIR:-}
 
@@ -49,13 +57,14 @@ usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-win.sh [--host USER@HOST] [--build-dir DIR] [--out DIR]
                                    [--locale CODE] [--task NAME] [--timeout SECONDS]
-                                   [--binary PATH] [--walk] [--update-baseline]
+                                   [--binary PATH] [--walk] [--manual] [--update-baseline]
                                    [--pull] [--dry-run]
 
   --pull     fast-forward the remote checkout before rendering (never installs anything)
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
   --walk     also drive scripts/qa-walk.py in the same session (needs the checkout)
+  --manual   also run scripts/manual-pass.py in the same session (needs the checkout)
   --update-baseline  rewrite tests/visual/baseline on the host and pull this tag back
 USAGE
     exit 1
@@ -106,6 +115,10 @@ while [ "$#" -gt 0 ]; do
             WALK=1
             shift
             ;;
+        --manual)
+            MANUAL=1
+            shift
+            ;;
         --update-baseline)
             UPDATE_BASELINE=1
             shift
@@ -130,6 +143,15 @@ fi
 if [ "$UPDATE_BASELINE" -eq 1 ] && [ -n "$BINARY" ]; then
     echo "visual-remote-win: --update-baseline needs the checkout; run it without --binary" >&2
     exit 1
+fi
+if [ "$MANUAL" -eq 1 ] && [ -n "$BINARY" ]; then
+    echo "visual-remote-win: --manual needs the checkout; run it without --binary" >&2
+    exit 1
+fi
+# The manual pass builds the real surfaces at three DPIs and waits for the real voice: it
+# needs a longer budget than a plain render when the caller left the default in place.
+if [ "$MANUAL" -eq 1 ] && [ "$TIMEOUT" -eq 240 ]; then
+    TIMEOUT=600
 fi
 
 case "$TASK" in
@@ -229,12 +251,16 @@ CMD_FILE=visual-win.cmd
 LOG_FILE=visual-win.log
 RC_FILE=visual-win.rc
 WALK_RC_FILE=walk.rc
+MANUAL_RC_FILE=manual.rc
 DUMP_DIR="$DIR_CMD\\visual-remote"
 WALK_DIR_CMD="$DIR_CMD\\qa-walk-remote"
 WALK_DIR_SCP="$DIR_SCP/qa-walk-remote"
 LOG_PATH="$DIR_CMD\\$LOG_FILE"
 RC_PATH="$DIR_CMD\\$RC_FILE"
 WALK_RC_PATH="$DIR_CMD\\$WALK_RC_FILE"
+MANUAL_DIR_CMD="$DIR_CMD\\manual-remote"
+MANUAL_DIR_SCP="$DIR_SCP/manual-remote"
+MANUAL_RC_PATH="$DIR_CMD\\$MANUAL_RC_FILE"
 CMD_PATH="$DIR_CMD\\$CMD_FILE"
 
 #: The packaged build has no scripts\ tree: it reaches the same renderer through
@@ -271,6 +297,22 @@ set WALK_RC=%ERRORLEVEL%
 EOF
 }
 
+#: The manual-pass lines of the payload, empty unless --manual asked for them. They open the
+#: one synthetic non-game window this carve-out allows, run the driver against it, and close
+#: notepad again whether the driver passed or not.
+manual_lines() {
+    [ "$MANUAL" -eq 1 ] || return 0
+    cat <<EOF
+if exist "$MANUAL_DIR_CMD" rmdir /s /q "$MANUAL_DIR_CMD"
+start "" notepad.exe
+ping -n 5 127.0.0.1 >nul
+.venv\\Scripts\\python.exe scripts\\manual-pass.py --out "$MANUAL_DIR_CMD" >> "$LOG_PATH" 2>&1
+set MANUAL_RC=%ERRORLEVEL%
+taskkill /im notepad.exe /f >> "$LOG_PATH" 2>&1
+> "$MANUAL_RC_PATH" echo %MANUAL_RC%
+EOF
+}
+
 # The payload that runs inside the interactive session: the same renderer the gate uses,
 # on the real display, into a folder of its own, then its exit code on disk.
 render_cmd() {
@@ -284,6 +326,7 @@ rem Kept before the walk runs: the round reports the renderer's code and the wal
 rem separately, so a red renderer is never masked by a green walk.
 set VISUAL_RC=%ERRORLEVEL%
 $(walk_lines)
+$(manual_lines)
 rem Redirecting first is what keeps the code clean: "echo 1>file" makes cmd read the
 rem digit as a handle (printing "ECHO is off."), and "echo 1 > file" writes "1 " with a
 rem trailing space. Both were found by a live run on a real Windows, not by a dry run.
@@ -297,6 +340,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
     printf 'renderer: %s\n' "$(renderer_line)"
     printf 'walk: %s\n' "$([ "$WALK" -eq 1 ] && echo "scripts\\qa-walk.py --display, pulled into ${QA_OUT:-artifacts/qa/remote-win-<timestamp>}" || echo no)"
+    printf 'manual: %s\n' "$([ "$MANUAL" -eq 1 ] && echo "scripts\\manual-pass.py, pulled into ${MANUAL_OUT:-artifacts/manual/remote-win-<timestamp>}" || echo no)"
     printf 'baseline: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "update (pulled back into tests/visual/baseline)" || echo no)"
     printf 'task: %s (one shot, interactive, deleted afterwards)\n' "$TASK"
     printf 'payload: %s\n' "$CMD_PATH"
@@ -312,6 +356,7 @@ fi
 
 [ -n "$OUT" ] || OUT="$ROOT/artifacts/visual/remote-win-$(date +%Y%m%d-%H%M%S)"
 [ -n "$QA_OUT" ] || QA_OUT="$ROOT/artifacts/qa/remote-win-$(date +%Y%m%d-%H%M%S)"
+[ -n "$MANUAL_OUT" ] || MANUAL_OUT="$ROOT/artifacts/manual/remote-win-$(date +%Y%m%d-%H%M%S)"
 
 SSH_OPTS="-o UserKnownHostsFile=$HOME/.ssh/known_hosts_coachhud_win \
 -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=accept-new \
@@ -388,17 +433,22 @@ cleanup() {
         remote "cd /d $REPO_CMD && if exist .visual-baseline-backup move .visual-baseline-backup tests\\visual\\baseline" >/dev/null 2>&1 || true
     fi
     remote "schtasks /delete /tn $TASK /f" >/dev/null 2>&1 || true
-    remote "del /q \"$CMD_PATH\" \"$LOG_PATH\" \"$RC_PATH\" \"$WALK_RC_PATH\"" >/dev/null 2>&1 || true
+    if [ "$MANUAL" -eq 1 ]; then
+        # The synthetic window is the harness's own: it is closed on every exit path.
+        remote "taskkill /im notepad.exe /f" >/dev/null 2>&1 || true
+    fi
+    remote "del /q \"$CMD_PATH\" \"$LOG_PATH\" \"$RC_PATH\" \"$WALK_RC_PATH\" \"$MANUAL_RC_PATH\"" >/dev/null 2>&1 || true
     if [ "${KEEP_DUMP:-0}" -eq 0 ]; then
         remote "if exist \"$DUMP_DIR\" rmdir /s /q \"$DUMP_DIR\"" >/dev/null 2>&1 || true
         remote "if exist \"$WALK_DIR_CMD\" rmdir /s /q \"$WALK_DIR_CMD\"" >/dev/null 2>&1 || true
+        remote "if exist \"$MANUAL_DIR_CMD\" rmdir /s /q \"$MANUAL_DIR_CMD\"" >/dev/null 2>&1 || true
     fi
     rm -f "$PAYLOAD"
 }
 trap 'cleanup' EXIT INT TERM
 
 render_cmd > "$PAYLOAD"
-remote "del /q \"$LOG_PATH\" \"$RC_PATH\" \"$WALK_RC_PATH\"" >/dev/null 2>&1 || true
+remote "del /q \"$LOG_PATH\" \"$RC_PATH\" \"$WALK_RC_PATH\" \"$MANUAL_RC_PATH\"" >/dev/null 2>&1 || true
 if ! copy_up "$PAYLOAD" "$DIR_SCP/$CMD_FILE" >/dev/null 2>&1; then
     echo "visual-remote-win: cannot copy $CMD_FILE to $HOST:$DIR_SCP" >&2
     exit 1
@@ -510,6 +560,41 @@ if [ "$WALK" -eq 1 ]; then
         exit 1
     fi
     printf 'visual-remote-win: walk PASS (%s steps) in %s\n' "$walk_steps" "$QA_OUT"
+fi
+
+if [ "$MANUAL" -eq 1 ]; then
+    manual_rc=$(remote "type \"$MANUAL_RC_PATH\"" 2>/dev/null | tr -d '\r\n\t ' || true)
+
+    MANUAL_STAGE="$MANUAL_OUT.stage"
+    rm -rf "$MANUAL_STAGE"
+    mkdir -p "$MANUAL_STAGE" "$(dirname "$MANUAL_OUT")"
+    if ! copy_down_recursive "$MANUAL_DIR_SCP" "$MANUAL_STAGE/" >/dev/null 2>&1; then
+        rm -rf "$MANUAL_STAGE"
+        echo "visual-remote-win: the manual-pass folder could not be copied back from $HOST:$MANUAL_DIR_SCP" >&2
+        exit 1
+    fi
+    rm -rf "$MANUAL_OUT"
+    mv "$MANUAL_STAGE/manual-remote" "$MANUAL_OUT"
+    rmdir "$MANUAL_STAGE" 2>/dev/null || rm -rf "$MANUAL_STAGE"
+
+    if [ "$manual_rc" != "0" ]; then
+        printf '%s\n' "$log" | tr -d '\r' >"$MANUAL_OUT/remote.log"
+        printf '%s\n' "$log" | tr -d '\r' | grep -E 'manual-pass:|Traceback' | tail -n 12 >&2
+        printf '%s\n' "visual-remote-win: manual FAILED (exit ${manual_rc:-missing rc}) (log: $MANUAL_OUT/remote.log)" >&2
+        exit 1
+    fi
+    if [ -f "$MANUAL_OUT/manual-pass.json" ]; then
+        passed_n=$(grep -c '"state": "pass"' "$MANUAL_OUT/manual-pass.json" 2>/dev/null || true)
+        pending_n=$(grep -c '"state": "pending"' "$MANUAL_OUT/manual-pass.json" 2>/dev/null || true)
+        failed_n=$(grep -c '"state": "fail"' "$MANUAL_OUT/manual-pass.json" 2>/dev/null || true)
+        [ -n "$passed_n" ] || passed_n=0
+        [ -n "$pending_n" ] || pending_n=0
+        [ -n "$failed_n" ] || failed_n=0
+        printf 'visual-remote-win: manual PASS (%s pass, %s pending, %s fail) in %s\n' \
+            "$passed_n" "$pending_n" "$failed_n" "$MANUAL_OUT"
+    else
+        printf 'visual-remote-win: manual PASS (no manual-pass.json) in %s\n' "$MANUAL_OUT"
+    fi
 fi
 
 printf '%s\n' "$log" | grep -E '^(visual-check: (diffed|wrote|[0-9]+ of .*have no|this host has no ))|baseline difference|differs from the baseline' || true
