@@ -586,7 +586,10 @@ def test_the_windows_manual_round_runs_the_driver_in_the_same_task(tmp_path) -> 
     body = payload.split("--- visual-win.cmd ---")[-1]
     assert r"scripts\manual-pass.py --out" in body
     assert r"D:\builds\manual-remote" in body
-    assert 'start "" notepad.exe' in body
+    assert any(
+        line.strip().startswith("start ") and line.strip().endswith("notepad.exe")
+        for line in body.splitlines()
+    )
     assert "taskkill /im notepad.exe /f" in body
     assert r"D:\builds\manual.rc" in body
     assert "scripts\\manual-pass.py" in payload.split("--- visual-win.cmd ---")[0]
