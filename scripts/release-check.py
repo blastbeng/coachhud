@@ -4,8 +4,10 @@
 The rule is deterministic and offline: a release is DUE when at least one commit
 since the newest ``vX.Y.Z`` tag is ``feat:``, ``fix:`` or ``perf:``. Before 1.0.0
 the version is computed, never chosen: any ``feat:`` bumps the minor, anything else
-bumps the patch. ``--finalize X.Y.Z`` is the one explicit exception — it is how
-1.0.0 is cut — and refuses to run when the tag and pyproject disagree with it.
+bumps the patch; even a ``!`` breaking marker stays in 0.x.y. ``--finalize X.Y.Z``
+is the one explicit exception — it is how 1.0.0 is cut — and refuses to run when
+the tag and pyproject disagree with it. A last tag more than 40 commits or more
+than 14 days behind while commits keep landing is a STALE pipeline and an error.
 
 This script is not part of ``make check``: it answers one question, on demand, and
 prints the answer. Exit codes follow the project convention: ``0`` due, ``3`` not
@@ -21,6 +23,7 @@ import argparse
 import re
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,6 +33,9 @@ SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 CONVENTIONAL = re.compile(r"^(?P<type>[a-zA-Z]+)(?:\([^)]*\))?(?P<breaking>!)?: ")
 #: Commit types that make a release worth cutting, in the order they are reported.
 RELEASE_TYPES = ("feat", "fix", "perf")
+#: A last tag further behind than this while commits keep landing is a broken pipeline.
+STALE_COMMITS = 40
+STALE_DAYS = 14
 EXIT_DUE = 0
 EXIT_ERROR = 1
 EXIT_NOT_DUE = 3
@@ -78,6 +84,11 @@ def latest_tag(repo: Path = ROOT) -> str | None:
     return None
 
 
+def commit_timestamp(tag: str, repo: Path = ROOT) -> int:
+    """Return the committer timestamp of the commit a tag points at."""
+    return int(git("log", "-1", "--format=%ct", tag, repo=repo).strip())
+
+
 def commits_since(tag: str | None, repo: Path = ROOT) -> list[str]:
     """Return the subjects of the commits after ``tag`` (all of them when untagged)."""
     revision = f"{tag}..HEAD" if tag else "HEAD"
@@ -100,11 +111,19 @@ def is_breaking(subject: str) -> bool:
 
 
 def next_version(tag: str | None, subjects: list[str]) -> str:
-    """Compute the version a release would carry, mechanically."""
+    """Compute the version a release would carry, mechanically.
+
+    Before 1.0.0 the bump never leaves the 0.x.y series: a breaking marker does
+    not jump to 1.0.0 (that needs the explicit ``--finalize 1.0.0``).
+    """
     if tag is None:
         return "0.1.0"
     major, minor, patch = parse_version(tag)
     kinds = {classify(subject) for subject in subjects}
+    if major == 0:
+        if "feat" in kinds:
+            return f"{major}.{minor + 1}.0"
+        return f"{major}.{minor}.{patch + 1}"
     if any(is_breaking(subject) for subject in subjects):
         return f"{major + 1}.0.0"
     if "feat" in kinds:
@@ -138,6 +157,26 @@ class Report:
     subjects: list[str] = field(default_factory=list)
     dirty: list[str] = field(default_factory=list)
     finalize: str | None = None
+    tag_timestamp: int | None = None
+    now: float = field(default_factory=time.time)
+
+    @property
+    def stale_reasons(self) -> list[str]:
+        """Why the release pipeline looks stale, empty when it is healthy.
+
+        Commits landing more than 40 commits or more than 14 days after the last
+        tag means a release that should have shipped did not.
+        """
+        if self.tag is None or not self.subjects:
+            return []
+        reasons: list[str] = []
+        if len(self.subjects) > STALE_COMMITS:
+            reasons.append(f"{len(self.subjects)} commits since {self.tag} (limit {STALE_COMMITS})")
+        if self.tag_timestamp is not None:
+            age_days = max(0.0, (self.now - self.tag_timestamp) / 86400)
+            if age_days > STALE_DAYS:
+                reasons.append(f"{self.tag} is {age_days:.1f} days old (limit {STALE_DAYS})")
+        return reasons
 
     @property
     def counts(self) -> dict[str, int]:
@@ -167,14 +206,20 @@ class Report:
         return chosen[:10]
 
 
-def build(repo: Path = ROOT, finalize: str | None = None) -> Report:
+def build(repo: Path = ROOT, finalize: str | None = None, now: float | None = None) -> Report:
     """Collect the facts a decision needs from one repository."""
     tag = latest_tag(repo)
     if tag is not None and not is_ancestor_of_head(tag, repo):
         raise ReleaseCheckError(
             f"{tag} is not an ancestor of HEAD: tag the branch you released from"
         )
-    report = Report(tag=tag, subjects=commits_since(tag, repo), dirty=dirty_paths(repo))
+    report = Report(
+        tag=tag,
+        subjects=commits_since(tag, repo),
+        dirty=dirty_paths(repo),
+        tag_timestamp=commit_timestamp(tag, repo) if tag is not None else None,
+        now=time.time() if now is None else now,
+    )
     if finalize is not None:
         target = parse_version(finalize)  # raises on a malformed version
         if tag is not None and target <= parse_version(tag):
@@ -195,6 +240,8 @@ def print_report(report: Report) -> None:
     )
     for subject in report.reasons():
         print(f"release-check:   * {subject}")
+    for reason in report.stale_reasons:
+        print(f"release-check: STALE — {reason}")
     if report.dirty:
         print(f"release-check: working tree has {len(report.dirty)} uncommitted path(s)")
 
@@ -221,6 +268,15 @@ def main(argv: list[str] | None = None, repo: Path = ROOT) -> int:
         return EXIT_ERROR
 
     print_report(report)
+
+    if report.stale_reasons:
+        reason = "; ".join(report.stale_reasons)
+        print(
+            f"release-check: stale release pipeline — {reason}; "
+            "cut the release before doing anything else",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
 
     if not report.due:
         reason = "no feat/fix/perf commit " + (

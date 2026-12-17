@@ -81,6 +81,46 @@ def test_a_breaking_change_bumps_the_major(release_check, tmp_path) -> None:
     assert report.version == "2.0.0"
 
 
+def test_a_breaking_feat_before_one_stays_in_the_zero_series(release_check, tmp_path) -> None:
+    repo = make_repo(tmp_path, "feat(config)!: drop the old key", tag="v0.7.0")
+    assert release_check.build(repo).version == "0.8.0"
+
+
+def test_a_breaking_fix_before_one_bumps_the_patch(release_check, tmp_path) -> None:
+    repo = make_repo(tmp_path, "fix(api)!: tighten the schema", tag="v0.7.0")
+    assert release_check.build(repo).version == "0.7.1"
+
+
+def test_one_point_zero_is_only_cut_by_finalize(release_check, tmp_path) -> None:
+    repo = make_repo(tmp_path, "feat!: breaking", tag="v0.9.0")
+    assert release_check.build(repo).version == "0.10.0"
+    assert release_check.build(repo, finalize="1.0.0").version == "1.0.0"
+
+
+def test_an_old_tag_with_commits_is_a_stale_pipeline(release_check, tmp_path) -> None:
+    repo = make_repo(tmp_path, "feat(ui): a tab", tag="v0.1.0")
+    tag_time = release_check.commit_timestamp("v0.1.0", repo)
+    fresh = release_check.build(repo, now=tag_time + 5 * 86400)
+    assert fresh.stale_reasons == []
+    stale = release_check.build(repo, now=tag_time + 15 * 86400)
+    assert any("days old" in reason for reason in stale.stale_reasons)
+
+
+def test_too_many_commits_since_the_tag_block_the_session(release_check, tmp_path, capsys) -> None:
+    subjects = [f"chore: tweak {index}" for index in range(41)]
+    repo = make_repo(tmp_path, *subjects, tag="v0.1.0")
+    report = release_check.build(repo)
+    assert any("commits since v0.1.0" in reason for reason in report.stale_reasons)
+    assert release_check.main(["--repo", str(repo)]) == release_check.EXIT_ERROR
+    assert "stale release pipeline" in capsys.readouterr().err
+
+
+def test_a_fresh_tag_without_commits_is_not_stale(release_check, tmp_path) -> None:
+    repo = make_repo(tmp_path, tag="v0.1.0")
+    report = release_check.build(repo)
+    assert report.stale_reasons == []
+
+
 def test_docs_only_commits_are_not_due(release_check, tmp_path, capsys) -> None:
     repo = make_repo(tmp_path, "docs: a page", "chore(ci): a workflow", tag="v1.1.0")
     assert release_check.build(repo).due is False
