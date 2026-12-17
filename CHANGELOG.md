@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-17
+
 ### Added
 
 - **Optional local OCR pass for the observation step** (#90). The observe step now reads the frame's
@@ -3235,7 +3237,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.37.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.38.0...HEAD
+[1.38.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.0
 [1.37.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.37.1
 [1.37.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.37.0
 [1.36.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.36.1
