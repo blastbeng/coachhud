@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The probe dialog now lists what the probe would actually accept.** The Window page built
+  its candidate list without `capture.probe_allowlist`, while `run_probe` filtered the chosen
+  window against it: picking one of the listed-but-excluded windows ended in `no candidate
+  matches`, which reads as a broken app rather than as your own filter. The page applies the
+  same filter, so a narrowed list is a short dialog and a list that matches nothing reports
+  `No window to probe` without opening a picker or capturing anything
+  (`tests/test_ui_main.py`).
+
 ## [1.39.5] - 2026-12-17
 
 ### Fixed

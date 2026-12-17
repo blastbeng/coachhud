@@ -2074,9 +2074,15 @@ class MainWindow(QWidget):
         from coachhud.capture.probe import candidates_of, online_guard, run_probe
 
         online, online_identity = online_guard(self.config)
+        # The same filter run_probe applies, applied here too: a dialog that lists a window
+        # the probe will then refuse is a dead end the user cannot explain to themselves.
+        allowlist = tuple(self.config.get("capture.probe_allowlist") or ())
         try:
             candidates, _ = candidates_of(
-                enumerate_windows(self.config), online=online, online_identity=online_identity
+                enumerate_windows(self.config),
+                allowlist=allowlist,
+                online=online,
+                online_identity=online_identity,
             )
         except CaptureError as exc:
             self._report_capture(self.translator.text("capture.unavailable", detail=str(exc)))

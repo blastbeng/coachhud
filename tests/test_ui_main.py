@@ -553,6 +553,73 @@ def test_cancelling_the_probe_dialog_captures_nothing(app, tmp_path, monkeypatch
     assert called == []
 
 
+def test_the_probe_dialog_offers_only_what_the_probe_would_accept(
+    app, tmp_path, monkeypatch
+) -> None:
+    """An allowlist narrows the dialog, not only the run.
+
+    Before, the page listed every ordinary window while ``run_probe`` filtered the choice
+    against ``capture.probe_allowlist``: picking a listed window that was not on the list
+    ended in "no candidate matches", which no user can read as their own filter.
+    """
+    from coachhud.capture.probe import ProbeResult
+
+    window = make_window(tmp_path)
+    other = Target(
+        handle="hwnd:777",
+        title="Some Other Game",
+        process="OtherGame.exe",
+        window_class="OtherClass",
+        width=1920,
+        height=1080,
+    )
+    window.config.set("capture.probe_allowlist", ["PathOfExile"])
+    seen: dict[str, object] = {}
+
+    def fake_run(config, **kwargs):
+        seen.update(kwargs)
+        return ProbeResult(status="PASS", window=GAME.process)
+
+    asked: list[list[str]] = []
+
+    def record(labels):
+        asked.append(list(labels))
+        return labels[0], True
+
+    monkeypatch.setattr("coachhud.capture.enumerate_windows", lambda *a, **k: [GAME, other])
+    monkeypatch.setattr("coachhud.capture.probe.run_probe", fake_run)
+    monkeypatch.setattr(
+        "coachhud.ui.main_window.QInputDialog.getItem",
+        lambda *args, **kwargs: record(args[3]),
+    )
+    result = window.probe_capture()
+    assert result is not None and result.passed is True
+    assert len(asked) == 1
+    assert any(GAME.process in label for label in asked[0])
+    assert not any(other.process in label for label in asked[0]), (
+        "the dialog offered a window the allowlist excludes"
+    )
+    assert seen["consented"] is True
+
+
+def test_an_allowlist_that_matches_nothing_leaves_the_dialog_closed(
+    app, tmp_path, monkeypatch
+) -> None:
+    """No candidate means no dialog and no capture, not an empty picker."""
+    window = make_window(tmp_path)
+    opened: list[str] = []
+    window.config.set("capture.probe_allowlist", ["nothing-on-this-desktop"])
+    monkeypatch.setattr("coachhud.capture.enumerate_windows", lambda *a, **k: [GAME])
+    monkeypatch.setattr("coachhud.capture.probe.run_probe", lambda *a, **k: opened.append("run"))
+    monkeypatch.setattr(
+        "coachhud.ui.main_window.QInputDialog.getItem",
+        lambda *args, **kwargs: opened.append("dialog") or ("", True),
+    )
+    assert window.probe_capture() is None
+    assert opened == [], "an allowlist that matches nothing still ran the probe"
+    assert window.capture_status.text() == window.translator.text("capture.probe_none")
+
+
 def test_the_probe_allowlist_is_a_control_and_save_writes_what_it_shows(app, tmp_path) -> None:
     """The allowlist used to be a TOML edit only: typing in the page is the whole point."""
     from PySide6.QtCore import Qt
