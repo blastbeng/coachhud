@@ -29,6 +29,14 @@ boolean, `["a", "b"]` a list) and as a plain string otherwise, so
 `app.language=it` works without quotes. The file is written to a temporary file and
 moved into place: an interrupted write never leaves half a configuration.
 
+A few settings are still described in older notes under a name the schema never had. There is
+one name per setting, and the refusal tells you the real one instead of a bare "unknown
+section": the interface language is `app.language`, the theme is `app.theme`, the spoken
+output is `delivery.tts_enabled` (on/off) together with `delivery.tts_backend`
+(`system` or `openai`), per-locale voices are `delivery.tts_voices`, and recall is part of
+`memory.enabled` — capture and recall are the two halves of that one switch here. A typo is
+answered the same way, with the name of the key you meant.
+
 ## Shape of the file
 
 ```toml

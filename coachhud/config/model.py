@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import os
 import re
 import tempfile
@@ -18,6 +19,7 @@ from coachhud.config.schema import (
     SCHEMA_VERSION,
     SECTIONS,
     SECTIONS_BY_NAME,
+    TABLES,
     TOP_LEVEL_KEYS,
     Field,
     defaults,
@@ -37,6 +39,63 @@ class ConfigError(ValueError):
         self.problems = [problems] if isinstance(problems, str) else list(problems)
         detail = "\n".join(f"  - {problem}" for problem in self.problems)
         super().__init__(f"invalid configuration:\n{detail}")
+
+
+#: Settings a reader of the brief — or of a notebook written from it — calls by a name that
+#: lives somewhere else in the schema. The schema keeps one name per setting (no aliases, no
+#: second key space), so the honest answer to the wrong name is to name the right one instead
+#: of stopping at "unknown section", which is a dead end for whoever copied the documented name.
+MOVED_KEYS: dict[str, str] = {
+    "ui.locale": "app.language",
+    "ui.theme": "app.theme",
+    "answer_language": "app.answer_language",
+    "tts.engine": "delivery.tts_enabled (on/off) together with delivery.tts_backend (system/openai)",
+    "tts.backend": "delivery.tts_backend",
+    "tts.voice": "delivery.tts_voice",
+    "tts.voices": "delivery.tts_voices",
+    "tts.rate": "delivery.tts_rate",
+    "tts.volume": "delivery.tts_volume",
+    "tts.spell_numbers": "delivery.tts_spell_numbers",
+    "memory.recall": "memory.enabled (recall and capture are the two halves of one switch here)",
+    "probe.synthetic_targets": "capture.probe_allowlist",
+}
+
+
+def _moved(path: str) -> str:
+    """Return the "it moved" note for a key documented under another name, empty otherwise."""
+    if path in MOVED_KEYS:
+        return f" — {path} is now {MOVED_KEYS[path]}"
+    # The whole section: `[ui]` in a file whose two keys live under `[app]`.
+    children = {
+        legacy[len(path) + 1 :]: target
+        for legacy, target in MOVED_KEYS.items()
+        if legacy.startswith(f"{path}.")
+    }
+    if children:
+        listed = ", ".join(f"{key} is now {target}" for key, target in children.items())
+        return f" — {path}.* moved: {listed}"
+    for legacy, target in MOVED_KEYS.items():
+        # A child of a moved table (`tts.voices.ru-RU`) keeps its own leaf under the new owner.
+        if path.startswith(f"{legacy}.") and " " not in target:
+            return f" — {legacy}.* is now {target}{path[len(legacy) :]}"
+    return ""
+
+
+def _closest(subject: str, candidates: Iterable[str], *, cutoff: float = 0.7) -> str:
+    """Return the nearest candidate as a "did you mean" note, empty when nothing is close."""
+    known = [name for name in candidates if name and name != subject]
+    matches = difflib.get_close_matches(subject, known, n=1, cutoff=cutoff)
+    return f" — did you mean {matches[0]}?" if matches else ""
+
+
+def _hint(path: str, candidates: Iterable[str], *, subject: str | None = None) -> str:
+    """Return the note appended to an "unknown key" message: where it moved, or the nearest key.
+
+    ``path`` is the key the user wrote and decides the "it moved" note; ``subject`` is the part
+    that was actually mistyped, so an unknown *section* is compared against section names while
+    an unknown *setting* is compared against full key paths.
+    """
+    return _moved(path) or _closest(subject or path, candidates)
 
 
 def _clone(value: Any) -> Any:
@@ -185,7 +244,12 @@ def _validate_table(path: str, fields: tuple[Field, ...], value: Any) -> list[st
         return [f"{path}: expected a table, got {value!r}"]
     problems: list[str] = []
     known = {field.name for field in fields}
-    problems.extend(f"{path}.{key}: unknown setting" for key in value if key not in known)
+    problems.extend(
+        f"{path}.{key}: unknown setting"
+        + _hint(f"{path}.{key}", [f"{path}.{name}" for name in known])
+        for key in value
+        if key not in known
+    )
     for field in fields:
         if field.name not in value:
             problems.append(f"{path}.{field.name}: missing setting")
@@ -278,7 +342,10 @@ class Config:
             _, name, field_name = parts
             field = PROFILE_FIELDS_BY_NAME.get(field_name)
             if field is None:
-                raise ConfigError(f"{path}: unknown profile setting {field_name}")
+                raise ConfigError(
+                    f"{path}: unknown profile setting {field_name}"
+                    + _hint(path, PROFILE_FIELDS_BY_NAME, subject=field_name)
+                )
             if not PROFILE_NAME.fullmatch(name):
                 raise ConfigError(
                     f"{path}: profile names use lowercase letters, digits, '-' and '_'"
@@ -291,7 +358,7 @@ class Config:
 
         if len(parts) == 1:
             if path not in TOP_LEVEL_KEYS:
-                raise ConfigError(f"{path}: unknown setting")
+                raise ConfigError(f"{path}: unknown setting" + _hint(path, TOP_LEVEL_KEYS))
             if path == "schema_version":
                 raise ConfigError("schema_version is managed by migrations, not --set")
             self.data[path] = str(value)
@@ -305,10 +372,16 @@ class Config:
         field_name = parts[-1]
         held = fields_at(owner)
         if not held:
-            raise ConfigError(f"{path}: unknown section {owner}")
+            raise ConfigError(
+                f"{path}: unknown section {owner}"
+                + _hint(path, [*SECTIONS_BY_NAME, *TABLES], subject=owner)
+            )
         field = next((item for item in held if item.name == field_name), None)
         if field is None:
-            raise ConfigError(f"{path}: unknown setting {field_name}")
+            raise ConfigError(
+                f"{path}: unknown setting {field_name}"
+                + _hint(path, [f"{owner}.{item.name}" for item in held])
+            )
         if field.kind == "table_list":
             screen = "Local model" if path.startswith("llamacpp.") else "MCP"
             raise ConfigError(
@@ -327,7 +400,11 @@ class Config:
         data = self.data
 
         allowed = {*TOP_LEVEL_KEYS, *SECTIONS_BY_NAME, "profiles"}
-        problems.extend(f"{key}: unknown top-level setting" for key in data if key not in allowed)
+        problems.extend(
+            f"{key}: unknown top-level setting" + _hint(key, allowed)
+            for key in data
+            if key not in allowed
+        )
 
         version = data.get("schema_version")
         if version != SCHEMA_VERSION:
@@ -343,7 +420,10 @@ class Config:
                 continue
             known = {field.name for field in section.fields}
             problems.extend(
-                f"{section.name}.{key}: unknown setting" for key in table if key not in known
+                f"{section.name}.{key}: unknown setting"
+                + _hint(f"{section.name}.{key}", [f"{section.name}.{name}" for name in known])
+                for key in table
+                if key not in known
             )
             for field in section.fields:
                 if field.name not in table:

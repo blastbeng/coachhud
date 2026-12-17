@@ -30,6 +30,14 @@ un booleano, `["a", "b"]` una lista) e altrimenti come stringa semplice, così
 temporaneo e spostato in posizione: una scrittura interrotta non lascia mai una
 configurazione a metà.
 
+Qualche impostazione è ancora descritta in note vecchie con un nome che lo schema non ha mai
+avuto. Il nome per ogni impostazione è uno, e il rifiuto dice quello vero invece di un semplice
+"sezione sconosciuta": la lingua dell'interfaccia è `app.language`, il tema è `app.theme`,
+l'uscita vocale è `delivery.tts_enabled` (on/off) insieme a `delivery.tts_backend`
+(`system` o `openai`), le voci per lingua sono `delivery.tts_voices`, e il richiamo fa parte di
+`memory.enabled` — cattura e richiamo sono le due metà di quell'unico interruttore. Un refuso
+riceve la stessa risposta, con il nome della chiave che intendevi.
+
 ## Struttura
 
 ```toml

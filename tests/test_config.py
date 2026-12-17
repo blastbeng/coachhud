@@ -133,6 +133,46 @@ def test_set_rejects_unknown_paths(path: str) -> None:
         Config.defaults().set(path, "x")
 
 
+@pytest.mark.parametrize(
+    ("path", "real"),
+    [
+        ("ui.locale", "app.language"),
+        ("ui.theme", "app.theme"),
+        ("answer_language", "app.answer_language"),
+        ("tts.engine", "delivery.tts_enabled"),
+        ("tts.voices.ru-RU", "delivery.tts_voices.ru-RU"),
+        ("memory.recall", "memory.enabled"),
+        ("probe.synthetic_targets", "capture.probe_allowlist"),
+    ],
+)
+def test_a_key_the_notes_call_by_another_name_names_the_real_one(path: str, real: str) -> None:
+    """``--set`` never ends on "unknown section" when the setting exists under another name.
+
+    The schema keeps one name per setting, so the wrong name is refused — but the message says
+    where the setting really lives, which is the difference between a dead end and a fix.
+    """
+    with pytest.raises(ConfigError) as error:
+        Config.defaults().set(path, "x")
+    assert real in str(error.value)
+
+
+def test_a_mistyped_key_names_the_nearest_one() -> None:
+    """A typo is answered with the key the user meant, in the section they were already in."""
+    with pytest.raises(ConfigError) as error:
+        Config.defaults().set("coach.tick_intervall_s", "4")
+    assert "coach.tick_interval_s" in str(error.value)
+    with pytest.raises(ConfigError) as error:
+        Config.defaults().set("provder.max_tokens", "10")
+    assert "did you mean provider?" in str(error.value)
+
+
+def test_an_old_section_in_a_file_says_where_its_keys_went() -> None:
+    """A file written from the old notes is refused, and the message lists the new homes."""
+    problems = Config.from_dict({"ui": {"locale": "it"}}).validate()
+    assert any("app.language" in problem for problem in problems)
+    assert any("app.theme" in problem for problem in problems)
+
+
 def test_activate_profile_requires_an_existing_profile() -> None:
     config = Config.defaults()
     config.activate_profile("default")

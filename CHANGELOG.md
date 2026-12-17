@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--set` no longer dead-ends on a key that lives under another name.** The brief and the notes
+  written from it call the interface language `ui.locale`, the theme `ui.theme`, the spoken output
+  `tts.engine` and recall a key of its own; the schema has one name per setting (`app.language`,
+  `app.theme`, `delivery.tts_enabled` with `delivery.tts_backend`, `memory.enabled`), so every one
+  of those answered `unknown section ui` and nothing else. `Config.set`, the loader and the
+  validator now name the real key — or, for a typo, the nearest one — through one table of moved
+  names plus `difflib`, and `[ui]` in a hand-written file lists where both of its keys went. No alias, no
+  second key space: the schema keeps one name, the message does the translation. Proved by
+  `tests/test_config.py::test_a_key_the_notes_call_by_another_name_names_the_real_one`,
+  `::test_a_mistyped_key_names_the_nearest_one` and
+  `::test_an_old_section_in_a_file_says_where_its_keys_went`, and
+  docs/configuration (EN + IT) states the mapping.
 - **`--triggers` and `--doctor` promised a start that never comes after a pause was remembered on
   the profile.** A pause is written to `coach.paused_profiles` and the window honours it before
   arming, so the same game re-attached tomorrow stays quiet until Start — but both CLIs read the
