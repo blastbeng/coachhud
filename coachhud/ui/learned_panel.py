@@ -115,6 +115,7 @@ class LearnedPanel(QWidget):
         self.remember_button = QPushButton(text("coach.learning.remember_game"), self)
         self.remember_button.setObjectName("learnedRemember")
         self.remember_button.clicked.connect(self.remember_selected)
+        edit_row.addWidget(self.remember_button)
 
         self.forget_button = QPushButton(text("common.delete_selected"), self)
         self.forget_button.setObjectName("learnedForgetSelected")
@@ -139,7 +140,6 @@ class LearnedPanel(QWidget):
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
-        actions.addWidget(self.remember_button)
         actions.addWidget(self.forget_button)
         actions.addWidget(self.forget_session_button)
         actions.addWidget(self.forget_game_button)

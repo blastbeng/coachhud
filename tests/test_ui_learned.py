@@ -421,3 +421,30 @@ def test_an_empty_learned_list_says_so_instead_of_showing_nothing(widgets) -> No
     assert learned.table.rowCount() == 0
     assert learned.status.text() == make_translator("en").text("coach.learning.empty")
     assert learned.save_button.isEnabled() is False
+
+
+def test_the_pseudo_locale_does_not_widen_the_learned_panel(app, tmp_path: Path) -> None:
+    """The translated panel has to fit the surface the visual gate renders.
+
+    Every action button has a fixed text width, so a row of them grows with the
+    30%-longer pseudo-locale and pushes the panel beyond the 1100px surface. The
+    remember action lives next to the stretchable value editor for that reason: one
+    extra fixed-width button in the action row is enough to break the layout.
+    """
+    from coachhud.i18n import PSEUDO_LOCALE
+    from coachhud.theme import load_theme
+    from coachhud.ui.styling import stylesheet
+
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    panel = LearnedPanel(make_translator(PSEUDO_LOCALE), store_factory=lambda: facts)
+    panel.setStyleSheet(stylesheet(load_theme()))
+    panel.refresh()
+    panel.show()
+    QApplication.processEvents()
+    try:
+        assert panel.minimumSizeHint().width() <= 1100
+        assert panel.minimumSizeHint().height() <= 520
+    finally:
+        panel.close()
+        facts.close()
