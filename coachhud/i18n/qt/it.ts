@@ -158,10 +158,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>Un coach da scrivania in sola lettura</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>Un secondo monitor in sola lettura con un modello dietro</translation>
     </message>
@@ -1307,26 +1303,6 @@ Stato degli strumenti: {notes}</translation>
         <translation>Risponde {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Scegli un modello</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>Nessuna finestra</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Scegli un modello</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>La tua domanda</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Pronto</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>Per questa richiesta</translation>
     </message>
@@ -2343,14 +2319,6 @@ Stato degli strumenti: {notes}</translation>
         <translation>Prova in corso…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Chiave</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Lingua dell'interfaccia e delle risposte</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>L'interfaccia e i consigli usano questa lingua. Entrambe si cambiano dopo, nelle Impostazioni.</translation>
     </message>
@@ -2515,20 +2483,12 @@ Stato degli strumenti: {notes}</translation>
         <translation>CoachHUD guarda la finestra che scegli, chiede consiglio a un modello e lo mostra senza togliere il focus al gioco. Non invia mai input al gioco.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Benvenuto</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Scegli la finestra che CoachHUD legge, per esempio il tuo gioco in modalità borderless. Viene catturata solo l'area cliente.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Aggiorna elenco</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Scegli una finestra da agganciare, oppure continua senza.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3261,10 +3221,6 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>theme.custom</source>
         <translation>Personalizzato</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Token personalizzati</translation>
     </message>
     <message>
         <source>theme.invalid</source>

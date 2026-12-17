@@ -158,10 +158,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>Un entrenador de escritorio de solo lectura</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>Un segundo monitor de solo lectura con un modelo detrás</translation>
     </message>
@@ -1307,26 +1303,6 @@ Estado de las herramientas: {notes}</translation>
         <translation>Respuestas de {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Elegir un modelo</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>Ninguna ventana vinculada</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Elegir un modelo</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>Tu pregunta</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Listo</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>Para esta consulta</translation>
     </message>
@@ -2343,14 +2319,6 @@ Estado de las herramientas: {notes}</translation>
         <translation>Probando…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Clave</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Idioma de la interfaz y de las respuestas</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>La interfaz y los consejos usan este idioma. Ambos se cambian después en Ajustes.</translation>
     </message>
@@ -2515,20 +2483,12 @@ Estado de las herramientas: {notes}</translation>
         <translation>CoachHUD mira la ventana que elijas, pide consejo a un modelo y lo muestra sin quitar el foco a tu juego. Nunca envía entrada al juego.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Bienvenido</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Elige la ventana que lee CoachHUD, por ejemplo tu juego en modo ventana sin bordes. Solo se captura su área cliente.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Actualizar lista</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Elige una ventana que vincular, o continúa sin ninguna.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3261,10 +3221,6 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>theme.custom</source>
         <translation>Personalizado</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Tokens personalizados</translation>
     </message>
     <message>
         <source>theme.invalid</source>

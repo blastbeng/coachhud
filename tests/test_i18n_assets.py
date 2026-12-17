@@ -39,6 +39,16 @@ def _run(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _load_status():
+    """Import the coverage gate by path: its filename has a hyphen, its rules do not."""
+
+    spec = importlib.util.spec_from_file_location("i18n_status", STATUS)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def test_the_compiled_catalogues_are_committed() -> None:
     for code in ("en", "it"):
         assert (QT_DIR / f"{code}.ts").is_file(), "run python scripts/gen-ts.py"
@@ -81,6 +91,54 @@ def test_the_coverage_gate_names_the_locales_that_do_not_ship_yet() -> None:
 
     assert "PENDING" in completed.stdout
     assert "de-DE" in completed.stdout
+
+
+def test_the_unused_key_scan_sees_literals_fstrings_and_concatenation(tmp_path: Path) -> None:
+    # A key reaches the translator in three shapes; a scan that missed one of them would
+    # report a live string as dead weight and teach everyone to ignore the warning.
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "mod.py").write_text(
+        'text("used.literal")\ntext(f"tab.{name}")\ntext("box." + name)\n',
+        encoding="utf-8",
+    )
+    module = _load_status()
+    literals, prefixes = module.source_strings(package)
+
+    assert "used.literal" in literals
+    assert {"tab.", "box."} <= prefixes
+    dead = module.unused_keys(
+        ["used.literal", "tab.one", "box.two", "loose.key"], literals, prefixes
+    )
+    assert dead == ["loose.key"]
+
+
+def test_a_plural_sibling_is_used_when_its_base_key_is() -> None:
+    module = _load_status()
+
+    dead = module.unused_keys(
+        ["mcp.saved", "mcp.saved_one", "mcp.saved_few", "mcp.saved_many"],
+        {"mcp.saved"},
+        set(),
+    )
+
+    assert dead == []
+
+
+def test_an_unused_key_is_a_warning_and_the_gate_stays_green(monkeypatch, capsys) -> None:
+    # The contract makes dead translations a warning, never a red gate: the scan is
+    # static, so a key built in a way it cannot see must not fail a release.
+    module = _load_status()
+    monkeypatch.setattr(module, "available_languages", lambda directory=None: ("en",))
+    monkeypatch.setattr(
+        module, "load_catalog", lambda code, directory=None: {"used.key": "U", "dead.key": "D"}
+    )
+    monkeypatch.setattr(module, "source_strings", lambda root: ({"used.key"}, set()))
+
+    assert module.main(["--check"]) == 0
+    printed = capsys.readouterr().out
+    assert "warning: 1 key(s) no code references: dead.key" in printed
+    assert "0 below target" in printed
 
 
 def test_a_short_locale_fails_the_gate(tmp_path: Path, monkeypatch) -> None:

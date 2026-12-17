@@ -158,10 +158,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>Un coach de bureau en lecture seule</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>Un second écran en lecture seule avec un modèle derrière</translation>
     </message>
@@ -1307,26 +1303,6 @@
         <translation>Réponses de {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Choisir un modèle</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>Aucune fenêtre attachée</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Choisir un modèle</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>Votre question</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Prêt</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>Pour cette demande</translation>
     </message>
@@ -2343,14 +2319,6 @@
         <translation>Test en cours…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Clé</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Langue de l'interface et des réponses</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>L'interface et les conseils utilisent cette langue. Les deux se changent plus tard dans les Paramètres.</translation>
     </message>
@@ -2515,20 +2483,12 @@
         <translation>CoachHUD regarde la fenêtre que vous choisissez, demande un conseil à un modèle et l'affiche sans prendre le focus à votre jeu. Il n'envoie jamais d'entrée au jeu.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Bienvenue</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Choisissez la fenêtre que CoachHUD lit, par exemple votre jeu en mode fenêtré sans bordure. Seule sa zone client est capturée.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Actualiser la liste</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Choisissez une fenêtre à attacher, ou continuez sans.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3261,10 +3221,6 @@
     <message>
         <source>theme.custom</source>
         <translation>Personnalisé</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Jetons personnalisés</translation>
     </message>
     <message>
         <source>theme.invalid</source>

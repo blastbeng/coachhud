@@ -73,6 +73,14 @@ rifiuta lo stesso catalogo al gate, così un file russo con solo `_one` non può
 Aggiungere una forma in inglese significa aggiungerla in ogni catalogo che la richiede
 nello stesso commit: è ciò che impone il test di parità delle chiavi.
 
+L'altra metà della regola è un avviso, e non fa mai fallire una release:
+`scripts/i18n-status.py` legge il pacchetto con l'AST — literal semplici, f-string,
+concatenazioni e le forme plurali di una chiave che viene usata — e stampa
+`warning: <n> key(s) no code references: …` quando un catalogo contiene una stringa che
+niente può mostrare. La correzione è cancellare la chiave; nel frattempo il gate resta
+verde, perché una chiave costruita in un modo che un'analisi statica non segue non è un
+difetto.
+
 ## Come funziona un catalogo
 
 I file JSON in `coachhud/i18n/` sono ciò che modifica chi traduce: un oggetto piatto di

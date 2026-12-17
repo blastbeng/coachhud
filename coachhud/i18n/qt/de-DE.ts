@@ -158,10 +158,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>Ein schreibgeschützter Coach für den Spiele-PC</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>Ein schreibgeschützter zweiter Monitor mit einem Modell dahinter</translation>
     </message>
@@ -1307,26 +1303,6 @@ Werkzeugstatus: {notes}</translation>
         <translation>Antworten von {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Modell auswählen</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>Kein Fenster angehängt</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Modell auswählen</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>Deine Frage</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Bereit</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>Für diese Anfrage</translation>
     </message>
@@ -2343,14 +2319,6 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wird getestet…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Schlüssel</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Sprache der Oberfläche und der Antworten</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>Oberfläche und Ratschläge nutzen diese Sprache. Beides lässt sich später in den Einstellungen ändern.</translation>
     </message>
@@ -2515,20 +2483,12 @@ Werkzeugstatus: {notes}</translation>
         <translation>CoachHUD betrachtet das Fenster, das du auswählst, fragt ein Modell um Rat und zeigt ihn an, ohne deinem Spiel den Fokus zu nehmen. Es sendet nie Eingaben an das Spiel.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Willkommen</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Wähle das Fenster, das CoachHUD liest, zum Beispiel dein Spiel im rahmenlosen Modus. Nur sein Clientbereich wird aufgenommen.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Liste aktualisieren</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Wähle ein Fenster zum Anhängen oder fahre ohne eines fort.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3261,10 +3221,6 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>theme.custom</source>
         <translation>Benutzerdefiniert</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Eigene Tokens</translation>
     </message>
     <message>
         <source>theme.invalid</source>

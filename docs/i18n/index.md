@@ -71,6 +71,13 @@ the CI `i18n` job — rejects the same catalog at the gate, so a Russian file wi
 `_one` cannot ship. Adding a plural form to English means adding it to every catalogue
 that needs it in the same commit: that is what the key-parity test enforces.
 
+The other half of the rule is a warning, and it never fails a release:
+`scripts/i18n-status.py` scans the package with the AST — plain literals, f-strings,
+concatenation and the plural siblings of a key that is used — and prints
+`warning: <n> key(s) no code references: …` when a catalogue carries a string nothing can
+show. Deleting the key is the fix; the gate stays green meanwhile, because a key that is
+built in a way a static scan cannot follow is not a defect.
+
 ## How a catalogue works
 
 The JSON files in `coachhud/i18n/` are what a translator edits. They hold one flat

@@ -158,10 +158,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>Um treinador de desktop somente leitura</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>Um segundo monitor somente leitura com um modelo por trás</translation>
     </message>
@@ -1307,26 +1303,6 @@ Estado das ferramentas: {notes}</translation>
         <translation>Respostas de {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Escolher um modelo</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>Nenhuma janela anexada</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Escolher um modelo</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>Sua pergunta</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Pronto</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>Para esta consulta</translation>
     </message>
@@ -2343,14 +2319,6 @@ Estado das ferramentas: {notes}</translation>
         <translation>Testando…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Chave</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Idioma da interface e das respostas</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>A interface e os conselhos usam este idioma. Ambos podem ser alterados depois em Configurações.</translation>
     </message>
@@ -2515,20 +2483,12 @@ Estado das ferramentas: {notes}</translation>
         <translation>O CoachHUD observa a janela que você escolher, pede conselho a um modelo e exibe sem tirar o foco do seu jogo. Ele nunca envia entrada ao jogo.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Boas-vindas</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Escolha a janela que o CoachHUD lê, por exemplo seu jogo em modo janela sem bordas. Apenas a área cliente dela é capturada.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Atualizar lista</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Escolha uma janela para anexar, ou continue sem nenhuma.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3261,10 +3221,6 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>theme.custom</source>
         <translation>Personalizado</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Tokens personalizados</translation>
     </message>
     <message>
         <source>theme.invalid</source>

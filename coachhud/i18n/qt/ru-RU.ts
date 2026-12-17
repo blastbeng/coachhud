@@ -190,10 +190,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>Настольный тренер, работающий только на чтение</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>Второй монитор только для чтения с моделью за ним</translation>
     </message>
@@ -1347,26 +1343,6 @@
         <translation>Ответы от {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Выбрать модель</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>Окно не присоединено</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Выбрать модель</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>Ваш вопрос</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Готово</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>Для этого запроса</translation>
     </message>
@@ -2399,14 +2375,6 @@
         <translation>Проверяю…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Ключ</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Язык интерфейса и ответов</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>Интерфейс и советы используют этот язык. Оба можно изменить позже в настройках.</translation>
     </message>
@@ -2571,20 +2539,12 @@
         <translation>CoachHUD смотрит на выбранное вами окно, спрашивает совета у модели и показывает его, не забирая фокус у игры. Он никогда не отправляет ввод в игру.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Добро пожаловать</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Выберите окно, которое читает CoachHUD, например игру в оконном режиме без рамки. Снимается только его клиентская область.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Обновить список</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Выберите окно, чтобы присоединить, или продолжите без него.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3357,10 +3317,6 @@
     <message>
         <source>theme.custom</source>
         <translation>Своя</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Свои токены</translation>
     </message>
     <message>
         <source>theme.invalid</source>

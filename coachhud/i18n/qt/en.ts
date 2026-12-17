@@ -158,10 +158,6 @@
         <translation>◈</translation>
     </message>
     <message>
-        <source>app.subtitle</source>
-        <translation>A read-only desktop gaming coach</translation>
-    </message>
-    <message>
         <source>app.tagline</source>
         <translation>A read-only second monitor with a model behind it</translation>
     </message>
@@ -1307,26 +1303,6 @@ Tool state: {notes}</translation>
         <translation>Answers from {provider} · {model}</translation>
     </message>
     <message>
-        <source>home.no_model</source>
-        <translation>Pick a model</translation>
-    </message>
-    <message>
-        <source>home.no_window</source>
-        <translation>No window attached</translation>
-    </message>
-    <message>
-        <source>home.pick_model</source>
-        <translation>Pick a model</translation>
-    </message>
-    <message>
-        <source>home.question</source>
-        <translation>Your question</translation>
-    </message>
-    <message>
-        <source>home.ready</source>
-        <translation>Ready</translation>
-    </message>
-    <message>
         <source>home.toggles</source>
         <translation>For this ask</translation>
     </message>
@@ -2343,14 +2319,6 @@ Tool state: {notes}</translation>
         <translation>Testing…</translation>
     </message>
     <message>
-        <source>onboarding.key.title</source>
-        <translation>Key</translation>
-    </message>
-    <message>
-        <source>onboarding.language</source>
-        <translation>Interface and answer language</translation>
-    </message>
-    <message>
         <source>onboarding.language.lead</source>
         <translation>The interface and the advice use this language. Both can be changed later in Settings.</translation>
     </message>
@@ -2515,20 +2483,12 @@ Tool state: {notes}</translation>
         <translation>CoachHUD looks at the window you choose, asks a model for advice and shows it without taking focus away from your game. It never sends input to the game.</translation>
     </message>
     <message>
-        <source>onboarding.welcome.title</source>
-        <translation>Welcome</translation>
-    </message>
-    <message>
         <source>onboarding.window.body</source>
         <translation>Pick the window CoachHUD reads, for example your game in borderless mode. Only its client area is captured.</translation>
     </message>
     <message>
         <source>onboarding.window.refresh</source>
         <translation>Refresh list</translation>
-    </message>
-    <message>
-        <source>onboarding.window.required</source>
-        <translation>Choose a window to attach, or continue without one.</translation>
     </message>
     <message>
         <source>onboarding.window.title</source>
@@ -3261,10 +3221,6 @@ Tool state: {notes}</translation>
     <message>
         <source>theme.custom</source>
         <translation>Custom</translation>
-    </message>
-    <message>
-        <source>theme.instance</source>
-        <translation>Custom tokens</translation>
     </message>
     <message>
         <source>theme.invalid</source>
