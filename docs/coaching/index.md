@@ -135,6 +135,11 @@ warmup_frames = 2                # no advice until the window has settled
 stuck_after_s = 90               # a static screen is reported as stuck, not narrated
 ```
 
+Those keys are global defaults. Any game can pace itself differently with the sparse
+`profiles.<name>.coach` table — for example `profiles.<name>.coach.tick_interval_s = 2` for a
+turn-based game — and every key left out inherits the `[coach]` value. The *Coaching* tab writes
+that table for the active profile; see [Profiles](../profiles.md).
+
 One tick is `observe → decide → advise → cooldown`:
 
 1. **Observe** — one frame of the attached window is captured, downscaled and compared with

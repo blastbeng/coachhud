@@ -138,6 +138,11 @@ warmup_frames = 2                # nessun consiglio finché la finestra non si �
 stuck_after_s = 90               # uno schermo fermo viene segnalato come bloccato, non narrato
 ```
 
+Queste chiavi sono i default globali. Ogni gioco può avere un ritmo diverso con la tabella sparsa
+`profiles.<name>.coach` — per esempio `profiles.<name>.coach.tick_interval_s = 2` per un gioco a
+turni — e ogni chiave assente eredita il valore di `[coach]`. La scheda *Coaching* scrive quella
+tabella per il profilo attivo; vedi [Profili](../profiles.it.md).
+
 Un tick è `osserva → decidi → consiglia → cooldown`:
 
 1. **Osserva** — un frame della finestra allegata viene catturato, ridotto e confrontato con il
