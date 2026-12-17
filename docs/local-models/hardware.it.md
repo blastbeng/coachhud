@@ -113,7 +113,7 @@ tutti.
 La schermata di ricerca applica questo filtro per default e spiega ogni voce esclusa. Esiste
 una sola via d'uscita, spenta di default e mai salvata: **mostra i modelli che non ci
 stanno**, una casella nella scheda di ricerca. Non esiste una via d'uscita per i modelli
-solo testo — un modello che non vede lo schermo non ha niente da allenare — quindi quelli
+solo testo — un modello che non vede lo schermo non ha nulla su cui basare un consiglio — quindi quelli
 sono elencati in sola lettura con il loro motivo.
 
 ## Leggere i numeri

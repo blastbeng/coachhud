@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The GPU question has its own page.** The two-GPU recommendation, the single-GPU cost with the
+  coexistence preset, the CPU-only path and the VRAM accounting that decides whether a model fits
+  next to the game lived inside the long "Local model" page, where the brief asks for
+  `docs/local-models/hardware`. It is now that page (EN + IT, in the nav under Local model), and the
+  overview keeps one paragraph plus a link instead of repeating the enumeration. Written from the
+  code: what `/sys/class/drm`, DXGI and `nvidia-smi` each report, why `--device` takes the names
+  `llama-server --list-devices` prints rather than our index, why the weights need `-ngl`, the 20
+  layer / 4096 context / 300 s / low-priority ceilings, the 18% KV estimate and the 2048 MiB
+  headroom. Proved by `scripts/docs-check.py` (nav, links, config keys) and
+  `mkdocs build --strict`.
 - **Every release page now states the exact coverage of every shipped language.** The brief asks
   the release notes for per-locale coverage, and nothing produced it: the body was the CHANGELOG
   section plus a compare link, so a reader had to open the repository and run `i18n-status.py` to

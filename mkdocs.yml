@@ -100,7 +100,9 @@ nav:
       - Reference: configuration/reference.md
   - Providers:
       - Overview: providers/index.md
-  - Local model (llama.cpp): local-models/index.md
+  - Local model (llama.cpp):
+      - Overview: local-models/index.md
+      - Hardware: local-models/hardware.md
   - Languages: i18n/index.md
   - Building the binaries: building.md
   - Quality assurance: qa/index.md

@@ -58,20 +58,12 @@ server parte, non elenca nessun device e risponde dalla CPU mentre ogni riga di 
 download Vulkan non può finire in una cartella chiamata `…-cpu`.
 
 **Il dispositivo.** L'enumerazione è in sola lettura e non tocca mai un processo di
-gioco: `/sys/class/drm` su Linux (nome, VRAM totale e libera da `mem_info_vram_*`) e, su
-Windows, DXGI via `ctypes` per l'elenco degli adattatori (nome, vendor PCI, VRAM dedicata)
-unito a `nvidia-smi` per il dato libero. DXGI è ciò che fa esistere una scheda AMD e una
-iGPU Intel — è il motivo per cui una macchina solo AMD riceve la build Vulkan e non quella
-CPU — e il vendor viene dall'ID PCI (`VEN_10DE`, `VEN_1002`, `VEN_8086`), mai dal nome
-dell'adattatore, che un OEM o una localizzazione possono riscrivere. `nvidia-smi` risponde
-alla domanda che DXGI non sa porre ("quanto è libero adesso") e risponde solo per NVIDIA,
-quindi una scheda di cui nessuno riporta la VRAM libera è elencata con la sua capacità e un
-esplicito "VRAM libera sconosciuta" — mai con uno zero, che si leggerebbe come "scheda
-piena". `llamacpp.device_policy = auto` sceglie la scheda con più VRAM utilizzabile che
-**non** sia l'adattatore del display primario e stampa il perché; `manual`
-usa `llamacpp.device_index`; `split` distribuisce i layer con
-`llamacpp.tensor_split`. Una macchina senza GPU non è un errore: la scelta è "CPU only"
-e il server parte comunque.
+gioco, e la scelta è esplicita: `llamacpp.device_policy = auto` prende la scheda con più
+VRAM libera che non è l'adattatore primario del display e stampa il motivo, `manual` usa
+`llamacpp.device_index`, `split` distribuisce i layer con `llamacpp.tensor_split`. Una
+macchina senza GPU non è un errore: la scelta è "solo CPU" e il server parte comunque.
+Cosa riporta ogni fonte, e come un modello viene misurato contro la scheda, è nella
+[pagina hardware](hardware.md).
 
 **Il processo.** Ascolta su `127.0.0.1` con una porta assegnata dal kernel e una chiave
 API effimera generata a ogni avvio, attende `/health` con un timeout invece di darlo per
@@ -131,34 +123,13 @@ e la schermata Memoria mostra `memory.db_path` in sola lettura, perché il file 
 all'avvio e cambiarlo da una finestra già in esecuzione lascerebbe lo store aperto a scrivere
 quello precedente.
 
-## Hardware: due GPU, una GPU, nessuna GPU
+## Hardware
 
-Due GPU sono la configurazione consigliata: il gioco renderizza su una, il modello gira
-sull'altra, e nessuna delle due aspetta l'altra. `auto` propone esattamente questo.
-
-Una GPU è supportata e il gestore dice quanto costa: l'inferenza compete con il
-rendering per VRAM e compute, quindi aspettati meno frame e qualche scatto mentre il
-modello risponde. `--llamacpp status` chiama la scelta `coexistence` e stampa i numeri che
-userà su una riga `preset:`, perché il **preset di convivenza** (`llamacpp.coexistence`,
-attivo di default) si applica a ogni avvio su quella macchina:
-
-- al massimo **20 layer sulla GPU**, invece di tutti;
-- un contesto di al massimo **4096 token**, invece di 8192;
-- uno scaricamento dopo **300 s** di inattività;
-- `llama-server` avviato **sotto la priorità normale** (`nice -n 10` su Linux, la classe
-  below-normal su Windows), così il gioco resta avanti allo scheduler.
-
-Ogni valore è un tetto: una voce del modello che chiede già meno layer, un contesto più
-piccolo o un tempo di inattività più breve tiene il proprio numero. Il preset è mostrato
-con quei valori nella pagina Local model, una casella lo disattiva, e non viene applicato
-quando sono rilevate due GPU — lì non c'è contesa da mitigare.
-
-Nessuna GPU funziona dall'inizio alla fine con il build CPU. È più lento, è documentato e
-non viene mai rallentato di nascosto.
-
-I build pinnati sono x64. Su un'altra architettura `--llamacpp status` lo dice e rimanda
-a `binary_mode = external`, che è la risposta onesta invece di un download che risponde
-404.
+Due GPU sono la raccomandazione — il gioco su una, il modello sull'altra — una è
+supportata con un costo dichiarato, e nessuna GPU deve comunque funzionare.
+L'enumerazione, la politica dei dispositivi e il conto della VRAM che decide se un
+modello ci sta accanto al gioco hanno una pagina propria: [Hardware: due GPU, una GPU,
+nessuna GPU](hardware.md).
 
 ## I pesi
 

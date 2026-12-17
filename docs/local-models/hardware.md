@@ -109,8 +109,8 @@ the budget is unknown and the size test stops excluding models instead of exclud
 them.
 
 The search screen applies this filter by default and explains each excluded entry. One
-escape hatch exists, off by default: **show models that do not fit**
-(`llamacpp.show_oversized`). There is no hatch for text-only models — a model that cannot
+escape hatch exists, off by default and never saved: **show models that do not fit**, a
+checkbox on the search card. There is no hatch for text-only models — a model that cannot
 see the screen has nothing to coach from — so those are listed read-only with their reason.
 
 ## Reading the numbers
@@ -124,7 +124,7 @@ devices: #0 NVIDIA GeForce RTX 4090: 23456 of 24564 MB free, nvidia, primary dis
 selected: #1 NVIDIA GeForce RTX 3060: 11000 of 12288 MB free, nvidia (the GPU with the most free VRAM that is not the primary display)
 binary: mode managed, update notify, platform linux, machine x86_64
 backend: cuda (auto: cuda is the build these cards want)
-binary: not installed; the pinned build is b13269-linux-cuda (llama-bind13269-bin-ubuntu-cuda-13.5-x64.tar.gz)
+binary: not installed; the pinned build is b13269-linux-cuda (llama-b13269-bin-ubuntu-cuda-13.5-x64.tar.gz)
 server: stopped
 idle: unloads after 300s idle
 preset: 20 GPU layers, 4096 context, unload after 300 s idle, low process priority

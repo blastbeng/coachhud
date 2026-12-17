@@ -54,21 +54,13 @@ from the CPU while every status line says "GPU". The installed build is labelled
 archive that was really downloaded, so a Vulkan download can never land in a directory called
 `…-cpu`.
 
-**The device.** Enumeration is read-only and never touches a game process: `/sys/class/drm`
-on Linux (name, total and free VRAM from `mem_info_vram_*`) and, on Windows, DXGI through
-`ctypes` for the adapter list (name, PCI vendor, dedicated VRAM) merged with `nvidia-smi`
-for the free figure. DXGI is what makes an AMD card and an Intel iGPU exist at all — it is
-why an AMD-only machine is offered the Vulkan build instead of the CPU one — and the vendor
-comes from the PCI ID (`VEN_10DE`, `VEN_1002`, `VEN_8086`), never from the adapter name,
-which an OEM or a localisation can rewrite. `nvidia-smi` answers the question DXGI cannot
-("how much is free right now") and it answers it for NVIDIA alone, so a card whose free VRAM
-nobody reports is listed with its capacity and an explicit "free VRAM unknown" — never with
-a zero, which would read as "this card is full". `llamacpp.device_policy = auto` picks the
-card with the most VRAM it can use that is **not** the primary display adapter and prints
-why; `manual` uses
-`llamacpp.device_index`; `split` spreads the layers with `llamacpp.tensor_split`. A
+**The device.** Enumeration is read-only and never touches a game process, and the
+choice is explicit: `llamacpp.device_policy = auto` picks the card with the most free
+VRAM that is not the primary display adapter and prints why, `manual` uses
+`llamacpp.device_index`, `split` spreads the layers with `llamacpp.tensor_split`. A
 machine with no GPU is not an error: the choice is "CPU only" and the server starts
-anyway.
+anyway. What each source reports, and how a model is measured against the card, is on
+[the hardware page](hardware.md).
 
 **The process.** It listens on `127.0.0.1` with a port the kernel hands out and an
 ephemeral API key generated at every start, waits for `/health` with a timeout instead
@@ -127,34 +119,12 @@ neither. The Search screen draws `search.fetch_max_bytes` and `search.google_cse
 Memory screen shows `memory.db_path` read-only, because the file is opened on start and switching
 it from a running window would leave the open store writing the previous one.
 
-## Hardware: two GPUs, one GPU, no GPU
+## Hardware
 
-Two GPUs are the recommended setup: the game renders on one, the model runs on the
-other, and neither waits for the other. `auto` proposes exactly that.
-
-One GPU is supported and the manager says what it costs: inference competes with
-rendering for VRAM and compute, so expect fewer frames and some stutter while the model
-answers. `--llamacpp status` names the choice `coexistence` and prints the numbers it will
-use on a `preset:` line, because the **coexistence preset** (`llamacpp.coexistence`, on by
-default) applies to every start on that machine:
-
-- at most **20 GPU layers** offloaded, instead of every layer;
-- a context of at most **4096 tokens**, instead of 8192;
-- an unload after **300 s** of idleness;
-- `llama-server` started **below normal priority** (`nice -n 10` on Linux, the
-  below-normal priority class on Windows) so the game keeps the scheduler's attention.
-
-Each value is a ceiling: a model entry that already asks for fewer layers, a smaller
-context or a shorter idle time keeps its own number. The preset is shown with those
-values on the Local model page, a checkbox switches it off, and nothing is applied when
-two GPUs are detected — there is no contention to mitigate there.
-
-No GPU works end to end on the CPU build. It is slower, it is documented, and it is
-never silently throttled.
-
-The pinned builds are x64. On another architecture `--llamacpp status` says so and
-points at `binary_mode = external`, which is the honest answer rather than a download
-that 404s.
+Two GPUs are the recommendation — the game on one, the model on the other — one is
+supported with a stated cost, and no GPU must still work. The enumeration, the device
+policy and the VRAM accounting that decides whether a model fits next to the game are
+on their own page: [Hardware: two GPUs, one GPU, no GPU](hardware.md).
 
 ## The weights
 
