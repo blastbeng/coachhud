@@ -83,6 +83,15 @@ def test_the_default_theme_carries_the_contract_palette() -> None:
     assert theme.tokens == CONTRACT_DARK_TOKENS
 
 
+def test_the_documentation_theme_uses_the_contract_palette() -> None:
+    css = (ROOT / "docs" / "assets" / "theme.css").read_text(encoding="utf-8")
+    colours = {colour.upper() for colour in HEX_COLOUR.findall(css)}
+    palette = {value.upper() for value in CONTRACT_DARK_TOKENS.values()}
+    assert colours <= palette
+    for expected in ("#1E1E1E", "#252526", "#007ACC", "#CCCCCC", "#9D9D9D", "#3794FF"):
+        assert expected in css.upper()
+
+
 def test_the_legacy_theme_id_is_not_a_shipped_file() -> None:
     assert available_theme_ids() == ("coachhud-dark", "high-contrast")
     assert not (THEMES_DIR / "visual-studio-dark.json").exists()
