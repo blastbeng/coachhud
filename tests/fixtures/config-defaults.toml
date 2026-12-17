@@ -109,6 +109,8 @@ fingerprint_ttl_s = 900
 warmup_frames = 2
 stuck_after_s = 90
 observation_window = 60
+ocr_enabled = true
+ocr_languages = "eng"
 session_persist = false
 
 [coach.learning]

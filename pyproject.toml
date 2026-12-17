@@ -56,6 +56,10 @@ media = ["yt-dlp>=2024.10"]
 # GStreamer. Imported only when present — the screenshot portal stays the fallback — and it
 # never brings a system Python binding: the GStreamer runtime comes from the distribution.
 fast-capture = ["PyGObject>=3.46"]
+# Optional local OCR pass: read the frame's visible text before the request. Imported only
+# when present; the tesseract binary comes from the distribution, and the vision model
+# remains the fallback that reads the screen on every install.
+ocr = ["pytesseract>=0.3.10"]
 
 [project.scripts]
 coachhud = "coachhud.__main__:main"

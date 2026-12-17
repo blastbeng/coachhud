@@ -766,6 +766,21 @@ SECTIONS: tuple[Section, ...] = (
                 maximum=600,
             ),
             Field(
+                "ocr_enabled",
+                "bool",
+                True,
+                "Read the frame's visible text with the optional local OCR pass (the [ocr] "
+                "extra). On by default; when the engine is missing --doctor reports needs "
+                "setup and the vision model still reads the screen.",
+            ),
+            Field(
+                "ocr_languages",
+                "str",
+                "eng",
+                "Languages the local OCR pass reads, as tesseract language codes separated "
+                'by spaces, e.g. "eng" or "eng ita"; empty means eng.',
+            ),
+            Field(
                 "session_persist",
                 "bool",
                 False,

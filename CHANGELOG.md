@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Optional local OCR pass for the observation step** (#90). The observe step now reads the frame's
+  visible text and a short scene label through an optional `[ocr]` extra (`pytesseract` plus the
+  system `tesseract` binary) before the request, so `{{observation}}` carries what is readable even
+  before the model answers and when the model reports nothing. The pass is optional by construction:
+  when the extra or the binary is missing, `--doctor` reports `needs setup`, the loop keeps working
+  with the model-side reading alone, and a failing pass is disabled after the first error instead of
+  stopping the loop. The vision model's own reading still wins when it arrives. Controlled by
+  `coach.ocr_enabled` (default on) and `coach.ocr_languages` (default `eng`), per-profile
+  overridable and forced off by safe mode. Change detection stays pixel-based: a text-only change
+  under `change_threshold` remains silent. Proved by the tests named in
+  `tests/qa/capabilities.yaml` (`coaching.local_ocr`).
+
 ## [1.37.1] - 2026-12-17
 
 ### Fixed

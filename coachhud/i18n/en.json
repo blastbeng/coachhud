@@ -206,6 +206,8 @@
   "field.coach.learning.session_ttl_days.label": "Session ttl days",
   "field.coach.max_asks.label": "Max asks",
   "field.coach.observation_window.label": "Observation window",
+  "field.coach.ocr_enabled.label": "OCR enabled",
+  "field.coach.ocr_languages.label": "OCR languages",
   "field.coach.paused_profiles.label": "Paused profiles",
   "field.coach.session_persist.label": "Session persist",
   "field.coach.stop_hotkey.label": "Stop hotkey",

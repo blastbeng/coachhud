@@ -155,6 +155,8 @@ The continuous coach: armed by default, optional hotkeys, and what it learns.
 | `coach.warmup_frames` | integer — min 0, max 60 | `2` | Frames observed before the first advice, so a loading screen or a fade-in gets no advice. |
 | `coach.stuck_after_s` | integer — min 5, max 3600 | `90` | Seconds without a change after which the log calls the player stuck. It lowers the cadence; it never invents advice. |
 | `coach.observation_window` | integer — min 1, max 600 | `60` | Thumbnails kept in the rolling observation window (memory only, bounded). |
+| `coach.ocr_enabled` | boolean | `true` | Read the frame's visible text with the optional local OCR pass (the [ocr] extra). On by default; when the engine is missing --doctor reports needs setup and the vision model still reads the screen. |
+| `coach.ocr_languages` | string | `"eng"` | Languages the local OCR pass reads, as tesseract language codes separated by spaces, e.g. "eng" or "eng ita"; empty means eng. |
 | `coach.session_persist` | boolean | `false` | Write the facts of this sitting to disk. Off by default, so a session leaves no trace unless the player asks for it. |
 | `coach.learning` | table | `{}` (empty) | What the coach learned about this game and this session: on by default, local, inspectable and deletable. |
 | `coach.learning.enabled` | boolean | `true` | Learn from the session and from the player's corrections. On by default on every profile: a coach that cannot learn from the session is not this product. |
@@ -302,6 +304,8 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | `profiles.<name>.coach.warmup_frames` | integer — min 0, max 60 | `2` | Frames observed before the first advice, so a loading screen or a fade-in gets no advice. |
 | `profiles.<name>.coach.stuck_after_s` | integer — min 5, max 3600 | `90` | Seconds without a change after which the log calls the player stuck. It lowers the cadence; it never invents advice. |
 | `profiles.<name>.coach.observation_window` | integer — min 1, max 600 | `60` | Thumbnails kept in the rolling observation window (memory only, bounded). |
+| `profiles.<name>.coach.ocr_enabled` | boolean | `true` | Read the frame's visible text with the optional local OCR pass (the [ocr] extra). On by default; when the engine is missing --doctor reports needs setup and the vision model still reads the screen. |
+| `profiles.<name>.coach.ocr_languages` | string | `"eng"` | Languages the local OCR pass reads, as tesseract language codes separated by spaces, e.g. "eng" or "eng ita"; empty means eng. |
 
 ## Where the file lives
 

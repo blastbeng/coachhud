@@ -133,6 +133,8 @@ frames_per_minute = 6            # hard ceiling on frames sent to a remote model
 fingerprint_ttl_s = 900          # how long an identical advice stays suppressed
 warmup_frames = 2                # no advice until the window has settled
 stuck_after_s = 90               # a static screen is reported as stuck, not narrated
+ocr_enabled = true               # optional local OCR pass (the [ocr] extra)
+ocr_languages = "eng"            # tesseract language codes, e.g. "eng ita"
 ```
 
 Those keys are global defaults. Any game can pace itself differently with the sparse
@@ -176,10 +178,14 @@ Turn left at the arch, then block.
 The app strips that line before the advice is shown, spoken, logged or remembered — so the
 fingerprint, the dedupe and the correction history all describe the advice the player actually
 reads — and stores it on that frame's slot in the observation window. The next tick therefore
-knows the quest log is the same one, that the boss is still at 40%, that the menu is open. There
-is no OCR dependency and nothing extra leaves the machine: the model that reads the pixels reports
-what it read. A model that forgets the line still produces advice; the window then says so
-plainly instead of inventing a reading. That is what makes
+knows the quest log is the same one, that the boss is still at 40%, that the menu is open. Nothing
+leaves the machine to get that reading. The optional `[ocr]` extra installs a local pass
+(`pytesseract` plus the system `tesseract` binary) that reads the frame *before* the request, so
+`{{observation}}` can carry the text and a scene label even before the model answers; without the
+extra `--doctor` reports `needs setup` and the model that reads the pixels is the only source. When
+both exist the model wins: its line replaces the local reading, and a model that forgets the line
+still produces advice while the window says plainly what was read locally instead of inventing a
+reading. That is what makes
 "acknowledge the first advice, do not repeat it" an assertion instead of a hope: `--replay` prints
 how many advisories referenced an earlier one. When the model finds nothing worth saying it
 answers with the single word `SKIP`, and the tick becomes silence: nothing is shown, spoken,

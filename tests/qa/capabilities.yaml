@@ -1023,6 +1023,21 @@
     - tests/test_pipeline_seen.py::test_the_reading_lands_on_the_frame_it_described
     - tests/test_pipeline_seen.py::test_the_loop_carries_what_it_read_into_the_next_prompt
 
+- id: coaching.local_ocr
+  name: The optional local OCR pass reads the frame's visible text and scene label before the request, degrades to needs setup when absent, and never stops the loop
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_ocr.py::test_a_quest_log_line_becomes_a_scene_label_and_text
+    - tests/test_coach_ocr.py::test_a_missing_extra_is_needs_setup_and_not_a_crash
+    - tests/test_coach_ocr.py::test_the_reader_is_built_only_when_enabled_and_usable
+    - tests/test_coach_ocr.py::test_the_local_reading_reaches_the_observation_and_the_window
+    - tests/test_coach_ocr.py::test_the_model_reading_replaces_the_local_one
+    - tests/test_coach_ocr.py::test_the_loop_hands_the_local_reading_to_the_prompt
+    - tests/test_coach_ocr.py::test_a_failing_ocr_pass_never_stops_the_loop
+    - tests/test_coach_ocr.py::test_the_doctor_names_the_three_ocr_states
+    - tests/test_coach_ocr.py::test_safe_mode_disables_the_local_ocr_pass_with_a_named_reason
+
 - id: coaching.replay_harness
   name: The loop can be replayed on recorded footage, offline, and its advice log scored
   milestone: M7

@@ -368,8 +368,12 @@ class ContinuousMode:
         armed: bool = True,
         safe_mode: bool = False,
         paused_by_player: bool = False,
+        ocr: Callable[[Any], Any] | None = None,
     ) -> None:
         self.coordinator = coordinator
+        # Optional local OCR pass: reads the frame's text before the request so the
+        # observation carries it. A failure disables the pass, never the loop.
+        self.ocr = ocr
         # Armed is the configuration, running is the loop: the coach is armed on every
         # profile by default, so "not started yet" must never read as "off".
         self.armed = bool(armed)
@@ -684,7 +688,18 @@ class ContinuousMode:
         if seen is not None:
             self.policy.note_seen(seen[0], seen[1], now)
 
-        decision = self.policy.observe(frame.image, now)
+        reading = None
+        if self.ocr is not None:
+            try:
+                reading = self.ocr(frame.image)
+            except Exception:
+                # The local pass is optional: a broken binary or a missing language pack
+                # drops the pass for the rest of the sitting, and the model still reads
+                # the screenshot on its own.
+                self.ocr = None
+                reading = None
+
+        decision = self.policy.observe(frame.image, now, ocr=reading)
         self._note_tracks(now)
         if not decision.advise:
             self._next_at = now + self.interval_s
@@ -803,6 +818,12 @@ class TriggerController:
             observer=observer,
         )
         self.policy = CoachingPolicy.from_config(config, clock=clock) if probe is not None else None
+        from coachhud.triggers.ocr import build_reader
+
+        ocr_reader = build_reader(
+            bool(_coach_value(config, "ocr_enabled", True)),
+            str(_coach_value(config, "ocr_languages", "eng") or "eng"),
+        )
         self.continuous = ContinuousMode(
             self.coordinator,
             interval_s=float(_coach_value(config, "tick_interval_s", 4)),
@@ -819,6 +840,7 @@ class TriggerController:
             # The pause the player made on this profile travels with the loop, so the
             # indicator, ``--triggers`` and ``--doctor`` name the same reason.
             paused_by_player=paused_by_player(config),
+            ocr=ocr_reader.read if ocr_reader is not None else None,
         )
         self.hotkey_backend = hotkey_backend or create_hotkey_backend()
         self.hotkey: Hotkey | None = None

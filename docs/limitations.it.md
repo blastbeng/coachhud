@@ -39,8 +39,13 @@ mai il processo di un gioco.
   schermo che non vede. Una voce `unknown` viene decisa una volta all'attivazione con un'immagine
   generata di 8×8 — mai uno screenshot — e il verdetto resta in `provider.vision_probed` per
   provider e modello, così la domanda si fa una volta sola.
-- **Nessun OCR.** Il testo nello screenshot è letto dalla visione del modello, se ne ha una; l'app
-  non esegue un motore OCR e non estrae testo di gioco.
+- **L'OCR è opzionale e locale.** Il testo nello screenshot è letto dalla visione del modello, se ne
+  ha una. Installare l'extra `[ocr]` (`pytesseract`, con il binario `tesseract` dal sistema
+  operativo) aggiunge un passaggio locale che legge il frame prima della richiesta, così
+  l'osservazione porta il testo visibile e un'etichetta di scena anche prima che il modello
+  risponda; senza l'extra `--doctor` segnala `needs setup` e la lettura del modello è l'unica via.
+  Il frame resta comunque sulla macchina, e la risposta del modello sostituisce la lettura locale
+  quando le due non concordano.
 - **Una richiesta per volta, e niente va mai in coda.** Una nuova domanda mentre una risposta è in
   generazione viene rifiutata con il motivo, e un tick di coaching che scatta nel frattempo viene
   scartato e contato; nulla attende in una coda, così un modello lento non può consegnare consigli
@@ -72,9 +77,11 @@ mai il processo di un gioco.
   scollegata. Su Wayland esiste solo tramite il portale `GlobalShortcuts` del desktop: un desktop
   senza quel portale non ha acceleratori globali, l'app dice quale pacchetto lo fornisce, e una
   presa su XWayland non viene mai presentata come tale.
-- La **modalità continua si limita a richiedere di nuovo.** Non gioca e non decide un input; è
-  armata per default anche sui profili `online`, che mostrano un avviso una volta sola e sono
-  esclusi da ogni validazione automatica.
+- La **modalità continua si limita a richiedere di nuovo.** Confronta pixel ridotti, la lettura
+  OCR locale opzionale e ciò che riporta il modello; «cosa è cambiato» resta un segnale sui pixel,
+  non una HUD interpretata, quindi un cambiamento solo testuale sotto `change_threshold` resta
+  silenzioso. Non gioca e non decide un input; è armata per default anche sui profili `online`, che
+  mostrano un avviso una volta sola e sono esclusi da ogni validazione automatica.
 
 ## Ricerca, memoria e MCP
 

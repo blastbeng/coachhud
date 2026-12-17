@@ -207,9 +207,13 @@ def test_the_optional_extras_hold_the_harness_and_live_capture_tools() -> None:
     assert any("PyGObject" in item for item in extras["fast-capture"]), (
         "the Wayland ScreenCast decoder is an optional extra, money-free for everyone else"
     )
+    assert any("pytesseract" in item for item in extras["ocr"]), (
+        "the local OCR pass is an optional extra, never a runtime requirement"
+    )
     runtime = " ".join(project["dependencies"]).lower()
     assert "yt-dlp" not in runtime, "the app never downloads anything"
     assert "pygobject" not in runtime, "live capture stays optional"
+    assert "pytesseract" not in runtime, "the vision model still reads the screen without OCR"
 
 
 def test_the_dev_requirements_install_the_declared_extras() -> None:

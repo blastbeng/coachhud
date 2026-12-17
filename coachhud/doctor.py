@@ -278,6 +278,23 @@ def _check_triggers(config: Config) -> Result:
     return Result(PASS, "coach", line)
 
 
+def _check_ocr(config: Config) -> Result:
+    from coachhud.triggers.ocr import engine_state
+
+    if not config.coach_value("ocr_enabled", True):
+        return Result(SKIP, "ocr", _off_reason(config, "coach.ocr_enabled"))
+
+    usable, detail = engine_state()
+    if not usable:
+        return Result(
+            WARN,
+            "ocr",
+            f"{detail}; the model still reports what it reads on screen",
+        )
+    languages = str(config.coach_value("ocr_languages", "eng") or "eng")
+    return Result(PASS, "ocr", f"{detail}; languages: {languages}")
+
+
 def _check_delivery(config: Config) -> Result:
     from coachhud.delivery.anchors import Rect, place
     from coachhud.theme import resolve_theme, surface_theme
@@ -1006,6 +1023,7 @@ def run(
         _check_windows(effective),
         _check_probe(effective),
         _check_triggers(effective),
+        _check_ocr(effective),
         _check_delivery(effective),
         _check_prompt(effective),
         _check_search(effective),

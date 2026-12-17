@@ -2,9 +2,9 @@
 
 The coaching loop has to know *what it is looking at*, not only how many pixels changed:
 the visible text (HUD, quest log, subtitles, menus, numbers, item and ability names) and a
-short scene label. There is no OCR dependency in this product and adding one would be a new
-runtime dependency for a job the vision model already does, so the model reports what it
-read inside the same reply it writes the advice in:
+short scene label. The vision model reports what it read inside the same reply it writes
+the advice in; the optional local OCR pass (:mod:`coachhud.triggers.ocr`, the ``[ocr]``
+extra) can read the frame beforehand, and this reply still wins when it arrives:
 
     <<<SEEN scene="two words" text="what is readable on screen">>>
     <the advice>

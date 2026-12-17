@@ -38,8 +38,12 @@ process.
   coach shows `needs setup` instead of narrating a screen it cannot see. An `unknown` entry is
   settled once at activation with an 8×8 generated image — never a screenshot — and the verdict is
   remembered per provider and model in `provider.vision_probed`, so the question is asked once.
-- **No OCR.** Text in the screenshot is read by the model's own vision, if it has any; the app
-  does not run an OCR engine and does not extract game text.
+- **OCR is optional and local.** Text in the screenshot is read by the model's own vision, if it
+  has any. Installing the `[ocr]` extra (`pytesseract`, with the `tesseract` binary from the
+  operating system) adds a local pass that reads the frame before the request, so the observation
+  carries the visible text and a scene label even before the model answers; without it `--doctor`
+  reports `needs setup` and the model-side reading is the only path. The frame stays on the machine
+  either way, and the model's reply still replaces the local reading when the two disagree.
 - **One request in flight, and nothing is ever queued.** Asking again while an answer is being
   generated is refused with the reason, and a coaching tick that fires meanwhile is dropped and
   counted; nothing waits in a backlog, so a slow model cannot deliver stale advice. There is no
@@ -70,10 +74,10 @@ process.
   unbound. On Wayland it exists only through the desktop's `GlobalShortcuts` portal: a desktop
   without that portal has no system-wide accelerator, the app says which package provides it, and
   a grab on XWayland is never presented as one.
-- **The loop is textual evidence only.** It compares downscaled pixels and the text the model
-  reads; it does not run OCR locally, so "what changed" is a change signal plus what the model
-  reports, not a parsed HUD. It never plays and never decides an input; `online` profiles keep it
-  armed, with a warning.
+- **The loop is textual evidence only.** It compares downscaled pixels, the optional local OCR
+  reading and what the model reports; "what changed" is still a change signal on the pixels, not a
+  parsed HUD, so a text-only change under `change_threshold` stays silent. It never plays and never
+  decides an input; `online` profiles keep it armed, with a warning.
 
 ## Search, memory and MCP
 

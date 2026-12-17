@@ -625,6 +625,9 @@ class Config:
             coach = data.get("coach")
             if isinstance(coach, dict):
                 coach["enabled"] = False
+                # The local OCR pass is optional too: safe mode disables it with the
+                # other optional subsystems, and --doctor names safe mode as the reason.
+                coach["ocr_enabled"] = False
         return Config(data, self.source_path, self._mtime_ns)
 
     # ---------------------------------------------------------------------- persist

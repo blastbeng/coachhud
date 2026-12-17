@@ -136,6 +136,8 @@ frames_per_minute = 6            # tetto massimo di frame inviati a un modello r
 fingerprint_ttl_s = 900          # per quanto un consiglio identico resta soppresso
 warmup_frames = 2                # nessun consiglio finché la finestra non si è stabilizzata
 stuck_after_s = 90               # uno schermo fermo viene segnalato come bloccato, non narrato
+ocr_enabled = true               # passaggio OCR locale opzionale (extra [ocr])
+ocr_languages = "eng"            # codici lingua tesseract, es. "eng ita"
 ```
 
 Queste chiavi sono i default globali. Ogni gioco può avere un ritmo diverso con la tabella sparsa
@@ -179,9 +181,13 @@ L'app toglie quella riga prima che il consiglio venga mostrato, letto, registrat
 così fingerprint, deduplica e cronologia delle correzioni descrivono il consiglio che il giocatore
 legge davvero — e la salva sullo slot di quel frame nella finestra di osservazione. Il tick
 successivo sa quindi che il registro delle quest è lo stesso, che il boss è ancora al 40%, che il
-menu è aperto. Non c'è nessuna dipendenza OCR e nulla in più esce dalla macchina: il modello che
-legge i pixel riporta cosa ha letto. Un modello che dimentica la riga produce comunque consigli; la
-finestra allora lo dice apertamente invece di inventare una lettura. È questo che rende «riconosce il primo consiglio, non
+menu è aperto. Nulla esce dalla macchina per ottenere quella lettura. L'extra opzionale `[ocr]`
+installa un passaggio locale (`pytesseract` più il binario `tesseract` di sistema) che legge il
+frame *prima* della richiesta, così `{{observation}}` può portare testo ed etichetta di scena già
+prima che il modello risponda; senza l'extra `--doctor` segnala `needs setup` e il modello che
+legge i pixel è l'unica fonte. Quando esistono entrambi vince il modello: la sua riga sostituisce
+la lettura locale, e un modello che dimentica la riga produce comunque consigli mentre la finestra
+dice apertamente cosa è stato letto in locale invece di inventare una lettura. È questo che rende «riconosce il primo consiglio, non
 ripeterlo» un'asserzione invece di una speranza: `--replay` stampa quanti consigli hanno ripreso
 un consiglio precedente. Quando il modello non trova nulla che valga la pena dire risponde con la
 sola parola `SKIP`, e il tick diventa silenzio: niente viene mostrato, detto, registrato o

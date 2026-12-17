@@ -206,6 +206,8 @@
   "field.coach.learning.session_ttl_days.label": "Sitzungsdauer (Tage)",
   "field.coach.max_asks.label": "Max. Hinweise",
   "field.coach.observation_window.label": "Beobachtungsfenster",
+  "field.coach.ocr_enabled.label": "OCR aktiviert",
+  "field.coach.ocr_languages.label": "OCR-Sprachen",
   "field.coach.paused_profiles.label": "Pausierte Profile",
   "field.coach.session_persist.label": "Sitzung auf dem Datenträger sichern",
   "field.coach.stop_hotkey.label": "Tastenkürzel zum Anhalten",

@@ -216,6 +216,8 @@
   "field.coach.learning.session_ttl_days.label": "Срок сеанса (дней)",
   "field.coach.max_asks.label": "Макс. советов",
   "field.coach.observation_window.label": "Окно наблюдения",
+  "field.coach.ocr_enabled.label": "OCR включён",
+  "field.coach.ocr_languages.label": "Языки OCR",
   "field.coach.paused_profiles.label": "Профили на паузе",
   "field.coach.session_persist.label": "Сохранять сеанс на диск",
   "field.coach.stop_hotkey.label": "Клавиша остановки",

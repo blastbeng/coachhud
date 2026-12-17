@@ -40,6 +40,7 @@ from dataclasses import dataclass, field, replace
 
 from PIL import Image
 
+from coachhud.triggers.ocr import Reading
 from coachhud.triggers.tracker import FrameTracker, Tracked
 
 #: The state machine the indicator paints.
@@ -173,6 +174,10 @@ class Observation:
     thumb: bytes = b""
     scene: str = ""
     text: str = ""
+    #: True when ``scene`` and ``text`` came from the optional local OCR pass on this
+    #: frame, rather than from the model's reply on the frame before it. The model's
+    #: reading replaces the local one when it arrives, so a disagreement is never hidden.
+    ocr: bool = False
 
 
 @dataclass(frozen=True)
@@ -278,16 +283,39 @@ class CoachingPolicy:
 
     # -- observation ----------------------------------------------------------
 
-    def observe(self, image: Image.Image, now: float | None = None) -> Decision:
-        """Read one frame and decide whether the coach should speak now."""
+    def observe(
+        self,
+        image: Image.Image,
+        now: float | None = None,
+        ocr: Reading | None = None,
+    ) -> Decision:
+        """Read one frame and decide whether the coach should speak now.
+
+        ``ocr`` is the optional local pass's reading of *this* frame. It is stored on the
+        observation so ``{{observation}}`` can carry the visible text before the model
+        answers; the change signal stays pixel-only, as the guard table promises.
+        """
         at = self.clock() if now is None else now
         signature = thumbnail(image)
+        reading = ocr if ocr is not None else Reading()
+        scene = " ".join(str(reading.scene or "").split())[:80]
+        text = " ".join(str(reading.text or "").split())[:400]
+        local = bool(scene or text)
         with self._lock:
             change = change_ratio(self._previous, signature)
             self._previous = signature
             changed = change >= self.change_threshold
             self.observations.append(
-                Observation(at, change, changed, (image.width, image.height), signature)
+                Observation(
+                    at,
+                    change,
+                    changed,
+                    (image.width, image.height),
+                    signature,
+                    scene,
+                    text,
+                    local,
+                )
             )
             # Identity and geometry of what moved, for the prompt and for the learner. It
             # runs on every frame, including the paused and warm-up ones: a track that
@@ -349,7 +377,10 @@ class CoachingPolicy:
             if not self.observations:
                 return
             last = self.observations[-1]
-            self.observations[-1] = replace(last, scene=scene or last.scene, text=text)
+            # The model's reading wins over the local OCR pass: the frame is authoritative
+            # and the pass is only a hint. Once a reply exists for the frame, its source
+            # is the model and the local marker is cleared.
+            self.observations[-1] = replace(last, scene=scene or last.scene, text=text, ocr=False)
 
     def allow_advice(self, text: str, now: float | None = None) -> bool:
         """Record one advice and return False when it repeats a recent one.
@@ -480,10 +511,14 @@ class CoachingPolicy:
                 lines.append(f"the screen has not changed for {_elapsed(stable_for)}")
             if self._advisories:
                 lines.append(f"advice already given in this sitting: {self._advisories}")
+            scene_where = (
+                "read locally on this frame" if last.ocr else "as read on the previous frame"
+            )
+            text_where = "locally on this frame" if last.ocr else "on the previous frame"
             if last.scene:
-                lines.append(f"scene, as read on the previous frame: {last.scene}")
+                lines.append(f"scene, {scene_where}: {last.scene}")
             if last.text:
-                lines.append(f"text read on the previous frame: {last.text}")
+                lines.append(f"text read {text_where}: {last.text}")
             else:
                 lines.append(
                     "visible text: nothing was read on the previous frame — read what you can "
