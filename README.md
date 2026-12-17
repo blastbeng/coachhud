@@ -40,8 +40,8 @@ mouse; nothing here takes focus.*
 
 - **Window capture, nothing else.** An OBS-style picker with live preview and border; only the
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
-  uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the
-  capture library is missing. No elevation.
+  uses — Windows Graphics Capture on Windows, `mss` on X11, and the desktop portal on **Wayland**
+  (`ScreenCast`, then one screenshot per request without the optional stream decoder). No elevation.
 - **45 providers, one data file each.** OpenAI, Anthropic, Gemini, Bedrock, Azure, Mistral,
   DeepSeek, Groq, xAI, Together, Perplexity, OpenRouter, LiteLLM, Ollama, LM Studio, llama.cpp,
   vLLM, LocalAI, custom OpenAI- and Anthropic-compatible endpoints, and more — see
@@ -168,7 +168,7 @@ git clone https://github.com/blastbeng/coachhud
 cd coachhud
 scripts/dev-env.sh            # Windows: pwsh scripts/dev-env.ps1
 make deps                     # Linux: the system libraries in scripts/system-deps.txt
-make check                    # lint, tests, self-test, doctor, config round-trip, qa, docs, hygiene
+make check                    # deps → i18n → lint → test → selftest → doctor → config → gendocs → hygiene → qa → visual → docs
 .venv/bin/coachhud            # the application window
 ```
 
@@ -294,11 +294,11 @@ setting and needs no translated interface.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Every change must keep `make check` green (lint, the
-offline test suite, `--self-test`, `--doctor`, the config round-trip, the generated pages, the
-hygiene gate, the scripted walkthrough of the real window and `mkdocs build --strict`), stay inside
-the local virtual environment, and respect the fair-play rules — no input synthesis, no process
-tampering, no network inspection. The details are in
+Bug reports and pull requests are welcome. Every change must keep `make check` green (system
+packages, `i18n` coverage, lint, the offline test suite, `--self-test`, `--doctor`, the config
+round-trip, the generated pages, the hygiene gate, the scripted walkthrough of the real window, the
+offscreen visual check and `mkdocs build --strict`), stay inside the local virtual environment, and
+respect the fair-play rules — no input synthesis, no process tampering, no network inspection. The details are in
 [contributing](https://blastbeng.github.io/coachhud/contributing/) and
 [testing](https://blastbeng.github.io/coachhud/development/testing/).
 

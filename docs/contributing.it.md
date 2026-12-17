@@ -19,9 +19,7 @@ Ogni comando passa dall'interprete del progetto. `make check` esporta `PY=./.ven
 esegue la stessa catena della CI:
 
 ```sh
-make check                  # pacchetti di sistema → lint → test → self-test → doctor
-                            # → round-trip config → doc generate → igiene
-                            # → passeggiata qa → controllo visivo → allineamento doc → mkdocs --strict
+make check                  # deps → i18n → lint → test → selftest → doctor → config → gendocs → hygiene → qa → visual → docs
 make deps                   # Linux: installa le librerie di sistema del primo gate
 ```
 

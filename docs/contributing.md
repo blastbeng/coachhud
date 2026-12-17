@@ -18,9 +18,7 @@ Every command goes through the project interpreter. `make check` exports `PY=./.
 and runs the same chain as CI:
 
 ```sh
-make check                  # system packages → lint → test → self-test → doctor
-                            # → config round-trip → generated docs → hygiene
-                            # → qa walkthrough → visual check → docs alignment → mkdocs --strict
+make check                  # deps → i18n → lint → test → selftest → doctor → config → gendocs → hygiene → qa → visual → docs
 make deps                   # Linux: install the system libraries the first gate checks
 ```
 
