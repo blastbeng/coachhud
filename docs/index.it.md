@@ -26,8 +26,9 @@ suoi modelli reali.*
 
 ![Il pannello delle risposte e un toast sopra Path of Exile 2](assets/screenshots/overlay-panel.png)
 
-*Consegna senza rubare il focus: la stessa risposta nel pannello in alto a destra e in un toast in
-basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse.*
+*Consegna senza rubare il focus: i consigli sulle quest nel pannello in alto a destra e un breve
+toast **Quest advice ready** in basso a destra, sopra il gioco in esecuzione. Il gioco mantiene
+tastiera e mouse.*
 
 !!! warning "Prima il fair play"
     CoachHUD resta nella categoria di *un secondo monitor con un modello linguistico dietro*.

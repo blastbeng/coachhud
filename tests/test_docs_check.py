@@ -423,6 +423,33 @@ def test_versions_agree_in_this_repository(docs_check) -> None:
     assert docs_check.check_versions() == []
 
 
+def test_a_page_naming_a_job_no_workflow_defines_is_reported(docs_check, tree, monkeypatch) -> None:
+    workflows = tree / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("jobs:\n  quality:\n  test:\n", encoding="utf-8")
+    (tree / "docs" / "qa.md").write_text("It runs in the `visual` job.\n", encoding="utf-8")
+    monkeypatch.setattr(docs_check, "WORKFLOWS_DIR", workflows)
+    problems = docs_check.check_workflow_jobs()
+    assert any(problem.path == "docs/qa.md" for problem in problems), problems
+    assert any("no workflow defines it" in problem.reason for problem in problems), problems
+
+
+def test_a_qa_page_forgetting_a_ci_job_is_reported(docs_check, tree, monkeypatch) -> None:
+    workflows = tree / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("jobs:\n  quality:\n  qa:\n", encoding="utf-8")
+    page = tree / "docs" / "qa" / "index.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("Check the `quality` job.\n", encoding="utf-8")
+    monkeypatch.setattr(docs_check, "WORKFLOWS_DIR", workflows)
+    problems = docs_check.check_workflow_jobs()
+    assert any("omits the ci.yml job(s): qa" in problem.reason for problem in problems), problems
+
+
+def test_the_workflow_jobs_the_pages_name_are_the_real_ones(docs_check) -> None:
+    assert docs_check.check_workflow_jobs() == []
+
+
 def test_generated_pages_are_current(docs_check) -> None:
     assert docs_check.check_generated() == []
 

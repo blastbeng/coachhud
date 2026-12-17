@@ -32,8 +32,9 @@ produced without it, which is the point of reporting the state instead of failin
 
 ![The CoachHUD answer panel and a toast over Path of Exile 2](docs/assets/screenshots/overlay-panel.png)
 
-*Delivery without focus stealing: the same answer on the panel top-right and a toast bottom-right,
-drawn over the running game. The game keeps the keyboard and the mouse; nothing here takes focus.*
+*Delivery without focus stealing: the quest advice in the panel top-right and a short **Quest
+advice ready** toast bottom-right, drawn over the running game. The game keeps the keyboard and the
+mouse; nothing here takes focus.*
 
 ## Features
 

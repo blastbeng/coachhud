@@ -12,11 +12,11 @@ un desktop vero, e il report di sessione cita una riga da ciascuno.
 | Strato | A che domanda risponde | Dove gira |
 | --- | --- | --- |
 | Catena di `run_steps.py` | Il progetto si costruisce, si linta, si traduce, si auto-testa, si diagnostica, si renderizza e si documenta da solo? | GitHub Actions, `ci.yml` |
-| `tests/qa/capabilities.yaml` | Ogni capacità visibile all'utente è dimostrata da un test che esiste? | `ci.yml`, job `test` |
-| `tests/qa/test_qa_reachability.py` | Ogni schermata è raggiungibile da tastiera, e qualche pulsante abilitato non fa nulla? | `ci.yml`, job `test` |
-| `tests/qa/test_qa_strings.py` | Ogni stringa visibile viene da una chiave tradotta, e quella chiave esiste? | `ci.yml`, job `test` |
-| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `visual` e `test-x11` |
-| `scripts/qa-walk.py` | L'intero flusso utente funziona quando i widget vengono davvero pilotati? | `ci.yml`, job `test-x11` |
+| `tests/qa/capabilities.yaml` | Ogni capacità visibile all'utente è dimostrata da un test che esiste? | `ci.yml`, job `test` e `qa` |
+| `tests/qa/test_qa_reachability.py` | Ogni schermata è raggiungibile da tastiera, e qualche pulsante abilitato non fa nulla? | `ci.yml`, job `test` e `qa` |
+| `tests/qa/test_qa_strings.py` | Ogni stringa visibile viene da una chiave tradotta, e quella chiave esiste? | `ci.yml`, job `test` e `qa` |
+| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `app` (offscreen); le esecuzioni su display sono il livello 2 sotto Xvfb e il livello 3 su un desktop vero |
+| `scripts/qa-walk.py` | L'intero flusso utente funziona quando i widget vengono davvero pilotati? | `ci.yml`, job `qa` (offscreen); livello 3 su un desktop vero |
 | `tests/qa/manual.yaml` | Cosa richiede un desktop vero, uno screen reader o delle casse? | Un desktop vero, una volta per sessione |
 
 ## L'inventario delle capacità
@@ -93,8 +93,8 @@ rispondere: DPI reale, font reali e compositor.
 ## Leggere un'esecuzione
 
 1. Apri la run `ci.yml` del commit che ti interessa e guarda l'esito per job — `quality`,
-   `i18n`, `test` (ubuntu e windows), `test-x11`, `app`, `docs`, `hygiene`, `security`,
-   `deps-drift` e `all-green`. Un `make check` locale è una guardia contro un refuso su una
+   `i18n`, `test` (ubuntu e windows), `test-x11`, `deps-drift`, `docs`, `hygiene`, `app`,
+   `qa`, `security` e `all-green`. Un `make check` locale è una guardia contro un refuso su una
    macchina di sviluppo, mai la prova: la catena è il workflow.
 2. Negli artefatti della run, `artifacts/qa/walk.json` elenca ogni step della passeggiata con
    il suo esito e il nome della sua schermata, e il render visivo di livello 2 sta accanto.

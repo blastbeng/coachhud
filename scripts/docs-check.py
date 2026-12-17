@@ -32,6 +32,9 @@ What it verifies:
   ``SECTION_KEYS`` and the translated ``tab.*`` strings instead of being typed by hand;
 * **schema samples** — a page that shows a ``config.toml`` sample states the schema
   version this release writes, compared against the schema module;
+* **jobs** — a page may only name a workflow job that its workflow defines, and the pages
+  that tell a reader how to read a run must name every ``ci.yml`` job, so a gate added to
+  the workflow cannot go missing from the map;
 * **generated pages** — delegated to ``gen-config-docs.py --check`` and
   ``gen-provider-docs.py --check``, so there is one renderer per page.
 
@@ -865,6 +868,89 @@ def check_schema_samples() -> list[Problem]:
     return problems
 
 
+WORKFLOWS_DIR = ROOT / ".github" / "workflows"
+
+#: A job id is read at its own indentation under ``jobs:``, never from prose.
+WORKFLOW_JOB_RE = re.compile(r"^  ([a-z][a-z0-9_-]*):\s*$")
+
+#: A page quoting a workflow job: the name sits next to the word job or jobs.
+JOB_MENTION_RES = (
+    re.compile(r"`([a-z0-9-]+)`(?: and `([a-z0-9-]+)`)? jobs?\b"),
+    re.compile(r"\bjobs? `([a-z0-9-]+)`(?: and `([a-z0-9-]+)`)?"),
+)
+
+#: The page — and its translation — that lists the jobs a run reports, read against the
+#: workflow so a job added to `ci.yml` cannot be missing from the map.
+JOB_LIST_PAGES = ("docs/qa/index.md", "docs/qa/index.it.md")
+
+
+def _workflow_jobs() -> dict[str, list[str]]:
+    """Return the job ids of every workflow, read from the workflow files themselves."""
+    out: dict[str, list[str]] = {}
+    for workflow in sorted(WORKFLOWS_DIR.glob("*.y*ml")):
+        jobs: list[str] = []
+        inside = False
+        for line in workflow.read_text(encoding="utf-8").splitlines():
+            if line == "jobs:":
+                inside = True
+                continue
+            if inside and line and not line.startswith(" "):
+                inside = False
+            if inside:
+                match = WORKFLOW_JOB_RE.match(line)
+                if match:
+                    jobs.append(match.group(1))
+        out[workflow.relative_to(ROOT).as_posix()] = jobs
+    return out
+
+
+def check_workflow_jobs() -> list[Problem]:
+    """A page may only name a job its workflow defines, and the map names every `ci.yml` job.
+
+    The two pages that tell a reader how to read a run are also compared the other way: a job
+    the workflow runs but the page forgets is a gate nobody is pointed at.
+    """
+    problems: list[Problem] = []
+    workflows = _workflow_jobs()
+    known = {job for jobs in workflows.values() for job in jobs}
+    ci_jobs = set(workflows.get(".github/workflows/ci.yml", []))
+    if not known:
+        return problems
+
+    for path in _tracked_markdown():
+        if path.name == "CHANGELOG.md":
+            continue  # the archive quotes the workflow of its own day
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for regex in JOB_MENTION_RES:
+            for match in regex.finditer(text):
+                for name in match.groups():
+                    if name and name not in known:
+                        line = text[: match.start()].count("\n") + 1
+                        problems.append(
+                            Problem(
+                                _relative(path),
+                                line,
+                                f"names the job {name!r}, no workflow defines it",
+                            )
+                        )
+
+    for relative in JOB_LIST_PAGES:
+        page = ROOT / relative
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        missing = sorted(job for job in ci_jobs if f"`{job}`" not in text)
+        if missing:
+            problems.append(
+                Problem(
+                    relative,
+                    1,
+                    f"the run-reading list omits the ci.yml job(s): {', '.join(missing)}",
+                )
+            )
+    return problems
+
+
 CHECKS = {
     "nav": check_nav,
     "links": check_links,
@@ -877,6 +963,7 @@ CHECKS = {
     "notes": check_release_notes,
     "screens": check_settings_screens,
     "schema": check_schema_samples,
+    "jobs": check_workflow_jobs,
     "generated": check_generated,
 }
 

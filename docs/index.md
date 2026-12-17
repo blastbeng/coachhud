@@ -26,8 +26,9 @@ real models.*
 
 ![The answer panel and a toast over Path of Exile 2](assets/screenshots/overlay-panel.png)
 
-*Delivery without focus stealing: the same answer on the panel top-right and a toast bottom-right,
-drawn over the running game. The game keeps the keyboard and the mouse.*
+*Delivery without focus stealing: the quest advice in the panel top-right and a short **Quest
+advice ready** toast bottom-right, drawn over the running game. The game keeps the keyboard and the
+mouse.*
 
 !!! warning "Fair play first"
     CoachHUD stays in the category of *a second monitor with a language model behind it*.

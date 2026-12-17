@@ -27,6 +27,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `online`; the CLI, the Window page button and `run_probe()` all apply the same filter, before
   the allowlist, with a visible note naming the profile. Proved by four tests in
   `tests/test_probe.py` and the `capture.probe_online_exclusion` capability entry.
+- **The screenshot captions and the QA map now describe what the images and `ci.yml` really
+  show.** The README and home pages captioned the overlay screenshot as "the same answer on the
+  panel top-right and a toast bottom-right", while the toast in the image reads *Quest advice
+  ready*; the QA pages placed the offscreen renderer in a `visual` job that does not exist and
+  the walkthrough in `test-x11` while both run in `qa`, and the "reading a run" list omitted
+  `qa`. Captions are corrected in English and Italian, the layer table and the run list name the
+  real jobs, and `scripts/docs-check.py` gained a `jobs` check: a page may only name a job a
+  workflow defines, and the QA pages must name every `ci.yml` job. Proved by three tests in
+  `tests/test_docs_check.py`. The settings screenshots were re-rendered with `--screenshots`
+  and are byte-identical to the committed ones; `app-window.png` staging remains tracked in #95.
 
 ## [1.38.1] - 2026-12-17
 
