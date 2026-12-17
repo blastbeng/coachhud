@@ -160,7 +160,8 @@ One tick is `observe → decide → advise → cooldown`:
 
 The tick that reaches the model is not a blank slate. The prompt carries three blocks the app
 fills from the loop itself: `{{observation}}` (this frame — size, change signal, how long the
-screen has been still, the scene label and the text read on the previous frame, and at most three
+screen has been still, the scene label and the visible text (read locally on this frame when the
+optional OCR pass is installed, otherwise carried from the previous reply), and at most three
 regions the tracker kept in view, described by identity and position and never by a name — see
 [Learning](../learning/index.md)),
 `{{recent}}` (the bounded window of earlier observations in this sitting, each with the scene it

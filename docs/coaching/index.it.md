@@ -163,7 +163,8 @@ Un tick è `osserva → decidi → consiglia → cooldown`:
 
 Il tick che arriva al modello non parte da zero. Il prompt porta tre blocchi che l'app riempie dal
 loop stesso: `{{observation}}` (questo frame — dimensioni, segnale di cambiamento, da quanto lo
-schermo è fermo, l'etichetta di scena e il testo letto sul frame precedente, e al massimo tre regioni
+schermo è fermo, l'etichetta di scena e il testo leggibile (letto localmente su questo frame quando
+il passaggio OCR opzionale è installato, altrimenti ripreso dalla risposta precedente), e al massimo tre regioni
 che il tracker ha tenuto in vista, descritte per identità e posizione e mai per nome — vedi
 [Apprendimento](../learning/index.it.md)), `{{recent}}` (la
 finestra limitata delle osservazioni precedenti di questa sessione, ciascuna con la scena che era e

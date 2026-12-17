@@ -43,7 +43,7 @@ nome della variabile sconosciuta nel messaggio.
 | `{{profile}}` | il nome del profilo attivo |
 | `{{mode}}` | `coach` per un consiglio spinto dal loop, `ask` quando hai scritto tu una domanda |
 | `{{question}}` | cosa hai chiesto per questa richiesta; vuoto in un tick di coaching |
-| `{{observation}}` | cosa ha misurato l'app su questo frame: dimensioni, segnale di cambiamento, da quanto lo schermo è fermo, e la nota onesta che l'app non legge il testo dal frame; recintato |
+| `{{observation}}` | cosa ha misurato l'app su questo frame: dimensioni, segnale di cambiamento, da quanto lo schermo è fermo, l'etichetta di scena e il testo leggibile letti sul frame (dal passaggio OCR locale opzionale o dalla risposta precedente), e le regioni seguite dal tracker; recintato |
 | `{{recent}}` | la finestra limitata delle osservazioni precedenti di questa sessione, dalla più vecchia; recintata |
 | `{{advice_history}}` | i consigli già dati con età e fingerprint, dal più vecchio; recintati |
 | `{{learned}}` | i fatti che il coach ha imparato su questo gioco e questa sessione, una riga ciascuno: scope (`game` o `session`), sorgente (`user-corrected` o `observed-by-app`), età, chiave del fatto e valore; vuoto finché non ha imparato nulla; recintato |

@@ -40,7 +40,7 @@ the unknown variable in the message.
 | `{{profile}}` | the name of the active profile |
 | `{{mode}}` | `coach` for an advisory the loop pushed, `ask` when you typed a question |
 | `{{question}}` | what you asked for this request; empty on a coaching tick |
-| `{{observation}}` | what the app measured on this frame: size, change signal, how long the screen has been still, and the honest note that it does not read text out of the frame; fenced |
+| `{{observation}}` | what the app measured on this frame: size, change signal, how long the screen has been still, the scene label and visible text read on the frame (by the optional local OCR pass or the previous reply), and the tracked regions it kept in view; fenced |
 | `{{recent}}` | the bounded window of earlier observations in this sitting, oldest first; fenced |
 | `{{advice_history}}` | the advice already given with its age and fingerprint, oldest first; fenced |
 | `{{learned}}` | the facts the coach learned about this game and this session, one line each: scope (`game` or `session`), source (`user-corrected` or `observed-by-app`), age, the fact key and its value; empty when nothing was learned yet; fenced |
