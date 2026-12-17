@@ -152,3 +152,47 @@ def test_a_version_that_is_not_a_release_is_refused(bad: str) -> None:
     completed = _run(bad)
     assert completed.returncode == 1
     assert "is not a release version" in completed.stderr
+
+
+def test_the_body_lists_the_linux_runtime_libraries_from_the_manifest() -> None:
+    """The brief asks the release notes to state the runtime system libraries.
+
+    The list comes from ``scripts/system-deps.txt`` — the one manifest — so the release
+    page cannot claim a library the installer does not know, nor drop one it needs. The
+    gates group (Xvfb, x11-utils) and the optional group are not what a user installs to
+    run the app, so they stay out of the line.
+    """
+    notes = _load("release_notes", SCRIPT)
+    runtime = notes.runtime_libraries()
+    assert runtime, "the manifest names no runtime package"
+    for expected in ("libgl1", "libxcb-cursor0", "libx11-6", "xdg-desktop-portal"):
+        assert expected in runtime, expected
+    completed = _run(NEWEST)
+    assert completed.returncode == 0, completed.stderr
+    body = completed.stdout
+    assert "**Linux runtime libraries**:" in body
+    for package in runtime:
+        assert f"`{package}`" in body, package
+    assert "`xvfb`" not in body
+    assert "`ffmpeg`" not in body
+
+
+def test_the_limitations_page_names_the_same_runtime_libraries_as_the_release_notes() -> None:
+    """The packaged build's runtime libraries live in docs/limitations and in the release notes.
+
+    Both sides are compared against the manifest, so adding a package to ``make deps``
+    without naming it on the page and on the release page is a red test.
+    """
+    notes = _load("release_notes", SCRIPT)
+    runtime = notes.runtime_libraries()
+    for name in ("limitations.md", "limitations.it.md"):
+        page = (ROOT / "docs" / name).read_text(encoding="utf-8")
+        for package in runtime:
+            assert f"`{package}`" in page, f"{name}: {package}"
+        assert "development/system-dependencies.md" in page, name
+
+
+def test_a_missing_manifest_leaves_the_body_without_the_runtime_line(tmp_path) -> None:
+    notes = _load("release_notes", SCRIPT)
+    assert notes.runtime_libraries(tmp_path / "absent.txt") == ()
+    assert notes.runtime_line(tmp_path / "absent.txt") == ""

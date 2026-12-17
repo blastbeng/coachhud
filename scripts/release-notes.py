@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = ROOT / "CHANGELOG.md"
+DEPS = ROOT / "scripts" / "system-deps.txt"
 REPO_URL = "https://github.com/blastbeng/coachhud"
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -157,6 +158,52 @@ def locale_coverage() -> str:
     return line + ".\n"
 
 
+def runtime_libraries(manifest: Path | None = None) -> tuple[str, ...]:
+    """Return the packages a packaged Linux build loads at runtime, from the one manifest.
+
+    The brief asks the release notes to state the runtime system libraries, and the manifest
+    is where those packages are already named: the Qt runtime, X11 and Wayland headings are
+    what the GUI and the capture backends link against, while the gates section (Xvfb,
+    x11-utils) and the optional group are test and convenience tools a user never needs.
+    Reading the manifest instead of keeping a second list is what stops the two drifting.
+    """
+    path = manifest or DEPS
+    if not path.is_file():
+        return ()
+    packages: list[str] = []
+    runtime = False
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("# ---"):
+            heading = line.lstrip("#- ").strip().lower()
+            runtime = not any(word in heading for word in ("gate", "test", "optional"))
+            continue
+        if line.startswith("#"):
+            if "group:" in line and "optional" in line:
+                runtime = False
+            continue
+        if runtime:
+            name = line.split("#", 1)[0].strip()
+            if name:
+                packages.append(name)
+    return tuple(packages)
+
+
+def runtime_line(manifest: Path | None = None) -> str:
+    """Return the release-note line naming the Linux runtime libraries, or '' when none."""
+    packages = runtime_libraries(manifest)
+    if not packages:
+        return ""
+    listed = ", ".join(f"`{name}`" for name in packages)
+    return (
+        f"**Linux runtime libraries**: {listed} — the Qt, X11 and Wayland libraries the packaged\n"
+        "build loads at runtime. `make deps` installs them once and "
+        "`docs/development/system-dependencies.md` lists the Fedora and Arch equivalents.\n"
+    )
+
+
 def render(text: str, version: str) -> str:
     """Return the release body for ``version``: the CHANGELOG section plus its compare link."""
     body = body_for(text, version)
@@ -175,7 +222,9 @@ def render(text: str, version: str) -> str:
         if previous
         else f"**Release**: {REPO_URL}/releases/tag/v{version}"
     )
-    return "\n".join([*body, "", "---", "", locale_coverage(), compare]) + "\n"
+    runtime = runtime_line()
+    tail = [runtime] if runtime else []
+    return "\n".join([*body, "", "---", "", *tail, locale_coverage(), compare]) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:

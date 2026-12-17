@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The release notes and the limitations page now name the Linux runtime libraries.** The brief
+  asks the runtime system libraries of the packaged build to be listed in `docs/limitations` and
+  in the release notes, and neither had them. `scripts/release-notes.py` now derives the list from
+  the one manifest (`scripts/system-deps.txt`, excluding the gates and optional groups), so the
+  release page and `make deps` cannot drift apart, and `docs/limitations.md` / `.it.md` list the
+  same packages with a link to the system-dependencies page. Proved by three tests in
+  `tests/test_release_notes.py`.
+
 ## [1.38.0] - 2026-12-17
 
 ### Added

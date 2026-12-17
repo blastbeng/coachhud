@@ -106,6 +106,14 @@ mai il processo di un gioco.
   il binario.
 - **Nessuna telemetria e nessun crash reporting.** La diagnostica è ciò che contengono `--doctor`,
   i log e una segnalazione di issue.
+- **La build pacchettizzata per Linux carica le librerie Qt, X11 e Wayland del sistema.** Servono
+  `libgl1`, `libegl1`, `libfontconfig1`, `libdbus-1-3`, `libxkbcommon-x11-0`, `libxcb-cursor0`,
+  `libxcb-icccm4`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-randr0`, `libxcb-render-util0`,
+  `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1`, `libx11-6`, `libx11-xcb1`, `libxext6` e
+  `xdg-desktop-portal`. [Dipendenze di sistema](development/system-dependencies.md) nomina ogni
+  pacchetto con la versione minima e gli equivalenti Fedora/Arch, `make deps` le installa una
+  volta e `--doctor` riporta cosa manca; le note di rilascio portano la stessa lista. L'archivio
+  Windows porta le proprie DLL.
 - L'**interfaccia esce in sette lingue — otto cataloghi — e tutto il Tier 1 è completo**:
   `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, più `es-419`, che è lo stesso
   catalogo castigliano con sopra la dizione latinoamericana. Il blocco Tier 2 CJK/Thai (`ja-JP`,
