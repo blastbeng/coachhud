@@ -402,13 +402,17 @@ def _check_search(config: Config) -> Result:
 
 
 def _check_search_live(config: Config) -> Result:
+    from coachhud.pipeline.availability import search_state
     from coachhud.search import SearchError, SearchService, search_enabled
 
     if not search_enabled(config):
         return Result(SKIP, "search live", _off_reason(config, "search.enabled"))
     service = SearchService(config)
-    if not any(slot.usable for slot in service.slots):
-        return Result(SKIP, "search live", "no provider is configured; exit 0")
+    state = search_state(config, service=service)
+    if state.needs_setup:
+        # Enabled but unusable is a setup gap, never a failed probe: keyless engines answer a
+        # bot challenge, so asking the network would only turn a setup message into a FAIL.
+        return Result(SKIP, "search live", f"needs setup: {state.reason}; exit 0")
     started = time.monotonic()
     try:
         bundle = service.search("coachhud desktop gaming coach", max_results=3, use_cache=False)

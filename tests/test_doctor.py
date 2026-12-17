@@ -147,6 +147,13 @@ def test_live_with_echo_is_a_clean_skip() -> None:
     assert any("offline by design" in line for line in output)
 
 
+def test_live_search_with_only_keyless_engines_is_a_clean_skip() -> None:
+    config = Config.defaults()
+    code, output = _lines(config, live=True, search=True)
+    assert code == 0
+    assert any(line.startswith("SKIP search live: needs setup") for line in output)
+
+
 def test_live_optional_probes_are_skipped_when_disabled(tmp_path) -> None:
     config = Config.defaults()
     for key in ("search.enabled", "memory.enabled", "mcp.enabled"):
