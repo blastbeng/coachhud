@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.4] - 2026-12-17
+
 ### Fixed
 
 - **`coachhud --mcp tools <server>` and `--mcp test <server>` work as documented.** The parser
@@ -3382,7 +3384,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.3...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.4...HEAD
+[1.39.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.4
 [1.39.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.3
 [1.39.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.2
 [1.39.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.1
