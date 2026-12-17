@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The voice has its own page, and `docs/privacy` states what it sends.** The TTS contract lived
+  as a section buried in Delivery, so the engines, the per-language voice chain, the spoken form,
+  cancellation and the privacy trade-off were reachable only by scrolling past the panel and the
+  toasts — and Privacy, which the brief asks to document it, did not mention the voice at all. It is
+  now `docs/tts/` (EN + IT, in the nav right after Delivery, linked both ways), and Privacy carries
+  the row the contract requires: `delivery.tts_backend = "openai"` sends the spoken text of an
+  answer — never the screenshot — to the provider's `/audio/speech`, while `system` keeps the voice
+  on the machine. Two stale claims went with it: the doctor line is documented as it really behaves
+  (it names the resolved voice once `tts` is an active channel, not the backend), and the Italian
+  history paragraph no longer says the *voice* records who started the answer. Proved by
+  `scripts/docs-check.py` (nav, links, config keys) and `mkdocs build --strict`.
+
 ## [1.35.1] - 2026-12-17
 
 ### Fixed

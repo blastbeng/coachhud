@@ -9,8 +9,13 @@ stays on your machine, except the request you explicitly make to the provider yo
 | --- | --- | --- |
 | The selected LLM provider | Your question, the screenshot of the attached window, the context blocks you enabled | Every ask |
 | The configured search backend (SearXNG or a keyed engine) | The search query text only — never the screenshot | Only when search is on for that request |
+| The provider's speech endpoint, when `delivery.tts_backend = "openai"` | The spoken text of the answer — never the screenshot | Every answer the voice reads, and every sample you audition |
 | A Chroma server you configured | Memory text you chose to store, when the Chroma backend is selected | Only with the Chroma backend |
 | MCP servers you enabled | The tool name and arguments the model asked for | Only when the tool policy allows the call |
+
+The voice is local with `delivery.tts_backend = "system"` — the operating system's own
+speech engine — and only the `openai` engine sends the answer text out; that trade-off is the
+one [Voice and speech](tts/index.md) recommends against for privacy.
 
 No other destination is contacted. The app does not phone home, does not check for updates and
 does not report a crash. `--doctor --live` contacts a provider or backend only when you ask it to,

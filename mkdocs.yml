@@ -85,6 +85,7 @@ nav:
       - Wayland: capture/wayland.md
       - Live probe and consent: capture/live-probe.md
   - Delivery: delivery/index.md
+  - Voice and speech: tts/index.md
   - Coaching: coaching/index.md
   - Ask pipeline: pipeline.md
   - Prompt: prompt/index.md

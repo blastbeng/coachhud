@@ -9,8 +9,13 @@ sulla tua macchina, tranne la richiesta che fai esplicitamente al provider che h
 | --- | --- | --- |
 | Il provider LLM selezionato | La tua domanda, lo screenshot della finestra agganciata, i blocchi di contesto che hai abilitato | Ogni richiesta |
 | Il backend di ricerca configurato (SearXNG o un motore con chiave) | Solo il testo della query — mai lo screenshot | Solo con la ricerca attiva per quella richiesta |
+| L'endpoint di sintesi del provider, quando `delivery.tts_backend = "openai"` | Il testo parlato della risposta — mai lo screenshot | Ogni risposta che la voce legge, e ogni esempio che provi |
 | Un server Chroma che hai configurato | Testo di memoria che hai scelto di salvare, con backend Chroma | Solo con il backend Chroma |
 | I server MCP che hai abilitato | Il nome del tool e gli argomenti richiesti dal modello | Solo quando la policy del tool consente la chiamata |
+
+La voce è locale con `delivery.tts_backend = "system"` — il motore di sintesi del sistema
+operativo — e solo il motore `openai` manda fuori il testo della risposta; è il compromesso
+che [Voce e parlato](tts/index.it.md) sconsiglia per la privacy.
 
 Nessun'altra destinazione viene contattata. L'app non chiama casa, non controlla aggiornamenti e non
 segnala crash. `--doctor --live` contatta un provider o un backend solo quando glielo chiedi, e
