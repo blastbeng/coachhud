@@ -63,6 +63,28 @@ def test_the_body_is_the_changelog_section_and_a_compare_link() -> None:
     assert f"v{NEWEST}" in body
 
 
+def test_the_body_states_the_exact_coverage_of_every_shipped_language() -> None:
+    """The brief asks the release notes for per-locale coverage; it must come from the catalogs.
+
+    A hand-written sentence claims a language the day someone remembers to edit it, so the
+    numbers here are compared against ``coachhud.i18n`` instead of against a literal.
+    """
+    from coachhud.i18n import PSEUDO_LOCALE, TIER_1, TIER_2, TIER_3, available_languages, coverage
+
+    completed = _run(NEWEST)
+    assert completed.returncode == 0, completed.stderr
+    body = completed.stdout
+    assert "**Language coverage**:" in body
+    shipped = [code for code in available_languages() if code != PSEUDO_LOCALE]
+    for code in shipped:
+        assert f"`{code}` {coverage(code).ratio * 100:.0f}%" in body, code
+    # A language that does not ship is named as pending, never silently dropped.
+    for code in (*TIER_1, *TIER_2, *TIER_3):
+        if code not in shipped:
+            assert "Not shipped yet:" in body
+            assert f"`{code}`" in body.split("Not shipped yet:")[1]
+
+
 def test_a_tag_without_a_section_is_an_error() -> None:
     """A version that is not in the CHANGELOG cannot have a page: that is a red step."""
     completed = _run("0.0.1")

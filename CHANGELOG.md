@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every release page now states the exact coverage of every shipped language.** The brief asks
+  the release notes for per-locale coverage, and nothing produced it: the body was the CHANGELOG
+  section plus a compare link, so a reader had to open the repository and run `i18n-status.py` to
+  learn that `it` is at 100% and `ja-JP` does not ship. `scripts/release-notes.py` renders the line
+  from the catalogs themselves — `coachhud.i18n.available_languages()` and `coverage()` — and names
+  the locales that are still pending, so a release can neither claim a language it does not ship
+  nor hide one it does. Proved by
+  `tests/test_release_notes.py::test_the_body_states_the_exact_coverage_of_every_shipped_language`.
 - **The voice has its own page, and `docs/privacy` states what it sends.** The TTS contract lived
   as a section buried in Delivery, so the engines, the per-language voice chain, the spoken form,
   cancellation and the privacy trade-off were reachable only by scrolling past the panel and the

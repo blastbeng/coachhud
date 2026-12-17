@@ -129,6 +129,34 @@ def entries(body: list[str]) -> int:
     return sum(1 for line in body if line.lstrip().startswith(("- ", "* ")))
 
 
+def locale_coverage() -> str:
+    """Return the exact per-locale coverage line every release page owes its reader.
+
+    The brief asks the release notes to state it, and a hand-written sentence drifts the moment a
+    catalogue lands: this reads the catalogs themselves, so a release cannot claim a language it
+    does not ship or hide one it does. The tiers come from ``coachhud.i18n`` and nowhere else.
+    """
+    if str(ROOT) not in sys.path:  # a checkout run without an editable install
+        sys.path.insert(0, str(ROOT))
+    from coachhud.i18n import (
+        PSEUDO_LOCALE,
+        TIER_1,
+        TIER_2,
+        TIER_3,
+        available_languages,
+        coverage,
+    )
+
+    shipped = [code for code in available_languages() if code != PSEUDO_LOCALE]
+    measured = ", ".join(f"`{code}` {coverage(code).ratio * 100:.0f}%" for code in shipped)
+    pending = [code for code in (*TIER_1, *TIER_2, *TIER_3) if code not in shipped]
+    line = f"**Language coverage**: {measured}"
+    if pending:
+        gaps = ", ".join(f"`{code}`" for code in pending)
+        line += f". Not shipped yet: {gaps}"
+    return line + ".\n"
+
+
 def render(text: str, version: str) -> str:
     """Return the release body for ``version``: the CHANGELOG section plus its compare link."""
     body = body_for(text, version)
@@ -147,7 +175,7 @@ def render(text: str, version: str) -> str:
         if previous
         else f"**Release**: {REPO_URL}/releases/tag/v{version}"
     )
-    return "\n".join([*body, "", "---", "", compare]) + "\n"
+    return "\n".join([*body, "", "---", "", locale_coverage(), compare]) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
