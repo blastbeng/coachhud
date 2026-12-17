@@ -91,6 +91,10 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then .venv/Scripts/python.exe scripts/run_steps.py test; else .venv/bin/python scripts/run_steps.py test; fi
+      - name: Visual check on Windows (level 1, offscreen)
+        if: runner.os == 'Windows' && matrix.python == env.PYTHON_VERSION
+        shell: bash
+        run: .venv/Scripts/python.exe scripts/run_steps.py visual
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v7

@@ -67,6 +67,10 @@ def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
     assert 'xvfb-run -n 99 -s "-screen 0 1920x1080x24"' in text
     assert "scripts/visual-check.py --display" in text
     assert "scripts/qa-walk.py --display" in text
+    # Level 1 runs on both operating systems: the Windows matrix cell runs the same
+    # offscreen gate as the Linux `app` job, with fonts from the system font folder.
+    assert "Visual check on Windows (level 1, offscreen)" in text
+    assert "if: runner.os == 'Windows' && matrix.python == env.PYTHON_VERSION" in text
     # One manifest, installed by the same script a developer runs, then re-checked.
     assert "deps-drift (system packages)" in text
     assert "scripts/system-deps.sh --install" in text

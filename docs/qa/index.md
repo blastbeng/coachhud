@@ -15,7 +15,7 @@ runs on a real desktop, and the session report quotes a line from each.
 | `tests/qa/capabilities.yaml` | Is every user-visible capability proved by a test that exists? | `ci.yml`, `test` and `qa` jobs |
 | `tests/qa/test_qa_reachability.py` | Can every screen be reached by keyboard, and is any enabled button a no-op? | `ci.yml`, `test` and `qa` jobs |
 | `tests/qa/test_qa_strings.py` | Does every visible string come from a translated key, and does that key exist? | `ci.yml`, `test` and `qa` jobs |
-| `scripts/visual-check.py` | Do the surfaces paint, with contrast and without tofu, in every shipped locale? | `ci.yml`, `app` job (offscreen) and `test-x11` (level 2 under Xvfb); level 3 on a real desktop |
+| `scripts/visual-check.py` | Do the surfaces paint, with contrast and without tofu, in every shipped locale? | `ci.yml`, `app` job and Windows `test` (offscreen) plus `test-x11` (level 2 under Xvfb); level 3 on a real desktop |
 | `scripts/qa-walk.py` | Does the whole user flow work when the widgets are actually driven? | `ci.yml`, `qa` job (offscreen) and `test-x11` (level 2 under Xvfb); level 3 on a real desktop |
 | `tests/qa/manual.yaml` | What needs a real desktop, a screen reader or speakers? | A real desktop, once per session |
 

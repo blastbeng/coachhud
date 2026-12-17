@@ -15,7 +15,7 @@ un desktop vero, e il report di sessione cita una riga da ciascuno.
 | `tests/qa/capabilities.yaml` | Ogni capacità visibile all'utente è dimostrata da un test che esiste? | `ci.yml`, job `test` e `qa` |
 | `tests/qa/test_qa_reachability.py` | Ogni schermata è raggiungibile da tastiera, e qualche pulsante abilitato non fa nulla? | `ci.yml`, job `test` e `qa` |
 | `tests/qa/test_qa_strings.py` | Ogni stringa visibile viene da una chiave tradotta, e quella chiave esiste? | `ci.yml`, job `test` e `qa` |
-| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `app` (offscreen) e `test-x11` (livello 2 sotto Xvfb); livello 3 su un desktop vero |
+| `scripts/visual-check.py` | Le superfici si dipingono, con contrasto e senza tofu, in ogni lingua spedita? | `ci.yml`, job `app` e `test` su Windows (offscreen) più `test-x11` (livello 2 sotto Xvfb); livello 3 su un desktop vero |
 | `scripts/qa-walk.py` | L'intero flusso utente funziona quando i widget vengono davvero pilotati? | `ci.yml`, job `qa` (offscreen) e `test-x11` (livello 2 sotto Xvfb); livello 3 su un desktop vero |
 | `tests/qa/manual.yaml` | Cosa richiede un desktop vero, uno screen reader o delle casse? | Un desktop vero, una volta per sessione |
 
