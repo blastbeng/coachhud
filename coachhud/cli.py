@@ -286,7 +286,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--probe-window",
-        metavar="SUBSTRING",
+        metavar="HANDLE_OR_TITLE",
         help="with --capture-probe: the window to read, by native handle or a title, "
         "process or class substring; without it nothing is captured",
     )
@@ -771,7 +771,10 @@ def _capture_probe(config: Config, args: argparse.Namespace) -> int:
             for note in excluded:
                 print(f"note: {note}")
             if candidates:
-                print("candidates (choose one with --probe-window <substring>):")
+                print(
+                    "candidates (pass one with --probe-window <handle>: the first "
+                    "column is the handle, and a title substring works too):"
+                )
                 for candidate in candidates:
                     print(f"  {candidate.target.handle}  {candidate.describe()}")
 

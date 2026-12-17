@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`--help` offered less than the probe accepts.** The live probe names its window by native
+  handle first and by a title, process or class substring only after that, and the candidate
+  list prints the handle in its first column — but the flag was rendered as `<substring>`, so
+  the easier of the two forms was invisible. The metavar is `HANDLE_OR_TITLE` and the candidate
+  hint says which column to pass. Proved by
+  `tests/test_cli.py::test_the_probe_flag_says_a_handle_works_like_a_title_substring`.
+
 - **`--doctor` said search and memory were "disabled in the config" when safe mode had done it.**
   The doctor is handed the *effective* tree, so a tool the file still enables arrives already off,
   and the line blamed a key that reads `true`. Both lines (and their `--live` variants) now name the

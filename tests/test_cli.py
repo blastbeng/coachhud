@@ -342,6 +342,23 @@ def test_a_passing_capture_probe_exits_zero(
     assert "capture-probe: PASS (window: fakegame.exe)" in capsys.readouterr().out
 
 
+def test_the_probe_flag_says_a_handle_works_like_a_title_substring() -> None:
+    """``--probe-window`` takes a handle or a substring, and the help has to say so.
+
+    The probe matches the native handle first and only then a substring of the title,
+    process or class, and the candidate list prints the handle in its first column: a
+    help screen that offers only a substring hides the easier of the two.
+    """
+    from coachhud.cli import build_parser
+
+    (action,) = [
+        action for action in build_parser()._actions if "--probe-window" in action.option_strings
+    ]
+    assert action.metavar == "HANDLE_OR_TITLE"
+    assert "handle" in action.help
+    assert "substring" in action.help
+
+
 def test_list_windows_hides_this_apps_own_window(
     monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
 ) -> None:
