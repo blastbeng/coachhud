@@ -872,6 +872,16 @@
     - tests/test_probe.py::test_an_allowlist_entry_is_a_name_and_never_a_path_or_a_glob
     - tests/test_probe.py::test_a_hand_written_allowlist_is_filtered_by_the_same_rule
 
+- id: capture.probe_online_exclusion
+  name: A window of an online profile is never a live-probe candidate, allowlist or not
+  milestone: M5
+  state: works
+  tests:
+    - tests/test_probe.py::test_a_window_of_an_online_profile_is_never_a_probe_candidate
+    - tests/test_probe.py::test_the_stored_identity_of_an_online_profile_is_excluded_and_others_stay
+    - tests/test_probe.py::test_any_online_profile_keeps_a_window_matching_its_game_name_out
+    - tests/test_probe.py::test_a_singleplayer_profile_does_not_keep_its_window_out_of_the_probe
+
 - id: remote.probe_linux
   name: scripts/probe-remote-linux.sh, the Linux half of the harness carve-out
   milestone: M5

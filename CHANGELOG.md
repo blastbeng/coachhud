@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that leaves a coaching loop alive. Proved by
   `tests/test_triggers.py::test_stopping_the_loop_joins_its_thread_and_can_hold_again` and
   `tests/test_ui_main.py::test_closing_the_window_joins_its_coaching_loop`.
+- **The live capture probe never offers a window of an `online` profile** (#94). The fair-play
+  clause forbids probing a window whose profile is `online`, and `candidates_of()` never read the
+  profile contexts. `online_guard()` now derives the exclusion markers from every `online`
+  profile's game name and from the stored capture identity of the active profile while it is
+  `online`; the CLI, the Window page button and `run_probe()` all apply the same filter, before
+  the allowlist, with a visible note naming the profile. Proved by four tests in
+  `tests/test_probe.py` and the `capture.probe_online_exclusion` capability entry.
 
 ## [1.38.1] - 2026-12-17
 

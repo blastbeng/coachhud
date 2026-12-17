@@ -32,7 +32,10 @@ minimizzate, e scarta:
 - le finestre di un processo noto di **anti-cheat a livello kernel** (`EasyAntiCheat.exe`,
   `BEService.exe`, `vgc.exe`, `GameMon64.des`, `xhunter1.sys`, `FACEIT`, `ESEA`, `PunkBuster`,
   `mhyprot`, …) — scartate con una sola riga di log, perché una prova non deve mai essere il
-  motivo per cui qualcuno si ritrova a discutere un ban.
+  motivo per cui qualcuno si ritrova a discutere un ban;
+- le finestre che appartengono a un profilo `online` — riconosciute dal nome del gioco, oppure
+  dall'identità di cattura salvata quando il profilo attivo è `online` — perché un profilo
+  `online` è escluso da ogni verifica automatica, allowlist o no.
 
 `capture.probe_allowlist` restringe ulteriormente: metti nomi di processo o sottostringhe di
 titolo e vengono offerte solo le finestre corrispondenti. Lasciandola vuota vengono offerte

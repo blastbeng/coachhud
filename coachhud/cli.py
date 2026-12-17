@@ -753,7 +753,7 @@ def _capture_probe(config: Config, args: argparse.Namespace) -> int:
     """Read one frame of a window the user named, assert on it, keep nothing."""
     from pathlib import Path
 
-    from coachhud.capture.probe import candidates_of, run_probe
+    from coachhud.capture.probe import candidates_of, online_guard, run_probe
 
     debug_dir = Path.cwd() / "artifacts" / "capture-probe" if args.debug_capture else None
     if not bool(config.get("capture.probe_consent", False)):
@@ -770,8 +770,12 @@ def _capture_probe(config: Config, args: argparse.Namespace) -> int:
         except CaptureError as exc:
             print(f"note: {exc}")
         else:
+            online, online_identity = online_guard(config)
             candidates, excluded = candidates_of(
-                targets, allowlist=config.get("capture.probe_allowlist") or ()
+                targets,
+                allowlist=config.get("capture.probe_allowlist") or (),
+                online=online,
+                online_identity=online_identity,
             )
             for note in excluded:
                 print(f"note: {note}")

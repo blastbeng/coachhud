@@ -19,6 +19,7 @@ from coachhud.capture.probe import (
     clean_allowlist_entry,
     is_anti_cheat,
     looks_like_game,
+    online_guard,
     pick_candidate,
     run_probe,
 )
@@ -114,6 +115,54 @@ def test_shell_desktop_and_own_windows_are_not_candidates() -> None:
     assert looks_like_game(GAME) is True
     candidates, _ = candidates_of([DESKTOP, OWN, GAME])
     assert [candidate.target.handle for candidate in candidates] == [GAME.handle]
+
+
+def test_a_window_of_an_online_profile_is_never_a_probe_candidate() -> None:
+    """An online profile is excluded from every automated validation, allowlist or not."""
+    config = Config.defaults()
+    config.set("profiles.default.context", "online")
+    config.set("profiles.default.game", "Fake Game")
+    online, identity = online_guard(config)
+    candidates, notes = candidates_of(
+        [GAME, DESKTOP], allowlist=["fakegame"], online=online, online_identity=identity
+    )
+    assert candidates == []
+    assert notes and "online profile 'default'" in notes[0]
+    result = run_probe(config, grabber=_ExplodingGrabber(), targets=[GAME], window=GAME.handle)
+    assert result.status == "PENDING"
+    assert result.frame is None
+    assert any("online profile" in note for note in result.notes)
+
+
+def test_the_stored_identity_of_an_online_profile_is_excluded_and_others_stay() -> None:
+    other = Target(handle="fake:3001", title="Editor", process="code", width=900, height=700)
+    config = Config.defaults()
+    config.set("profiles.default.context", "online")
+    config.set("capture.target_process", "fakegame.exe")
+    online, identity = online_guard(config)
+    candidates, notes = candidates_of([GAME, other], online=online, online_identity=identity)
+    assert [candidate.target.handle for candidate in candidates] == [other.handle]
+    assert notes and "online profile 'default'" in notes[0]
+
+
+def test_any_online_profile_keeps_a_window_matching_its_game_name_out() -> None:
+    config = Config.defaults()
+    config.set("profiles.ranked.game", "Fake Game")
+    config.set("profiles.ranked.context", "online")
+    online, identity = online_guard(config)
+    candidates, _ = candidates_of([GAME], online=online, online_identity=identity)
+    assert candidates == []
+
+
+def test_a_singleplayer_profile_does_not_keep_its_window_out_of_the_probe() -> None:
+    config = Config.defaults()
+    config.set("profiles.default.game", "Fake Game")
+    config.set("capture.target_process", "fakegame.exe")
+    online, identity = online_guard(config)
+    assert online == () and identity is None
+    candidates, notes = candidates_of([GAME], online=online, online_identity=identity)
+    assert [candidate.target.handle for candidate in candidates] == [GAME.handle]
+    assert notes == []
 
 
 def test_an_allowlist_narrows_the_candidates_to_what_the_user_chose() -> None:

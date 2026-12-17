@@ -2071,10 +2071,13 @@ class MainWindow(QWidget):
         already on screen. The choice made here *is* the consent.
         """
         from coachhud.capture import enumerate_windows
-        from coachhud.capture.probe import candidates_of, run_probe
+        from coachhud.capture.probe import candidates_of, online_guard, run_probe
 
+        online, online_identity = online_guard(self.config)
         try:
-            candidates, _ = candidates_of(enumerate_windows(self.config))
+            candidates, _ = candidates_of(
+                enumerate_windows(self.config), online=online, online_identity=online_identity
+            )
         except CaptureError as exc:
             self._report_capture(self.translator.text("capture.unavailable", detail=str(exc)))
             return None

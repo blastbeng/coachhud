@@ -23,7 +23,9 @@ What it never does, by construction rather than by intention:
 
 Windows of processes known to be kernel anti-cheat are dropped from the candidate
 list with one log line and no drama: the app does not interact with an anti-cheat,
-and a probe must never be the reason someone is looking at a ban appeal.
+and a probe must never be the reason someone is looking at a ban appeal. Windows of an
+``online`` profile are never offered either: that profile is excluded from every
+automated validation.
 """
 
 from __future__ import annotations
@@ -214,16 +216,72 @@ def clean_allowlist_entry(text: str) -> tuple[str, str]:
     return value, ""
 
 
+def online_guard(
+    config: Config,
+) -> tuple[tuple[tuple[str, str], ...], tuple[object, str] | None]:
+    """Return the filters that keep every window of an ``online`` profile out of the probe.
+
+    A profile stores the human game name and its play context, never a process, so a
+    window is matched by the profile's ``game`` name against its title, process, class
+    and handle. The active profile also owns the stored capture identity — the window the
+    picker attached for it — and while that profile is ``online`` the identity is a marker
+    too. An ``online`` profile is excluded from every automated validation, so no window
+    matched here is ever offered by the probe.
+    """
+    from coachhud.capture.identity import Identity
+    from coachhud.config.model import ConfigError
+    from coachhud.profiles import summaries
+
+    markers: list[tuple[str, str]] = []
+    for profile in summaries(config):
+        if not profile.online:
+            continue
+        game = profile.game.strip().casefold()
+        if game:
+            markers.append((game, profile.name))
+    identity: tuple[object, str] | None = None
+    try:
+        active = config.profile()
+    except ConfigError:
+        active = {}
+    if str(active.get("context", "singleplayer") or "singleplayer") == "online":
+        stored = Identity.from_config(config)
+        if not stored.empty:
+            identity = (stored, config.active_profile)
+    return tuple(dict.fromkeys(markers)), identity
+
+
+def _online_profile_of(
+    target: Target,
+    online: Sequence[tuple[str, str]],
+    identity: object,
+    identity_profile: str,
+) -> str:
+    """Return the online profile a window belongs to, or an empty string."""
+    haystack = f"{target.handle} {target.process} {target.title} {target.window_class}".casefold()
+    for needle, profile in online:
+        if needle and needle in haystack:
+            return profile
+    matches = getattr(identity, "matches", None)
+    if callable(matches) and matches(target):
+        return identity_profile
+    return ""
+
+
 def candidates_of(
     targets: Iterable[Target],
     *,
     allowlist: Sequence[str] = (),
+    online: Sequence[tuple[str, str]] = (),
+    online_identity: tuple[object, str] | None = None,
 ) -> tuple[list[Candidate], list[str]]:
     """Return the confirmable candidates and the notes about what was dropped.
 
     ``allowlist`` holds process names or title substrings the user added on
     purpose; when it is not empty, only matching windows survive. Anti-cheat
-    windows are dropped first and reported as one quiet note.
+    windows are dropped first and reported as one quiet note. A window that
+    belongs to an ``online`` profile (``online`` markers and the active online
+    profile's stored identity) is never a candidate, allowlist or not.
     """
     wanted = [
         cleaned.casefold()
@@ -235,6 +293,7 @@ def candidates_of(
     # for, which is the one direction a probe must never move in by itself.
     restricting = bool(wanted) or any(str(item).strip() for item in allowlist)
     usable = filter_targets(targets, include_minimized=False)
+    identity, identity_profile = online_identity if online_identity is not None else (None, "")
     kept: list[Candidate] = []
     notes: list[str] = []
     for target in usable:
@@ -242,6 +301,15 @@ def candidates_of(
             process = target.process or target.handle
             notes.append(f"skipped {process}: a kernel anti-cheat owns that window")
             _LOGGER.info("capture-probe: skipping anti-cheat window %s", process)
+            continue
+        blocked = _online_profile_of(target, online, identity, identity_profile)
+        if blocked:
+            process = target.process or target.handle
+            notes.append(
+                f"excluded {process}: its window belongs to the online profile "
+                f"{blocked!r}; automated capture validation never reads it"
+            )
+            _LOGGER.info("capture-probe: excluding window of online profile %s", blocked)
             continue
         if restricting:
             haystack = f"{target.process} {target.title} {target.window_class}".casefold()
@@ -412,7 +480,10 @@ def run_probe(
         except CaptureError as exc:
             return ProbeResult(status="PENDING", reason=str(exc))
 
-    candidates, excluded = candidates_of(targets, allowlist=allow)
+    online, online_identity = online_guard(config)
+    candidates, excluded = candidates_of(
+        targets, allowlist=allow, online=online, online_identity=online_identity
+    )
     notes.extend(excluded)
     if not candidates:
         return ProbeResult(
@@ -519,6 +590,7 @@ __all__ = [
     "is_own_window",
     "is_system_window",
     "looks_like_game",
+    "online_guard",
     "pick_candidate",
     "run_probe",
 ]

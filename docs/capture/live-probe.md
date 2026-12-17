@@ -31,7 +31,10 @@ and drops:
 - windows owned by a known **kernel anti-cheat** process (`EasyAntiCheat.exe`, `BEService.exe`,
   `vgc.exe`, `GameMon64.des`, `xhunter1.sys`, `FACEIT`, `ESEA`, `PunkBuster`, `mhyprot`, …) —
   dropped with one quiet log line, because a probe must never be the reason someone is looking
-  at a ban appeal.
+  at a ban appeal;
+- windows that belong to an `online` profile — matched by its game name, or by the stored capture
+  identity when the active profile is `online` — because an `online` profile is excluded from
+  every automated validation, allowlist or not.
 
 `capture.probe_allowlist` narrows the list further: put process names or title substrings in
 it and only matching windows are offered. Leaving it empty offers every ordinary application
