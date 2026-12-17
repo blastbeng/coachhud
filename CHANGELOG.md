@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-17
+
+### Added
+
+- **A session fact can now be remembered for the game with one click.** The learning clause
+  asks for promotion — "remember this for this game" turns a session fact into a game fact,
+  and a game fact is never promoted to `global` automatically — and nothing in the store
+  implemented it. `FactStore.promote` moves a session fact into the game scope, keeping an
+  existing game fact's id and creation time when it is refreshed and leaving everything else
+  untouched; the Learned panel gained a `Remember for this game` button that is enabled only
+  for session facts, and every shipped Tier 1 catalogue carries `coach.learning.remember_game`
+  and `coach.learning.promoted`. Covered by `tests/test_learning.py`,
+  `tests/test_ui_learned.py` and the `learning.promotion` capability entry; documented in
+  `docs/learning/index.md` (+ IT).
+
+### Fixed
+
+- **The Learned panel now keeps the Remember button inside the panel width in the
+  pseudo-locale.** The new button sat in the wide bottom action row and pushed `en-XA` out to
+  1153 px against the 1100 px surface; it now sits beside the value editor, so the panel
+  renders at its baseline size in every shipped locale.
+
+- **The language rules for memory and the font fallback chain are now stated in the docs.**
+  `docs/memory/index.md` (+ IT) says entries are stored as written and not rewritten by
+  `answer_language`, and `docs/i18n/index.md` (+ IT) lists the fixed fallback chain and the
+  no-bundled-font-blob rule; `tests/test_i18n.py` asserts the latter like the other
+  documentation-alignment checks.
+
 ## [1.40.1] - 2026-12-17
 
 ### Fixed
@@ -3486,7 +3514,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.40.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.41.0...HEAD
+[1.41.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.41.0
 [1.40.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.1
 [1.40.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.0
 [1.39.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.5
