@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.35.1](https://github.com/blastbeng/coachhud/releases/tag/v1.35.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.35.0](https://github.com/blastbeng/coachhud/releases/tag/v1.35.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.34.0](https://github.com/blastbeng/coachhud/releases/tag/v1.34.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.33.0](https://github.com/blastbeng/coachhud/releases/tag/v1.33.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
