@@ -227,7 +227,7 @@ def shot(widget: Any, path: Path) -> str:
 
 def run_dpi_child(scale: str, out: Path) -> dict[str, Any]:
     """Build the real surfaces at one QT_SCALE_FACTOR and report layout defects."""
-    from PySide6.QtWidgets import QGuiApplication
+    from PySide6.QtGui import QGuiApplication
 
     from coachhud.capture import FakeEnumerator
     from coachhud.delivery.panel import AnswerPanel
@@ -518,15 +518,17 @@ def _synthesise_wav(locale: str, wav_path: Path, text: str) -> tuple[int, str]:
     """Render one SAPI utterance to a WAV file in the logged-in session."""
     script = (
         "$ErrorActionPreference='Stop';"
+        "Add-Type -AssemblyName System.Speech;"
         "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
         "try { $s.SelectVoiceByHints("
         "[System.Speech.Synthesis.VoiceGender]::NotSet,"
         "[System.Speech.Synthesis.VoiceAge]::NotSet, 0,"
         f"[System.Globalization.CultureInfo]::new('{locale}')) }} catch {{ }};"
+        "$name=$s.Voice.Name;"
         f"$s.SetOutputToWaveFile('{str(wav_path).replace(chr(39), chr(39) * 2)}');"
         f"$s.Speak('{text.replace(chr(39), chr(39) * 2)}');"
         "$s.Dispose();"
-        "Write-Output ('voice=' + $s.Voice.Name)"
+        "Write-Output ('voice=' + $name)"
     )
     completed = subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
@@ -610,6 +612,8 @@ def item_audible_tts(out: Path) -> dict:
 
 
 def _uia_script(path: Path) -> None:
+    # Ask for this process's top-level windows first: a Descendants search from the
+    # desktop root walks every window on the machine and times out on a real desktop.
     path.write_text(
         """
 param([int]$ProcessId)
@@ -618,20 +622,39 @@ Add-Type -AssemblyName UIAutomationTypes
 $root = [System.Windows.Automation.AutomationElement]::RootElement
 $cond = New-Object System.Windows.Automation.PropertyCondition(
     [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $ProcessId)
-$els = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+$windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
 $out = @()
-foreach ($e in $els) {
+foreach ($w in $windows) {
     try {
-        $name = $e.Current.Name
+        $name = $w.Current.Name
         if ($name) {
             $out += [pscustomobject]@{
                 name = $name
-                type = $e.Current.ControlType.ProgrammaticName
-                focusable = [bool]$e.Current.IsKeyboardFocusable
-                enabled = [bool]$e.Current.IsEnabled
+                type = $w.Current.ControlType.ProgrammaticName
+                focusable = [bool]$w.Current.IsKeyboardFocusable
+                enabled = [bool]$w.Current.IsEnabled
             }
         }
     } catch { }
+    $desc = @()
+    try {
+        $desc = $w.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.Condition]::TrueCondition)
+    } catch { }
+    foreach ($e in $desc) {
+        try {
+            $name = $e.Current.Name
+            if ($name) {
+                $out += [pscustomobject]@{
+                    name = $name
+                    type = $e.Current.ControlType.ProgrammaticName
+                    focusable = [bool]$e.Current.IsKeyboardFocusable
+                    enabled = [bool]$e.Current.IsEnabled
+                }
+            }
+        } catch { }
+    }
 }
 $out | ConvertTo-Json -Compress
 """.lstrip(),
@@ -666,9 +689,12 @@ def item_screen_reader(out: Path) -> dict:
     script = out / "_uia.ps1"
     _uia_script(script)
     try:
-        completed = subprocess.run(
+        # UIA talks to the window synchronously: the Qt event loop has to keep
+        # pumping while PowerShell walks the tree, or the query waits forever.
+        process = subprocess.Popen(
             [
                 "powershell",
+                "-STA",
                 "-NoProfile",
                 "-ExecutionPolicy",
                 "Bypass",
@@ -677,20 +703,30 @@ def item_screen_reader(out: Path) -> dict:
                 "-ProcessId",
                 str(os.getpid()),
             ],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=60,
-            check=False,
         )
-        raw = completed.stdout.strip()
-        entries = json.loads(raw) if raw else []
-        if isinstance(entries, dict):
-            entries = [entries]
+        deadline = time.monotonic() + 90
+        while process.poll() is None and time.monotonic() < deadline:
+            _pump(2)
+            time.sleep(0.05)
+        timed_out = process.poll() is None
+        if timed_out:
+            process.kill()
+        stdout, stderr = process.communicate()
+        if timed_out:
+            entries = []
+            completed_err = "the UIA query did not finish in 90s"
+        else:
+            raw = (stdout or "").strip()
+            entries = json.loads(raw) if raw else []
+            if isinstance(entries, dict):
+                entries = [entries]
+            completed_err = (stderr or "").strip() if process.returncode != 0 else ""
     except Exception as exc:
         entries = []
         completed_err = f"{exc}"
-    else:
-        completed_err = completed.stderr.strip() if completed.returncode != 0 else ""
     finally:
         script.unlink(missing_ok=True)
         settings.close()
