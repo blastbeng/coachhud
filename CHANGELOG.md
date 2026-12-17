@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.1] - 2026-12-17
+
+### Fixed
+
+- **The `test-x11` job now runs the level-2 render and the interaction walk on a real
+  (virtual) display.** The job executes `scripts/visual-check.py --display` and
+  `scripts/qa-walk.py --display` under `xvfb-run` with `QT_QPA_PLATFORM=xcb`, so the
+  display render and the scripted walkthrough are exercised in CI on a display and not
+  only offscreen. The level-1 offscreen visual gate also runs on the Windows runner, and
+  the prompt docs now state that `{{observation}}` carries the frame reading of the
+  current frame.
+- **The scripted walkthrough proves the offline engine path.** A new walk step starts the
+  stdlib fake `llama-server` on a loopback port, points the real `openai-compatible`
+  adapter at it, sends a changed frame and asserts the advisory arrives on the panel with
+  the earlier advice and the image in the prompt; the `coaching.offline_parity` capability
+  cites the step. The `tests/test_coach_tracker.py` fake-clock test now waits for the
+  running ask before the next tracker tick, removing a race on slow runners.
+
 ## [1.39.0] - 2026-12-17
 
 ### Added
@@ -3301,7 +3319,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.1...HEAD
+[1.39.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.1
 [1.39.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.0
 [1.38.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.2
 [1.38.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.1
