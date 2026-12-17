@@ -78,8 +78,30 @@ def test_the_linux_voice_uses_spd_say() -> None:
     command, stdin_text, _ = launcher.calls[0]
     assert command[0] == "/usr/bin/spd-say"
     assert command[1:3] == ["-r", "50"]
-    assert command[-1] == "hello"
+    # ``-w`` waits for the utterance, so the process stays alive to be stopped.
+    assert command[-2:] == ["-w", "hello"]
     assert stdin_text is None
+
+
+def test_linux_stop_cancels_the_speech_dispatcher_queue() -> None:
+    launcher = Launcher()
+    speaker = SystemSpeaker(
+        platform="linux", which=lambda name: "/usr/bin/spd-say", launch=launcher
+    )
+    speaker.speak("one")
+    speaker.stop()
+    assert launcher.calls[0][2].terminated is True
+    assert launcher.calls[1][0] == ["/usr/bin/spd-say", "-C"]
+    assert launcher.calls[1][1] is None
+
+
+def test_stopping_a_silent_linux_voice_sends_no_cancel() -> None:
+    launcher = Launcher()
+    speaker = SystemSpeaker(
+        platform="linux", which=lambda name: "/usr/bin/spd-say", launch=launcher
+    )
+    speaker.stop()
+    assert launcher.calls == []
 
 
 def test_stop_terminates_the_voice() -> None:

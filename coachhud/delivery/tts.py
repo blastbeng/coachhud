@@ -252,7 +252,10 @@ class SystemSpeaker:
             command += ["-l", self.language]
         if self.voice_type:
             command += ["-y", self.voice_type]
-        command.append(text)
+        # ``-w`` keeps the process alive until the sentence is spoken: without it
+        # spd-say queues the text and exits at once, so there was no process to
+        # terminate and ``stop()`` could not silence what was already queued.
+        command += ["-w", text]
         return (command, None)
 
     def speak(self, text: str) -> None:
@@ -274,6 +277,19 @@ class SystemSpeaker:
             return
         with contextlib.suppress(OSError):
             process.terminate()
+        if self.platform != "win32":
+            self._cancel_linux_speech()
+
+    def _cancel_linux_speech(self) -> None:
+        """Cancel what speech-dispatcher still has queued for this client."""
+        executable = self._which("spd-say")
+        if not executable:
+            return
+        with contextlib.suppress(Exception):
+            cancel = self._launch([executable, "-C"], None)
+            wait = getattr(cancel, "wait", None)
+            if callable(wait):
+                wait(timeout=1)
 
     def busy(self) -> bool:
         """Return True while the system voice is still speaking."""

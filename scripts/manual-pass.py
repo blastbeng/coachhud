@@ -5,8 +5,9 @@
 real desktop with a real DPI, a real window underneath the overlay, real speakers, a
 real screen reader, and the compositor's own window sizing. A human can look at each
 of them; this driver gathers the machine-checkable evidence from inside the interactive
-session (started by ``scripts/visual-remote-win.sh --manual``) so the record is backed
-by commands and files rather than by assertion.
+session (started by ``scripts/visual-remote-win.sh --manual`` or
+``scripts/visual-remote-linux.sh --manual``) so the record is backed by commands and files
+rather than by assertion.
 
 It builds the real widgets on the real display, renders them with Qt itself, and
 writes one JSON record plus the evidence images into ``--out``. Nothing here touches
@@ -117,6 +118,528 @@ def _item(item_id: str, state: str, detail: str = "", reason: str = "", **extra:
         record["detail"] = detail
     record.update(extra)
     return record
+
+
+#: AT-SPI state bit indices of ``org.a11y.atspi.Accessible.GetState``.
+ATSPI_STATE_ENABLED = 8
+ATSPI_STATE_FOCUSABLE = 11
+
+ATSPI_ACCESSIBLE_IFACE = "org.a11y.atspi.Accessible"
+ATSPI_APPLICATION_IFACE = "org.a11y.atspi.Application"
+ATSPI_REGISTRY_NAME = "org.a11y.atspi.Registry"
+ATSPI_REGISTRY_PATH = "/org/a11y/atspi/registry"
+ATSPI_REGISTRY_IFACE = "org.a11y.atspi.Registry"
+ATSPI_DESKTOP_PATH = "/org/a11y/atspi/accessible/root"
+
+
+def rect_pixels(image: Any, rect: Any) -> list[tuple[int, int, int]]:
+    """Sample the RGB colours inside ``rect`` of a QImage-like object."""
+    colors: list[tuple[int, int, int]] = []
+    x0 = max(0, rect.x())
+    y0 = max(0, rect.y())
+    x1 = min(image.width(), rect.x() + rect.width())
+    y1 = min(image.height(), rect.y() + rect.height())
+    dpr = image.devicePixelRatio() or 1.0
+    for py in range(int(y0 * dpr), int(y1 * dpr), max(1, int(6 * dpr))):
+        for px in range(int(x0 * dpr), int(x1 * dpr), max(1, int(6 * dpr))):
+            color = image.pixelColor(px, py)
+            colors.append((color.red(), color.green(), color.blue()))
+    return colors
+
+
+def dominant_color(colors: list[tuple[int, int, int]]) -> tuple[int, int, int]:
+    """Return the most frequent colour after 8-level quantisation."""
+    buckets: dict[tuple[int, int, int], int] = {}
+    for color in colors:
+        key = (color[0] // 8 * 8, color[1] // 8 * 8, color[2] // 8 * 8)
+        buckets[key] = buckets.get(key, 0) + 1
+    return max(buckets.items(), key=lambda pair: pair[1])[0]
+
+
+def image_diff(first: Any, second: Any) -> float:
+    """Return the fraction of sampled pixels that differ by more than 12 per channel."""
+    if first.size() != second.size():
+        return 1.0
+    step = max(1, int(4 * (first.devicePixelRatio() or 1.0)))
+    total = changed = 0
+    for py in range(0, first.height(), step):
+        for px in range(0, first.width(), step):
+            left = first.pixelColor(px, py)
+            right = second.pixelColor(px, py)
+            total += 1
+            if (
+                max(
+                    abs(left.red() - right.red()),
+                    abs(left.green() - right.green()),
+                    abs(left.blue() - right.blue()),
+                )
+                > 12
+            ):
+                changed += 1
+    return changed / total if total else 1.0
+
+
+def diff_fraction(first: Any, second: Any, rect: Any) -> float:
+    """Compare two screen grabs only within the panel's rectangle."""
+    a = rect_pixels(first, rect)
+    b = rect_pixels(second, rect)
+    if not a or len(a) != len(b):
+        return 1.0
+    changed = sum(
+        1
+        for left, right in zip(a, b, strict=False)
+        if max(abs(left[i] - right[i]) for i in range(3)) > 12
+    )
+    return changed / len(a)
+
+
+def overlay_metrics(
+    config: Any,
+    theme: Any,
+    panel: Any,
+    background: Any,
+    grabs: list[Any],
+    panel_grabs: list[Any],
+) -> dict[str, Any]:
+    """Measure text contrast, bright-scene contrast and flicker for a shown panel."""
+    rect = panel.geometry()
+    samples = rect_pixels(grabs[0], rect)
+    if not samples:
+        raise ValueError("the screen grab has no pixels in the panel")
+    scene_samples = rect_pixels(background, rect) or [(0, 0, 0)]
+    panel_bg = dominant_color(samples)
+    scene = dominant_color(scene_samples)
+    text_color = parse_hex(theme.color("text_strong"))
+    ratio = contrast_ratio(text_color, panel_bg)
+    # The panel is translucent by design, so its legibility over the worst case — a
+    # fully white scene — is the surface blended at the configured opacity.
+    surface = parse_hex(theme.color("surface"))
+    opacity = float(config.get("delivery.panel_opacity", 0.85))
+    bright_bg = tuple(round(255 * (1 - opacity) + surface[i] * opacity) for i in range(3))
+    bright_ratio = contrast_ratio(text_color, bright_bg)
+    return {
+        "panel_bg": panel_bg,
+        "scene": scene,
+        "contrast": ratio,
+        "bright_bg": bright_bg,
+        "bright_contrast": bright_ratio,
+        "flicker": diff_fraction(grabs[1], grabs[2], rect),
+        "render_flicker": image_diff(panel_grabs[0], panel_grabs[1]),
+    }
+
+
+def overlay_problems(metrics: dict[str, Any]) -> list[str]:
+    """Return the contrast and flicker defects of measured overlay metrics."""
+    problems: list[str] = []
+    if metrics["contrast"] < 4.5:
+        problems.append(
+            f"overlay text contrast {metrics['contrast']:.2f} < 4.5 over {metrics['panel_bg']}"
+        )
+    if metrics["bright_contrast"] < 4.5:
+        problems.append(f"overlay text over a bright scene {metrics['bright_contrast']:.2f} < 4.5")
+    if metrics["flicker"] > 0.01:
+        problems.append(f"panel flicker: {metrics['flicker']:.1%} of sampled screen pixels changed")
+    if metrics["render_flicker"] > 0.01:
+        problems.append(f"panel render flicker: {metrics['render_flicker']:.1%} of pixels changed")
+    return problems
+
+
+def espeak_voice(locale: str) -> str:
+    """Map a BCP-47 locale onto the espeak-ng voice that reads it."""
+    text = locale.strip().replace("_", "-").lower()
+    if text in ("en-us", "en-gb"):
+        return text
+    return text.split("-", 1)[0] or "en"
+
+
+def espeak_command(executable: str, locale: str, wav_path: Path, text: str) -> list[str]:
+    """Build the espeak-ng command that renders one utterance to ``wav_path``."""
+    return [executable, "-v", espeak_voice(locale), "-w", str(wav_path), text]
+
+
+def image_size(path: Path) -> tuple[int, int]:
+    """Decode an image file end to end and return its width and height."""
+    from PIL import Image
+
+    with Image.open(path) as handle:
+        handle.verify()
+    with Image.open(path) as handle:
+        return int(handle.width), int(handle.height)
+
+
+def portal_roundtrip(client: Any, discard: Any, attempts: int = 2) -> dict[str, Any]:
+    """Request one screenshot per round, verify it decodes, and delete the file again."""
+    sizes: list[list[int]] = []
+    discarded = 0
+    for _ in range(attempts):
+        path = Path(client.request_screenshot())
+        if not path.is_file():
+            raise RuntimeError(f"the portal returned {path.name}, which does not exist")
+        width, height = image_size(path)
+        if width <= 0 or height <= 0:
+            raise ValueError(f"the portal screenshot is empty ({width}x{height})")
+        if not discard(path):
+            raise RuntimeError(f"the portal screenshot file could not be discarded: {path.name}")
+        discarded += 1
+        sizes.append([width, height])
+    return {"screenshots": sizes, "discarded": discarded}
+
+
+def refusal_copy_problems() -> list[str]:
+    """Check that a denied portal request is explained in plain, actionable words."""
+    from coachhud.capture.portal import SCREENSHOT_DENIED_MESSAGE
+    from coachhud.capture.portal_stream import SCREENCAST_DENIED_MESSAGE
+
+    problems: list[str] = []
+    for label, message in (
+        ("screenshot", SCREENSHOT_DENIED_MESSAGE),
+        ("screen-cast", SCREENCAST_DENIED_MESSAGE),
+    ):
+        lowered = message.lower()
+        if "permission dialog" not in lowered:
+            problems.append(f"{label} refusal copy does not mention the permission dialog")
+        if "allow it once" not in lowered:
+            problems.append(f"{label} refusal copy does not say to allow it once")
+    return problems
+
+
+def dbus_value(value: Any) -> Any:
+    """Unwrap a dbus-next ``Variant``, leaving a plain value untouched."""
+    return getattr(value, "value", value)
+
+
+def atspi_state_bit(words: Any, bit: int) -> bool:
+    """Return whether an AT-SPI state bitmask (``au``) has ``bit`` set."""
+    try:
+        values = [int(word) for word in words]
+    except (TypeError, ValueError):
+        return False
+    word = bit // 32
+    if word >= len(values):
+        return False
+    return bool(values[word] & (1 << (bit % 32)))
+
+
+def atspi_reference(body: Any) -> tuple[str, str] | None:
+    """Decode an AT-SPI object reference — ``(bus_name, object_path)`` — from a reply body."""
+    if isinstance(body, (list, tuple)):
+        if len(body) == 2 and all(isinstance(part, str) for part in body):
+            return str(body[0]), str(body[1])
+        if len(body) == 1:
+            return atspi_reference(body[0])
+    return None
+
+
+def atspi_children(body: Any) -> list[tuple[str, str]]:
+    """Decode an ``a(so)`` reply from ``GetChildren`` into object references."""
+    items = body
+    if isinstance(body, (list, tuple)) and len(body) == 1 and isinstance(body[0], (list, tuple)):
+        inner = body[0]
+        if not inner or isinstance(inner[0], (list, tuple)):
+            items = inner
+    references: list[tuple[str, str]] = []
+    if isinstance(items, (list, tuple)):
+        for entry in items:
+            reference = atspi_reference(entry)
+            if reference is not None:
+                references.append(reference)
+    return references
+
+
+async def collect_atspi(
+    call: Any,
+    pid: int,
+    *,
+    max_nodes: int = 600,
+    max_depth: int = 12,
+) -> list[dict[str, Any]]:
+    """Walk the AT-SPI tree of the application owning ``pid``.
+
+    ``call(destination, path, interface, member, signature, body)`` is an async callable
+    returning the reply body, so the walk is testable against a fake accessibility bus.
+    """
+
+    async def query(
+        destination: str,
+        path: str,
+        interface: str,
+        member: str,
+        signature: str = "",
+        body: Any = None,
+    ) -> list[Any] | None:
+        try:
+            reply = await call(destination, path, interface, member, signature, list(body or []))
+        except Exception:
+            return None
+        return list(reply) if reply is not None else None
+
+    desktop = None
+    reply = await query(
+        ATSPI_REGISTRY_NAME,
+        ATSPI_REGISTRY_PATH,
+        ATSPI_REGISTRY_IFACE,
+        "GetDesktop",
+        "i",
+        [0],
+    )
+    if reply is not None:
+        desktop = atspi_reference(reply)
+    if desktop is None:
+        desktop = (ATSPI_REGISTRY_NAME, ATSPI_DESKTOP_PATH)
+
+    children_body = await query(desktop[0], desktop[1], ATSPI_ACCESSIBLE_IFACE, "GetChildren")
+    applications = atspi_children(children_body or [])
+    if not applications:
+        applications = [desktop]
+
+    async def application_pid(reference: tuple[str, str]) -> int | None:
+        body = await query(
+            reference[0],
+            reference[1],
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            "ss",
+            [ATSPI_APPLICATION_IFACE, "Id"],
+        )
+        if not body:
+            return None
+        try:
+            return int(dbus_value(body[0]))
+        except (TypeError, ValueError):
+            return None
+
+    roots = [reference for reference in applications if await application_pid(reference) == pid]
+
+    entries: list[dict[str, Any]] = []
+    visited: set[tuple[str, str]] = set()
+
+    async def visit(reference: tuple[str, str], depth: int) -> None:
+        if len(entries) >= max_nodes or depth > max_depth or reference in visited:
+            return
+        visited.add(reference)
+        destination, path = reference
+        name_body = await query(
+            destination,
+            path,
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            "ss",
+            [ATSPI_ACCESSIBLE_IFACE, "Name"],
+        )
+        name = str(dbus_value(name_body[0])) if name_body else ""
+        role_body = await query(destination, path, ATSPI_ACCESSIBLE_IFACE, "GetRoleName")
+        role = str(dbus_value(role_body[0])) if role_body else ""
+        state_body = await query(destination, path, ATSPI_ACCESSIBLE_IFACE, "GetState")
+        words = list(state_body[0]) if state_body and state_body[0] is not None else []
+        if name and role != "application":
+            entries.append(
+                {
+                    "name": name,
+                    "type": role,
+                    "focusable": atspi_state_bit(words, ATSPI_STATE_FOCUSABLE),
+                    "enabled": atspi_state_bit(words, ATSPI_STATE_ENABLED),
+                    "path": path,
+                }
+            )
+        children = atspi_children(
+            await query(destination, path, ATSPI_ACCESSIBLE_IFACE, "GetChildren") or []
+        )
+        for child in children:
+            if len(entries) >= max_nodes:
+                break
+            await visit(child, depth + 1)
+
+    for root in roots:
+        await visit(root, 0)
+    return entries
+
+
+def reader_verdict(
+    entries: list[dict[str, Any]], expected: set[str], api: str = "the screen reader"
+) -> dict[str, Any]:
+    """Count named and focusable controls and list missing accessible names."""
+    named = [entry for entry in entries if entry.get("name")]
+    focusable_named = [entry for entry in named if entry.get("focusable")]
+    names = {entry["name"] for entry in named}
+    missing = sorted(expected - names)
+    problems: list[str] = []
+    if len(named) < 15:
+        problems.append(f"only {len(named)} named controls exposed to {api}")
+    if len(focusable_named) < 5:
+        problems.append(f"only {len(focusable_named)} focusable named controls")
+    if missing:
+        problems.append(f"accessible names missing from {api}: {missing}")
+    return {
+        "named": len(named),
+        "focusable": len(focusable_named),
+        "missing": missing,
+        "problems": problems,
+    }
+
+
+def _x11_library() -> Any:
+    """Load libX11 with the few signatures the overlay check needs."""
+    import ctypes
+    import ctypes.util
+
+    name = ctypes.util.find_library("X11")
+    if not name:
+        raise RuntimeError("libX11 is not available on this machine")
+    lib = ctypes.CDLL(name)
+    lib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    lib.XOpenDisplay.restype = ctypes.c_void_p
+    lib.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    lib.XCloseDisplay.restype = ctypes.c_int
+    lib.XRaiseWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    lib.XRaiseWindow.restype = ctypes.c_int
+    lib.XFlush.argtypes = [ctypes.c_void_p]
+    lib.XFlush.restype = ctypes.c_int
+    lib.XGetInputFocus.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_ulong),
+        ctypes.POINTER(ctypes.c_int),
+    ]
+    lib.XGetInputFocus.restype = ctypes.c_int
+    return lib
+
+
+def _x11_focus(lib: Any, display: Any) -> int:
+    """Return the window that currently owns the X11 input focus."""
+    import ctypes
+
+    focus = ctypes.c_ulong(0)
+    revert = ctypes.c_int(0)
+    lib.XGetInputFocus(display, ctypes.byref(focus), ctypes.byref(revert))
+    return int(focus.value)
+
+
+def _xshape_input_count(display: Any, window: int) -> int | None:
+    """Return how many X11 input-shape rectangles ``window`` still accepts, or None."""
+    import ctypes
+    import ctypes.util
+
+    name = ctypes.util.find_library("Xext") or "libXext.so.6"
+    try:
+        xext = ctypes.CDLL(name)
+    except OSError:
+        return None
+    xext.XShapeGetRectangles.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_ulong,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_int),
+    ]
+    xext.XShapeGetRectangles.restype = ctypes.c_void_p
+    xext.XFree.argtypes = [ctypes.c_void_p]
+    xext.XFree.restype = ctypes.c_int
+    count = ctypes.c_int(0)
+    ordering = ctypes.c_int(0)
+    rectangles = xext.XShapeGetRectangles(
+        display, window, 2, ctypes.byref(count), ctypes.byref(ordering)
+    )
+    if rectangles:
+        xext.XFree(rectangles)
+    return int(count.value)
+
+
+async def _atspi_bus_address(session: Any) -> str:
+    """Ask the session bus where the accessibility bus listens."""
+    from dbus_next import Message, MessageType
+
+    reply = await session.call(
+        Message(
+            destination="org.a11y.Bus",
+            path="/org/a11y/bus",
+            interface="org.a11y.Bus",
+            member="GetAddress",
+        )
+    )
+    if reply is None or reply.message_type == MessageType.ERROR:
+        name = getattr(reply, "error_name", "") or "no answer"
+        raise RuntimeError(f"org.a11y.Bus.GetAddress failed: {name}")
+    address = str(reply.body[0]) if reply.body else ""
+    if not address:
+        raise RuntimeError("org.a11y.Bus returned no address: enable desktop accessibility")
+    return address
+
+
+async def collect_atspi_live(pid: int, *, timeout: float = 90.0) -> list[dict[str, Any]]:
+    """Connect to the accessibility bus of the logged-in session and walk our app."""
+    import asyncio
+
+    from dbus_next import Message, MessageType
+    from dbus_next.aio import MessageBus
+
+    session_address = os.environ.get("DBUS_SESSION_BUS_ADDRESS") or None
+    if session_address is None:
+        raise RuntimeError("no session bus (DBUS_SESSION_BUS_ADDRESS is unset)")
+    try:
+        session = await MessageBus(bus_address=session_address).connect()
+    except Exception as exc:
+        raise RuntimeError(f"the session bus could not be reached: {exc}") from exc
+    try:
+        address = await _atspi_bus_address(session)
+    finally:
+        session.disconnect()
+
+    try:
+        bus = await MessageBus(bus_address=address).connect()
+    except Exception as exc:
+        raise RuntimeError(f"the accessibility bus could not be reached: {exc}") from exc
+    try:
+
+        async def call(
+            destination: str,
+            path: str,
+            interface: str,
+            member: str,
+            signature: str = "",
+            body: Any = None,
+        ) -> list[Any]:
+            reply = await bus.call(
+                Message(
+                    destination=destination,
+                    path=path,
+                    interface=interface,
+                    member=member,
+                    signature=signature,
+                    body=list(body or []),
+                )
+            )
+            if reply is None or reply.message_type == MessageType.ERROR:
+                name = getattr(reply, "error_name", "") or "no answer"
+                raise RuntimeError(f"{interface}.{member} failed: {name}")
+            return list(reply.body)
+
+        return await asyncio.wait_for(collect_atspi(call, pid), timeout)
+    finally:
+        bus.disconnect()
+
+
+def _collect_atspi_sync(pid: int, *, timeout: float = 90.0) -> tuple[list[dict[str, Any]], str]:
+    """Run the AT-SPI walk in a worker thread while the Qt event loop keeps pumping."""
+    import threading
+
+    outcome: dict[str, Any] = {}
+
+    def worker() -> None:
+        import asyncio
+
+        try:
+            outcome["entries"] = asyncio.run(collect_atspi_live(pid, timeout=timeout))
+        except BaseException as exc:
+            outcome["error"] = f"{type(exc).__name__}: {exc}"
+
+    thread = threading.Thread(target=worker, name="coachhud-atspi", daemon=True)
+    thread.start()
+    deadline = time.monotonic() + timeout + 5
+    while thread.is_alive() and time.monotonic() < deadline:
+        _pump(1)
+        time.sleep(0.002)
+    if thread.is_alive():
+        return [], f"the AT-SPI query did not finish in {timeout:.0f}s"
+    return list(outcome.get("entries", [])), str(outcome.get("error", ""))
 
 
 def isolate() -> Path:
@@ -367,10 +890,8 @@ def _notepad_window():
     return None
 
 
-def item_overlay_over_a_window(out: Path) -> dict:
+def _item_overlay_windows(out: Path) -> dict:
     """Show the real overlay over the real maximised notepad and inspect the desktop."""
-    if sys.platform != "win32":
-        return _item("overlay_over_a_window", "pending", reason="other-os: down")
     import ctypes
     from ctypes import wintypes
 
@@ -482,7 +1003,6 @@ def item_overlay_over_a_window(out: Path) -> dict:
             if not ex_style & flag:
                 problems.append(f"missing {name}")
 
-        rect = panel.geometry()
         grabs: list[QImage] = []
         for index in range(3):
             grabbed = screen.grabWindow(0).toImage()
@@ -497,88 +1017,18 @@ def item_overlay_over_a_window(out: Path) -> dict:
             if index == 0:
                 time.sleep(0.25)
 
-        def _rect_pixels(image: QImage) -> list[tuple[int, int, int]]:
-            colors: list[tuple[int, int, int]] = []
-            x0 = max(0, rect.x())
-            y0 = max(0, rect.y())
-            x1 = min(image.width(), rect.x() + rect.width())
-            y1 = min(image.height(), rect.y() + rect.height())
-            dpr = image.devicePixelRatio() or 1.0
-            for py in range(int(y0 * dpr), int(y1 * dpr), max(1, int(6 * dpr))):
-                for px in range(int(x0 * dpr), int(x1 * dpr), max(1, int(6 * dpr))):
-                    color = image.pixelColor(px, py)
-                    colors.append((color.red(), color.green(), color.blue()))
-            return colors
-
-        samples = _rect_pixels(grabs[0])
-        if not samples:
-            return _item(
-                "overlay_over_a_window", "fail", "the screen grab has no pixels in the panel"
-            )
-        scene_samples = _rect_pixels(background) or [(0, 0, 0)]
-
-        def _dominant(colors: list[tuple[int, int, int]]) -> tuple[int, int, int]:
-            buckets: dict[tuple[int, int, int], int] = {}
-            for color in colors:
-                key = (color[0] // 8 * 8, color[1] // 8 * 8, color[2] // 8 * 8)
-                buckets[key] = buckets.get(key, 0) + 1
-            return max(buckets.items(), key=lambda pair: pair[1])[0]
-
-        panel_bg = _dominant(samples)
-        scene = _dominant(scene_samples)
-        text_color = parse_hex(theme.color("text_strong"))
-        ratio = contrast_ratio(text_color, panel_bg)
-        if ratio < 4.5:
-            problems.append(f"overlay text contrast {ratio:.2f} < 4.5 over {panel_bg}")
-
-        # The panel is translucent by design, so its legibility over the worst case — a
-        # fully white scene — is the surface blended at the configured opacity.
-        surface = parse_hex(theme.color("surface"))
-        opacity = float(config.get("delivery.panel_opacity", 0.85))
-        bright_bg = tuple(round(255 * (1 - opacity) + surface[i] * opacity) for i in range(3))
-        bright_ratio = contrast_ratio(text_color, bright_bg)
-        if bright_ratio < 4.5:
-            problems.append(f"overlay text over a bright scene {bright_ratio:.2f} < 4.5")
-
-        def _diff_fraction(first: QImage, second: QImage) -> float:
-            a = _rect_pixels(first)
-            b = _rect_pixels(second)
-            if not a or len(a) != len(b):
-                return 1.0
-            changed = sum(
-                1
-                for left, right in zip(a, b, strict=False)
-                if max(abs(left[i] - right[i]) for i in range(3)) > 12
-            )
-            return changed / len(a)
-
-        def _image_diff(first: QImage, second: QImage) -> float:
-            if first.size() != second.size():
-                return 1.0
-            step = max(1, int(4 * (first.devicePixelRatio() or 1.0)))
-            total = changed = 0
-            for py in range(0, first.height(), step):
-                for px in range(0, first.width(), step):
-                    left = first.pixelColor(px, py)
-                    right = second.pixelColor(px, py)
-                    total += 1
-                    if (
-                        max(
-                            abs(left.red() - right.red()),
-                            abs(left.green() - right.green()),
-                            abs(left.blue() - right.blue()),
-                        )
-                        > 12
-                    ):
-                        changed += 1
-            return changed / total if total else 1.0
-
-        flicker = _diff_fraction(grabs[1], grabs[2])
-        if flicker > 0.01:
-            problems.append(f"panel flicker: {flicker:.1%} of sampled screen pixels changed")
-        render_flicker = _image_diff(panel_grabs[0], panel_grabs[1])
-        if render_flicker > 0.01:
-            problems.append(f"panel render flicker: {render_flicker:.1%} of pixels changed")
+        try:
+            metrics = overlay_metrics(config, theme, panel, background, grabs, panel_grabs)
+        except ValueError as exc:
+            return _item("overlay_over_a_window", "fail", str(exc), evidence=["overlay-bright.png"])
+        problems += overlay_problems(metrics)
+        ratio = metrics["contrast"]
+        panel_bg = metrics["panel_bg"]
+        bright_bg = metrics["bright_bg"]
+        bright_ratio = metrics["bright_contrast"]
+        scene = metrics["scene"]
+        flicker = metrics["flicker"]
+        render_flicker = metrics["render_flicker"]
 
         ex_style_name = f"0x{ex_style & 0xFFFFFFFF:08X}"
         panel.hide_answer()
@@ -609,6 +1059,258 @@ def item_overlay_over_a_window(out: Path) -> dict:
         )
 
 
+def overlay_flag_problems(panel: Any) -> list[str]:
+    """Return the window flags or attributes that keep the panel click-through and unfocused."""
+    from PySide6.QtCore import Qt
+
+    flags = panel.windowFlags()
+    problems: list[str] = []
+    for flag, name in (
+        (Qt.WindowType.FramelessWindowHint, "FramelessWindowHint"),
+        (Qt.WindowType.Tool, "Tool"),
+        (Qt.WindowType.WindowTransparentForInput, "WindowTransparentForInput (click-through)"),
+        (Qt.WindowType.WindowStaysOnTopHint, "WindowStaysOnTopHint"),
+        (Qt.WindowType.WindowDoesNotAcceptFocus, "WindowDoesNotAcceptFocus"),
+    ):
+        if not flags & flag:
+            problems.append(f"missing {name}")
+    for attribute, name in (
+        (Qt.WidgetAttribute.WA_TranslucentBackground, "WA_TranslucentBackground"),
+        (Qt.WidgetAttribute.WA_ShowWithoutActivating, "WA_ShowWithoutActivating"),
+        (Qt.WidgetAttribute.WA_TransparentForMouseEvents, "WA_TransparentForMouseEvents"),
+    ):
+        if not panel.testAttribute(attribute):
+            problems.append(f"missing {name}")
+    return problems
+
+
+def _xterm_window():
+    """Return the synthetic X11 xterm target, or None when it is absent."""
+    from coachhud.capture import CaptureError, enumerate_windows
+
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        try:
+            targets = enumerate_windows(None)
+        except CaptureError:
+            return None
+        for target in targets:
+            process = (target.process or "").lower()
+            title = (target.title or "").lower()
+            if "xterm" in process or title == "manual pass target":
+                return target
+        time.sleep(0.5)
+    return None
+
+
+def x11_window_id(handle: str) -> int:
+    """Parse the window id out of an X11 target handle (``x11:0x...``)."""
+    _, _, raw = str(handle).partition(":")
+    return int(raw or str(handle), 0)
+
+
+def _linux_platform() -> str:
+    """Return which Linux display protocol the running app is attached to."""
+    from PySide6.QtGui import QGuiApplication
+
+    name = (QGuiApplication.platformName() or "").lower()
+    if name.startswith("wayland"):
+        return "wayland"
+    if name in ("xcb", "x11"):
+        return "x11"
+    return "wayland" if os.environ.get("WAYLAND_DISPLAY") else "x11"
+
+
+def _overlay_metrics_from_panel(config: Any, theme: Any, first: Any, second: Any) -> dict[str, Any]:
+    """Measure contrast and render flicker from the panel's own rendering."""
+    from PySide6.QtCore import QRect
+
+    rect = QRect(0, 0, first.width(), first.height())
+    samples = rect_pixels(first, rect)
+    if not samples:
+        raise ValueError("the panel grab has no pixels")
+    panel_bg = dominant_color(samples)
+    text_color = parse_hex(theme.color("text_strong"))
+    ratio = contrast_ratio(text_color, panel_bg)
+    surface = parse_hex(theme.color("surface"))
+    opacity = float(config.get("delivery.panel_opacity", 0.85))
+    bright_bg = tuple(round(255 * (1 - opacity) + surface[i] * opacity) for i in range(3))
+    return {
+        "panel_bg": panel_bg,
+        "scene": panel_bg,
+        "contrast": ratio,
+        "bright_bg": bright_bg,
+        "bright_contrast": contrast_ratio(text_color, bright_bg),
+        # An ordinary Wayland client cannot grab the desktop, so screen flicker is not
+        # measurable; the panel's own render is, and it must be stable.
+        "flicker": 0.0,
+        "render_flicker": image_diff(first, second),
+    }
+
+
+def _item_overlay_wayland(out: Path, config: Any, theme: Any) -> dict:
+    """Measure the overlay on Wayland, where only the panel can be grabbed."""
+    from coachhud.delivery.panel import AnswerPanel
+
+    panel = AnswerPanel(config, theme=theme)
+    problems: list[str] = []
+    evidence = ["overlay-panel.png"]
+    try:
+        panel.show_text(SAMPLE_ANSWER)
+        _pump(5)
+        time.sleep(0.5)
+        problems += overlay_flag_problems(panel)
+        first = panel.grab().toImage()
+        time.sleep(0.25)
+        second = panel.grab().toImage()
+        first.save(str(out / "overlay-panel.png"))
+        try:
+            metrics = _overlay_metrics_from_panel(config, theme, first, second)
+        except ValueError as exc:
+            return _item("overlay_over_a_window", "fail", str(exc), evidence=evidence)
+        problems += overlay_problems(metrics)
+        if problems:
+            return _item("overlay_over_a_window", "fail", "; ".join(problems), evidence=evidence)
+        return _item(
+            "overlay_over_a_window",
+            "pass",
+            detail=(
+                f"Wayland session: flags and attributes ok; contrast "
+                f"{metrics['contrast']:.2f}:1 over {metrics['panel_bg']}; bright-scene contrast "
+                f"{metrics['bright_contrast']:.2f}:1 over {metrics['bright_bg']}; render flicker "
+                f"{metrics['render_flicker']:.2%}; compositor placement and click-through remain "
+                "manual on Wayland"
+            ),
+            evidence=evidence,
+            contrast=round(metrics["contrast"], 2),
+            bright_contrast=round(metrics["bright_contrast"], 2),
+            render_flicker=round(metrics["render_flicker"], 5),
+            session="wayland",
+        )
+    finally:
+        panel.hide_answer()
+        _pump(2)
+
+
+def _item_overlay_x11(out: Path, config: Any, theme: Any) -> dict:
+    """Show the overlay over the synthetic xterm on X11 and prove it accepts no input."""
+    import ctypes
+
+    from PySide6.QtGui import QGuiApplication
+
+    from coachhud.delivery.panel import AnswerPanel
+
+    _application()
+    target = _xterm_window()
+    if target is None:
+        return _item(
+            "overlay_over_a_window",
+            "fail",
+            "the synthetic xterm window is not open in the interactive session",
+        )
+    try:
+        window = x11_window_id(str(target.handle))
+    except ValueError:
+        return _item("overlay_over_a_window", "fail", f"unreadable handle {target.handle!r}")
+    lib = _x11_library()
+    display = lib.XOpenDisplay(None)
+    if not display:
+        return _item("overlay_over_a_window", "fail", "cannot open the X11 display")
+    panel = AnswerPanel(config, theme=theme)
+    try:
+        before = _x11_focus(lib, display)
+        lib.XRaiseWindow(display, ctypes.c_ulong(window))
+        lib.XFlush(display)
+        time.sleep(0.6)
+        screen = QGuiApplication.primaryScreen()
+        if screen is None:
+            return _item("overlay_over_a_window", "fail", "no primary screen")
+        background = screen.grabWindow(0).toImage()
+        panel.show_text(SAMPLE_ANSWER)
+        _pump(5)
+        time.sleep(0.5)
+
+        problems: list[str] = []
+        after = _x11_focus(lib, display)
+        if after != before:
+            problems.append(
+                f"focus moved: x11 focus 0x{before:x} -> 0x{after:x} after showing the overlay"
+            )
+        problems += overlay_flag_problems(panel)
+        input_rects = _xshape_input_count(display, int(panel.winId()))
+        if input_rects is None:
+            problems.append("the X11 input shape could not be read (libXext is missing)")
+        elif input_rects != 0:
+            problems.append(
+                f"the overlay still accepts input: {input_rects} XShape input rectangles"
+            )
+
+        evidence = ["overlay-bright.png"]
+        grabs = []
+        for index in range(3):
+            grabbed = screen.grabWindow(0).toImage()
+            grabs.append(grabbed)
+            if index == 0:
+                grabbed.save(str(out / "overlay-bright.png"))
+            if index < 2:
+                time.sleep(0.25)
+        panel_grabs = []
+        for index in range(2):
+            panel_grabs.append(panel.grab().toImage())
+            if index == 0:
+                time.sleep(0.25)
+        try:
+            metrics = overlay_metrics(config, theme, panel, background, grabs, panel_grabs)
+        except ValueError as exc:
+            return _item("overlay_over_a_window", "fail", str(exc), evidence=evidence)
+        problems += overlay_problems(metrics)
+        if problems:
+            return _item("overlay_over_a_window", "fail", "; ".join(problems), evidence=evidence)
+        return _item(
+            "overlay_over_a_window",
+            "pass",
+            detail=(
+                f"focus untouched (x11 window 0x{before:x}); xterm window 0x{window:x}; flags ok; "
+                f"XShape input rectangles {input_rects}; contrast {metrics['contrast']:.2f}:1 over "
+                f"{metrics['panel_bg']}; bright-scene contrast {metrics['bright_contrast']:.2f}:1 "
+                f"over {metrics['bright_bg']}; scene {metrics['scene']}; flicker screen "
+                f"{metrics['flicker']:.2%}, render {metrics['render_flicker']:.2%}"
+            ),
+            evidence=evidence,
+            contrast=round(metrics["contrast"], 2),
+            bright_contrast=round(metrics["bright_contrast"], 2),
+            flicker=round(metrics["flicker"], 5),
+            render_flicker=round(metrics["render_flicker"], 5),
+            session="x11",
+            input_rectangles=input_rects,
+        )
+    finally:
+        panel.hide_answer()
+        _pump(2)
+        lib.XCloseDisplay(display)
+
+
+def _item_overlay_linux(out: Path) -> dict:
+    """Run the overlay check against the protocol the Linux session really uses."""
+    from coachhud.theme import resolve_theme
+
+    _application()
+    config = _config()
+    theme, _ = resolve_theme("coachhud-dark")
+    if _linux_platform() == "wayland":
+        return _item_overlay_wayland(out, config, theme)
+    return _item_overlay_x11(out, config, theme)
+
+
+def item_overlay_over_a_window(out: Path) -> dict:
+    """Show the real overlay over a real window on this platform."""
+    if sys.platform == "win32":
+        return _item_overlay_windows(out)
+    if sys.platform.startswith("linux"):
+        return _item_overlay_linux(out)
+    return _item("overlay_over_a_window", "pending", reason="other-os: down")
+
+
 def _synthesise_wav(locale: str, wav_path: Path, text: str) -> tuple[int, str]:
     """Render one SAPI utterance to a WAV file in the logged-in session."""
     script = (
@@ -635,12 +1337,103 @@ def _synthesise_wav(locale: str, wav_path: Path, text: str) -> tuple[int, str]:
     return completed.returncode, (completed.stdout + completed.stderr).strip()
 
 
-def item_audible_tts(out: Path) -> dict:
-    """Prove the system voice synthesises non-silent audio and mute is instant."""
-    if sys.platform != "win32":
-        return _item("audible_tts", "pending", reason="other-os: down")
+def _synthesise_wav_linux(locale: str, wav_path: Path, text: str) -> tuple[int, str]:
+    """Render one utterance to a WAV file with espeak-ng (or espeak)."""
+    executable = shutil.which("espeak-ng") or shutil.which("espeak")
+    if not executable:
+        return 127, "neither espeak-ng nor espeak is installed"
+    wav_path.unlink(missing_ok=True)
+    completed = subprocess.run(
+        espeak_command(executable, locale, wav_path, text),
+        capture_output=True,
+        text=True,
+        timeout=90,
+        check=False,
+    )
+    return completed.returncode, (completed.stdout + completed.stderr).strip()
+
+
+def _speaker_mute_probe(problems: list[str], text: str) -> tuple[bool, float, float]:
+    """Speak the sample twice through the configured speaker and mute it immediately."""
+    from coachhud.delivery import DeliveryError
     from coachhud.delivery.tts import create_speaker
 
+    config = _config()
+    speaker = create_speaker(config, "en-US")
+    started = time.monotonic()
+    try:
+        speaker.speak(text + " " + text)
+    except DeliveryError as exc:
+        problems.append(f"system speaker: {exc}")
+        return False, 0.0, started
+    time.sleep(0.6)
+    was_busy = speaker.busy()
+    if not was_busy:
+        problems.append("the system speaker was not busy 0.6s after speak()")
+    before_stop = time.monotonic()
+    speaker.stop()
+    deadline = time.monotonic() + 2.0
+    while speaker.busy() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    stop_ms = (time.monotonic() - before_stop) * 1000
+    if speaker.busy():
+        problems.append("the speaker was still busy 2s after stop()")
+    if stop_ms > 500:
+        problems.append(f"stop() took {stop_ms:.0f}ms, not instant")
+    return was_busy, stop_ms, started
+
+
+def _item_audible_tts_linux(out: Path) -> dict:
+    """Prove espeak synthesises non-silent audio and the Linux speaker mutes instantly."""
+    problems: list[str] = []
+    evidence: list[str] = []
+    stats: dict[str, Any] = {}
+    text = (
+        "The marker is behind you. Turn left at the arch, then take the stairs. "
+        "Block the next swing instead of dodging."
+    )
+    for locale in ("it-IT", "en-US"):
+        wav_path = out / f"tts-{locale}.wav"
+        rc, output = _synthesise_wav_linux(locale, wav_path, text)
+        if rc != 0 or not wav_path.exists():
+            problems.append(f"{locale}: espeak synthesis failed ({output[-160:]})")
+            continue
+        try:
+            measured = wav_stats(wav_path)
+        except Exception as exc:
+            problems.append(f"{locale}: unreadable WAV: {exc}")
+            continue
+        stats[locale] = {**measured, "voice": espeak_voice(locale)}
+        if measured["seconds"] < 0.5:
+            problems.append(f"{locale}: WAV only {measured['seconds']:.2f}s")
+        if measured["rms"] < 40:
+            problems.append(f"{locale}: WAV is silent (rms {measured['rms']:.1f})")
+        evidence.append(wav_path.name)
+
+    was_busy, stop_ms, started = _speaker_mute_probe(problems, text)
+    detail = (
+        "espeak WAV: "
+        + "; ".join(
+            f"{loc} {val['seconds']:.2f}s rms={val['rms']:.0f} voice={val['voice']}"
+            for loc, val in stats.items()
+        )
+        + f"; system speaker busy={was_busy}, muted in {stop_ms:.0f}ms "
+        + f"(spoken from {started:.0f} monotonic)"
+    )
+    if problems:
+        return _item("audible_tts", "fail", "; ".join(problems), evidence=evidence)
+    return _item(
+        "audible_tts",
+        "pass",
+        detail=detail,
+        evidence=evidence,
+        stop_ms=round(stop_ms, 1),
+        voices=stats,
+    )
+
+
+def _item_audible_tts_windows(out: Path) -> dict:
+    """Prove the system voice synthesises non-silent audio and mute is instant."""
     problems: list[str] = []
     evidence: list[str] = []
     stats: dict[str, Any] = {}
@@ -666,24 +1459,7 @@ def item_audible_tts(out: Path) -> dict:
             problems.append(f"{locale}: WAV is silent (rms {measured['rms']:.1f})")
         evidence.append(wav_path.name)
 
-    config = _config()
-    speaker = create_speaker(config, "en-US")
-    started = time.monotonic()
-    speaker.speak(text + " " + text)
-    time.sleep(0.6)
-    was_busy = speaker.busy()
-    if not was_busy:
-        problems.append("the system speaker was not busy 0.6s after speak()")
-    before_stop = time.monotonic()
-    speaker.stop()
-    deadline = time.monotonic() + 2.0
-    while speaker.busy() and time.monotonic() < deadline:
-        time.sleep(0.01)
-    stop_ms = (time.monotonic() - before_stop) * 1000
-    if speaker.busy():
-        problems.append("the speaker was still busy 2s after stop()")
-    if stop_ms > 500:
-        problems.append(f"stop() took {stop_ms:.0f}ms, not instant")
+    was_busy, stop_ms, started = _speaker_mute_probe(problems, text)
 
     detail = (
         "SAPI WAV: "
@@ -704,6 +1480,15 @@ def item_audible_tts(out: Path) -> dict:
         stop_ms=round(stop_ms, 1),
         voices=stats,
     )
+
+
+def item_audible_tts(out: Path) -> dict:
+    """Prove the system voice synthesises audio and mute is instant on this platform."""
+    if sys.platform == "win32":
+        return _item_audible_tts_windows(out)
+    if sys.platform.startswith("linux"):
+        return _item_audible_tts_linux(out)
+    return _item("audible_tts", "pending", reason="other-os: down")
 
 
 def _uia_script(path: Path) -> None:
@@ -764,10 +1549,8 @@ if ($out.Count -eq 0) {
     )
 
 
-def item_screen_reader(out: Path) -> dict:
+def _item_screen_reader_windows(out: Path) -> dict:
     """Ask Windows UI Automation what the main window and settings expose."""
-    if sys.platform != "win32":
-        return _item("screen_reader", "pending", reason="other-os: down")
     from coachhud.i18n import translator as make_translator
     from coachhud.ui.main_window import create_window
 
@@ -850,24 +1633,16 @@ def item_screen_reader(out: Path) -> dict:
         _pump(2)
         shutil.rmtree(workdir, ignore_errors=True)
 
-    named = [entry for entry in entries if entry.get("name")]
-    focusable_named = [entry for entry in named if entry.get("focusable")]
-    names = {entry["name"] for entry in named}
     expected = {
         translator.text("window.frame"),
         translator.text("ask.question"),
         translator.text("settings.title"),
     }
-    missing = sorted(expected - names)
+    verdict = reader_verdict(entries, expected, "UIA")
     problems: list[str] = []
     if completed_err:
         problems.append(f"UIA error: {completed_err[:160]}")
-    if len(named) < 15:
-        problems.append(f"only {len(named)} named controls exposed to UIA")
-    if len(focusable_named) < 5:
-        problems.append(f"only {len(focusable_named)} focusable named controls")
-    if missing:
-        problems.append(f"accessible names missing from UIA: {missing}")
+    problems += verdict["problems"]
 
     (out / "uia-tree.json").write_text(json.dumps(entries, indent=2), encoding="utf-8")
     evidence.append("uia-tree.json")
@@ -877,13 +1652,78 @@ def item_screen_reader(out: Path) -> dict:
         "screen_reader",
         "pass",
         detail=(
-            f"{len(named)} named controls, {len(focusable_named)} keyboard focusable, "
-            f"expected names present"
+            f"{verdict['named']} named controls, {verdict['focusable']} keyboard focusable, "
+            "expected names present"
         ),
         evidence=evidence,
-        named_controls=len(named),
-        focusable_controls=len(focusable_named),
+        named_controls=verdict["named"],
+        focusable_controls=verdict["focusable"],
     )
+
+
+def _item_screen_reader_linux(out: Path) -> dict:
+    """Ask the accessibility bus (AT-SPI) what the main window and settings expose."""
+    from coachhud.i18n import translator as make_translator
+    from coachhud.ui.main_window import create_window
+
+    _application()
+    config = _config()
+    workdir = Path(tempfile.mkdtemp(prefix="coachhud-atspi-"))
+    translator = make_translator("en")
+    window = create_window(config, window_state=lambda: None, path=workdir / "config.toml")
+    window.resize(1180, 780)
+    window.show()
+    settings = window.settings_dialog
+    settings.show()
+    settings.raise_()
+    _pump(6)
+    time.sleep(0.4)
+    evidence = [
+        shot(window, out / "screen-reader-main.png"),
+        shot(settings, out / "screen-reader-settings.png"),
+    ]
+    try:
+        entries, error = _collect_atspi_sync(os.getpid(), timeout=90)
+    finally:
+        settings.close()
+        window.close()
+        _pump(2)
+        shutil.rmtree(workdir, ignore_errors=True)
+
+    (out / "atspi-tree.json").write_text(json.dumps(entries, indent=2), encoding="utf-8")
+    evidence.append("atspi-tree.json")
+    expected = {
+        translator.text("window.frame"),
+        translator.text("ask.question"),
+        translator.text("settings.title"),
+    }
+    verdict = reader_verdict(entries, expected, "AT-SPI")
+    problems: list[str] = []
+    if error:
+        problems.append(f"AT-SPI error: {error[:160]}")
+    problems += verdict["problems"]
+    if problems:
+        return _item("screen_reader", "fail", "; ".join(problems), evidence=evidence)
+    return _item(
+        "screen_reader",
+        "pass",
+        detail=(
+            f"AT-SPI: {verdict['named']} named controls, {verdict['focusable']} keyboard "
+            "focusable, expected names present"
+        ),
+        evidence=evidence,
+        named_controls=verdict["named"],
+        focusable_controls=verdict["focusable"],
+    )
+
+
+def item_screen_reader(out: Path) -> dict:
+    """Ask the platform accessibility API what the app exposes."""
+    if sys.platform == "win32":
+        return _item_screen_reader_windows(out)
+    if sys.platform.startswith("linux"):
+        return _item_screen_reader_linux(out)
+    return _item("screen_reader", "pending", reason="other-os: down")
 
 
 def item_minimum_size(out: Path) -> dict:
@@ -955,10 +1795,41 @@ def item_minimum_size(out: Path) -> dict:
 
 
 def item_portal_consent() -> dict:
-    """The Wayland portal check is Linux-only; on Windows the reason is the other OS."""
-    if sys.platform == "win32":
+    """Exercise the Wayland screenshot portal's consent and refusal copy on Linux."""
+    if not sys.platform.startswith("linux"):
         return _item("portal_consent", "pending", reason="other-os: down")
-    return _item("portal_consent", "pending", reason="other-os: down")
+    from coachhud.capture.portal import (
+        PortalDenied,
+        PortalError,
+        PortalScreenshotClient,
+        discard_screenshot,
+    )
+
+    problems = refusal_copy_problems()
+    client = PortalScreenshotClient(timeout=30.0)
+    if not client.available():
+        reason = client.unavailable_reason or "no screenshot portal on this session bus"
+        return _item("portal_consent", "fail", f"the screenshot portal is unavailable: {reason}")
+    round_trip: dict[str, Any] = {}
+    try:
+        round_trip = portal_roundtrip(client, discard_screenshot, attempts=2)
+    except PortalDenied as exc:
+        problems.append(f"the portal denied the request: {exc}")
+    except (PortalError, OSError, ValueError, RuntimeError) as exc:
+        problems.append(f"portal round trip failed: {exc}")
+    if problems:
+        return _item("portal_consent", "fail", "; ".join(problems))
+    return _item(
+        "portal_consent",
+        "pass",
+        detail=(
+            f"screenshots {round_trip['screenshots']}, discarded "
+            f"{round_trip['discarded']}; refusal copy mentions the permission dialog and "
+            "says to allow it once"
+        ),
+        screenshots=round_trip["screenshots"],
+        discarded=round_trip["discarded"],
+    )
 
 
 def item_real_gameplay_cadence() -> dict:
@@ -989,8 +1860,10 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    # Accessibility is what Windows UI Automation reads: set before QApplication.
+    # Accessibility is what Windows UI Automation and Linux AT-SPI read: set before
+    # QApplication. Qt only registers on the accessibility bus when asked to.
     os.environ["QT_ACCESSIBILITY"] = "1"
+    os.environ["QT_LINUX_ACCESSIBILITY_ALWAYS_ON"] = "1"
     os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
 
     if args.dpi_child:

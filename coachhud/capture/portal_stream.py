@@ -41,6 +41,13 @@ from coachhud.capture.portal import (
 SCREENCAST_INTERFACE = "org.freedesktop.portal.ScreenCast"
 SESSION_INTERFACE = "org.freedesktop.portal.Session"
 
+#: What the user is told when the screen-cast permission dialog was cancelled: the
+#: manual pass asserts this wording stays plain and actionable.
+SCREENCAST_DENIED_MESSAGE = (
+    "the screen-cast request was cancelled in the desktop's permission dialog: "
+    "allow it once and attach the window again"
+)
+
 #: ``SelectSources`` source types.
 SOURCE_MONITOR = 1
 SOURCE_WINDOW = 2
@@ -416,10 +423,7 @@ def _check_response(response: int, step: str) -> None:
     from coachhud.capture.portal import RESPONSE_CANCELLED
 
     if response == RESPONSE_CANCELLED:
-        raise PortalDenied(
-            "the screen-cast request was cancelled in the desktop's permission dialog: "
-            "allow it once and attach the window again"
-        )
+        raise PortalDenied(SCREENCAST_DENIED_MESSAGE)
     if response != RESPONSE_SUCCESS:
         raise StreamError(f"the portal returned response code {response} for {step}")
 
@@ -709,6 +713,7 @@ __all__ = [
     "CURSOR_HIDDEN",
     "FRAME_WAIT_S",
     "PIPELINE_TEMPLATE",
+    "SCREENCAST_DENIED_MESSAGE",
     "SCREENCAST_INTERFACE",
     "SESSION_INTERFACE",
     "SOURCE_MONITOR",

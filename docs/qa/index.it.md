@@ -82,10 +82,16 @@ non `pass`: non viene mai tolta in silenzio, e `tests/qa/test_qa_manual.py` fall
 motivo pending è prosa inventata invece di una di quelle quattro stringhe.
 
 `scripts/manual-pass.py` raccoglie la prova verificabile a macchina per queste voci dentro la
-sessione connessa — `scripts/visual-remote-win.sh --manual` lo pianifica nello stesso giro
-interattivo di renderer e walk — e scrive `manual-pass.json` più immagini, file WAV e dump UI
-Automation nella cartella riportata `artifacts/manual/remote-<os>-<timestamp>/`. Il record YAML
-viene aggiornato da quella run, mai a memoria.
+sessione connessa — `scripts/visual-remote-win.sh --manual` e
+`scripts/visual-remote-linux.sh --manual` lo pianificano nello stesso giro interattivo di renderer
+e walk — e scrive `manual-pass.json` più le sue prove nella cartella riportata
+`artifacts/manual/remote-<os>-<timestamp>/`. Su Windows le prove sono gli screenshot, i file WAV
+SAPI e il dump UI Automation; su Linux sono l'albero AT-SPI (`atspi-tree.json`), i file WAV di
+espeak-ng, il giro di andata e ritorno del portale screenshot e, su X11, la forma di input XShape
+dell'overlay che dimostra che i clic passano oltre (su Wayland si misura il rendering del pannello
+e il posizionamento resta al compositor). Il giro Linux apre un solo `xterm` sintetico quando è
+installato e lo chiude su ogni percorso di uscita. Il record YAML viene aggiornato da quella run,
+mai a memoria.
 
 ## Il gate del layout
 

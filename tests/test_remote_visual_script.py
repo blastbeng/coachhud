@@ -616,3 +616,67 @@ def test_without_manual_the_payload_never_mentions_manual_pass(tmp_path) -> None
     assert "manual-pass.py" not in completed.stdout
     assert "notepad.exe" not in completed.stdout
     assert "manual: no" in completed.stdout
+
+
+def test_the_linux_manual_round_runs_the_driver_in_the_same_session(tmp_path) -> None:
+    """The manual pass opens one synthetic xterm, runs the driver, and closes it again."""
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--repo",
+        "/opt/builds/coachhud-build",
+        "--manual",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = completed.stdout
+    assert (
+        "manual: scripts/manual-pass.py, pulled into artifacts/manual/remote-linux-<timestamp>"
+        in payload
+    )
+    assert "session: logind, user scope through systemd-run --user --scope" in payload
+    body = payload.split("--- visual-run.sh ---")[-1]
+    assert (
+        ".venv/bin/python scripts/manual-pass.py --out /opt/builds/coachhud-build/manual-pass-remote"
+        in body
+    )
+    assert 'xterm -T "manual pass target" -geometry 100x30 -e sleep 600 &' in body
+    assert "command -v xterm" in body
+    assert "target=$!" in body
+    assert 'kill "$target"' in body
+    assert 'echo "MANUAL_RC=$manual"' in body
+    # The manual driver runs after the renderer in the same user scope.
+    assert body.index("scripts/visual-check.py --display") < body.index("scripts/manual-pass.py")
+
+
+def test_the_linux_manual_round_is_refused_for_a_packaged_build(tmp_path) -> None:
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--binary",
+        "/opt/builds/coachhud/dist/coachhud/coachhud",
+        "--manual",
+        "--dry-run",
+    )
+    assert completed.returncode == 1
+    assert "--manual needs the checkout" in completed.stderr
+
+
+def test_without_manual_the_linux_payload_never_mentions_manual_pass(tmp_path) -> None:
+    completed = _run(
+        LINUX,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--repo",
+        "/opt/builds/coachhud-build",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "manual-pass.py" not in completed.stdout
+    assert "xterm" not in completed.stdout
+    assert "manual: no" in completed.stdout

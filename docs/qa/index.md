@@ -81,10 +81,16 @@ not `pass`: it is never quietly dropped, and `tests/qa/test_qa_manual.py` fails 
 pending reason is invented prose instead of one of those four strings.
 
 `scripts/manual-pass.py` gathers the machine-checkable evidence for these items inside the
-logged-in session — `scripts/visual-remote-win.sh --manual` schedules it in the same interactive
-round as the renderer and the walk — and writes `manual-pass.json` plus its images, WAV files and
-UI Automation dump into the pulled-back `artifacts/manual/remote-<os>-<timestamp>/` directory. The
-YAML record is updated from that run, never from memory.
+logged-in session — `scripts/visual-remote-win.sh --manual` and
+`scripts/visual-remote-linux.sh --manual` schedule it in the same interactive round as the renderer
+and the walk — and writes `manual-pass.json` plus its evidence into the pulled-back
+`artifacts/manual/remote-<os>-<timestamp>/` directory. On Windows the evidence is the screenshots,
+the SAPI WAV files and the UI Automation dump; on Linux it is the AT-SPI tree
+(`atspi-tree.json`), the espeak-ng WAV files, the screenshot portal round-trip and, on X11, the
+overlay's XShape input shape proving clicks pass through (on Wayland the panel's own rendering is
+measured and the placement stays with the compositor). The Linux round opens one synthetic `xterm`
+when it is installed and kills it on every exit path. The YAML record is updated from that run,
+never from memory.
 
 ## The layout gate
 

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The manual pass now has a Linux driver.** `scripts/visual-remote-linux.sh --manual` runs
+  `scripts/manual-pass.py` in the same user-scope session as the renderer and pulls its artifacts
+  back into `artifacts/manual/remote-linux-<timestamp>/`. The Linux branches check the overlay on
+  X11 (focus, window flags and the XShape input shape) or Wayland (the panel's own rendering),
+  synthesize espeak-ng WAVs for the interface language and prove that mute cancels the speech
+  dispatcher queue, walk the AT-SPI accessibility tree (`atspi-tree.json`), and exercise the
+  screenshot portal round-trip and its refusal copy.
+
+### Fixed
+
+- The Linux system voice passes `-w` to `spd-say` so the process stays alive while speaking, and
+  stopping it cancels what speech-dispatcher still had queued instead of leaving the sentence to
+  play out.
+
 ## [1.42.0] - 2026-12-17
 
 ### Added

@@ -5,6 +5,7 @@
 #   scripts/visual-remote-linux.sh --host <user>@<linux-host> --build-dir '$HOME/coachhud-build' --dry-run
 #   scripts/visual-remote-linux.sh --binary '$HOME/coachhud-build/dist/coachhud/coachhud'
 #   scripts/visual-remote-linux.sh --walk
+#   scripts/visual-remote-linux.sh --manual
 #   scripts/visual-remote-linux.sh --update-baseline
 #
 # Without --binary the renderer runs from the checkout's venv, which is the routine level 3.
@@ -15,6 +16,12 @@
 # the pixels, and the walk is what proves the widgets behind them still work on a real
 # compositor. Its `walk.json` and its step screenshots travel back with the visual dump, so
 # one round on the host answers both questions.
+#
+# With --manual the same session also runs `scripts/manual-pass.py`: the checks a runner
+# cannot answer (real DPI, overlay over a real synthetic window, real system voice,
+# screen-reader tree, portal consent, minimum window size). The payload opens one synthetic
+# xterm window when xterm is installed, the driver asserts against it, and the window is
+# killed on every exit path.
 #
 # Why a user scope: an SSH login has no session bus and no XDG_RUNTIME_DIR, so a Qt process
 # started there reaches neither the X11 display nor the Wayland compositor and renders
@@ -41,23 +48,26 @@ OUT=${VISUAL_OUT_DIR:-}
 LOCALE=${VISUAL_LOCALE:-}
 BINARY=${VISUAL_BINARY:-}
 QA_OUT=${QA_WALK_OUT_DIR:-}
+MANUAL_OUT=${MANUAL_OUT_DIR:-}
 TIMEOUT=240
 DRY_RUN=0
 PULL=0
 WALK=0
+MANUAL=0
 UPDATE_BASELINE=0
 
 usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--repo DIR]
                                      [--out DIR] [--locale CODE] [--timeout SECONDS]
-                                     [--binary PATH] [--walk] [--update-baseline]
-                                     [--pull] [--dry-run]
+                                     [--binary PATH] [--walk] [--manual]
+                                     [--update-baseline] [--pull] [--dry-run]
 
   --pull     fast-forward the remote checkout before rendering (never installs anything)
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
   --walk     also drive scripts/qa-walk.py in the same session (needs the checkout)
+  --manual   also run scripts/manual-pass.py in the same session (needs the checkout)
   --update-baseline  rewrite tests/visual/baseline on the host and pull this tag back
 USAGE
     exit 1
@@ -108,6 +118,10 @@ while [ "$#" -gt 0 ]; do
             WALK=1
             shift
             ;;
+        --manual)
+            MANUAL=1
+            shift
+            ;;
         --update-baseline)
             UPDATE_BASELINE=1
             shift
@@ -132,6 +146,15 @@ fi
 if [ "$UPDATE_BASELINE" -eq 1 ] && [ -n "$BINARY" ]; then
     echo "visual-remote-linux: --update-baseline needs the checkout; run it without --binary" >&2
     exit 1
+fi
+if [ "$MANUAL" -eq 1 ] && [ -n "$BINARY" ]; then
+    echo "visual-remote-linux: --manual needs the checkout; run it without --binary" >&2
+    exit 1
+fi
+# The manual pass builds the real surfaces at three DPIs and waits for the real voice: it
+# needs a longer budget than a plain render when the caller left the default in place.
+if [ "$MANUAL" -eq 1 ] && [ "$TIMEOUT" -eq 240 ]; then
+    TIMEOUT=600
 fi
 
 pending() {
@@ -229,6 +252,7 @@ RUN_FILE="$REPO/visual-run.sh"
 FONT_PIN="$REPO/.visual-fontconfig.xml"
 DUMP_DIR="$REPO/visual-remote"
 WALK_DIR="$REPO/qa-walk-remote"
+MANUAL_DIR="$REPO/manual-pass-remote"
 
 # Payload 1: say where the display is. logind knows the graphical session even when SSH
 # does not, and an X11 session and a Wayland one answer with different variables.
@@ -326,6 +350,36 @@ echo "WALK_STEPS=\$steps"
 EOF
 }
 
+#: The manual-pass lines of payload 2, empty unless --manual asked for them. The synthetic
+#: xterm is the one non-game window this carve-out allows: opened only when xterm is
+#: installed, killed on every exit path, and the driver runs against the real session.
+manual_lines() {
+    [ "$MANUAL" -eq 1 ] || return 0
+    cat <<EOF
+rm -rf $MANUAL_DIR
+target=
+kill_target() {
+    if [ -n "\$target" ]; then
+        kill "\$target" 2>/dev/null || true
+    fi
+}
+trap kill_target EXIT INT TERM
+if command -v xterm >/dev/null 2>&1; then
+    xterm -T "manual pass target" -geometry 100x30 -e sleep 600 &
+    target=\$!
+    sleep 2
+fi
+if .venv/bin/python scripts/manual-pass.py --out $MANUAL_DIR; then
+    manual=0
+else
+    manual=\$?
+fi
+kill_target
+trap - EXIT INT TERM
+echo "MANUAL_RC=\$manual"
+EOF
+}
+
 #: The fontconfig file that makes an offscreen baseline render resolve the same sans-serif
 #: font the ubuntu runner uses. It includes the system configuration and prepends DejaVu
 #: Sans for both spellings Qt and fontconfig ask for.
@@ -359,6 +413,7 @@ rm -rf $DUMP_DIR
 # round on the host answers both questions, and the code comes back as VISUAL_RC below.
 if $(renderer_line); then visual=0; else visual=\$?; fi
 $(walk_lines)
+$(manual_lines)
 exit \$visual
 EOF
 }
@@ -369,6 +424,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
     printf 'renderer: %s\n' "$(renderer_line)"
     printf 'walk: %s\n' "$([ "$WALK" -eq 1 ] && echo "scripts/qa-walk.py --display, pulled into ${QA_OUT:-artifacts/qa/remote-linux-<timestamp>}" || echo no)"
+    printf 'manual: %s\n' "$([ "$MANUAL" -eq 1 ] && echo "scripts/manual-pass.py, pulled into ${MANUAL_OUT:-artifacts/manual/remote-linux-<timestamp>}" || echo no)"
     printf 'baseline: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "update (pulled back into tests/visual/baseline)" || echo no)"
     printf 'baseline font: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "DejaVu Sans (pinned for the offscreen reference)" || echo no)"
     printf 'session: logind, user scope through systemd-run --user --scope\n'
@@ -386,6 +442,7 @@ fi
 
 [ -n "$OUT" ] || OUT="$ROOT/artifacts/visual/remote-linux-$(date +%Y%m%d-%H%M%S)"
 [ -n "$QA_OUT" ] || QA_OUT="$ROOT/artifacts/qa/remote-linux-$(date +%Y%m%d-%H%M%S)"
+[ -n "$MANUAL_OUT" ] || MANUAL_OUT="$ROOT/artifacts/manual/remote-linux-$(date +%Y%m%d-%H%M%S)"
 
 SSH_OPTS="-o UserKnownHostsFile=$HOME/.ssh/known_hosts_coachhud_linux \
 -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=accept-new \
@@ -419,6 +476,7 @@ RUN_FILE="$REPO/visual-run.sh"
 FONT_PIN="$REPO/.visual-fontconfig.xml"
 DUMP_DIR="$REPO/visual-remote"
 WALK_DIR="$REPO/qa-walk-remote"
+MANUAL_DIR="$REPO/manual-pass-remote"
 
 if [ -n "$BINARY" ]; then
     # A packaged build needs no venv: the executable is the renderer. A path that is not
@@ -462,7 +520,7 @@ cleanup() {
     if [ "$UPDATE_BASELINE" -eq 1 ]; then
         remote "cd $REPO && if [ -d .visual-baseline-backup ]; then rm -rf tests/visual/baseline && mv .visual-baseline-backup tests/visual/baseline; fi" >/dev/null 2>&1 || true
     fi
-    remote "rm -f $ENV_FILE $RUN_FILE $FONT_PIN && rm -rf $DUMP_DIR $WALK_DIR" >/dev/null 2>&1 || true
+    remote "rm -f $ENV_FILE $RUN_FILE $FONT_PIN && rm -rf $DUMP_DIR $WALK_DIR $MANUAL_DIR" >/dev/null 2>&1 || true
     rm -f "$ENV_PAYLOAD" "$RUN_PAYLOAD" "$FONT_PAYLOAD"
 }
 trap 'cleanup' EXIT INT TERM
@@ -589,6 +647,45 @@ if [ "$WALK" -eq 1 ]; then
         exit 1
     fi
     printf 'visual-remote-linux: walk PASS (%s steps) in %s\n' "$walk_steps" "$QA_OUT"
+fi
+
+# The manual pass folder travels back exactly like the walk's: staged first, and pulled even
+# when the driver failed so the record of the failing item is on disk where the report can
+# quote it.
+if [ "$MANUAL" -eq 1 ]; then
+    manual_rc=$(printf '%s\n' "$render_result" | sed -n 's/^MANUAL_RC=//p' | tail -n 1)
+
+    MANUAL_STAGE="$MANUAL_OUT.stage"
+    rm -rf "$MANUAL_STAGE"
+    mkdir -p "$MANUAL_STAGE" "$(dirname "$MANUAL_OUT")"
+    # shellcheck disable=SC2086
+    if ! scp -r $SSH_OPTS "$HOST:$MANUAL_DIR" "$MANUAL_STAGE/" >/dev/null 2>&1; then
+        rm -rf "$MANUAL_STAGE"
+        echo "visual-remote-linux: the manual-pass folder could not be copied back from $HOST:$MANUAL_DIR" >&2
+        exit 1
+    fi
+    rm -rf "$MANUAL_OUT"
+    mv "$MANUAL_STAGE/manual-pass-remote" "$MANUAL_OUT"
+    rm -rf "$MANUAL_STAGE"
+
+    if [ "$manual_rc" != "0" ]; then
+        printf '%s\n' "$render_result" >"$MANUAL_OUT/remote.log"
+        printf '%s\n' "$render_result" | grep -E 'manual-pass:|Traceback' | tail -n 12 >&2
+        printf 'visual-remote-linux: manual FAILED (exit ${manual_rc:-missing rc}) (log: %s)\n' "$MANUAL_OUT/remote.log" >&2
+        exit 1
+    fi
+    if [ -f "$MANUAL_OUT/manual-pass.json" ]; then
+        passed_n=$(grep -c '"state": "pass"' "$MANUAL_OUT/manual-pass.json" 2>/dev/null || true)
+        pending_n=$(grep -c '"state": "pending"' "$MANUAL_OUT/manual-pass.json" 2>/dev/null || true)
+        failed_n=$(grep -c '"state": "fail"' "$MANUAL_OUT/manual-pass.json" 2>/dev/null || true)
+        [ -n "$passed_n" ] || passed_n=0
+        [ -n "$pending_n" ] || pending_n=0
+        [ -n "$failed_n" ] || failed_n=0
+        printf 'visual-remote-linux: manual PASS (%s pass, %s pending, %s fail) in %s\n' \
+            "$passed_n" "$pending_n" "$failed_n" "$MANUAL_OUT"
+    else
+        printf 'visual-remote-linux: manual PASS (no manual-pass.json) in %s\n' "$MANUAL_OUT"
+    fi
 fi
 
 printf '%s\n' "$render_result" | grep -E '^(visual-check: (diffed|wrote|[0-9]+ of .*have no|this host has no ))|baseline difference|differs from the baseline' || true

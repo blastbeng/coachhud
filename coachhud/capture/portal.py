@@ -51,6 +51,13 @@ REQUEST_INTERFACE = "org.freedesktop.portal.Request"
 RESPONSE_SUCCESS = 0
 RESPONSE_CANCELLED = 1
 
+#: What the user is told when the screenshot permission dialog was cancelled: the
+#: manual pass asserts this wording stays plain and actionable.
+SCREENSHOT_DENIED_MESSAGE = (
+    "the screenshot request was cancelled in the desktop's permission dialog: "
+    "allow it once and ask again"
+)
+
 #: Longest edge requested from the model, never upscaled; the same cap as every backend.
 DEFAULT_TIMEOUT_S = 20.0
 
@@ -377,10 +384,7 @@ class PortalScreenshotClient:
             bus.disconnect()
 
         if response == RESPONSE_CANCELLED:
-            raise PortalDenied(
-                "the screenshot request was cancelled in the desktop's permission dialog: "
-                "allow it once and ask again"
-            )
+            raise PortalDenied(SCREENSHOT_DENIED_MESSAGE)
         if response != RESPONSE_SUCCESS:
             raise PortalError(f"the portal returned response code {response}")
         uri = results.get("uri")
@@ -563,6 +567,7 @@ __all__ = [
     "REQUEST_INTERFACE",
     "RESPONSE_CANCELLED",
     "RESPONSE_SUCCESS",
+    "SCREENSHOT_DENIED_MESSAGE",
     "SCREENSHOT_INTERFACE",
     "FakeScreenshotClient",
     "PortalDenied",

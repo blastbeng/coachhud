@@ -220,27 +220,37 @@ di routine non paga mai la walk: senza il flag il payload non nomina affatto `qa
 I pixel e i widget possono essere entrambi verdi mentre le cose che un runner strutturalmente non
 può vedere sono ancora rotte: il DPI reale, un overlay sopra una finestra vera, la voce, uno screen
 reader, la dimensione minima del compositor. `scripts/manual-pass.py` è il driver di quelle voci di
-`tests/qa/manual.yaml`, e `scripts/visual-remote-win.sh --manual` lo pianifica nello stesso task
-interattivo del renderer e della walk:
+`tests/qa/manual.yaml`, e sia `scripts/visual-remote-win.sh --manual` sia
+`scripts/visual-remote-linux.sh --manual` lo pianificano nello stesso giro interattivo del renderer
+e della walk:
 
 ```console
 $ scripts/visual-remote-win.sh --host <user>@<windows-host> --manual
+$ scripts/visual-remote-linux.sh --host <user>@<linux-host> --manual
 ```
 
 Nella sessione connessa costruisce i widget veri sul display vero e scrive un record JSON più le
-immagini di prova, lo scatto della finestra Notepad, i file WAV sintetizzati e il dump dell'albero
-UI Automation in `<BUILD_DIR>\manual-remote`. Ogni voce è `pass`, `fail` o `pending` con un motivo
-dal vocabolario condiviso — `portal consent` e `real gameplay cadence` sono `other-os: down` o
-`no game available` su un host che non può verificarli — e il giro esce `0` quando nessuna voce è
-fallita, `1` quando una fallisce, `3` quando non c'è display reale o runtime Qt.
+sue prove — su Windows in `<BUILD_DIR>\manual-remote`, su Linux in `<REPO>/manual-pass-remote`
+dentro lo scope utente — e il giro Linux lo riporta in
+`artifacts/manual/remote-linux-<timestamp>/`. Ogni voce è `pass`, `fail` o `pending` con un motivo
+dal vocabolario condiviso — `portal consent` è `other-os: down` su Windows e su Linux esercita il
+portale screenshot vero, mentre `real gameplay cadence` è sempre `no game available` — e il giro
+esce `0` quando nessuna voce è fallita, `1` quando una fallisce, `3` quando non c'è display reale o
+runtime Qt.
 
-Il controllo dell'overlay porta in cima il bersaglio Notepad sintetico senza attivarlo, mostra il
-pannello e verifica che la finestra in primo piano non sia cambiata, misura contrasto sopra una
-scena chiara, sfarfallio e lo stile click-through del pannello, poi chiude la finestra e ripristina
-il desktop. Il driver richiede il checkout (un build impacchettato non porta l'albero `scripts/`),
-quindi `--manual --binary` viene rifiutato in locale come `--walk --binary`. I suoi artefatti
-tornano in `artifacts/manual/remote-<os>-<timestamp>/`; una voce manuale fallita fa fallire il giro
-con `manual FAILED (exit N)` e il log torna come prova.
+Su Windows il controllo dell'overlay porta in cima il bersaglio Notepad sintetico senza attivarlo,
+mostra il pannello e verifica che la finestra in primo piano non sia cambiata, misura contrasto
+sopra una scena chiara, sfarfallio e lo stile click-through del pannello, poi chiude la finestra e
+ripristina il desktop. Su Linux lo stesso giro apre un solo `xterm` sintetico quando è installato e
+lo chiude su ogni percorso di uscita: su X11 il driver verifica il focus di input, i flag della
+finestra e la forma di input XShape dell'overlay (zero rettangoli di input significa che i clic
+arrivano alla finestra sotto), mentre su Wayland misura il rendering del pannello e lascia il
+posizionamento al compositor. Le prove Linux sono l'albero AT-SPI (`atspi-tree.json`), i file WAV di
+espeak-ng, il giro del portale screenshot e gli scatti dell'overlay. Il driver richiede il checkout
+(un build impacchettato non porta l'albero `scripts/`), quindi `--manual --binary` viene rifiutato
+in locale come `--walk --binary` su entrambi i sistemi. I suoi artefatti tornano in
+`artifacts/manual/remote-<os>-<timestamp>/`; una voce manuale fallita fa fallire il giro con
+`manual FAILED (exit N)` e il log torna come prova.
 
 ## Codici di uscita e motivi PENDING
 

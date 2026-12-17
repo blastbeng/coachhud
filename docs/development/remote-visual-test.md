@@ -224,27 +224,36 @@ without the flag the payload does not mention `qa-walk.py` at all.
 The pixels and the widgets can both be green while the things a runner structurally cannot see are
 still broken: real DPI scaling, an overlay over a real window, audible speech, a screen reader, the
 compositor's own minimum size. `scripts/manual-pass.py` is the driver for those entries of
-`tests/qa/manual.yaml`, and `scripts/visual-remote-win.sh --manual` schedules it in the same
-interactive task as the renderer and the walk:
+`tests/qa/manual.yaml`, and both `scripts/visual-remote-win.sh --manual` and
+`scripts/visual-remote-linux.sh --manual` schedule it in the same interactive round as the renderer
+and the walk:
 
 ```console
 $ scripts/visual-remote-win.sh --host <user>@<windows-host> --manual
+$ scripts/visual-remote-linux.sh --host <user>@<linux-host> --manual
 ```
 
 Inside the logged-in session it builds the real widgets on the real display and writes one JSON
-record plus the evidence images, the Notepad window grab, the WAV files it synthesizes and the UI
-Automation tree dump into `<BUILD_DIR>\manual-remote`. Each item is `pass`, `fail` or `pending` with
-a reason from the shared vocabulary — `portal consent` and `real gameplay cadence` are `other-os:
-down` or `no game available` on a host that cannot check them — and the round exits `0` when no
-item failed, `1` when one did, `3` when there is no real display or no Qt runtime.
+record plus its evidence — on Windows into `<BUILD_DIR>\manual-remote`, on Linux into
+`<REPO>/manual-pass-remote` inside the user scope — and the Linux round pulls it back as
+`artifacts/manual/remote-linux-<timestamp>/`. Each item is `pass`, `fail` or `pending` with a
+reason from the shared vocabulary — `portal consent` is `other-os: down` on Windows and exercises
+the real screenshot portal on Linux, while `real gameplay cadence` is always `no game available` —
+and the round exits `0` when no item failed, `1` when one did, `3` when there is no real display or
+no Qt runtime.
 
-The overlay check raises its synthetic Notepad target topmost without activating it, shows the
-panel and asserts that the foreground window did not change, measures contrast over a bright scene,
-flicker and the panel's click-through style, then closes the window and restores the desktop. The
-driver needs the checkout (a packaged build ships no `scripts/` tree), so `--manual --binary` is
-refused locally like `--walk --binary`. Its artifacts travel back into
-`artifacts/manual/remote-<os>-<timestamp>/`; a failing manual item fails the round with
-`manual FAILED (exit N)` and the log is pulled back as evidence.
+On Windows the overlay check raises its synthetic Notepad target topmost without activating it,
+shows the panel and asserts that the foreground window did not change, measures contrast over a
+bright scene, flicker and the panel's click-through style, then closes the window and restores the
+desktop. On Linux the same round opens one synthetic `xterm` when it is installed and kills it on
+every exit path: on X11 the driver checks the input focus, the window flags and the overlay's
+XShape input shape (zero input rectangles means clicks reach the window below), and on Wayland it
+measures the panel's own rendering and leaves placement to the compositor. The Linux evidence is
+the AT-SPI tree (`atspi-tree.json`), the espeak-ng WAV files, the screenshot portal round-trip and
+the overlay grabs. The driver needs the checkout (a packaged build ships no `scripts/` tree), so
+`--manual --binary` is refused locally like `--walk --binary` on both operating systems. Its
+artifacts travel back into `artifacts/manual/remote-<os>-<timestamp>/`; a failing manual item fails
+the round with `manual FAILED (exit N)` and the log is pulled back as evidence.
 
 ## Exit codes and PENDING reasons
 
