@@ -59,9 +59,11 @@ subsystem, and most entries below are that line explained.
 
 - Vision is never assumed and never optional. The catalog says `vision = yes/no/unknown` per
   provider and per model preset. An entry that reports `no` is listed with that reason and cannot be
-  activated: pick a vision model of the same provider. When the model reports `unknown`, the
-  catalog is honest about it and the first request that carries an image either works or answers
-  with a typed error naming the model.
+  activated: pick a vision model of the same provider. When the model reports `unknown`, the app
+  settles it once at activation with an 8×8 generated image — never a screenshot — and remembers the
+  verdict per provider and model in `provider.vision_probed`, so the question is asked once: a model
+  that does not accept images is refused then, with a typed error naming it, instead of failing on a
+  real frame later.
 - Screenshots only go to the selected model, never to a search provider or an MCP tool.
 
 ## Prove the coach really reads the game

@@ -49,3 +49,19 @@ def test_the_page_is_generated_only(generator) -> None:
     assert "do not edit" in page
     assert "Capability matrix" in page
     assert "Vision is required" in page
+
+
+def test_the_page_states_the_vision_probe_happens_at_activation(generator) -> None:
+    """An ``unknown`` capability is probed once at activation, not on the first framed request.
+
+    The probe moved into ``provider.vision_probed``; the generated page and both troubleshooting
+    pages must describe that, or a reader looks for a behaviour that no longer exists.
+    """
+    page = generator.render()
+    assert "first request that carries an image" not in page
+    assert "provider.vision_probed" in page
+    for path in (ROOT / "docs" / "troubleshooting.md", ROOT / "docs" / "troubleshooting.it.md"):
+        text = path.read_text(encoding="utf-8")
+        assert "first request that carries an image" not in text
+        assert "prima richiesta con" not in text
+        assert "provider.vision_probed" in text
