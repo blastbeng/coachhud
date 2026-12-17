@@ -57,6 +57,9 @@ BASELINES = ROOT / "tests" / "visual" / "baseline"
 
 #: A surface with less variation than this is not a rendered window.
 MIN_STDDEV = 4.0
+#: The committed baseline folder is kept small: one platform tag is 30 images, so a few tags
+#: are megabytes and an accidental full dump would grow the repository silently.
+MAX_BASELINE_BYTES = 12 * 1024 * 1024
 #: Mean absolute difference allowed between a surface and its baseline, per channel.
 MAX_DIFF = 8.0
 #: The signature is the image resampled to this many levels of grey.
@@ -598,6 +601,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             counts[outcome] = counts.get(outcome, 0) + 1
     _report_baselines(platform_tag, counts, args)
+    problem = _baseline_folder_problem()
+    if problem:
+        failures.append(problem)
 
     if failures:
         for failure in failures:
@@ -720,6 +726,34 @@ def _report_baselines(platform_tag: str, counts: dict[str, int], args) -> None:
                 "--update-baseline on the reference desktop and commit it "
                 "(docs/development/remote-visual-test.md)"
             )
+
+
+def _baseline_folder_problem() -> str | None:
+    """Return why the committed baseline folder is over budget, or None when it is healthy.
+
+    The folder holds only ``{surface}-{locale}-{tag}.png`` for ``en``, ``it`` and ``en-XA``:
+    one extra platform tag multiplies it by 30 images, so an accidental full copy or a
+    stray dump would grow the repository silently. Size and cleanliness are a gate, not a
+    review note.
+    """
+    if not BASELINES.is_dir():
+        return None
+    total = 0
+    count = 0
+    for path in sorted(BASELINES.rglob("*")):
+        if path.is_dir():
+            continue
+        if path.parent != BASELINES or path.suffix.lower() != ".png":
+            return f"tests/visual/baseline holds a stray file: {path.name}"
+        total += path.stat().st_size
+        count += 1
+    if total > MAX_BASELINE_BYTES:
+        return (
+            f"tests/visual/baseline weighs {total / (1024 * 1024):.1f} MiB, over the "
+            f"{MAX_BASELINE_BYTES / (1024 * 1024):.0f} MiB limit ({count} image(s)); keep "
+            "only en, it and en-XA per platform tag"
+        )
+    return None
 
 
 def _strings_of(code: str) -> dict[str, str]:

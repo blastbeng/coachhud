@@ -5,6 +5,7 @@
 #   scripts/visual-remote-win.sh --host <user>@<windows-host> --build-dir 'G:\coachhud-build' --dry-run
 #   scripts/visual-remote-win.sh --binary 'G:\coachhud-build\dist\CoachHUD\CoachHUD.exe'
 #   scripts/visual-remote-win.sh --walk
+#   scripts/visual-remote-win.sh --update-baseline
 #
 # Without --binary the renderer runs from the checkout's venv, which is the routine level 3.
 # With --binary it runs the packaged executable instead (`<binary> --visual-check --display`),
@@ -41,18 +42,21 @@ TIMEOUT=240
 DRY_RUN=0
 PULL=0
 WALK=0
+UPDATE_BASELINE=0
 QA_OUT=${QA_WALK_OUT_DIR:-}
 
 usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-win.sh [--host USER@HOST] [--build-dir DIR] [--out DIR]
                                    [--locale CODE] [--task NAME] [--timeout SECONDS]
-                                   [--binary PATH] [--walk] [--pull] [--dry-run]
+                                   [--binary PATH] [--walk] [--update-baseline]
+                                   [--pull] [--dry-run]
 
   --pull     fast-forward the remote checkout before rendering (never installs anything)
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
   --walk     also drive scripts/qa-walk.py in the same session (needs the checkout)
+  --update-baseline  rewrite tests/visual/baseline on the host and pull this tag back
 USAGE
     exit 1
 }
@@ -102,6 +106,10 @@ while [ "$#" -gt 0 ]; do
             WALK=1
             shift
             ;;
+        --update-baseline)
+            UPDATE_BASELINE=1
+            shift
+            ;;
         --dry-run)
             DRY_RUN=1
             shift
@@ -117,6 +125,10 @@ done
 # where it would look like a rendering failure.
 if [ "$WALK" -eq 1 ] && [ -n "$BINARY" ]; then
     echo "visual-remote-win: --walk needs the checkout; run it without --binary" >&2
+    exit 1
+fi
+if [ "$UPDATE_BASELINE" -eq 1 ] && [ -n "$BINARY" ]; then
+    echo "visual-remote-win: --update-baseline needs the checkout; run it without --binary" >&2
     exit 1
 fi
 
@@ -229,11 +241,15 @@ CMD_PATH="$DIR_CMD\\$CMD_FILE"
 #: `--visual-check`, so the artifact and the checkout run one implementation, not two.
 BIN_CMD=$(printf '%s' "$BINARY" | tr '/' '\\')
 
+#: Empty unless --update-baseline asked for a rewrite of the reference images.
+BASELINE_ARGS=
+[ "$UPDATE_BASELINE" -eq 1 ] && BASELINE_ARGS=" --update-baseline"
+
 renderer_line() {
     if [ -n "$BINARY" ]; then
         printf '"%s" --visual-check --visual-display --visual-out "%s"%s' "$BIN_CMD" "$DUMP_DIR" "$BINARY_LOCALE_ARGS"
     else
-        printf '%s' ".venv\\Scripts\\python.exe scripts\\visual-check.py --display --out \"$DUMP_DIR\"$LOCALE_ARGS"
+        printf '%s' ".venv\\Scripts\\python.exe scripts\\visual-check.py --display --out \"$DUMP_DIR\"$LOCALE_ARGS$BASELINE_ARGS"
     fi
 }
 
@@ -277,6 +293,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
     printf 'renderer: %s\n' "$(renderer_line)"
     printf 'walk: %s\n' "$([ "$WALK" -eq 1 ] && echo "scripts\\qa-walk.py --display, pulled into ${QA_OUT:-artifacts/qa/remote-win-<timestamp>}" || echo no)"
+    printf 'baseline: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "update (pulled back into tests/visual/baseline)" || echo no)"
     printf 'task: %s (one shot, interactive, deleted afterwards)\n' "$TASK"
     printf 'payload: %s\n' "$CMD_PATH"
     printf -- '--- %s ---\n' "$CMD_FILE"
@@ -342,8 +359,30 @@ if [ "$PULL" -eq 1 ]; then
     fi
 fi
 
+REMOTE_TAG=
+if [ "$UPDATE_BASELINE" -eq 1 ]; then
+    # The tag decides which files belong to this host: pulling the whole folder would mix
+    # another platform's references into the checkout.
+    REMOTE_TAG=$(remote "cd /d $REPO_CMD && .venv\\Scripts\\python.exe -c \"import sys, platform; print(sys.platform + '-' + platform.machine())\"" 2>/dev/null | tr -d '\r' | tail -n 1)
+    if [ -z "$REMOTE_TAG" ]; then
+        echo "visual-remote-win: cannot read the remote platform tag" >&2
+        exit 1
+    fi
+    # Keep the checkout's committed baselines intact: they are restored after the pulled
+    # files land locally, so the next `--pull` stays fast-forwardable.
+    remote "cd /d $REPO_CMD && if exist .visual-baseline-backup rmdir /s /q .visual-baseline-backup" >/dev/null 2>&1 || true
+    if ! remote "cd /d $REPO_CMD && xcopy tests\\visual\\baseline .visual-baseline-backup /E /I /Q /Y" >/dev/null 2>&1; then
+        echo "visual-remote-win: cannot back up tests/visual/baseline on $HOST" >&2
+        exit 1
+    fi
+fi
+
 PAYLOAD=$(mktemp)
 cleanup() {
+    if [ "$UPDATE_BASELINE" -eq 1 ]; then
+        remote "cd /d $REPO_CMD && if exist .visual-baseline-backup rmdir /s /q tests\\visual\\baseline" >/dev/null 2>&1 || true
+        remote "cd /d $REPO_CMD && if exist .visual-baseline-backup move .visual-baseline-backup tests\\visual\\baseline" >/dev/null 2>&1 || true
+    fi
     remote "schtasks /delete /tn $TASK /f" >/dev/null 2>&1 || true
     remote "del /q \"$CMD_PATH\" \"$LOG_PATH\" \"$RC_PATH\" \"$WALK_RC_PATH\"" >/dev/null 2>&1 || true
     if [ "${KEEP_DUMP:-0}" -eq 0 ]; then
@@ -411,6 +450,26 @@ if [ "$pngs" -eq 0 ]; then
     pending "dump failed (the renderer wrote no PNG)"
 fi
 
+if [ "$UPDATE_BASELINE" -eq 1 ]; then
+    BASE_STAGE="$OUT.baselines.stage"
+    rm -rf "$BASE_STAGE"
+    mkdir -p "$BASE_STAGE"
+    if ! copy_down_recursive "$REPO_SCP/tests/visual/baseline" "$BASE_STAGE/" >/dev/null 2>&1; then
+        rm -rf "$BASE_STAGE"
+        echo "visual-remote-win: tests/visual/baseline could not be copied back from $HOST:$REPO_SCP" >&2
+        exit 1
+    fi
+    mkdir -p "$ROOT/tests/visual/baseline"
+    pulled=0
+    for file in "$BASE_STAGE"/baseline/*"-$REMOTE_TAG.png"; do
+        [ -f "$file" ] || continue
+        cp "$file" "$ROOT/tests/visual/baseline/$(basename "$file")"
+        pulled=$((pulled + 1))
+    done
+    rm -rf "$BASE_STAGE"
+    printf 'visual-remote-win: %s baseline image(s) pulled into tests/visual/baseline (%s)\n' "$pulled" "$REMOTE_TAG"
+fi
+
 # The walk's folder travels back exactly like the renderer's: staged first, so a half-copied
 # run never lands in the artifact root, and pulled even when the walk failed so the evidence
 # of the failing step is on disk where the report can quote it.
@@ -449,8 +508,7 @@ if [ "$WALK" -eq 1 ]; then
     printf 'visual-remote-win: walk PASS (%s steps) in %s\n' "$walk_steps" "$QA_OUT"
 fi
 
-printf '%s\n' "$log" | sed -n '/baseline difference/p'
-printf '%s\n' "$log" | sed -n '/no baseline/p'
+printf '%s\n' "$log" | grep -E '^(visual-check: (diffed|wrote|[0-9]+ of .*have no|this host has no ))|baseline difference|differs from the baseline' || true
 printf 'visual-remote-win: %s PNGs in %s\n' "$pngs" "$OUT"
 echo "visual-remote-win: PASS"
 exit 0

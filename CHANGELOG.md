@@ -31,6 +31,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cannot start. Proved by the tests named in `tests/qa/capabilities.yaml`
   (`delivery.overlay_anchoring`) and documented in the Wayland, delivery and limitations pages,
   EN and IT.
+- **Per-platform visual baselines and level-3 diff reporting** (#59). The remote visual helpers now
+  accept `--update-baseline` (refused with `--binary`): the checkout renderer on the host writes the
+  reference set for its own platform tag, the helper copies only the `*-<tag>.png` files back into
+  `tests/visual/baseline/` and restores the remote checkout so its next `--pull` stays
+  fast-forwardable. This run produced the `linux-x86_64` set; the Windows tag follows the next time
+  that OS is booted. Both helpers now print the renderer's diff summary (`diffed N of M image(s)
+  against <tag>`, `wrote N baseline image(s)` or the explicit no-baseline line) instead of only the
+  skip, so a report quotes a real number. The gate checks the committed folder: only `en`, `it` and
+  `en-XA`, only PNGs directly inside it, and under 12 MiB. Proved by `visual.baselines` in
+  `tests/qa/capabilities.yaml` and documented in EN and IT.
 
 ## [1.37.1] - 2026-12-17
 

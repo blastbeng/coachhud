@@ -125,10 +125,41 @@ Le regole della cartella:
   mai confrontata, quindi aggiungere una lingua non costa nessuna immagine;
 - l'insieme si produce con `scripts/visual-check.py --update-baseline` **offscreen** sul desktop di
   riferimento a 1920×1080 e scala 100%, poi si committa in `tests/visual/baseline/`;
+- un host che possiede un proprio platform tag produce il suo insieme attraverso l'helper, che è il
+  percorso di refresh documentato: `scripts/visual-remote-win.sh --update-baseline` e
+  `scripts/visual-remote-linux.sh --update-baseline` passano il flag al renderer del checkout,
+  riportano indietro solo i file che corrispondono al tag di quell'host in `tests/visual/baseline/`,
+  e poi ripristinano il checkout remoto così che il suo prossimo `--pull` resti fast-forwardabile. Un run
+  impacchettato con `--binary` rende e confronta, non riscrive mai i riferimenti: con esso il flag è
+  rifiutato;
+- la cartella è controllata, non guardata a occhio: solo le tre locale confrontate, solo PNG messi
+  direttamente lì, e l'insieme sotto 12 MiB. Un dump casuale copiato dentro è rosso;
 - rigenerare un'immagine richiede una giustificazione nel messaggio di commit, perché cambiare un
   riferimento ritira in silenzio la regressione che proteggeva;
 - una run che scrive baseline stampa `wrote N baseline image(s) for <tag>` e va rivista come diff di
   immagini, mai mergiata alla cieca.
+
+Una sessione di livello 3 su un host che ha le proprie baseline riporta quindi numeri veri, e gli
+helper stampano il riepilogo del renderer invece del solo salto:
+
+```console
+$ scripts/visual-remote-linux.sh --update-baseline
+visual-remote-linux: 30 baseline image(s) pulled into tests/visual/baseline (linux-x86_64)
+visual-check: wrote 30 baseline image(s) for linux-x86_64
+visual-remote-linux: 90 PNGs in artifacts/visual/remote-linux-<timestamp>
+visual-remote-linux: PASS
+```
+
+```console
+$ scripts/visual-remote-linux.sh
+visual-check: diffed 30 of 30 image(s) against linux-x86_64
+visual-remote-linux: 90 PNGs in artifacts/visual/remote-linux-<timestamp>
+visual-remote-linux: PASS
+```
+
+Un tag nasce allo stesso modo sull'host che lo possiede: l'insieme Windows si produce al prossimo
+boot di quell'OS, e finché non c'è un run di livello 3 su Windows dice chiaramente che non ha
+confrontato nulla.
 
 ## Una lingua alla volta
 

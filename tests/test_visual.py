@@ -194,6 +194,31 @@ def test_the_baselines_are_keyed_by_surface_locale_and_platform() -> None:
     assert locales == {"en", "it", PSEUDO_LOCALE}
 
 
+def test_the_baseline_folder_stays_small_and_clean() -> None:
+    """One platform tag is already 30 images: the committed set must not grow silently."""
+    from coachhud.visual.gate import MAX_BASELINE_BYTES
+
+    files = [path for path in BASELINE.rglob("*") if path.is_file()]
+    assert files
+    assert all(path.parent == BASELINE and path.suffix == ".png" for path in files)
+    total = sum(path.stat().st_size for path in files)
+    assert total <= MAX_BASELINE_BYTES, f"tests/visual/baseline weighs {total} bytes"
+
+
+def test_the_baseline_size_check_refuses_a_stray_file_or_bloat(tmp_path, monkeypatch) -> None:
+    module = _visual_module()
+    folder = tmp_path / "baseline"
+    folder.mkdir()
+    (folder / "main-window-en-linux-aarch64.png").write_bytes(b"xx")
+    monkeypatch.setattr(module, "BASELINES", folder)
+    assert module._baseline_folder_problem() is None
+    (folder / "notes.txt").write_text("stray")
+    assert "stray file" in module._baseline_folder_problem()
+    (folder / "notes.txt").unlink()
+    monkeypatch.setattr(module, "MAX_BASELINE_BYTES", 1)
+    assert "limit" in module._baseline_folder_problem()
+
+
 def test_a_glyph_no_font_has_is_detected_as_tofu() -> None:
     """The tofu check compares pixels, because `inFontUcs4` answers True for everything."""
     pytest.importorskip("PySide6")

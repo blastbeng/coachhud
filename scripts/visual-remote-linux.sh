@@ -5,6 +5,7 @@
 #   scripts/visual-remote-linux.sh --host <user>@<linux-host> --build-dir '$HOME/coachhud-build' --dry-run
 #   scripts/visual-remote-linux.sh --binary '$HOME/coachhud-build/dist/coachhud/coachhud'
 #   scripts/visual-remote-linux.sh --walk
+#   scripts/visual-remote-linux.sh --update-baseline
 #
 # Without --binary the renderer runs from the checkout's venv, which is the routine level 3.
 # With --binary it runs the packaged executable instead (`<binary> --visual-check --display`),
@@ -44,17 +45,20 @@ TIMEOUT=240
 DRY_RUN=0
 PULL=0
 WALK=0
+UPDATE_BASELINE=0
 
 usage() {
     cat >&2 <<'USAGE'
 usage: scripts/visual-remote-linux.sh [--host USER@HOST] [--build-dir DIR] [--repo DIR]
                                      [--out DIR] [--locale CODE] [--timeout SECONDS]
-                                     [--binary PATH] [--walk] [--pull] [--dry-run]
+                                     [--binary PATH] [--walk] [--update-baseline]
+                                     [--pull] [--dry-run]
 
   --pull     fast-forward the remote checkout before rendering (never installs anything)
   --locale   render one language instead of the whole matrix (en-XA is the pseudo-locale)
   --binary   render with this packaged executable instead of the checkout's venv
   --walk     also drive scripts/qa-walk.py in the same session (needs the checkout)
+  --update-baseline  rewrite tests/visual/baseline on the host and pull this tag back
 USAGE
     exit 1
 }
@@ -104,6 +108,10 @@ while [ "$#" -gt 0 ]; do
             WALK=1
             shift
             ;;
+        --update-baseline)
+            UPDATE_BASELINE=1
+            shift
+            ;;
         --dry-run)
             DRY_RUN=1
             shift
@@ -119,6 +127,10 @@ done
 # the host, where it would look like a rendering failure.
 if [ "$WALK" -eq 1 ] && [ -n "$BINARY" ]; then
     echo "visual-remote-linux: --walk needs the checkout; run it without --binary" >&2
+    exit 1
+fi
+if [ "$UPDATE_BASELINE" -eq 1 ] && [ -n "$BINARY" ]; then
+    echo "visual-remote-linux: --update-baseline needs the checkout; run it without --binary" >&2
     exit 1
 fi
 
@@ -272,13 +284,17 @@ exit 0
 EOF
 }
 
+#: Empty unless --update-baseline asked for a rewrite of the reference images.
+BASELINE_ARGS=
+[ "$UPDATE_BASELINE" -eq 1 ] && BASELINE_ARGS=" --update-baseline"
+
 #: The command the payload runs. The packaged build has no scripts/ tree, so it reaches the
 #: same renderer through `--visual-check`; the checkout keeps the shim.
 renderer_line() {
     if [ -n "$BINARY" ]; then
         printf '%s --visual-check --visual-display --visual-out %s%s' "$BINARY" "$DUMP_DIR" "$BINARY_LOCALE_ARGS"
     else
-        printf '%s' ".venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS"
+        printf '%s' ".venv/bin/python scripts/visual-check.py --display --out $DUMP_DIR$LOCALE_ARGS$BASELINE_ARGS"
     fi
 }
 
@@ -325,6 +341,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     printf 'locale: %s\n' "${LOCALE:-(whole matrix)}"
     printf 'renderer: %s\n' "$(renderer_line)"
     printf 'walk: %s\n' "$([ "$WALK" -eq 1 ] && echo "scripts/qa-walk.py --display, pulled into ${QA_OUT:-artifacts/qa/remote-linux-<timestamp>}" || echo no)"
+    printf 'baseline: %s\n' "$([ "$UPDATE_BASELINE" -eq 1 ] && echo "update (pulled back into tests/visual/baseline)" || echo no)"
     printf 'session: logind, user scope through systemd-run --user --scope\n'
     printf -- '--- %s ---\n' "$(basename "$ENV_FILE")"
     render_env
@@ -391,9 +408,29 @@ if [ "$PULL" -eq 1 ]; then
     fi
 fi
 
+REMOTE_TAG=
+if [ "$UPDATE_BASELINE" -eq 1 ]; then
+    # The tag decides which files belong to this host: pulling the whole folder would mix
+    # another platform's references into the checkout.
+    REMOTE_TAG=$(remote "cd $REPO && .venv/bin/python -c \"import sys, platform; print(sys.platform + '-' + platform.machine())\"" 2>/dev/null | tr -d '\r' | tail -n 1)
+    if [ -z "$REMOTE_TAG" ]; then
+        echo "visual-remote-linux: cannot read the remote platform tag" >&2
+        exit 1
+    fi
+    # Keep the checkout's committed baselines intact: they are restored after the pulled
+    # files land locally, so the next `--pull` stays fast-forwardable.
+    if ! remote "cd $REPO && rm -rf .visual-baseline-backup && cp -a tests/visual/baseline .visual-baseline-backup" >/dev/null 2>&1; then
+        echo "visual-remote-linux: cannot back up tests/visual/baseline on $HOST" >&2
+        exit 1
+    fi
+fi
+
 ENV_PAYLOAD=$(mktemp)
 RUN_PAYLOAD=$(mktemp)
 cleanup() {
+    if [ "$UPDATE_BASELINE" -eq 1 ]; then
+        remote "cd $REPO && if [ -d .visual-baseline-backup ]; then rm -rf tests/visual/baseline && mv .visual-baseline-backup tests/visual/baseline; fi" >/dev/null 2>&1 || true
+    fi
     remote "rm -f $ENV_FILE $RUN_FILE && rm -rf $DUMP_DIR $WALK_DIR" >/dev/null 2>&1 || true
     rm -f "$ENV_PAYLOAD" "$RUN_PAYLOAD"
 }
@@ -467,6 +504,27 @@ if [ "$pngs" -eq 0 ]; then
     pending "dump failed (the renderer wrote no PNG)"
 fi
 
+if [ "$UPDATE_BASELINE" -eq 1 ]; then
+    BASE_STAGE="$OUT.baselines.stage"
+    rm -rf "$BASE_STAGE"
+    mkdir -p "$BASE_STAGE"
+    # shellcheck disable=SC2086
+    if ! scp -r $SSH_OPTS "$HOST:$REPO/tests/visual/baseline" "$BASE_STAGE/" >/dev/null 2>&1; then
+        rm -rf "$BASE_STAGE"
+        echo "visual-remote-linux: tests/visual/baseline could not be copied back from $HOST:$REPO" >&2
+        exit 1
+    fi
+    mkdir -p "$ROOT/tests/visual/baseline"
+    pulled=0
+    for file in "$BASE_STAGE"/baseline/*"-$REMOTE_TAG.png"; do
+        [ -f "$file" ] || continue
+        cp "$file" "$ROOT/tests/visual/baseline/$(basename "$file")"
+        pulled=$((pulled + 1))
+    done
+    rm -rf "$BASE_STAGE"
+    printf 'visual-remote-linux: %s baseline image(s) pulled into tests/visual/baseline (%s)\n' "$pulled" "$REMOTE_TAG"
+fi
+
 # The walk's folder travels back exactly like the renderer's: staged first, so a half-copied
 # run never lands in the artifact root, and pulled even when the walk failed so the evidence
 # of the failing step is on disk where the report can quote it.
@@ -496,8 +554,7 @@ if [ "$WALK" -eq 1 ]; then
     printf 'visual-remote-linux: walk PASS (%s steps) in %s\n' "$walk_steps" "$QA_OUT"
 fi
 
-printf '%s\n' "$render_result" | sed -n '/baseline difference/p'
-printf '%s\n' "$render_result" | sed -n '/no baseline/p'
+printf '%s\n' "$render_result" | grep -E '^(visual-check: (diffed|wrote|[0-9]+ of .*have no|this host has no ))|baseline difference|differs from the baseline' || true
 printf 'visual-remote-linux: %s PNGs in %s\n' "$pngs" "$OUT"
 echo "visual-remote-linux: PASS"
 exit 0

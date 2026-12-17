@@ -132,10 +132,39 @@ The rules for the folder:
   compared, so adding a language costs no image;
 - the set is produced with `scripts/visual-check.py --update-baseline` **offscreen** on the reference
   desktop at 1920×1080 and 100% scaling, then committed under `tests/visual/baseline/`;
+- a host that owns a platform tag produces its own set through the helper, which is the documented
+  refresh path: `scripts/visual-remote-win.sh --update-baseline` and
+  `scripts/visual-remote-linux.sh --update-baseline` forward the flag to the checkout renderer,
+  copy back only the files matching that host's tag into `tests/visual/baseline/`, and restore the
+  remote checkout afterwards so its next `--pull` stays fast-forwardable. A packaged `--binary` run
+  renders and checks, never rewrites references, so the flag is refused with it;
+- the folder is checked, not eyeballed: only the three diffed locales, only PNGs sitting directly in
+  it, and the whole set under 12 MiB. A stray dump copied in is red;
 - regenerating an image needs a justification in the commit message, because changing a reference
   silently retires the regression it was guarding;
 - a run that writes baselines prints `wrote N baseline image(s) for <tag>` and must be reviewed as a
   diff of images, not merged unseen.
+
+So a level-3 round on a host that has its own baselines reports real numbers, and the helpers print
+the renderer's summary rather than only the skip:
+
+```console
+$ scripts/visual-remote-linux.sh --update-baseline
+visual-remote-linux: 30 baseline image(s) pulled into tests/visual/baseline (linux-x86_64)
+visual-check: wrote 30 baseline image(s) for linux-x86_64
+visual-remote-linux: 90 PNGs in artifacts/visual/remote-linux-<timestamp>
+visual-remote-linux: PASS
+```
+
+```console
+$ scripts/visual-remote-linux.sh
+visual-check: diffed 30 of 30 image(s) against linux-x86_64
+visual-remote-linux: 90 PNGs in artifacts/visual/remote-linux-<timestamp>
+visual-remote-linux: PASS
+```
+
+A tag appears the same way on the host that owns it: the Windows set is produced the next time that
+OS is booted, and until then a Windows level-3 run says plainly that it diffed nothing.
 
 ## One language at a time
 

@@ -536,6 +536,19 @@
   tests:
     - tests/test_visual.py::test_the_visual_check_renders_every_surface
 
+- id: visual.baselines
+  name: Level 3 diffs against the host's own committed baseline tag, with a size-checked folder
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_visual.py::test_the_baselines_are_keyed_by_surface_locale_and_platform
+    - tests/test_visual.py::test_the_baseline_folder_stays_small_and_clean
+    - tests/test_visual.py::test_the_baseline_size_check_refuses_a_stray_file_or_bloat
+    - tests/test_visual.py::test_a_run_with_no_baseline_says_so_instead_of_skipping_silently
+    - tests/test_visual.py::test_a_run_that_diffed_says_how_many
+    - tests/test_remote_visual_script.py::test_update_baseline_reaches_the_renderer_and_is_refused_for_a_packaged_build
+    - tests/test_remote_visual_script.py::test_the_helper_prints_the_renderers_diff_summary_not_only_the_skip
+
 - id: visual.binary
   name: The packaged build renders the surfaces itself, and the remote helpers can drive it
   milestone: M15

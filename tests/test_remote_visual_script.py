@@ -492,3 +492,48 @@ def test_walk_with_a_packaged_binary_is_refused_before_anything_remote(script, t
     assert completed.returncode == 1
     assert "--walk needs the checkout" in completed.stderr
     assert "PENDING" not in completed.stderr
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_update_baseline_reaches_the_renderer_and_is_refused_for_a_packaged_build(
+    script, tmp_path
+) -> None:
+    """A platform's baselines are produced on the host that owns its fonts and DPI.
+
+    The flag is forwarded only to the checkout renderer: a packaged build renders and
+    checks, it never rewrites the reference images.
+    """
+    completed = _run(
+        script,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--update-baseline",
+        "--dry-run",
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "baseline: update (pulled back into tests/visual/baseline)" in completed.stdout
+    assert "--update-baseline" in completed.stdout
+
+    refused = _run(
+        script,
+        tmp_path,
+        "--host",
+        "tester@example.invalid",
+        "--binary",
+        "some/where/coachhud",
+        "--update-baseline",
+        "--dry-run",
+    )
+    assert refused.returncode == 1
+    assert "--update-baseline needs the checkout" in refused.stderr
+    assert "PENDING" not in refused.stderr
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_the_helper_prints_the_renderers_diff_summary_not_only_the_skip(script) -> None:
+    """The report needs a real number from level 3, so the summary line must travel back."""
+    text = script.read_text(encoding="utf-8")
+    assert "visual-check: (diffed|wrote|" in text
+    assert "baseline difference" in text
+    assert "no baseline/p" not in text
