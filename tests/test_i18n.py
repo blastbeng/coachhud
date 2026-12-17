@@ -578,3 +578,17 @@ def test_a_regionless_desktop_locale_picks_the_first_catalogue_of_that_language(
     """``pt`` alone still opens Portuguese, and it opens the catalogue that ships."""
     assert system_language(raw="pt") in available_languages()
     assert language_of(system_language(raw="pt")) == "pt"
+
+
+def test_the_i18n_docs_document_the_font_fallback_chain() -> None:
+    """The i18n clause: no bundled CJK font blobs, a documented fallback chain and glyph
+    coverage verified per shipped locale. The tofu check is the visual gate's; the chain
+    itself is documentation, and this keeps a page edit from dropping it.
+    """
+    pages = Path(__file__).resolve().parents[1] / "docs" / "i18n"
+    english = (pages / "index.md").read_text(encoding="utf-8")
+    italian = (pages / "index.it.md").read_text(encoding="utf-8")
+    assert "No font file is bundled" in english
+    assert "system fallback chain" in english
+    assert "Nessun file di font è distribuito" in italian
+    assert "catena di ripiego" in italian

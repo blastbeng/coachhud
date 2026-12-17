@@ -155,6 +155,13 @@ Two more checks belong to the same gate:
   right size, no tofu) and never diffed, so the folder stays small and shipping a
   translation does not require a reference render.
 
+**No font file is bundled.** The interface draws with the platform's own UI font — the window
+stylesheet names none, the monospace surfaces ask for `Consolas` → `DejaVu Sans Mono` →
+`monospace`, and the overlay takes `delivery.panel_font_family` (empty follows the platform UI
+font) — so Qt's system fallback chain resolves the rest. A locale whose script the installed
+system fonts cannot draw fails the tofu check above instead of shipping a font blob; the fix is
+installing the system's own script fonts.
+
 `python scripts/visual-check.py --locale <code>` renders a single language, which is what
 the remote level-3 run uses to check a German or Russian layout on a real display without
 rendering the whole matrix.

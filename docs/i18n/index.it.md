@@ -164,6 +164,14 @@ Altri due controlli appartengono allo stesso gate:
   niente tofu) e mai confrontata, così la cartella resta piccola e spedire una traduzione
   non richiede un render di riferimento.
 
+**Nessun file di font è distribuito.** L'interfaccia usa il font di UI della piattaforma — il
+foglio di stile della finestra non ne nomina alcuno, le superfici monospaziate chiedono
+`Consolas` → `DejaVu Sans Mono` → `monospace`, e l'overlay prende `delivery.panel_font_family`
+(vuoto segue il font di UI della piattaforma) — e Qt risolve il resto con la catena di ripiego
+del sistema. Una locale il cui alfabeto i font installati non sanno disegnare fallisce il
+controllo tofu qui sopra invece di spedire un blob di font; la soluzione è installare i font di
+scrittura del sistema.
+
 `python scripts/visual-check.py --locale <code>` rende una sola lingua, ed è ciò che usa
 la corsa remota di livello 3 per controllare un'impaginazione tedesca o russa su un
 display vero senza rendere tutta la matrice.
