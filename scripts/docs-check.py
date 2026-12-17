@@ -35,6 +35,9 @@ What it verifies:
 * **jobs** — a page may only name a workflow job that its workflow defines, and the pages
   that tell a reader how to read a run must name every ``ci.yml`` job, so a gate added to
   the workflow cannot go missing from the map;
+* **gate chain** — a ``make check`` comment in prose names the real chain of
+  ``scripts/run_steps.py::ORDER``, in the real order, so a page cannot promise a shorter chain
+  than the one CI runs;
 * **generated pages** — delegated to ``gen-config-docs.py --check`` and
   ``gen-provider-docs.py --check``, so there is one renderer per page.
 
@@ -951,6 +954,58 @@ def check_workflow_jobs() -> list[Problem]:
     return problems
 
 
+STAGE_ARROW = "→"
+
+
+def _stage_order() -> list[str]:
+    """Read the authoritative chain from ``scripts/run_steps.py`` instead of typing it."""
+    source = ROOT / "scripts" / "run_steps.py"
+    if not source.exists():
+        return []
+    match = re.search(
+        r"^ORDER\s*=\s*\[(.*?)\]",
+        source.read_text(encoding="utf-8", errors="replace"),
+        re.MULTILINE | re.DOTALL,
+    )
+    if not match:
+        return []
+    return re.findall(r"\"([a-z][a-z0-9_-]*)\"", match.group(1))
+
+
+def check_gate_chain() -> list[Problem]:
+    """A ``make check`` comment in prose lists the real chain, in the real order.
+
+    The chain lives in :data:`run_steps.ORDER`. A page that promises a shorter or reordered
+    chain is describing a gate that does not exist, or hiding one that does.
+    """
+    problems: list[Problem] = []
+    order = _stage_order()
+    if not order:
+        return [
+            Problem("scripts/run_steps.py", 0, "ORDER is missing: cannot verify the gate chain")
+        ]
+    expected = f" {' → '.join(order)}"
+    for path in _tracked_markdown():
+        if path.name == "CHANGELOG.md":
+            continue  # the archive quotes the chain of its own day
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for number, line in enumerate(text.splitlines(), start=1):
+            if "make check" not in line or "#" not in line:
+                continue
+            comment = line.split("#", 1)[1].strip()
+            if STAGE_ARROW not in comment:
+                continue
+            if comment != expected.strip():
+                problems.append(
+                    Problem(
+                        _relative(path),
+                        number,
+                        f"the make check chain is {expected.strip()!r}, not {comment!r}",
+                    )
+                )
+    return problems
+
+
 CHECKS = {
     "nav": check_nav,
     "links": check_links,
@@ -964,6 +1019,7 @@ CHECKS = {
     "screens": check_settings_screens,
     "schema": check_schema_samples,
     "jobs": check_workflow_jobs,
+    "chain": check_gate_chain,
     "generated": check_generated,
 }
 

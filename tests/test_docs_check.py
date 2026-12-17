@@ -450,6 +450,34 @@ def test_the_workflow_jobs_the_pages_name_are_the_real_ones(docs_check) -> None:
     assert docs_check.check_workflow_jobs() == []
 
 
+def test_a_stale_make_check_chain_is_reported(docs_check, tree, monkeypatch) -> None:
+    (tree / "scripts").mkdir()
+    (tree / "scripts" / "run_steps.py").write_text(
+        'ORDER = [\n    "deps",\n    "i18n",\n    "lint",\n]\n', encoding="utf-8"
+    )
+    page = tree / "docs" / "index.md"
+    page.write_text("```sh\nmake check  # deps → lint\n```\n", encoding="utf-8")
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page])
+    problems = docs_check.check_gate_chain()
+    assert any(problem.path == "docs/index.md" for problem in problems), problems
+    assert any("the make check chain is" in problem.reason for problem in problems), problems
+
+
+def test_a_current_make_check_chain_passes(docs_check, tree, monkeypatch) -> None:
+    (tree / "scripts").mkdir()
+    (tree / "scripts" / "run_steps.py").write_text(
+        'ORDER = [\n    "deps",\n    "i18n",\n    "lint",\n]\n', encoding="utf-8"
+    )
+    page = tree / "docs" / "index.md"
+    page.write_text("```sh\nmake check  # deps → i18n → lint\n```\n", encoding="utf-8")
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page])
+    assert docs_check.check_gate_chain() == []
+
+
+def test_the_make_check_chain_in_the_pages_is_the_real_one(docs_check) -> None:
+    assert docs_check.check_gate_chain() == []
+
+
 def test_generated_pages_are_current(docs_check) -> None:
     assert docs_check.check_generated() == []
 
