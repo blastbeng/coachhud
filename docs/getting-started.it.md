@@ -103,7 +103,7 @@ Usa l'ambiente tramite `make` o direttamente:
 
 ```sh
 make deps                     # Linux: le librerie di sistema in scripts/system-deps.txt
-make check                    # lint, test, self-test, doctor, round-trip config, qa, docs, hygiene
+make check                    # deps → i18n → lint → test → selftest → doctor → config → gendocs → hygiene → qa → visual → docs
 .venv/bin/python -m coachhud --version
 .venv/bin/python -m coachhud --self-test
 ```
