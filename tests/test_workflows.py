@@ -131,7 +131,7 @@ def test_build_workflow_confirms_the_three_assets_and_retries_a_failed_upload() 
     assert "continue-on-error: true" in text
     assert "Confirm every asset landed, and re-upload what did not" in text
     assert "for attempt in 1 2 3 4" in text
-    assert 'gh release view "v$VERSION" --json assets --jq \'.assets[].name\'' in text
+    assert "gh release view \"v$VERSION\" --json assets --jq '.assets[].name'" in text
     assert 'gh release upload "v$VERSION" "dist/$asset" --clobber' in text
     # A release the action failed to create is created here, and the draft flag is
     # cleared only once the assets are complete.
