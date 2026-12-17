@@ -77,6 +77,9 @@ la richiesta si ferma prima di inviare qualsiasi cosa.
   di rispondere descrivendo lo schermo: il giocatore lo sta guardando, quindi l'azione viene
   prima e la scena è la sua ragione nella stessa riga. Un frame che il modello sa solo descrivere
   è un frame a cui risponde `SKIP`.
+- **Memoria**: una voce è salvata così come è stata scritta e può essere in una lingua diversa
+  dalla risposta; il predefinito lo dice e chiede comunque al modello di rispondere in
+  `{{language}}`.
 - **Apprendimento**: un fatto imparato batte un'ipotesi nuova presa dal frame, una proprietà
   `unknown` non viene mai letta come `enemy`, una correzione si riconosce una volta e non si
   discute più, e un frame che contraddice davvero un fatto lo dice una volta con una domanda

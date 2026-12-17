@@ -65,6 +65,14 @@ LEARNING_MARKERS: tuple[str, ...] = (
     "repeating a mistake",
 )
 
+# The memory rule the default prompt has to state: entries are stored as written and may be
+# in a different language than the answer, so the model reads them as they are and still
+# answers in {{language}}.
+MEMORY_LANGUAGE_MARKERS: tuple[str, ...] = (
+    "stored as written",
+    "different language than",
+)
+
 _ENV = Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=False)
 
 #: The name a model is asked to write in, per locale code. It lives in ``coachhud.i18n`` so the
@@ -156,6 +164,12 @@ def learning_rules_present(template: str) -> bool:
     return all(marker.lower() in lowered for marker in LEARNING_MARKERS)
 
 
+def memory_language_rule_present(template: str) -> bool:
+    """Return True when the template says memory may be in another language than the answer."""
+    lowered = template.lower()
+    return all(marker.lower() in lowered for marker in MEMORY_LANGUAGE_MARKERS)
+
+
 def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
     """Return deterministic sample values for the live preview in the options UI."""
     return {
@@ -199,6 +213,7 @@ def preview_prompt(template: str, mode: str = MODE_COACH) -> str:
 __all__ = [
     "COACHING_MARKERS",
     "LEARNING_MARKERS",
+    "MEMORY_LANGUAGE_MARKERS",
     "MODES",
     "MODE_ASK",
     "MODE_COACH",
@@ -210,6 +225,7 @@ __all__ = [
     "is_silence",
     "language_name",
     "learning_rules_present",
+    "memory_language_rule_present",
     "preview_prompt",
     "render_prompt",
     "sample_values",

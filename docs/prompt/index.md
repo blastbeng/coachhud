@@ -74,6 +74,8 @@ is sent.
   The default also forbids answering with a description of the screen: the player is looking
   at it, so the action comes first and the scene is its reason in the same line. A frame the
   model can only describe is a frame it replies `SKIP` to.
+- **Memory**: an entry is stored as written and may be in a different language than the
+  answer; the default says so and still asks the model to answer in `{{language}}`.
 - **Learning**: a learned fact outranks a fresh guess from the frame, an `unknown` ownership is
   never read as `enemy`, a correction is acknowledged once and never argued again, and a frame
   that genuinely contradicts a fact is stated once with a question instead of a silent flip.

@@ -24,6 +24,7 @@ from coachhud.pipeline import (
     coaching_rules_present,
     effective_prompt,
     learning_rules_present,
+    memory_language_rule_present,
     preview_prompt,
     prompt_diff,
     render_prompt,
@@ -167,6 +168,16 @@ def test_the_default_prompt_states_the_learning_rules() -> None:
     italian = (pages / "index.it.md").read_text(encoding="utf-8")
     assert "**Learning**" in english
     assert "**Apprendimento**" in italian
+
+
+def test_the_default_prompt_says_memory_may_be_in_another_language() -> None:
+    # The SHARED MEMORY clause: memory is stored as written and answer_language does not
+    # rewrite old entries, so the prompt has to say that an entry may come in a different
+    # language than the answer, which is still written in {{language}}.
+    default = default_prompt_text()
+    assert memory_language_rule_present(default)
+    assert "stored as written" in default
+    assert "still answer in {{language}}" in default
 
 
 def test_the_default_prompt_forbids_describing_the_screen_instead_of_advising() -> None:
