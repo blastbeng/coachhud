@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.2] - 2026-12-17
+
+### Fixed
+
+- **The release check keeps pre-1.0 versions in the `0.x.y` series and flags a stale release
+  pipeline.** `scripts/release-check.py` now bumps the minor on a `feat:` and the patch
+  otherwise before 1.0.0 — even a breaking `!` change stays below 1.0.0, since 1.0.0 is cut
+  only with `--finalize 1.0.0` — and reports the last tag as stale, exiting 1 with the
+  reason, when more than 40 commits or more than 14 days of unreleased work have
+  accumulated since it. Proved by new cases in `tests/test_release_check.py`.
+- **The packaging workflow skips a release only when all three published assets exist.**
+  `.github/workflows/build.yml` reads the release's assets and draft state before building;
+  a tag or draft missing `coachhud-win64.zip`, `coachhud-linux-x64.tar.gz` or
+  `SHA256SUMS` is rebuilt and repaired instead of being treated as already released.
+  Proved by `tests/test_workflows.py`.
+- **`make` now exports the project interpreter to every recipe**, matching the contributing
+  guide; `tests/test_make_help.py` asserts it.
+- **The documentation theme uses the `coachhud-dark` Visual Studio blue palette** and only
+  its tokens (`tests/test_theme.py`), the release procedure pages in English and Italian
+  match the asset-aware preflight and the `0.x.y` bump, and the styling module describes the
+  palette the application actually ships.
+
 ## [1.39.1] - 2026-12-17
 
 ### Fixed
@@ -3319,7 +3341,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.39.2...HEAD
+[1.39.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.2
 [1.39.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.1
 [1.39.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.0
 [1.38.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.38.2
