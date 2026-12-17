@@ -1,6 +1,6 @@
 # CoachHUD — everything runs inside the single .venv at the repo root.
 # PY is the only interpreter the targets use; scripts/require-venv.py guards it.
-PY ?= ./.venv/bin/python
+export PY ?= ./.venv/bin/python
 
 .PHONY: help env deps check i18n lint test selftest doctor config gendocs docs hygiene qa visual format run clean release-check
 

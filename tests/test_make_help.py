@@ -58,3 +58,9 @@ def test_the_chain_stages_are_the_ones_the_executor_knows() -> None:
     order = source.split("ORDER = ", 1)[1].split("]", 1)[0]
     declared = re.findall(r'"(\w+)"', order)
     assert tuple(declared) == CHAIN
+
+
+def test_the_makefile_exports_the_project_interpreter() -> None:
+    text = _makefile()
+    assert "export PY ?= ./.venv/bin/python" in text
+    assert "PY=$(PY)" in text
