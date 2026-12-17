@@ -220,6 +220,10 @@ I motivi di pausa sono fissi, perché una pausa non deve mai sembrare un crash:
 | `model unloaded` | Il gestore del server ha scaricato il modello incluso per liberare memoria, e il loop lo sa subito invece di aspettare una richiesta fallita. | Il retry torna in osservazione e la richiesta successiva riavvia il server. |
 | `needs setup` | Nessun modello utilizzabile è configurato. | Completa la configurazione del modello. |
 
+Una pausa appartiene al profilo su cui è stata fatta: finisce in `coach.paused_profiles`, quindi
+chiudere l'app e riallacciare lo stesso gioco tiene il coach zitto finché non premi Start, e
+`--triggers` e `--doctor` riportano `paused: user paused` invece di dire che è armato.
+
 Non è mai un autopilota: non preme tasti, non gioca, e la risposta arriva dai canali che hai
 scelto. La prima schermata mostra il loop e il suo interruttore; la pagina *Coach* mostra lo
 stesso stato con la riga della scorciatoia, il conteggio dei consigli, i contatori di soppressi e

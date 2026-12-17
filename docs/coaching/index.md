@@ -218,6 +218,10 @@ The pause reasons are fixed, because a pause must never look like a crash:
 | `model unloaded` | The server manager unloaded the bundled model to free memory, and the loop is told at once instead of waiting for a request to fail. | The retry returns to observing and the next ask starts the server again. |
 | `needs setup` | No usable model is configured. | Finish the model setup. |
 
+A pause belongs to the profile it was made on: it is written to `coach.paused_profiles`, so
+closing the app and attaching the same game again keeps the coach quiet until you press Start,
+and `--triggers` and `--doctor` report `paused: user paused` instead of claiming it is armed.
+
 It is never an autopilot: it does not press keys, does not play, and the answer reaches you
 through the channels you chose. The first screen shows the loop and its switch; the *Coaching*
 page shows the same state with the accelerator line, the advice count, the suppressed and

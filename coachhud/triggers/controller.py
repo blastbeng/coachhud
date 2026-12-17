@@ -76,6 +76,19 @@ MAX_INTERVAL_S = 600
 #: What the guard, the refusal and the log say when safe mode holds the coach.
 SAFE_MODE_HELD = "safe-mode: the coach is paused until safe mode is off"
 
+
+def paused_by_player(config: Config) -> bool:
+    """Return True when the player paused the coach on the profile in use.
+
+    A pause belongs to the profile it was made on (``coach.paused_profiles``) and the
+    window honours it before arming. A CLI that ignored it would promise a start that
+    never comes, which is the same lie as blaming the player for a safe-mode pause.
+    """
+    stored = config.get("coach.paused_profiles") or []
+    names = [str(name) for name in stored] if isinstance(stored, (list, tuple)) else []
+    return config.active_profile in names
+
+
 #: The online-profile warning: continuous coaching stays available there, but the
 #: player is told what it costs them in a live match, once, and owns the decision.
 ONLINE_WARNING = (
@@ -346,11 +359,15 @@ class ContinuousMode:
         backoff_s: float = 2.0,
         armed: bool = True,
         safe_mode: bool = False,
+        paused_by_player: bool = False,
     ) -> None:
         self.coordinator = coordinator
         # Armed is the configuration, running is the loop: the coach is armed on every
         # profile by default, so "not started yet" must never read as "off".
         self.armed = bool(armed)
+        # The pause the player made on this profile, remembered in the file: the loop has
+        # not started yet, and "waits for an attached window" would be a start it never does.
+        self.paused_by_player = bool(paused_by_player)
         # Safe mode is a typed pause with a visible reason, not a loop that starts and
         # refuses later: it holds the coach from the first tick and only leaving safe mode
         # can release it (docs/coaching: "how it ends — leave safe mode").
@@ -552,6 +569,9 @@ class ContinuousMode:
             return f"paused: {PAUSE_SAFE_MODE} (until safe mode is off) (profile {self.context})"
         if not self.armed:
             return "off (switched off by the player)"
+        if self.paused_by_player:
+            # Not started, and not waiting for a window either: Start is what lifts this.
+            return f"paused: {PAUSE_USER} (until you press Start) (profile {self.context})"
         if self._reason:
             return f"armed, not started: {self._reason} (profile {self.context})"
         return f"armed, waits for an attached window (profile {self.context})"
@@ -788,6 +808,9 @@ class TriggerController:
             policy=self.policy,
             armed=bool(config.get("coach.enabled", True)),
             safe_mode=bool(config.get("app.safe_mode", False)),
+            # The pause the player made on this profile travels with the loop, so the
+            # indicator, ``--triggers`` and ``--doctor`` name the same reason.
+            paused_by_player=paused_by_player(config),
         )
         self.hotkey_backend = hotkey_backend or create_hotkey_backend()
         self.hotkey: Hotkey | None = None
@@ -1061,8 +1084,14 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
         # Safe mode is a typed pause, not the player's switch: the CLI has to say what the
         # indicator says, or ``--doctor`` blames them for a control they never touched.
         continuous = f"paused: {PAUSE_SAFE_MODE} (until safe mode is off)"
+    elif not enabled:
+        continuous = "off (switched off by the player)"
+    elif paused_by_player(config):
+        # The pause is stored per profile and the window honours it before arming: "waits
+        # for an attached window" would promise a start the app is not going to perform.
+        continuous = f"paused: {PAUSE_USER} (until you press Start)"
     else:
-        continuous = "on (coaching loop)" if enabled else "off (switched off by the player)"
+        continuous = "on (coaching loop)"
     if enabled and continuous.startswith("on") and attached is not None and not attached():
         # Only a loop that could tick is "waiting for a window"; a paused one would be
         # telling the player to attach something that still would not start it.
@@ -1103,4 +1132,5 @@ __all__ = [
     "ContinuousStatus",
     "TriggerController",
     "describe_triggers",
+    "paused_by_player",
 ]

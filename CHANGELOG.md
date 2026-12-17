@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`--triggers` and `--doctor` promised a start that never comes after a pause was remembered on
+  the profile.** A pause is written to `coach.paused_profiles` and the window honours it before
+  arming, so the same game re-attached tomorrow stays quiet until Start — but both CLIs read the
+  configuration flag only and answered `armed, waits for an attached window` /
+  `on (coaching loop), waits for an attached window` about a coach the app keeps paused. The
+  loop now carries the player's pause (`paused_by_player`), `--triggers` says
+  `paused: user paused (until you press Start)` and `--doctor` says the same inside its `coach:`
+  line, while a disabled coach keeps `off (switched off by the player)` and safe mode keeps its
+  precedence. Proved by
+  `tests/test_triggers.py::test_a_pause_remembered_on_the_profile_is_named_instead_of_armed`, and
+  docs/coaching (EN + IT) states it.
+
 ## [1.35.0] - 2026-12-17
 
 ### Added

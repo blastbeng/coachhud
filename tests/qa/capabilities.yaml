@@ -1090,6 +1090,7 @@
     - tests/test_ui_main.py::test_safe_mode_shows_the_coach_paused_with_its_reason
     - tests/test_doctor.py::test_the_coach_line_says_safe_mode_paused_it_instead_of_blaming_the_player
     - tests/test_triggers.py::test_the_triggers_line_names_the_safe_mode_pause_instead_of_the_player
+    - tests/test_triggers.py::test_a_pause_remembered_on_the_profile_is_named_instead_of_armed
     - scripts/qa-walk.py#shell.safe_mode
     - scripts/qa-walk.py#shell.safe_mode_release
     - tests/test_capture.py::test_a_failed_grab_returns_the_error_the_window_state_explains

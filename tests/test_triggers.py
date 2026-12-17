@@ -644,6 +644,37 @@ def test_the_triggers_line_names_the_safe_mode_pause_instead_of_the_player(capsy
     )
 
 
+def test_a_pause_remembered_on_the_profile_is_named_instead_of_armed(capsys) -> None:
+    """A pause is stored per profile and the window honours it before arming.
+
+    ``--triggers`` and ``--doctor`` used to answer "armed, waits for an attached window"
+    about a coach the app keeps paused, which promises a start that never comes: the
+    reason the loop is waiting is the player's own pause, and it has to be on screen.
+    """
+    from coachhud.cli import _print_triggers
+    from coachhud.triggers import describe_triggers
+
+    config = Config.defaults()
+    config.set("coach.paused_profiles", [config.active_profile])
+
+    assert _print_triggers(config) == 0
+    printed = capsys.readouterr().out
+    continuous = next(line for line in printed.splitlines() if line.startswith("continuous"))
+    assert "paused: user paused" in continuous
+    assert "armed" not in continuous
+    # The sentence says how it ends, because "paused" alone leaves the player looking.
+    assert "until you press Start" in continuous
+
+    doctor_line = describe_triggers(config, attached=lambda: False)
+    assert "paused: user paused" in doctor_line
+    assert "on (coaching loop)" not in doctor_line
+    # A disabled coach keeps its own reason: the pause list is not what switched it off.
+    off = Config.defaults()
+    off.set("coach.enabled", False)
+    off.set("coach.paused_profiles", [off.active_profile])
+    assert "switched off by the player" in describe_triggers(off)
+
+
 def test_a_switched_off_config_says_so_instead_of_armed() -> None:
     config = Config.defaults()
     config.set("coach.enabled", False)
