@@ -267,6 +267,47 @@ def test_the_home_pages_agree_with_the_catalog_in_this_repository(docs_check) ->
     assert docs_check.check_home_counts() == []
 
 
+def test_a_getting_started_page_counting_the_catalogue_wrong_is_reported(
+    docs_check, monkeypatch, tree
+) -> None:
+    """Getting started spells the catalogue size in another unit and drifted too."""
+    from coachhud.catalog import load_catalog
+
+    wrong = len(load_catalog()) - 1
+    (tree / "docs" / "getting-started.md").write_text(
+        f"# Getting started\n\n| Providers | {wrong} catalog entries | — |\n", encoding="utf-8"
+    )
+    (tree / "docs" / "getting-started.it.md").write_text(
+        f"# Per iniziare\n\n| Provider | {wrong} voci di catalogo | — |\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(docs_check, "ROOT", tree)
+    problems = [
+        problem for problem in docs_check.check_home_counts() if "catalog has" in problem.reason
+    ]
+    assert {problem.path for problem in problems} == {
+        "docs/getting-started.md",
+        "docs/getting-started.it.md",
+    }
+
+
+def test_a_page_calling_an_enabled_tool_opt_in_is_reported(docs_check, tree) -> None:
+    """Search and memory are on by default: calling them opt-in is a stale page."""
+    (tree / "docs" / "index.md").write_text(
+        "# Home\n\n- **Opt-in web search.**\n", encoding="utf-8"
+    )
+    (tree / "docs" / "index.it.md").write_text(
+        "# Home\n\n- **Memoria locale opzionale.**\n", encoding="utf-8"
+    )
+    problems = docs_check.check_builtin_default_claims()
+    assert {problem.path for problem in problems} == {"docs/index.md", "docs/index.it.md"}
+    assert all("defaults to true" in problem.reason for problem in problems)
+
+
+def test_the_pages_describe_the_builtin_defaults_as_they_are_in_this_repository(docs_check) -> None:
+    assert docs_check.check_builtin_default_claims() == []
+    assert "defaults" in docs_check.CHECKS
+
+
 def _walkthrough(docs_check, count: int | None = None, labels: list[str] | None = None) -> str:
     """One getting-started paragraph that introduces the settings screens."""
     from coachhud.i18n import load_catalog

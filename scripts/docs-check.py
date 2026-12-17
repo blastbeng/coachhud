@@ -22,7 +22,9 @@ What it verifies:
   language count, the language table, the built-in-tool defaults and the release
   asset names;
 * **home pages** — the catalogue size the site repeats in its prose and in its
-  comparison table, read against the catalog instead of typed by hand;
+  comparison table, in both units, read against the catalog instead of typed by hand;
+* **built-in defaults** — a page cannot call web search or memory "opt-in" while the
+  schema turns it on by default;
 * **versions** — ``pyproject``, ``coachhud.__version__``, the newest ``CHANGELOG``
   section and the newest row of the release history all agree;
 * **settings screens** — the getting-started walk tells the reader how many settings
@@ -602,6 +604,74 @@ def check_home_counts() -> list[Problem]:
                     f"claims {match.group(1)} providers, catalog has {catalog_size}",
                 )
             )
+    # Getting started spells the same count in the other unit ("44 catalog entries" /
+    # "44 voci di catalogo") and typed it by hand for two releases after the catalog grew.
+    for name, unit in (
+        ("docs/getting-started.md", "entries"),
+        ("docs/getting-started.it.md", "voci"),
+    ):
+        page = ROOT / name
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        pattern = (
+            r"\b(\d+)\s+catalog\s+entries\b"
+            if unit == "entries"
+            else r"\b(\d+)\s+voci\s+di\s+catalogo\b"
+        )
+        for match in re.finditer(pattern, text):
+            if int(match.group(1)) == catalog_size:
+                continue
+            number = text[: match.start()].count("\n") + 1
+            problems.append(
+                Problem(
+                    name,
+                    number,
+                    f"claims {match.group(1)} catalog entries, catalog has {catalog_size}",
+                )
+            )
+    return problems
+
+
+#: Wording that calls a built-in tool opt-in, which is false while the schema enables it.
+#: The home pages called web search and memory "opt-in" after the factory defaults flipped to on.
+OPT_IN_PHRASES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("search.enabled", re.compile(r"opt-in\s+web\s+search|ricerca\s+web\s+opzionale", re.I)),
+    ("memory.enabled", re.compile(r"opt-in\s+local\s+memory|memoria\s+locale\s+opzionale", re.I)),
+)
+
+
+def check_builtin_default_claims() -> list[Problem]:
+    """The pages cannot call a tool opt-in while the schema turns it on by default."""
+    sys.path.insert(0, str(ROOT))
+    from coachhud.config.schema import defaults
+
+    settings = defaults()
+    problems: list[Problem] = []
+    for relative in (
+        "README.md",
+        "docs/index.md",
+        "docs/index.it.md",
+        "docs/getting-started.md",
+        "docs/getting-started.it.md",
+    ):
+        page = ROOT / relative
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for key, pattern in OPT_IN_PHRASES:
+            section, field = key.split(".")
+            if not settings[section][field]:
+                continue  # the schema agrees it is off, so the page may say so
+            for match in pattern.finditer(text):
+                line = text[: match.start()].count("\n") + 1
+                problems.append(
+                    Problem(
+                        relative,
+                        line,
+                        f"says {match.group(0)!r} while {key} defaults to true",
+                    )
+                )
     return problems
 
 
@@ -801,6 +871,7 @@ CHECKS = {
     "references": check_prose_references,
     "flags": check_cli_flags,
     "home": check_home_counts,
+    "defaults": check_builtin_default_claims,
     "readme": _readme_statements,
     "versions": check_versions,
     "notes": check_release_notes,

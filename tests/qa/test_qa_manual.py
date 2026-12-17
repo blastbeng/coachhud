@@ -3,8 +3,8 @@
 The visual and interaction gates prove pixels and flows; they cannot prove a screen
 reader, a real DPI, audible speech or a real compositor. ``tests/qa/manual.yaml`` records
 those, next to the automated capabilities, with a state and — for anything that is not
-``pass`` — the reason, verbatim. This gate keeps the record honest: the six documented
-items are the six entries, a state is one of three, and a reason exists exactly when one
+``pass`` — the reason, verbatim. This gate keeps the record honest: the seven documented
+items are the seven entries, a state is one of three, and a reason exists exactly when one
 is owed.
 
 The summary line is what the session report quotes: ``manual: <k>/<n> pass``.

@@ -1,7 +1,9 @@
 # Getting started
 
-CoachHUD is one window: pick the window you want it to read, ask a question, read the answer.
-This page takes you from a fresh checkout to your first answer, and states what works today.
+CoachHUD is one window: pick the window you want it to read and the coach starts watching it,
+giving you the next step as the screen changes; a question box sits beside it for when you want
+something specific. This page takes you from a fresh checkout to your first advice, and states what
+works today.
 
 ## Open the app
 
@@ -134,17 +136,18 @@ WARN keyring: no OS keyring backend available; keys fall back to the environment
 PASS provider: echo/echo-1 — offline, no key required
 PASS budget: 200,000 tokens, unlimited requests per session (per provider, reset when the app starts)
 SKIP capture: mss region, no window attached, downscaled to 1920px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session; privacy: 0 redaction region(s)
-WARN portal: Wayland screenshot portal unavailable: the session bus could not be reached: no session bus (DBUS_SESSION_BUS_ADDRESS is unset): the portal needs the graphical session, not a bare SSH login; live stream unavailable: the [fast-capture] extra (PyGObject + GStreamer) is not installed: pip install -e '.[fast-capture]' (ModuleNotFoundError)
+WARN portal: Wayland screenshot portal unavailable: the session bus could not be reached: no session bus (DBUS_SESSION_BUS_ADDRESS is unset): the portal needs the graphical session, not a bare SSH login; live stream unavailable: the [fast-capture] extra (PyGObject + GStreamer) is not installed: pip install -e '.[fast-capture]' (ModuleNotFoundError) — Wayland capture uses this portal; on a session without it use the X11 backend or the fake backend
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 SKIP probe: not acknowledged: one real frame is only read on request — run --capture-probe --probe-window <substring>
 PASS coach: Ask now button; hotkey: none configured (Ask now button only); stop hotkey: none configured (Stop control only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s, profile singleplayer)
+WARN ocr: needs setup: the [ocr] extra (pytesseract) is not installed; install it with pip install -e ".[ocr]"; the model still reports what it reads on screen
 PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24; panel theme follows the app; toast theme follows the app; overlay: frameless click-through window
 PASS prompt: shipped default (<version>)
 WARN search: needs setup: only keyless engines are configured, and they answer a bot challenge instead of results: set search.searxng_url or a keyed provider; asks continue without search
 PASS memory: backend sqlite at .../memory.db, 0 entries, 0.0 KB, top 5 at >= 0.20, local hashing (256 dimensions); collections global, game; autocapture on; ttl 30 d
 PASS learning: nothing learned yet for default; a correction is stored in .../learning.db; carry at most 12 per request
 SKIP mcp: disabled: MCP is opt-in
-doctor: 11 PASS, 4 WARN, 0 FAIL, 4 SKIP
+doctor: 11 PASS, 5 WARN, 0 FAIL, 4 SKIP
 ```
 
 Read it as a promise: `PASS` is observed, `WARN` is degraded but usable, `SKIP`
@@ -214,11 +217,11 @@ stay green while still telling the truth.
 
 | Area | Today | Next |
 | --- | --- | --- |
-| Window and tabs | the Ask page, the settings pages, Ask now, the toggles, the preview | — |
-| First run | walkthrough with the fair-play notice and the local model preselected | — |
+| Window and tabs | the Ask page with the attached preview, the coach state and its pause button, the teach row; 15 settings screens; History, Learned, log viewer | — |
+| First run | seven-step walkthrough with the fair-play notice, the local model preselected, the cadence and the built-in tools disclosure | — |
 | Themes | `coachhud-dark` and `high-contrast`, token editor with preview | — |
 | Prompt | editable per profile or globally, preview, diff, reset | — |
-| Providers | 44 catalog entries, four request families, keyring keys, editable endpoints | — |
+| Providers | 45 catalog entries, four request families, keyring keys, editable endpoints | — |
 | Capture, delivery, triggers | real and synthetic backends, five channels, guards | — |
 | Search and memory | on by default, each with its own tab and offline tests; MCP stays off until configured | — |
 | Packaging | onedir archives for Windows and Linux, smoke-tested with `--self-test` | signed installers |

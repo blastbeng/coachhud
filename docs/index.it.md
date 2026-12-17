@@ -36,10 +36,11 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
 
 ## Funzioni
 
-- **Fa il coach mentre giochi, attivo di default.** Il loop legge la finestra allegata ogni 30
-  secondi e risponde a una domanda da coach — la prossima cosa da fare, viste le condizioni attuali
-  e i consigli già dati — così le risposte consecutive descrivono cosa è cambiato invece di
-  ripetere l'ultima. Si arma da solo quando colleghi una finestra, un pulsante lo ferma, e un
+- **Fa il coach mentre giochi, attivo di default.** Ogni pochi secondi il loop legge la finestra
+  allegata e la confronta con il fotogramma precedente, e parla solo quando qualcosa di
+  significativo è cambiato — la prossima cosa da fare, viste le condizioni attuali e i consigli già
+  dati — così le risposte consecutive si costruiscono l'una sull'altra invece di ripetersi. Si arma
+  da solo quando colleghi una finestra, un pulsante lo ferma e la pausa viene ricordata, e un
   profilo `online` lo esegue con un avviso.
 - **Cattura della finestra, nient'altro.** Selettore in stile OBS con anteprima dal vivo e bordo;
   viene letta solo l'area client della finestra che agganci, tramite le stesse API user-mode che usa
@@ -56,11 +57,17 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
   massime), coda di toast, sintesi vocale, cronologia append-only con export JSON/Markdown e copia
   negli appunti che scrive solo la risposta appena chiesta. Nessuno di loro toglie il focus o
   intercetta un click destinato al gioco.
-- **Ricerca web opzionale.** Prima SearXNG (JSON, poi HTML), motori con chiave opzionali, cache su
-  disco e risultati iniettati come blocchi non fidati con citazioni in testo semplice.
-- **Memoria locale opzionale.** `sqlite-vec` sulla tua macchina (o Chroma via HTTP), una collezione
-  globale più una per profilo di gioco, deduplica, espulsione, export/import e redazione a runtime
-  prima che qualsiasi cosa venga salvata.
+- **Ricerca web, attiva per default.** Prima SearXNG (JSON, poi HTML), motori con chiave opzionali,
+  cache su disco e risultati iniettati come blocchi non fidati con citazioni in testo semplice.
+  Finché non configuri un backend dice `needs setup` e il consiglio viene prodotto senza di essa.
+- **Memoria locale, attiva per default.** `sqlite-vec` sulla tua macchina (o Chroma via HTTP), una
+  collezione globale più una per profilo di gioco, deduplica, espulsione, export/import e redazione a
+  runtime prima che qualsiasi cosa venga salvata.
+- **Un coach che impara, attivo per default.** Correggi un consiglio nel pannello Cronologia
+  (Mio / Nemico / Neutro, oppure *ignora questo consiglio*) e diventa un fatto con ambito (`game` o
+  `session`) che il prompt porta con sé da quel momento; un consiglio che contraddice un fatto
+  appreso viene soppresso, *Cosa ha imparato il coach* li elenca, modifica e dimentica, e
+  `coachhud --learned` stampa lo stesso elenco. File locale, nessun addestramento.
 - **Strumenti MCP, solo lato client.** stdio e streamable HTTP, policy per strumento `auto` / `ask`
   / `deny`, allowlist, limiti di output, protezioni su iterazioni e frequenza, e una denylist rigida
   per tutto ciò che somiglia a sintesi di input o accesso ai processi.
@@ -70,7 +77,9 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
 - **Un sistema di temi che è reale.** Diciassette token di colore, `coachhud-dark` come
   predefinito e `high-contrast` accanto, un editor dei token con anteprima dal vivo e un overlay
   tematizzabile separatamente dalla finestra.
-- **Interfaccia in inglese e italiano**, con la lingua della risposta scelta in modo indipendente.
+- **Otto cataloghi d'interfaccia** — inglese, italiano, tedesco, francese, spagnolo (Spagna e un
+  livello latinoamericano), portoghese (Brasile) e russo — con la lingua della risposta scelta in
+  modo indipendente.
 - **Gate offline-first.** Tutta la superficie è testata headless: backend di cattura finto,
   fixture di ricerca finte, embeddings deterministici, un server MCP finto nel repository e
   `--doctor --live` come unico controllo di rete.
@@ -100,7 +109,7 @@ basso a destra, sopra il gioco in esecuzione. Il gioco mantiene tastiera e mouse
 
 ## Avvio rapido
 
-Esegui `coachhud` senza argomenti. Il primo avvio è una procedura guidata di sei passi che dichiara
+Esegui `coachhud` senza argomenti. Il primo avvio è una procedura guidata di sette passi che dichiara
 la posizione fair play prima di qualsiasi altra scelta; ogni avvio successivo apre la finestra
 dell'applicazione.
 

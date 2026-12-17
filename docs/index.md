@@ -56,11 +56,17 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
   queue, text-to-speech, an append-only history with JSON/Markdown export, and a clipboard copy
   that only writes the answer you just asked for. None of them takes focus or intercepts a click
   meant for the game.
-- **Opt-in web search.** SearXNG first (JSON, then HTML), optional keyed engines, a disk cache, and
-  results injected as untrusted blocks with plain-text citations.
-- **Opt-in local memory.** `sqlite-vec` on your machine (or Chroma over HTTP), a global collection
-  plus one per game profile, dedupe, eviction, export/import, and runtime redaction before anything
-  is stored.
+- **Web search, on by default.** SearXNG first (JSON, then HTML), optional keyed engines, a disk
+  cache, and results injected as untrusted blocks with plain-text citations. Until a backend is
+  configured it says `needs setup` and the advice is produced without it.
+- **Local memory, on by default.** `sqlite-vec` on your machine (or Chroma over HTTP), a global
+  collection plus one per game profile, dedupe, eviction, export/import, and runtime redaction before
+  anything is stored.
+- **A coach that learns, on by default.** Correct an advice in the History panel (Mine / Enemy /
+  Neutral, or *ignore this advice*) and it becomes a scoped fact (`game` or `session`) the prompt
+  carries from then on; an advice that contradicts a learned fact is suppressed, *What the coach
+  learned* lists, edits and forgets them, and `coachhud --learned` prints the same list. Local
+  file, no training.
 - **MCP tools, client side only.** stdio and streamable HTTP, per-tool policy `auto` / `ask` /
   `deny`, allowlists, output caps, iteration and rate guards, and a hard denylist for anything that
   looks like input synthesis or process access.
@@ -69,7 +75,8 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
 - **A theme system that is real.** Seventeen colour tokens, `coachhud-dark` by default and
   `high-contrast` alongside, a token editor with live preview, and an overlay that can be themed
   apart from the window.
-- **English and Italian** interface, with the answer language chosen independently.
+- **Eight interface catalogues** — English, Italian, German, French, Spanish (Spain and a Latin
+  American layer), Portuguese (Brazil) and Russian — with the answer language chosen independently.
 - **Offline-first gates.** The whole surface is tested headless: fake capture backend, fake search
   fixtures, deterministic embeddings, an in-repo fake MCP server, and `--doctor --live` as the only
   network check.
@@ -97,7 +104,7 @@ drawn over the running game. The game keeps the keyboard and the mouse.*
 
 ## Quickstart
 
-Run `coachhud` with no arguments. The first start is a six-step walkthrough that states the
+Run `coachhud` with no arguments. The first start is a seven-step walkthrough that states the
 fair-play position before anything else is chosen; every later start opens the application window.
 
 1. **Model** — choose a provider, paste the API key (masked, stored in the OS keyring), point the

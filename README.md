@@ -77,7 +77,8 @@ drawn over the running game. The game keeps the keyboard and the mouse; nothing 
 - **A managed local model.** `llama-server` downloaded with a verified SHA256, installed
   atomically with one-command rollback, launched on the device you pick (or the CPU) with an
   ephemeral key on loopback, and always reaped on exit — with this provider nothing leaves the
-  machine. Weights download and the Local model page are the next step: see
+  machine. The Local model page searches Hugging Face for vision models that fit your GPU,
+  downloads the quant with its projector, and starts the server on the device you pick: see
   [docs/local-models](https://blastbeng.github.io/coachhud/local-models/).
 - **MCP tools, client side only.** stdio and streamable HTTP, per-tool policy `auto` / `ask` /
   `deny`, allowlists, output caps, iteration and rate guards, and a hard denylist for anything that
@@ -225,6 +226,23 @@ warning.
 *The Model page with a self-hosted provider selected: the endpoint is prefilled from the catalog
 and editable, the model list comes from the presets, and **Test connection** asks the server for its
 real models.*
+
+## Local model
+
+With the bundled provider nothing leaves the machine: `llama-server` and the GGUF vision model
+(with its `mmproj` projector) live in your user data directory, never in the repository or the
+virtual environment, and the model is selected on the first run with its size and licence stated.
+
+**Two GPUs are recommended** — the game renders on one and the model runs on the other, so neither
+waits for the other. A single GPU works and the app states the cost once (inference competes with
+rendering for VRAM and compute, so expect frame drops while advice is produced) and offers the
+coexistence preset: fewer GPU layers, a smaller context, aggressive idle unload and low priority. A
+CPU-only machine works end to end and is slow, and the app says so. See
+[hardware](https://blastbeng.github.io/coachhud/local-models/hardware/).
+
+**Offline parity**: with the bundled engine the coaching loop is identical — capture, continuity,
+advice, the same pause reasons — with no network at all. A provider error is a typed pause with
+backoff, never a crash, and the app never falls back to a cloud provider by itself.
 
 ## Security model
 

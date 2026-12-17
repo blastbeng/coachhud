@@ -1,8 +1,9 @@
 # Per iniziare
 
-CoachHUD è una finestra sola: scegli la finestra che vuoi fargli leggere, fai una domanda, leggi
-la risposta. Questa pagina ti porta da un checkout pulito alla prima risposta e dice cosa funziona
-oggi.
+CoachHUD è una finestra sola: scegli la finestra che vuoi fargli leggere e il coach inizia a
+guardarla, dandoti la prossima mossa mentre lo schermo cambia; una casella per le domande sta
+accanto, per quando vuoi chiedere qualcosa di preciso. Questa pagina ti porta da un checkout pulito
+al primo consiglio e dice cosa funziona oggi.
 
 ## Apri l'app
 
@@ -135,17 +136,18 @@ WARN keyring: no OS keyring backend available; keys fall back to the environment
 PASS provider: echo/echo-1 — offline, no key required
 PASS budget: 200,000 tokens, unlimited requests per session (per provider, reset when the app starts)
 SKIP capture: mss region, no window attached, downscaled to 1920px wide at most; unavailable: no X11 display (DISPLAY is unset): headless session; privacy: 0 redaction region(s)
-WARN portal: Wayland screenshot portal unavailable: the session bus could not be reached: no session bus (DBUS_SESSION_BUS_ADDRESS is unset): the portal needs the graphical session, not a bare SSH login; live stream unavailable: the [fast-capture] extra (PyGObject + GStreamer) is not installed: pip install -e '.[fast-capture]' (ModuleNotFoundError)
+WARN portal: Wayland screenshot portal unavailable: the session bus could not be reached: no session bus (DBUS_SESSION_BUS_ADDRESS is unset): the portal needs the graphical session, not a bare SSH login; live stream unavailable: the [fast-capture] extra (PyGObject + GStreamer) is not installed: pip install -e '.[fast-capture]' (ModuleNotFoundError) — Wayland capture uses this portal; on a session without it use the X11 backend or the fake backend
 SKIP windows: x11: no X11 display (DISPLAY is unset): headless session
 SKIP probe: not acknowledged: one real frame is only read on request — run --capture-probe --probe-window <substring>
 PASS coach: Ask now button; hotkey: none configured (Ask now button only); stop hotkey: none configured (Stop control only); continuous: on (coaching loop), waits for an attached window (4s, no ask cap, change threshold 0.02, min gap 45s, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s, profile singleplayer)
+WARN ocr: needs setup: the [ocr] extra (pytesseract) is not installed; install it with pip install -e ".[ocr]"; the model still reports what it reads on screen
 PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24; panel theme follows the app; toast theme follows the app; overlay: frameless click-through window
 PASS prompt: shipped default (<version>)
 WARN search: needs setup: only keyless engines are configured, and they answer a bot challenge instead of results: set search.searxng_url or a keyed provider; asks continue without search
 PASS memory: backend sqlite at .../memory.db, 0 entries, 0.0 KB, top 5 at >= 0.20, local hashing (256 dimensions); collections global, game; autocapture on; ttl 30 d
 PASS learning: nothing learned yet for default; a correction is stored in .../learning.db; carry at most 12 per request
 SKIP mcp: disabled: MCP is opt-in
-doctor: 11 PASS, 4 WARN, 0 FAIL, 4 SKIP
+doctor: 11 PASS, 5 WARN, 0 FAIL, 4 SKIP
 ```
 
 Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzabile,
@@ -217,11 +219,11 @@ checkout pulito restano verdi mentre dicono comunque la verità.
 
 | Area | Oggi | Poi |
 | --- | --- | --- |
-| Finestra e pagine | la pagina Chiedi, le pagine di impostazioni, Chiedi ora, gli interruttori, l'anteprima | — |
-| Primo avvio | procedura guidata con l'informativa fair play e il modello locale predefinito | — |
+| Finestra e pagine | la pagina Chiedi con l'anteprima agganciata, lo stato del coach e il suo pulsante di pausa, la riga per insegnare; 15 schermate di impostazioni; Cronologia, Appreso, registro | — |
+| Primo avvio | procedura guidata in sette passi con l'informativa fair play, il modello locale predefinito, la cadenza e l'informativa sugli strumenti integrati | — |
 | Temi | `coachhud-dark` e `high-contrast`, editor dei token con anteprima | — |
 | Prompt | modificabile per profilo o globale, anteprima, diff, ripristino | — |
-| Provider | 44 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring, endpoint modificabili | — |
+| Provider | 45 voci di catalogo, quattro famiglie di richiesta, chiavi nel keyring, endpoint modificabili | — |
 | Cattura, consegna, trigger | backend reale e sintetico, cinque canali, protezioni | — |
 | Ricerca e memoria | attive per default, ognuna con la sua scheda e test offline; MCP resta spento finché non lo configuri | — |
 | Packaging | archivi onedir per Windows e Linux, verificati con `--self-test` | installer firmati |
