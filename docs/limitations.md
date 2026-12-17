@@ -100,12 +100,12 @@ process.
 - **The interface ships in seven languages — eight catalogues — and the whole Tier 1 set is
   complete**: `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, plus `es-419`, which is
   the same Castilian catalogue with the Latin American wording layered on top. The Tier 2 CJK/Thai batch
-  (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the Tier 3 pair (`pl-PL`, `tr-TR`) do not ship
-  yet: `--i18n-status` lists them as pending on every run and the release notes repeat the
-  exact coverage. Translations are human-written and reviewed for completeness and
-  placeholders, not by a native speaker of every locale — wording fixes are welcome as
-  issues. Answer language can be set independently, and does not need a translated
-  interface.
+  (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the Tier 3 pair (`pl-PL`, `tr-TR`) stay pending by
+  decision: `--i18n-status` lists them as pending on every run and the release notes repeat the
+  exact coverage. They are not machine-filled — a locale ships only with a human-written
+  catalog reviewed for completeness and placeholders, and a native-speaker wording pass is
+  still welcome as issues. Answer language can be set independently, and does not need a
+  translated interface.
 - **A small local model answers a Tier 2 or Tier 3 language less reliably than a cloud model.**
   The bundled `llama-server` engine runs a 9B model on your own hardware; for Japanese, Korean,
   Thai, Chinese, Polish and Turkish its advice is usable but drifts more than a large hosted

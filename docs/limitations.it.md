@@ -109,12 +109,12 @@ mai il processo di un gioco.
 - L'**interfaccia esce in sette lingue — otto cataloghi — e tutto il Tier 1 è completo**:
   `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, più `es-419`, che è lo stesso
   catalogo castigliano con sopra la dizione latinoamericana. Il blocco Tier 2 CJK/Thai (`ja-JP`,
-  `ko-KR`, `th-TH`, `zh-CN`) e la coppia Tier 3 (`pl-PL`, `tr-TR`) non escono ancora:
-  `--i18n-status` li elenca come pending a ogni esecuzione e le note di rilascio ripetono
-  la copertura esatta. Le traduzioni sono scritte e controllate a mano per completezza e
-  segnaposto, non da un madrelingua di ogni locale: le correzioni di formulazione sono
-  benvenute come issue. La lingua delle risposte si imposta separatamente e non richiede
-  un'interfaccia tradotta.
+  `ko-KR`, `th-TH`, `zh-CN`) e la coppia Tier 3 (`pl-PL`, `tr-TR`) restano pending per
+  decisione: `--i18n-status` li elenca come pending a ogni esecuzione e le note di rilascio
+  ripetono la copertura esatta. Non vengono riempiti a macchina: una lingua esce solo con un
+  catalogo scritto a mano e controllato per completezza e segnaposto, e un passaggio di
+  formulazione da madrelingua resta comunque benvenuto come issue. La lingua delle risposte
+  si imposta separatamente e non richiede un'interfaccia tradotta.
 - **Un modello locale piccolo risponde in una lingua Tier 2 o Tier 3 in modo meno affidabile
   di un modello cloud.** Il motore `llama-server` incluso esegue un modello da 9B sul tuo
   hardware; per giapponese, coreano, thai, cinese, polacco e turco i consigli sono utilizzabili
