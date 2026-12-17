@@ -43,11 +43,14 @@ and `SKIP` means it contacted nothing.
 - **Memory stores text only**, never images and never raw frames. Content is deduplicated by hash
   and passes through redaction before it is inserted.
 - **Logs are redacted at runtime** before a line is written: API-key patterns, e-mail addresses,
-  private IPs, internal hostnames and absolute user paths are removed.
+  private IPs, internal hostnames and absolute user paths are removed. The answer history gets the
+  same pass, because an answer quotes what the screen showed and a HUD, a chat line or a web
+  snippet can carry one of those values.
 
 ## Redaction
 
-The same redaction runs before memory writes and log writes: provider key patterns (including a
+The same redaction runs before memory writes, log writes and every answer appended to the history:
+provider key patterns (including a
 HuggingFace `HF_TOKEN`, which the model downloader reads from the environment), e-mail addresses,
 private IPv4/IPv6 ranges, internal hostnames, absolute home paths (including `/root`) and the value
 of any assignment whose name says it is a secret (`api_key=…`, `"auth_token": "…"`). Redaction is a
@@ -64,7 +67,8 @@ prompt text only when it is recalled into a request, and only to the provider yo
 ## Sharing and backups
 
 Configuration, memory exports and history exports are plain files. They can contain questions,
-answers and remembered text, so treat them like a save file: share only what you mean to share.
+answers and remembered text — redacted, but still your words and your games — so treat them like a
+save file: share only what you mean to share.
 An exported config never includes a key stored in the keyring; a plaintext key, if you opted in,
 is in the file and is your responsibility.
 

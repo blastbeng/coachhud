@@ -139,7 +139,10 @@ nothing to play.
 
 Every answer is appended to `history.jsonl` in the per-user data directory as
 `{time, profile, game, mode, provider, model, question, answer}` — text only, never a
-screenshot, never a frame path. `mode` is `ask` when you typed the question and `coach` when
+screenshot, never a frame path, and redacted on the way in the same way the request log is: a key,
+an e-mail, a private address or a user path that an answer quoted from the screen is stored masked,
+so the file you export and attach to an issue holds the advice and not the secret. `mode` is `ask`
+when you typed the question and `coach` when
 the loop pushed the advice, so the record says who started it. The file keeps the newest `history_max_entries` records, is trimmed
 atomically and survives a corrupt line.
 

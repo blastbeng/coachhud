@@ -45,11 +45,14 @@ segnala crash. `--doctor --live` contatta un provider o un backend solo quando g
 - La **memoria conserva solo testo**, mai immagini e mai frame grezzi. Il contenuto è deduplicato
   per hash e passa dalla redazione prima dell'inserimento.
 - I **log sono redatti a runtime** prima che una riga sia scritta: pattern di chiavi API, indirizzi
-  e-mail, IP privati, hostname interni e percorsi utente assoluti vengono rimossi.
+  e-mail, IP privati, hostname interni e percorsi utente assoluti vengono rimossi. La stessa
+  redazione gira sulla cronologia delle risposte, perché una risposta cita ciò che lo schermo
+  mostrava e un HUD, una chat o un risultato web possono contenere uno di quei valori.
 
 ## Redazione
 
-La stessa redazione gira prima delle scritture in memoria e nei log: pattern di chiavi dei
+La stessa redazione gira prima delle scritture in memoria, nei log e su ogni risposta aggiunta alla
+cronologia: pattern di chiavi dei
 provider (compreso `HF_TOKEN` di HuggingFace, che il downloader dei modelli legge dall'ambiente),
 indirizzi e-mail, intervalli IPv4/IPv6 privati, hostname interni, percorsi home assoluti (compreso
 `/root`) e il valore di ogni assegnazione il cui nome dice che è un segreto (`api_key=…`,
@@ -68,8 +71,8 @@ richiesta, e solo verso il provider che hai selezionato.
 ## Condivisione e backup
 
 Configurazione, esportazioni di memoria e cronologia sono file di testo. Possono contenere domande,
-risposte e testo memorizzato, quindi trattali come un salvataggio: condividi solo ciò che intendi
-condividere. Una configurazione esportata non include mai una chiave conservata nel keyring; una
+risposte e testo memorizzato — redatti, ma pur sempre le tue parole e i tuoi giochi — quindi
+trattali come un salvataggio: condividi solo ciò che intendi condividere. Una configurazione esportata non include mai una chiave conservata nel keyring; una
 chiave in chiaro, se l'hai scelta, è nel file ed è tua responsabilità.
 
 ## Terze parti

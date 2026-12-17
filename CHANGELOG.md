@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The answer history is redacted before it reaches the disk.** The request log, the MCP
+  call log, the memory notes and the learned facts all passed through the runtime redaction;
+  the history did not, so an answer that quoted a key, an e-mail address, a private address or
+  a user path from the screen wrote it in the clear into `history.jsonl` — the one file the app
+  invites the player to export and attach to an issue. `HistoryStore.append` now runs the same
+  pass, `tests/test_delivery.py` covers both halves (a quoted secret is masked, ordinary advice
+  is stored word for word), and `tests/test_security.py` guards the clause mechanically: every
+  durable text sink must import and call the redaction module. The privacy and delivery pages
+  (EN and IT) say so.
 - **The model-update UI test no longer races the worker it drives.** It waited for the fake model
   manager to record the upgrade — which happens on the worker thread — and then asserted on the
   note and the button the UI thread writes afterwards, so on a slow runner the sentence was still

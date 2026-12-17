@@ -286,6 +286,48 @@ def test_history_stores_text_only(tmp_path: Path) -> None:
     assert record["mode"] == MODE_ASK
 
 
+def test_history_redacts_a_secret_the_answer_quoted(tmp_path: Path) -> None:
+    """The history is exportable, so it keeps the advice and not a secret it echoed.
+
+    An answer can repeat text the model read off the screen or out of a web result, and
+    that text is untrusted: it may carry a key, an e-mail, an internal host, a private
+    address or a user home. The runtime redaction the request log applies runs here too,
+    before the record touches the disk.
+    """
+    store = HistoryStore(tmp_path / "history.jsonl")
+    quoted = (
+        "Copy sk-abcdefghijklmnopqrst and mail it to player@example.com. "
+        "The lobby host is media.lan at 192.168.1.29 and the save sits under "
+        "/home/player/saves."
+    )
+    record = store.append(Answer(text=quoted, question="what now?", game="Fake Game"), quoted)
+    stored = store.entries()[0]["answer"]
+
+    for secret in (
+        "sk-abcdefghijklmnopqrst",
+        "player@example.com",
+        "media.lan",
+        "192.168.1.29",
+        "/home/player",
+    ):
+        assert secret not in stored, f"{secret} survived into the history file"
+    assert "<redacted>" in stored and "<email>" in stored
+    assert "<internal-host>" in stored and "<private-ip>" in stored
+    # The advice itself is still readable as a sentence, and the returned record is what
+    # the file holds, so a caller cannot mistake the two.
+    assert stored.startswith("Copy <redacted> and mail it to <email>.")
+    assert record["answer"] == stored
+
+
+def test_history_keeps_ordinary_advice_word_for_word(tmp_path: Path) -> None:
+    """Redaction is a secret filter, not a rewrite: plain advice is stored as delivered."""
+    store = HistoryStore(tmp_path / "history.jsonl")
+    advice = "Turn left at the arch, then take the stairs: the marker is behind the fountain."
+
+    assert store.append(Answer(text=advice, question="where next?"))["answer"] == advice
+    assert store.entries()[0]["answer"] == advice
+
+
 def test_history_survives_a_corrupt_line(tmp_path: Path) -> None:
     path = tmp_path / "history.jsonl"
     path.write_text('{"answer": "kept"}\nnot json\n', encoding="utf-8")

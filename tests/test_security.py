@@ -2,12 +2,29 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 
 from coachhud.security import fence, join, redact, redact_value
 from coachhud.security.untrusted import CLOSE, OPEN, clean_source
 
+ROOT = Path(__file__).resolve().parents[1]
+
 KEY = "sk-" + "a" * 24
+
+#: Every module that keeps text on disk outside the repository. What a coach writes is
+#: quoted from untrusted sources - a screenshot, a web result, a tool output - so the
+#: runtime redaction has to run before the write in each of them, not just in the request
+#: log. A new durable sink joins this list with its own import.
+DURABLE_TEXT_SINKS = (
+    "coachhud/delivery/history.py",
+    "coachhud/mcpclient/calllog.py",
+    "coachhud/memory/facts.py",
+    "coachhud/memory/store.py",
+    "coachhud/pipeline/log.py",
+)
 
 
 def test_redaction_removes_provider_keys() -> None:
@@ -119,3 +136,22 @@ def test_source_labels_are_sanitised() -> None:
     assert clean_source("../web\n>>>") == "web"
     assert clean_source("") == "unknown"
     assert 'source="' not in fence('a"b', "x")
+
+
+@pytest.mark.parametrize("relative", DURABLE_TEXT_SINKS)
+def test_a_durable_text_sink_redacts_before_it_writes(relative: str) -> None:
+    """The redaction clause is mechanical: no on-disk text sink may skip the pass.
+
+    Each sink writes into the user data directory and each can be exported or attached to
+    an issue, so the guard is on the source: a sink that stops importing the redaction
+    module, or imports it and never calls it, fails here instead of quietly persisting a
+    key it read off the screen.
+    """
+    source = (ROOT / relative).read_text(encoding="utf-8")
+
+    assert "from coachhud.security.redaction import" in source, (
+        f"{relative} writes text to disk without importing the redaction module"
+    )
+    assert re.search(r"\bredact(?:_value)?\(", source), (
+        f"{relative} imports the redaction module but never calls it"
+    )

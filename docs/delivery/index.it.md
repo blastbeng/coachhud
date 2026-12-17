@@ -140,7 +140,10 @@ senza nulla da riprodurre.
 
 Ogni risposta viene aggiunta a `history.jsonl` nella directory dati dell'utente come
 `{time, profile, game, mode, provider, model, question, answer}`: solo testo, mai uno screenshot,
-mai un percorso di un frame. `mode` è `ask` quando hai scritto tu la domanda e `coach` quando il
+mai un percorso di un frame, e redatto all'ingresso come il log dei request — una chiave, un
+indirizzo e-mail, un IP privato o un percorso utente che la risposta citava dallo schermo viene
+salvato mascherato, così il file che esporti e alleghi a una issue contiene il consiglio e non il
+segreto. `mode` è `ask` quando hai scritto tu la domanda e `coach` quando il
 loop ha spinto il consiglio, così il record dice chi l'ha avviata. Il file tiene le `history_max_entries` voci più recenti, viene ridotto in
 modo atomico e sopravvive a una riga corrotta.
 

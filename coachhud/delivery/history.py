@@ -3,6 +3,12 @@
 The history is text only: no screenshot, no frame, no image path. It lives in the
 per-user data directory, keeps the newest ``history_max_entries`` records and is
 trimmed atomically, so an interrupted write never loses the file.
+
+An answer quotes what the model saw, and what it saw is untrusted text: a HUD, a chat
+line or a web snippet can carry a key, a private address, an e-mail or a user path. The
+record therefore goes through the same runtime redaction as the request log before it
+touches the disk, so the file a player exports and attaches to an issue holds the advice,
+not whatever secret crossed the screen.
 """
 
 from __future__ import annotations
@@ -15,6 +21,7 @@ from typing import Any
 
 from coachhud.config.paths import data_dir
 from coachhud.delivery.base import Answer
+from coachhud.security.redaction import redact_value
 
 HISTORY_FILE = "history.jsonl"
 
@@ -33,10 +40,11 @@ class HistoryStore:
 
     # ------------------------------------------------------------------ writes
     def append(self, answer: Answer, text: str | None = None) -> dict[str, str]:
-        """Append one answer and trim the file to its cap."""
+        """Append one redacted answer and trim the file to its cap."""
         record = answer.to_dict()
         if text is not None:
             record["answer"] = text
+        record = redact_value(record)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
