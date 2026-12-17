@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The daily-window documentation screenshot shows the shipped window.** `app-window.png` was
+  older than the coaching bar, the pause control and the teach-the-coach row. It is now rendered
+  by `scripts/visual-check.py --screenshots` from the real main window over a synthetic sample
+  frame, with the captions in the README and the index pages (EN and IT) describing a rendered
+  sample instead of a live session, and `tests/test_visual_screenshots.py` covering the image.
+
 ## [1.39.3] - 2026-12-17
 
 ### Fixed

@@ -28,11 +28,17 @@ def test_every_rendered_screenshot_names_a_settings_section() -> None:
     assert not unknown, f"the settings dialog has no such section: {unknown}"
 
 
+def test_the_app_window_screenshot_is_not_a_settings_section() -> None:
+    """The daily window belongs to the renderer's other path, not to the settings map."""
+    assert gate.APP_WINDOW_SCREENSHOT not in gate.DOC_SCREENSHOTS
+
+
 def test_every_rendered_screenshot_is_shipped_and_linked() -> None:
     """An image the renderer writes but no page shows is a stale page with extra bytes."""
     pages = [ROOT / "README.md", *(ROOT / "docs").rglob("*.md")]
     texts = {page: page.read_text(encoding="utf-8") for page in pages if page.is_file()}
-    for name in gate.DOC_SCREENSHOTS:
+    rendered = (*gate.DOC_SCREENSHOTS, gate.APP_WINDOW_SCREENSHOT)
+    for name in rendered:
         image = SCREENSHOTS / f"{name}.png"
         assert image.is_file(), f"{image.relative_to(ROOT)} is not shipped"
         linked = [page for page, text in texts.items() if image.name in text]

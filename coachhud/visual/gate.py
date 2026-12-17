@@ -478,17 +478,111 @@ DOC_SCREENSHOTS: dict[str, str] = {
     "settings-theme": "theme",
 }
 
+#: The daily screen's documentation image. It is not a settings section, so it lives outside
+#: :data:`DOC_SCREENSHOTS`: it is the real main window in the state a player sees right after
+#: attaching a window, over a frame drawn from primitives (no real session is photographed).
+APP_WINDOW_SCREENSHOT = "app-window"
+
+
+def _sample_frame():
+    """Return the synthetic frame the app-window screenshot shows in its preview.
+
+    Drawn from primitives on purpose: a reproducible file is the only honest way to ship an
+    image of the daily window offline, and no gameplay footage belongs in the repository.
+    """
+    from PIL import Image, ImageDraw
+
+    from coachhud.capture import Frame
+
+    image = Image.new("RGB", (480, 270), (24, 34, 58))
+    draw = ImageDraw.Draw(image)
+    for y in range(270):
+        level = y / 269
+        draw.line(
+            [(0, y), (480, y)],
+            fill=(int(24 + 20 * level), int(34 + 30 * level), int(58 + 20 * level)),
+        )
+    # A hint of horizon, a road and a glow where a quest marker would be: enough to make the
+    # preview legible as a source frame without claiming to be any particular game.
+    draw.polygon(
+        [(0, 200), (90, 140), (190, 190), (300, 120), (480, 190), (480, 270), (0, 270)],
+        fill=(20, 28, 40),
+    )
+    draw.rectangle([0, 215, 480, 270], fill=(18, 24, 32))
+    draw.polygon([(200, 270), (240, 215), (280, 215), (330, 270)], fill=(70, 60, 45))
+    draw.polygon([(395, 95), (417, 125), (395, 155), (373, 125)], fill=(255, 196, 64))
+    draw.rectangle([238, 178, 254, 215], fill=(70, 130, 200))
+    draw.ellipse([240, 165, 252, 179], fill=(230, 200, 170))
+    draw.rectangle([16, 16, 168, 32], fill=(60, 20, 20))
+    draw.rectangle([16, 16, 118, 32], fill=(196, 60, 60))
+    draw.rectangle([16, 38, 128, 48], fill=(30, 55, 30))
+    draw.rectangle([16, 38, 92, 48], fill=(90, 190, 120))
+    return Frame(image=image, source="sample")
+
+
+def _render_app_window(folder: Path) -> Path:
+    """Render the daily window with a sample attach, an advisory and the coaching bar."""
+    import tempfile
+
+    from coachhud.capture import Target
+    from coachhud.capture.identity import store_target
+    from coachhud.ui.main_window import MainWindow
+
+    config = _config()
+    config.set("provider.id", "openai")
+    config.set("app.language", "en")
+    target = Target(
+        handle="fake:4242",
+        title="Sample Game",
+        process="SampleGame.exe",
+        window_class="SampleGame",
+        width=1920,
+        height=1080,
+    )
+    frame = _sample_frame()
+    store_target(config, target)
+    clock = [1000.0]
+    root = Path(tempfile.mkdtemp(prefix="coachhud-screenshot-"))
+    _KEEP.append(root)
+    window = MainWindow(
+        config,
+        window_state=lambda: target,
+        frame_provider=lambda _target: frame,
+        coach_probe=lambda: frame,
+        trigger_threaded=False,
+        trigger_clock=lambda: clock[0],
+        path=root / "config.toml",
+    )
+    window.resize(1500, 900)
+    window.refresh_state()
+    # A few fixed beats of the policy online make the indicator say "watching" instead of
+    # "armed", which is the state the screenshots are meant to show.
+    policy = window.trigger.continuous.policy if window.trigger is not None else None
+    if policy is not None:
+        for step in range(4):
+            clock[0] = 1000.0 + step * 4
+            policy.observe(frame.image, now=clock[0])
+    window.refresh_triggers()
+    window.answer.setPlainText(SAMPLE_ANSWER)
+    image = _grab(window)
+    path = folder / f"{APP_WINDOW_SCREENSHOT}.png"
+    image.save(str(path))
+    print(f"screenshots: {APP_WINDOW_SCREENSHOT} saved to {path}")
+    window.deleteLater()
+    return path
+
 
 def render_screenshots(folder: Path) -> list[Path]:
     """Render the documentation screenshots into ``folder`` and return what was written.
 
     The brief requires curated images in ``docs/assets/screenshots/`` and forbids a second
     rendering module, so re-shooting them is a flag of this renderer rather than a script of
-    its own: the images come from the real settings dialog with the shipped default
-    configuration, which is the only way a page can show the palette the app really ships.
+    its own: the images come from the real settings dialog and the real main window with the
+    shipped default configuration, which is the only way a page can show a layout, a palette
+    or a control the app really ships.
 
-    The main window and the overlay stay photographs of a real session — the panel over a
-    game cannot be staged — so only the settings pages are produced here.
+    The overlay stays a photograph of a real session — the panel over a game cannot be
+    staged — so it is not produced here.
     """
     from coachhud.ui.main_window import create_window
 
@@ -515,6 +609,7 @@ def render_screenshots(folder: Path) -> list[Path]:
         written.append(path)
     dialog.deleteLater()
     window.deleteLater()
+    written.append(_render_app_window(folder))
     return written
 
 

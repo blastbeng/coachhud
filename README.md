@@ -22,13 +22,14 @@ on what it already told you in the session, so it moves with the screen instead 
 itself. A question box is there when you want to ask something specific. It is game-agnostic and
 provider-agnostic: any window, any supported model, your own prompt.
 
-![The CoachHUD Ask page over a live Path of Exile 2 session: attached window with live preview, the question box, Ask now and quest advice from the bundled model](docs/assets/screenshots/app-window.png)
+![The CoachHUD daily window: an attached window with live preview, the coach bar with its pause control, a sample advisory, the teach-the-coach row, the Ask box and the correction row](docs/assets/screenshots/app-window.png)
 
-*The Ask page on a real session: the attached window with its live preview and state, one question
-box, one **Ask now** button, the three switches that apply to the next ask, the answer the bundled
-llama.cpp model gave for the quest tracker on screen, and the model that answered. The badge reads
-search `needs setup` because no SearXNG instance or keyed provider is configured — the answer was
-produced without it, which is the point of reporting the state instead of failing.*
+*The daily screen, rendered by `visual-check.py --screenshots` over a sample window and frame: the
+attached window with its live preview and state, the coach bar with its state and one pause/resume
+control, a sample advisory, the teach-the-coach row, the Ask box with the switches that apply to the
+next ask, and the correction row. Search reads `needs setup` because no SearXNG instance or keyed
+provider is configured — the answer was produced without it, which is the point of reporting the
+state instead of failing.*
 
 ![The CoachHUD answer panel and a toast over Path of Exile 2](docs/assets/screenshots/overlay-panel.png)
 

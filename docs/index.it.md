@@ -10,13 +10,14 @@ togliere il focus al gioco. I consigli si costruiscono su quelli già dati nella
 casella per le domande c'è quando vuoi chiedere qualcosa di preciso. È generica rispetto al gioco e
 al provider: qualsiasi finestra, qualsiasi modello supportato, il tuo prompt.
 
-![La pagina Chiedi di CoachHUD su una sessione reale di Path of Exile 2: finestra agganciata con anteprima dal vivo, la casella della domanda, Chiedi ora e i consigli sulle quest del modello incluso](assets/screenshots/app-window.png)
+![La finestra quotidiana di CoachHUD: finestra agganciata con anteprima dal vivo, la barra del coach con il comando di pausa, un consiglio di esempio, la riga per insegnare al coach, la casella Chiedi e la riga di correzione](assets/screenshots/app-window.png)
 
-*La pagina Chiedi su una sessione reale: la finestra agganciata con anteprima dal vivo e stato, una
-casella per la domanda, un pulsante **Chiedi ora**, i tre interruttori validi per la prossima
-richiesta, la risposta che il modello llama.cpp incluso ha dato per il quest tracker sullo schermo e
-il modello che ha risposto. La ricerca dice `needs setup` perché non c'è né un'istanza SearXNG né un
-provider con chiave; la risposta è stata prodotta senza quella funzione.*
+*La schermata quotidiana, resa da `visual-check.py --screenshots` sopra una finestra e un fotogramma
+di esempio: la finestra agganciata con anteprima dal vivo e stato, la barra del coach con stato e un
+solo comando pausa/riprendi, un consiglio di esempio, la riga per insegnare al coach, la casella
+Chiedi con i tre interruttori e la riga di correzione. La ricerca dice `needs setup` perché non c'è
+né un'istanza SearXNG né un provider con chiave; la risposta è stata prodotta senza quella
+funzione.*
 
 ![La pagina Modello: l'elenco del catalogo a sinistra, la scheda di connessione con endpoint, modello e Prova connessione a destra](assets/screenshots/settings-model.png)
 

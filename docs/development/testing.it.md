@@ -35,10 +35,12 @@ coachhud --visual-check --visual-locale de-DE              # una sola lingua
 `--screenshots DIR` è l'altra metà della stessa idea: le immagini curate sotto
 `docs/assets/screenshots/` escono da questo renderer, mai da un secondo script e mai da un
 mockup. Rende le pagine delle impostazioni — la scheda del provider e il selettore del tema con
-l'editor dei token — con la configurazione predefinita spedita, così una pagina non può mostrare
-una tavolozza o un'impaginazione che l'app non spedisce più. La finestra principale e l'overlay
-restano fotografie di una sessione vera: il pannello sopra un gioco in esecuzione non si può
-mettere in scena.
+l'editor dei token — e la finestra quotidiana con una finestra agganciata di esempio, un consiglio
+e la barra del coach, con la configurazione predefinita spedita, così una pagina non può mostrare
+una tavolozza, un'impaginazione o un comando che l'app non spedisce più. La finestra quotidiana è
+disegnata sopra un fotogramma sintetico, mai sopra una sessione vera; l'overlay resta una
+fotografia di una sessione vera, perché il pannello sopra un gioco in esecuzione non si può mettere
+in scena.
 
 `--update-baseline` resta un'azione da checkout: un build impacchettato non riscrive mai le
 immagini di riferimento, le rende e le controlla soltanto. Fuori da un checkout il renderer
