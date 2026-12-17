@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The configuration docs say how `config.local.toml` is actually used.** They told the reader
+  to put test credentials there without saying the app never reads it implicitly, so a reader
+  following them saw nothing happen. The configuration pages (EN and IT) now separate the user
+  config from the repo-local, gitignored development overlay and state the explicit
+  `--config config.local.toml` / `COACHHUD_CONFIG` form.
+
 ## [1.39.4] - 2026-12-17
 
 ### Fixed

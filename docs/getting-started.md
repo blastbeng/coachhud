@@ -197,10 +197,11 @@ base_url = "http://<litellm-host>:4000/v1"
 api_key_env = "COACH_API_KEY"
 ```
 
-Keep the real host and key out of the repository: put them in `config.local.toml`
-(gitignored), in the environment, or in the OS keyring. Keys are resolved in that
-order — keyring first, environment second, a plaintext key in the config only if
-you explicitly choose `provider.api_key_storage = "plaintext"`.
+Keep the real host and key out of the repository: put them in a repo-local
+`config.local.toml` (gitignored) and pass it with `--config config.local.toml`, or in the
+environment, or in the OS keyring. Keys are resolved in that order — keyring first,
+environment second, a plaintext key in the config only if you explicitly choose
+`provider.api_key_storage = "plaintext"`.
 
 Then ask the machine to prove it:
 

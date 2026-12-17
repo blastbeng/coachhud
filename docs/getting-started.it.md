@@ -198,11 +198,11 @@ base_url = "http://<litellm-host>:4000/v1"
 api_key_env = "COACH_API_KEY"
 ```
 
-Tieni host e chiave reali fuori dal repository: mettili in `config.local.toml`
-(ignorato da git), nell'ambiente o nel keyring di sistema. Le chiavi vengono
-risolte in quest'ordine: keyring, ambiente, e infine una chiave in chiaro nella
-configurazione solo se scegli esplicitamente
-`provider.api_key_storage = "plaintext"`.
+Tieni host e chiave reali fuori dal repository: mettili in un `config.local.toml` locale
+al repository (ignorato da git) e passalo con `--config config.local.toml`, oppure
+nell'ambiente, oppure nel keyring di sistema. Le chiavi vengono risolte in quest'ordine:
+keyring, ambiente, e infine una chiave in chiaro nella configurazione solo se scegli
+esplicitamente `provider.api_key_storage = "plaintext"`.
 
 Poi chiedi alla macchina di dimostrarlo:
 

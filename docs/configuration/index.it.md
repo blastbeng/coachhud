@@ -15,6 +15,12 @@ Precedenza, dalla più alta: `--config PATH`, poi `COACHHUD_CONFIG`, poi la
 cartella della piattaforma. Un file assente non è un errore — stai semplicemente
 usando i default, e `--doctor` lo dice con un `WARN`.
 
+Due file diversi, da non confondere: la configurazione utente qui sopra è ciò che l'app
+legge a ogni avvio, mentre un `config.local.toml` locale al repository (ignorato da git) è
+un overlay di sviluppo solo per questa macchina. Indicalo esplicitamente con
+`--config config.local.toml` (o `COACHHUD_CONFIG=config.local.toml`): non viene mai letto
+in modo implicito e non è mai la fonte di verità per un utente.
+
 ## Ispezionare e modificare senza editor
 
 ```sh
@@ -132,8 +138,9 @@ L'ordine di ricerca è:
 3. un valore in chiaro nella configurazione locale, solo se scegli esplicitamente
    `api_key_storage = "plaintext"` — l'app avverte del rischio.
 
-Credenziali ed endpoint di test vanno in `config.local.toml` (ignorato da git) o
-nell'ambiente, mai nel repository.
+Credenziali ed endpoint di test vanno nel `config.local.toml` locale al repository
+(ignorato da git, da passare con `--config config.local.toml`) o nell'ambiente, mai nel
+repository.
 
 ## Ricarica a caldo e validazione
 

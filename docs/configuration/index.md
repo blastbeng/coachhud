@@ -15,6 +15,12 @@ Precedence, highest first: `--config PATH`, then `COACHHUD_CONFIG`, then the
 platform directory. A missing file is not an error — you are simply running on the
 defaults, and `--doctor` reports that as a `WARN`.
 
+Two different files, never confused: the user config above is what the app reads on
+every run, and a repo-local `config.local.toml` (gitignored) is a development overlay
+for this machine only. Point at it explicitly with `--config config.local.toml` (or
+`COACHHUD_CONFIG=config.local.toml`): it is never read implicitly and is never the
+source of truth for a user.
+
 ## Inspect and change without an editor
 
 ```sh
@@ -128,8 +134,8 @@ API keys do not belong in this file by default. The lookup order is:
 3. a plaintext value in the local configuration, only if you explicitly choose
    `api_key_storage = "plaintext"` — the app warns you about it.
 
-Test credentials and endpoints belong in `config.local.toml` (gitignored) or in the
-environment, never in the repository.
+Test credentials and endpoints belong in the repo-local, gitignored `config.local.toml`
+(passed with `--config config.local.toml`) or in the environment, never in the repository.
 
 ## Hot reload and validation
 
