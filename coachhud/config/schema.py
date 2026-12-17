@@ -1227,6 +1227,28 @@ SECTIONS: tuple[Section, ...] = (
     ),
 )
 
+#: Coaching keys that stay global: the hotkeys are accelerators for the window, ``enabled``
+#: is the one switch the player owns, the pause list is already keyed by profile, and what
+#: the sitting persists and learns is a property of the coach itself, not of a game.
+COACH_GLOBAL_ONLY: tuple[str, ...] = (
+    "ask_hotkey",
+    "stop_hotkey",
+    "enabled",
+    "paused_profiles",
+    "session_persist",
+    "learning",
+)
+
+#: The coaching keys a profile may override: cadence, threshold, caps and the stuck window.
+#: An absent key inherits the global ``[coach]`` value; the profile table is a sparse layer.
+COACH_OVERRIDE_FIELDS: tuple[Field, ...] = tuple(
+    field
+    for section in SECTIONS
+    if section.name == "coach"
+    for field in section.fields
+    if field.name not in COACH_GLOBAL_ONLY
+)
+
 PROFILE_FIELDS: tuple[Field, ...] = (
     Field("game", "str", "", "Human name of the game this profile is for."),
     Field(
@@ -1261,6 +1283,14 @@ PROFILE_FIELDS: tuple[Field, ...] = (
         "inherit",
         "Web search for this profile: follow the global switch, force it on, or force it off.",
         choices=PROFILE_SEARCH_MODES,
+    ),
+    Field(
+        "coach",
+        "table",
+        {},
+        "Coaching cadence and cap overrides for this profile; an unset key inherits the "
+        "global [coach] value.",
+        fields=COACH_OVERRIDE_FIELDS,
     ),
 )
 
@@ -1348,6 +1378,7 @@ def all_paths() -> list[str]:
 
 __all__ = [
     "CHANNELS",
+    "COACH_OVERRIDE_FIELDS",
     "PROFILE_CONTEXTS",
     "PROFILE_FIELDS",
     "PROFILE_SEARCH_MODES",

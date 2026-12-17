@@ -2635,6 +2635,22 @@
         <translation>Choisissez la fenêtre à attacher</translation>
     </message>
     <message>
+        <source>profiles.coach.hint</source>
+        <translation>Cochez une ligne pour la remplacer dans ce profil ; les lignes non cochées héritent de la valeur globale.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.inherits</source>
+        <translation>Hérite de la valeur globale : {value}</translation>
+    </message>
+    <message>
+        <source>profiles.coach.overridden</source>
+        <translation>Valeur propre à ce profil.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.title</source>
+        <translation>Cadence de coaching pour ce profil</translation>
+    </message>
+    <message>
         <source>profiles.column_context</source>
         <translation>Contexte</translation>
     </message>

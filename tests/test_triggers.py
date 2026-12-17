@@ -839,3 +839,50 @@ def test_without_a_graphical_session_the_fallback_backend_says_what_to_do(monkey
     backend = create_hotkey_backend()
     assert backend.available() is False
     assert "Ask now is the trigger" in backend.describe()
+
+
+def test_a_profile_cadence_override_reaches_the_status_and_the_doctor_line() -> None:
+    """The two surfaces an operator reads print the active profile's own cadence."""
+    config = Config.defaults()
+    config.set("profiles.arpg.coach.tick_interval_s", 2)
+    config.set("profiles.arpg.coach.max_asks", 9)
+    config.set("profiles.arpg.coach.advice_min_gap_s", 20)
+    config.set("profiles.arpg.coach.change_threshold", 0.1)
+    config.activate_profile("arpg")
+    line = describe_triggers(config)
+    assert "2s, cap 9 advice" in line
+    assert "change threshold 0.1" in line
+    assert "min gap 20s" in line
+    controller = TriggerController(config, lambda question: None, attached=lambda: True)
+    assert controller.status()["interval"].startswith("2s, cap 9 asks")
+    assert "change threshold 0.1" in controller.status()["guards"]
+    assert controller.continuous.interval_s == 2
+    assert controller.continuous.max_asks == 9
+
+
+def test_two_profiles_pace_the_same_loop_differently_on_a_fake_clock() -> None:
+    """Racing every 2 s, a board every 4 s: the profile layer decides the cadence."""
+    config = Config.defaults()
+    config.set("coach.ask_min_interval_s", 0)
+    config.set("profiles.arpg.coach.tick_interval_s", 2)
+
+    def asked_times(profile: str) -> list[float]:
+        config.activate_profile(profile)
+        clock = ManualClock()
+        asked: list[float] = []
+
+        def ask(question: str) -> None:
+            asked.append(clock())
+
+        controller = TriggerController(
+            config, ask, attached=lambda: True, clock=clock, threaded=False
+        )
+        assert controller.continuous.start("focus").accepted
+        for _ in range(5):
+            controller.continuous.tick()
+            controller.coordinator.wait_idle(2.0)
+            clock.advance(1)
+        return asked
+
+    assert asked_times("arpg") == [1000.0, 1002.0, 1004.0]
+    assert asked_times("default") == [1000.0, 1004.0]

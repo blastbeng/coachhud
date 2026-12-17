@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Per-profile coaching cadence and caps.** The `[coach]` pacing keys — tick interval, change
+  threshold, minimum gap, per-minute and per-hour caps, frames per minute, dedupe TTL, warm-up,
+  stuck detection, observation window, ask limits and `stop_on_error` — were global-only, so a
+  racing game (a tick every 2 s) and a turn-based board (one advisory every two minutes) could not
+  be paced differently without editing the shared file on every switch. Each profile now carries a
+  sparse `profiles.<name>.coach` layer: an unset key inherits `[coach]`, `--set` addresses it key by
+  key (`profiles.<name>.coach.tick_interval_s=2`), `--dump-config` prints only what the profile really
+  overrides, and `CoachingPolicy`, the trigger controller, the doctor line and the replay harness
+  read the active profile's layer. The Coaching screen gains a per-row override form showing whether
+  each value is inherited or overridden, switching profiles reloads it before saving, and the
+  global-only keys (`coach.enabled`, hotkeys, pause state, learning, session persistence) are
+  documented as such. Proved by the config, policy, trigger and interaction tests named in
+  `tests/qa/capabilities.yaml` (`coaching.per_profile_cadence`).
+
 ## [1.36.1] - 2026-12-17
 
 ### Fixed

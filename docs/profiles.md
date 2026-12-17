@@ -12,6 +12,7 @@ channels, search, memory) stays shared unless you switch profile and change it.
 | `profiles.<name>.context` | `singleplayer` or `online` | `singleplayer` |
 | `profiles.<name>.prompt_override` | the system prompt for this game | empty, inherits the global layer |
 | `profiles.<name>.prompt_override_version` | the version that saved it | set automatically |
+| `profiles.<name>.coach` | sparse coaching cadence and cap overrides for this game | empty, inherits `[coach]` |
 
 ```toml
 active_profile = "default"
@@ -91,6 +92,32 @@ it differs from the default. See [the prompt page](prompt/index.md).
 
 An override saved by an older version is never overwritten when a new version ships a different
 default: the app reports *default updated* and lets you review the diff.
+
+## Per-profile coaching cadence
+
+Every profile may override the coaching cadence and caps without touching the global `[coach]`
+values. The table is sparse: a key that is absent inherits the global value, and `--dump-config`
+prints only the keys that were really overridden. A puzzle and a shooter can therefore coach at two
+different paces with one shared provider, window and channel setup.
+
+```toml
+[profiles.arpg.coach]
+tick_interval_s = 2
+advice_min_gap_s = 30
+advice_per_minute = 8
+```
+
+The overrideable keys are `tick_interval_s`, `change_threshold`, `advice_min_gap_s`,
+`advice_per_minute`, `advice_per_hour`, `frames_per_minute`, `fingerprint_ttl_s`, `warmup_frames`,
+`stuck_after_s`, `observation_window`, `ask_min_interval_s`, `max_asks` and `stop_on_error`.
+`coach.enabled`, the pause list, the hotkeys, `coach.session_persist` and `coach.learning` stay
+global: they describe the coach itself, not a game.
+
+Set one from the command line with the full key path, or from the Coaching page on the window:
+
+```sh
+coachhud --set profiles.arpg.coach.tick_interval_s=2
+```
 
 ## Notes
 

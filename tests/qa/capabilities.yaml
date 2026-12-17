@@ -1061,6 +1061,20 @@
     - tests/test_coach_policy.py::test_the_minimum_gap_between_two_pieces_of_advice_is_respected
     - tests/test_coach_policy.py::test_the_caps_stop_a_commentator_without_a_pause
 
+- id: coaching.per_profile_cadence
+  name: Each game profile can pace the coach on its own, overriding the global cadence and caps
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_config.py::test_a_profile_overrides_the_coaching_cadence_without_touching_the_global_value
+    - tests/test_config.py::test_clearing_a_profile_override_inherits_the_global_value_again
+    - tests/test_coach_policy.py::test_the_policy_reads_the_active_profiles_overrides_over_the_global_values
+    - tests/test_triggers.py::test_a_profile_cadence_override_reaches_the_status_and_the_doctor_line
+    - tests/test_triggers.py::test_two_profiles_pace_the_same_loop_differently_on_a_fake_clock
+    - tests/test_ui_form.py::test_a_profile_coach_override_is_written_only_when_ticked
+    - tests/test_ui_form.py::test_the_profile_coach_form_shows_an_override_and_inherits_for_the_default
+    - tests/test_ui_main.py::test_switching_profile_reloads_the_profile_coaching_overrides
+
 - id: coaching.dedupe
   name: An advice identical to a recent one is suppressed before any channel sees it
   milestone: M7

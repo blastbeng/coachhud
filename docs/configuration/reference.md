@@ -288,6 +288,20 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | `profiles.<name>.prompt_override_version` | string | `""` | App version that saved the profile override. |
 | `profiles.<name>.prompt_override_default_sha` | string | `""` | Fingerprint of the shipped default when the profile override was saved. |
 | `profiles.<name>.search` | enum (`inherit`, `on`, `off`) | `"inherit"` | Web search for this profile: follow the global switch, force it on, or force it off. |
+| `profiles.<name>.coach` | table | `{}` (empty) | Coaching cadence and cap overrides for this profile; an unset key inherits the global [coach] value. |
+| `profiles.<name>.coach.ask_min_interval_s` | number — min 0, max 120 | `2.0` | Minimum seconds between two asks; extra clicks and key presses are ignored. |
+| `profiles.<name>.coach.tick_interval_s` | integer — min 1, max 600 | `4` | Seconds between two looks at the window. The coach only speaks when the screen changed and the advice is worth it. |
+| `profiles.<name>.coach.max_asks` | integer — min 0, max 1000 | `0` | Stop the coach after this many advisories; 0 means it never stops on its own and only the player (or a typed pause) can end it. |
+| `profiles.<name>.coach.stop_on_error` | boolean | `false` | Stop the coach after a failed ask instead of pausing, backing off and retrying alone. Off by default: an unreachable provider is a typed pause. |
+| `profiles.<name>.coach.change_threshold` | number — min 0, max 1 | `0.02` | Share of the downscaled frame that must change before the coach speaks. Under it the screen counts as static and the coach stays quiet. |
+| `profiles.<name>.coach.advice_min_gap_s` | integer — min 0, max 3600 | `45` | Minimum seconds between two pieces of advice: the cooldown floor. |
+| `profiles.<name>.coach.advice_per_minute` | integer — min 1, max 60 | `6` | Ceiling on advice per minute, whatever the screen does. |
+| `profiles.<name>.coach.advice_per_hour` | integer — min 1, max 600 | `60` | Ceiling on advice per hour, whatever the screen does. |
+| `profiles.<name>.coach.frames_per_minute` | integer — min 1, max 120 | `6` | Hard ceiling on frames sent to a remote model per minute. |
+| `profiles.<name>.coach.fingerprint_ttl_s` | integer — min 0, max 86400 | `900` | Seconds during which an advice identical to a previous one is suppressed. |
+| `profiles.<name>.coach.warmup_frames` | integer — min 0, max 60 | `2` | Frames observed before the first advice, so a loading screen or a fade-in gets no advice. |
+| `profiles.<name>.coach.stuck_after_s` | integer — min 5, max 3600 | `90` | Seconds without a change after which the log calls the player stuck. It lowers the cadence; it never invents advice. |
+| `profiles.<name>.coach.observation_window` | integer — min 1, max 600 | `60` | Thumbnails kept in the rolling observation window (memory only, bounded). |
 
 ## Where the file lives
 

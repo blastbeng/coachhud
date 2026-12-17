@@ -2635,6 +2635,22 @@ Stato degli strumenti: {notes}</translation>
         <translation>Scegli la finestra a cui agganciarsi</translation>
     </message>
     <message>
+        <source>profiles.coach.hint</source>
+        <translation>Seleziona una riga per sovrascriverla in questo profilo; le righe non selezionate ereditano il valore globale.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.inherits</source>
+        <translation>Eredita il valore globale: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.coach.overridden</source>
+        <translation>Valore proprio di questo profilo.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.title</source>
+        <translation>Ritmo di coaching per questo profilo</translation>
+    </message>
+    <message>
         <source>profiles.column_context</source>
         <translation>Contesto</translation>
     </message>

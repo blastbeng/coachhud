@@ -258,6 +258,25 @@ def _validate_table(path: str, fields: tuple[Field, ...], value: Any) -> list[st
     return problems
 
 
+def _validate_sparse_table(path: str, fields: tuple[Field, ...], value: Any) -> list[str]:
+    """Validate a sparse profile table: an absent key inherits the global value."""
+    if not isinstance(value, dict):
+        return [f"{path}: expected a table, got {value!r}"]
+    problems: list[str] = []
+    known = {field.name for field in fields}
+    problems.extend(
+        f"{path}.{key}: unknown setting"
+        + _hint(f"{path}.{key}", [f"{path}.{name}" for name in known])
+        for key in value
+        if key not in known
+    )
+    for field in fields:
+        if field.name not in value:
+            continue
+        problems.extend(_validate_field(f"{path}.{field.name}", field, value[field.name]))
+    return problems
+
+
 class Config:
     """A loaded and validated configuration tree."""
 
@@ -329,6 +348,48 @@ class Config:
             raise ConfigError(f"profile {name!r} does not exist (available: {available})")
         self.data["active_profile"] = name
 
+    def profile_coach(self, name: str | None = None) -> dict[str, Any]:
+        """Return the sparse ``profiles.<name>.coach`` overrides of one profile."""
+        table = self.profiles().get(name or self.active_profile)
+        if not isinstance(table, dict):
+            return {}
+        overrides = table.get("coach")
+        return overrides if isinstance(overrides, dict) else {}
+
+    def coach_value(self, key: str, default: Any = None, profile: str | None = None) -> Any:
+        """Read one coaching setting: the profile override wins, then the global value."""
+        overrides = self.profile_coach(profile)
+        if key in overrides:
+            return overrides[key]
+        return self.get(f"coach.{key}", default)
+
+    def set_profile_coach(self, key: str, value: Any, profile: str | None = None) -> None:
+        """Write one sparse coaching override for the active (or named) profile."""
+        name = profile or self.active_profile
+        table = self.profile(name)
+        field = next(
+            (item for item in PROFILE_FIELDS_BY_NAME["coach"].fields if item.name == key),
+            None,
+        )
+        if field is None:
+            allowed = [item.name for item in PROFILE_FIELDS_BY_NAME["coach"].fields]
+            raise ConfigError(f"profiles.{name}.coach.{key}: unknown setting" + _hint(key, allowed))
+        overrides = table.setdefault("coach", {})
+        if not isinstance(overrides, dict):
+            raise ConfigError(f"profiles.{name}.coach: expected a table")
+        overrides[key] = _coerce(field, value)
+
+    def clear_profile_coach(self, key: str, profile: str | None = None) -> None:
+        """Remove one override, so the profile inherits the global ``[coach]`` value again."""
+        name = profile or self.active_profile
+        table = self.profile(name)
+        overrides = table.get("coach")
+        if not isinstance(overrides, dict):
+            return
+        overrides.pop(key, None)
+        if not overrides:
+            table.pop("coach", None)
+
     # ----------------------------------------------------------------------- edits
     def set(self, path: str, value: Any) -> None:
         """Set one dotted key path, coercing command-line strings to the right type."""
@@ -337,9 +398,9 @@ class Config:
             raise ConfigError(f"{path}: empty key")
 
         if parts[0] == "profiles":
-            if len(parts) != 3:
+            if len(parts) not in (3, 4):
                 raise ConfigError(f"{path}: expected profiles.<name>.<field>")
-            _, name, field_name = parts
+            name, field_name, nested = parts[1], parts[2], (parts[3] if len(parts) == 4 else None)
             field = PROFILE_FIELDS_BY_NAME.get(field_name)
             if field is None:
                 raise ConfigError(
@@ -349,6 +410,31 @@ class Config:
             if not PROFILE_NAME.fullmatch(name):
                 raise ConfigError(
                     f"{path}: profile names use lowercase letters, digits, '-' and '_'"
+                )
+            if nested is not None:
+                if field.kind != "table":
+                    raise ConfigError(f"{path}: {field_name} is not a table")
+                sub = next((item for item in field.fields if item.name == nested), None)
+                if sub is None:
+                    raise ConfigError(
+                        f"{path}: unknown profile setting {nested}"
+                        + _hint(
+                            path,
+                            [f"profiles.{name}.{field_name}.{item.name}" for item in field.fields],
+                            subject=nested,
+                        )
+                    )
+                profile = self.data.setdefault("profiles", {}).setdefault(
+                    name, {item.name: _clone(item.default) for item in PROFILE_FIELDS}
+                )
+                table = profile.setdefault(field_name, {})
+                if not isinstance(table, dict):
+                    raise ConfigError(f"{path}: {field_name}: expected a table")
+                table[nested] = _coerce(sub, value)
+                return
+            if field.kind == "table":
+                raise ConfigError(
+                    f"{path}: a table is edited key by key, e.g. {path}.{field.fields[0].name}"
                 )
             profile = self.data.setdefault("profiles", {}).setdefault(
                 name, {item.name: _clone(item.default) for item in PROFILE_FIELDS}
@@ -494,7 +580,16 @@ class Config:
             )
             for field in PROFILE_FIELDS:
                 if field.name not in table:
+                    if field.kind == "table":
+                        continue
                     problems.append(f"profiles.{name}.{field.name}: missing setting")
+                    continue
+                if field.kind == "table":
+                    problems.extend(
+                        _validate_sparse_table(
+                            f"profiles.{name}.{field.name}", field.fields, table[field.name]
+                        )
+                    )
                     continue
                 problems.extend(
                     _validate_field(f"profiles.{name}.{field.name}", field, table[field.name])

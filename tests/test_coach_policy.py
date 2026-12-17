@@ -544,3 +544,28 @@ def test_the_second_tick_hands_the_first_advice_and_the_observations_to_the_prom
     assert "#" in str(second["advice_history"])  # the fingerprint rides along
     assert "frame:" in str(second["observation"])
     assert "screen changed" in str(second["recent"])
+
+
+def test_the_policy_reads_the_active_profiles_overrides_over_the_global_values() -> None:
+    """The cadence the loop really obeys is the profile layer's, not an internal copy."""
+    from coachhud.config import Config
+
+    config = Config.defaults()
+    config.set("profiles.arpg.coach.tick_interval_s", 2)
+    config.set("profiles.arpg.coach.advice_min_gap_s", 10)
+    config.set("profiles.arpg.coach.change_threshold", 0.5)
+    config.set("profiles.arpg.coach.observation_window", 12)
+    config.set("profiles.arpg.coach.advice_per_minute", 3)
+
+    default_policy = CoachingPolicy.from_config(config)
+    assert default_policy.tick_interval_s == 4
+    assert default_policy.min_gap_s == 45
+    assert default_policy.change_threshold == 0.02
+
+    config.activate_profile("arpg")
+    tuned = CoachingPolicy.from_config(config)
+    assert tuned.tick_interval_s == 2
+    assert tuned.min_gap_s == 10
+    assert tuned.change_threshold == 0.5
+    assert tuned.observations.maxlen == 12
+    assert tuned.per_minute == 3

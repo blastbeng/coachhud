@@ -12,6 +12,7 @@ allegata, canali, ricerca, memoria) resta condiviso, salvo cambiarlo dopo aver c
 | `profiles.<name>.context` | `singleplayer` o `online` | `singleplayer` |
 | `profiles.<name>.prompt_override` | il prompt di sistema per questo gioco | vuoto, eredita lo strato globale |
 | `profiles.<name>.prompt_override_version` | la versione che l'ha salvato | impostata automaticamente |
+| `profiles.<name>.coach` | sovrascritture sparse di ritmo e limiti del coaching per questo gioco | vuoto, eredita `[coach]` |
 
 ```toml
 active_profile = "default"
@@ -94,6 +95,33 @@ mostra come differisce dal predefinito. Vedi la [pagina del prompt](prompt/index
 Una personalizzazione salvata da una versione precedente non viene mai sovrascritta quando una
 nuova versione distribuisce un predefinito diverso: l'app scrive *default aggiornato* e ti lascia
 rivedere il diff.
+
+## Ritmo di coaching per profilo
+
+Ogni profilo può sovrascrivere ritmo e limiti del coaching senza toccare i valori globali di
+`[coach]`. La tabella è sparsa: una chiave assente eredita il valore globale, e `--dump-config`
+stampa solo le chiavi davvero sovrascritte. Un puzzle e uno sparatutto possono quindi avere due ritmi
+diversi con un'unica configurazione di provider, finestra e canali.
+
+```toml
+[profiles.arpg.coach]
+tick_interval_s = 2
+advice_min_gap_s = 30
+advice_per_minute = 8
+```
+
+Le chiavi sovrascrivibili sono `tick_interval_s`, `change_threshold`, `advice_min_gap_s`,
+`advice_per_minute`, `advice_per_hour`, `frames_per_minute`, `fingerprint_ttl_s`, `warmup_frames`,
+`stuck_after_s`, `observation_window`, `ask_min_interval_s`, `max_asks` e `stop_on_error`.
+`coach.enabled`, l'elenco delle pause, le scorciatoie, `coach.session_persist` e `coach.learning`
+restano globali: descrivono il coach stesso, non un gioco.
+
+Impostane una da riga di comando con il percorso completo della chiave, o dalla pagina Coaching
+della finestra:
+
+```sh
+coachhud --set profiles.arpg.coach.tick_interval_s=2
+```
 
 ## Note
 

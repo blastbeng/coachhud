@@ -2635,6 +2635,22 @@ Tool state: {notes}</translation>
         <translation>Choose the window to attach</translation>
     </message>
     <message>
+        <source>profiles.coach.hint</source>
+        <translation>Tick a row to override it for this profile; unticked rows inherit the global value.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.inherits</source>
+        <translation>Inherits the global value: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.coach.overridden</source>
+        <translation>This profile's own value.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.title</source>
+        <translation>Coaching cadence for this profile</translation>
+    </message>
+    <message>
         <source>profiles.column_context</source>
         <translation>Context</translation>
     </message>

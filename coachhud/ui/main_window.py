@@ -60,7 +60,7 @@ from coachhud.triggers import (
     STOPPED,
     TriggerController,
 )
-from coachhud.ui.form import ChannelList, SettingsForm
+from coachhud.ui.form import ChannelList, ProfileCoachForm, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.learned_panel import LearnedPanel
 from coachhud.ui.local_model_page import LocalModelPage
@@ -783,6 +783,10 @@ class MainWindow(QWidget):
         try:
             self.apply_to_config()
             profile_rules.switch(self.config, wanted.name)
+            # The cadence form is bound to the active profile: load the new profile's
+            # overrides before save() collects the pages, or the stale unchecked rows of
+            # the old profile would erase the new profile's layer.
+            self.profile_coach_form.load_from_config(self.config)
         except (profile_rules.ProfileError, ConfigError) as exc:
             self.refresh_profiles()
             self.status.setText(self.translator.text("save.failed", detail=str(exc)))
@@ -1156,10 +1160,16 @@ class MainWindow(QWidget):
         self.learning_form = SettingsForm(
             self.config, section="coach.learning", translator=self.translator, parent=self
         )
+        # The per-profile cadence layer lives beside the global switches: same keys, scoped
+        # to the game in use, because a puzzle and a shooter do not want the same pace.
+        self.profile_coach_form = ProfileCoachForm(
+            self.config, translator=self.translator, parent=self
+        )
         triggers_page = QWidget(self)
         triggers_layout = QVBoxLayout(triggers_page)
         triggers_layout.setContentsMargins(14, 14, 14, 14)
         triggers_layout.addWidget(self.triggers_form)
+        triggers_layout.addWidget(self.profile_coach_form)
         # The live state of the two optional triggers: what the accelerator is really
         # doing in this process, and the continuous run with its guards. The configured
         # values are above, in the form; these are what the application actually did.
@@ -1282,6 +1292,7 @@ class MainWindow(QWidget):
             self.search_settings,
             self.memory_settings,
             self.triggers_form,
+            self.profile_coach_form,
             self.learning_form,
             self.theme_editor,
             self.channel_list,

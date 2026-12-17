@@ -1488,3 +1488,20 @@ def test_the_language_hint_lives_on_the_language_page(app, tmp_path) -> None:
     window = make_window(tmp_path)
     page = window._pages["language"]
     assert page.isAncestorOf(window.language_hint)
+
+
+def test_switching_profile_reloads_the_profile_coaching_overrides(app, tmp_path) -> None:
+    """A profile switch shows the new game's cadence immediately, not after a restart."""
+    window = make_window(tmp_path)
+    window.config.set("profiles.arpg.coach.tick_interval_s", 2)
+    assert not window.profile_coach_form.boxes["tick_interval_s"].isChecked()
+
+    window.switch_profile("arpg")
+
+    assert window.config.active_profile == "arpg"
+    assert window.profile_coach_form.boxes["tick_interval_s"].isChecked()
+    assert window.profile_coach_form.widgets["tick_interval_s"].value() == 2
+    window.switch_profile("default")
+    assert not window.profile_coach_form.boxes["tick_interval_s"].isChecked()
+    assert window.profile_coach_form.widgets["tick_interval_s"].value() == 4
+    window.close()

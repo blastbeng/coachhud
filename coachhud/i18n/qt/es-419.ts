@@ -2635,6 +2635,22 @@ Estado de las herramientas: {notes}</translation>
         <translation>Elige la ventana que vincular</translation>
     </message>
     <message>
+        <source>profiles.coach.hint</source>
+        <translation>Marca una fila para sobrescribirla en este perfil; las filas sin marcar heredan el valor global.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.inherits</source>
+        <translation>Hereda el valor global: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.coach.overridden</source>
+        <translation>Valor propio de este perfil.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.title</source>
+        <translation>Ritmo de coaching para este perfil</translation>
+    </message>
+    <message>
         <source>profiles.column_context</source>
         <translation>Contexto</translation>
     </message>

@@ -2635,6 +2635,22 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wähle das anzuhängende Fenster</translation>
     </message>
     <message>
+        <source>profiles.coach.hint</source>
+        <translation>Aktiviere eine Zeile, um sie für dieses Profil zu überschreiben; nicht aktivierte Zeilen übernehmen den globalen Wert.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.inherits</source>
+        <translation>Übernimmt den globalen Wert: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.coach.overridden</source>
+        <translation>Eigener Wert dieses Profils.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.title</source>
+        <translation>Coaching-Tempo für dieses Profil</translation>
+    </message>
+    <message>
         <source>profiles.column_context</source>
         <translation>Kontext</translation>
     </message>

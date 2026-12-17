@@ -9,10 +9,10 @@ exception: they have their own editors and are never rendered as a text box.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from coachhud.config import Config
-from coachhud.config.schema import CHANNELS, Field, fields_at
+from coachhud.config.schema import CHANNELS, COACH_OVERRIDE_FIELDS, Field, fields_at
 from coachhud.i18n import (
     LANGUAGE_LABELS,
     PSEUDO_LOCALE,
@@ -29,6 +29,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QComboBox,
         QDoubleSpinBox,
         QFormLayout,
+        QHBoxLayout,
         QLabel,
         QLineEdit,
         QSpinBox,
@@ -153,6 +154,119 @@ def key_bounds(section: str, name: str) -> tuple[int, int]:
     raise KeyError(f"unknown configuration key {section}.{name}")
 
 
+def editor_tooltip(field: Field) -> str:
+    """Return the shared tooltip of one schema field: doc, range and choices."""
+    limits = ""
+    if field.minimum is not None or field.maximum is not None:
+        low = "" if field.minimum is None else f"{field.minimum:g}"
+        high = "" if field.maximum is None else f"{field.maximum:g}"
+        limits = f" ({low}…{high})"
+    choices = f" · one of {', '.join(field.choices)}" if field.choices else ""
+    return f"{field.doc}{limits}{choices}"
+
+
+def editor_widget(
+    field: Field,
+    translator: Translator,
+    *,
+    section: str,
+    prefix: str = "",
+    on_change: Callable[[], object] | None = None,
+) -> QWidget:
+    """Build the one widget a schema field needs, with its tooltip and accessible name.
+
+    The settings form and the per-profile override form share this builder, so a kind of
+    key is rendered the same way wherever it appears and a new kind cannot be added to one
+    screen while the other one keeps guessing.
+    """
+    if field.kind == "bool":
+        box = QCheckBox()
+        if on_change is not None:
+            box.toggled.connect(on_change)
+        widget: QWidget = box
+    elif field.kind == "enum":
+        combo = QComboBox()
+        for choice in field.choices:
+            combo.addItem(choice_label(field, choice), choice)
+        if on_change is not None:
+            combo.currentIndexChanged.connect(on_change)
+        widget = combo
+    elif field.kind == "theme":
+        combo = QComboBox()
+        for identifier, label in theme_choices(translator):
+            combo.addItem(label, identifier)
+        if on_change is not None:
+            combo.currentIndexChanged.connect(on_change)
+        widget = combo
+    elif field.kind == "int":
+        spin = QSpinBox()
+        spin.setRange(int(field.minimum or 0), int(field.maximum or INT_LIMIT))
+        if on_change is not None:
+            spin.valueChanged.connect(on_change)
+        widget = spin
+    elif field.kind == "float":
+        number = QDoubleSpinBox()
+        number.setRange(
+            float(field.minimum if field.minimum is not None else -FLOAT_LIMIT),
+            float(field.maximum if field.maximum is not None else FLOAT_LIMIT),
+        )
+        number.setDecimals(3)
+        number.setSingleStep(0.1)
+        if on_change is not None:
+            number.valueChanged.connect(on_change)
+        widget = number
+    else:
+        line = QLineEdit()
+        line.setClearButtonEnabled(True)
+        if field.kind == "list_str":
+            line.setPlaceholderText(translator.text("form.list_hint"))
+        if on_change is not None:
+            line.textChanged.connect(on_change)
+        widget = line
+    widget.setToolTip(editor_tooltip(field))
+    widget.setAccessibleName(field_label(translator, section, field, prefix))
+    return widget
+
+
+def editor_value(field: Field, widget: QWidget) -> object:
+    """Return the value a widget built by :func:`editor_widget` currently shows."""
+    if isinstance(widget, QCheckBox):
+        return widget.isChecked()
+    if isinstance(widget, QComboBox):
+        data = widget.currentData()
+        return widget.currentText() if data is None else data
+    if isinstance(widget, QSpinBox):
+        return int(widget.value())
+    if isinstance(widget, QDoubleSpinBox):
+        return float(widget.value())
+    if isinstance(widget, QLineEdit):
+        text = widget.text().strip()
+        if field.kind == "list_str":
+            return [item.strip() for item in text.split(",") if item.strip()]
+        return text
+    raise TypeError(f"{field.name}: no editor for kind {field.kind!r}")
+
+
+def load_editor(field: Field, widget: QWidget, value: object) -> None:
+    """Show ``value`` in a widget built by :func:`editor_widget`, without signalling."""
+    widget.blockSignals(True)
+    try:
+        if isinstance(widget, QCheckBox):
+            widget.setChecked(bool(value))
+        elif isinstance(widget, QComboBox):
+            index = widget.findData(str(value))
+            if index < 0:
+                index = widget.findText(str(value))
+            widget.setCurrentIndex(max(0, index))
+        elif isinstance(widget, QSpinBox | QDoubleSpinBox):
+            widget.setValue(float(value) if isinstance(widget, QDoubleSpinBox) else int(value))
+        elif isinstance(widget, QLineEdit):
+            text = ", ".join(str(item) for item in value) if isinstance(value, list) else str(value)
+            show_from_start(widget, text)
+    finally:
+        widget.blockSignals(False)
+
+
 class SettingsForm(QWidget):
     """One section of the configuration, rendered from the schema."""
 
@@ -191,112 +305,32 @@ class SettingsForm(QWidget):
 
     # --------------------------------------------------------------------- build
     def _build(self, field: Field) -> QWidget:
-        widget: QWidget
-        if field.kind == "bool":
-            box = QCheckBox()
-            box.toggled.connect(self.changed)
-            widget = box
-        elif field.kind == "enum":
-            combo = QComboBox()
-            for choice in field.choices:
-                combo.addItem(choice_label(field, choice), choice)
-            combo.currentIndexChanged.connect(self.changed)
-            widget = combo
-        elif field.kind == "theme":
-            combo = QComboBox()
-            for identifier, label in theme_choices(self.translator):
-                combo.addItem(label, identifier)
-            combo.currentIndexChanged.connect(self.changed)
-            widget = combo
-        elif field.kind == "int":
-            spin = QSpinBox()
-            spin.setRange(int(field.minimum or 0), int(field.maximum or INT_LIMIT))
-            spin.valueChanged.connect(self.changed)
-            widget = spin
-        elif field.kind == "float":
-            number = QDoubleSpinBox()
-            number.setRange(
-                float(field.minimum if field.minimum is not None else -FLOAT_LIMIT),
-                float(field.maximum if field.maximum is not None else FLOAT_LIMIT),
-            )
-            number.setDecimals(3)
-            number.setSingleStep(0.1)
-            number.valueChanged.connect(self.changed)
-            widget = number
-        else:
-            line = QLineEdit()
-            line.setClearButtonEnabled(True)
-            if field.kind == "list_str":
-                line.setPlaceholderText(self.translator.text("form.list_hint"))
-            line.textChanged.connect(self.changed)
-            widget = line
-        widget.setToolTip(self._tooltip(field))
-        widget.setAccessibleName(field_label(self.translator, self.section, field, self.prefix))
-        return widget
+        return editor_widget(
+            field,
+            self.translator,
+            section=self.section,
+            prefix=self.prefix,
+            on_change=self.changed,
+        )
 
     @staticmethod
     def _tooltip(field: Field) -> str:
-        limits = ""
-        if field.minimum is not None or field.maximum is not None:
-            low = "" if field.minimum is None else f"{field.minimum:g}"
-            high = "" if field.maximum is None else f"{field.maximum:g}"
-            limits = f" ({low}…{high})"
-        choices = f" · one of {', '.join(field.choices)}" if field.choices else ""
-        return f"{field.doc}{limits}{choices}"
+        return editor_tooltip(field)
 
     # ------------------------------------------------------------------- binding
     def value_for(self, field: Field) -> object:
         """Return the value currently shown by the widget of ``field``."""
-        widget = self.widgets[field.name]
-        if isinstance(widget, QCheckBox):
-            return widget.isChecked()
-        if isinstance(widget, QComboBox):
-            # The visible text is a label for enums with a friendlier one; the value is the
-            # item data, and the text is the fallback for a combo built without it.
-            data = widget.currentData()
-            return widget.currentText() if data is None else data
-        if isinstance(widget, QSpinBox):
-            return int(widget.value())
-        if isinstance(widget, QDoubleSpinBox):
-            return float(widget.value())
-        if isinstance(widget, QLineEdit):
-            text = widget.text().strip()
-            if field.kind == "list_str":
-                return [item.strip() for item in text.split(",") if item.strip()]
-            return text
-        raise TypeError(f"{field.name}: no editor for kind {field.kind!r}")
+        return editor_value(field, self.widgets[field.name])
 
     def load_from_config(self, config: Config) -> None:
         """Show the values of ``config`` without writing anything back."""
         self.config = config
         for field in self.fields:
-            widget = self.widgets[field.name]
             value = config.get(f"{self.section}.{field.name}", field.default)
-            widget.blockSignals(True)
-            try:
-                if isinstance(widget, QCheckBox):
-                    widget.setChecked(bool(value))
-                elif isinstance(widget, QComboBox):
-                    index = widget.findData(str(value))
-                    if index < 0:
-                        index = widget.findText(str(value))
-                    widget.setCurrentIndex(max(0, index))
-                elif isinstance(widget, QSpinBox | QDoubleSpinBox):
-                    widget.setValue(
-                        float(value) if isinstance(widget, QDoubleSpinBox) else int(value)
-                    )
-                elif isinstance(widget, QLineEdit):
-                    text = (
-                        ", ".join(str(item) for item in value)
-                        if isinstance(value, list)
-                        else str(value)
-                    )
-                    # A schema field can hold an address, a path or a title regex, all of
-                    # them wider than the box: the form fills through the one helper so no
-                    # section can forget the convention the panels were fixed for.
-                    show_from_start(widget, text)
-            finally:
-                widget.blockSignals(False)
+            # A schema field can hold an address, a path or a title regex, all of them
+            # wider than the box: the shared loader fills through the one helper so no
+            # section can forget the convention the panels were fixed for.
+            load_editor(field, self.widgets[field.name], value)
 
     def apply_to_config(self, config: Config | None = None) -> Config:
         """Write every visible field into ``config`` and return it."""
@@ -387,13 +421,129 @@ class ChannelList(QWidget):
         return target
 
 
+class ProfileCoachForm(QWidget):
+    """The sparse ``profiles.<name>.coach`` layer: cadence and caps for one game.
+
+    A profile carries only what the player overrode; each unticked row reads the global
+    ``[coach]`` value and says so, so the screen never pretends a default was saved as an
+    override. Saving writes the ticked keys into the active profile and removes the rest,
+    which is what keeps two games able to coach at two different paces.
+    """
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        translator: Translator | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self.fields = COACH_OVERRIDE_FIELDS
+        self.boxes: dict[str, QCheckBox] = {}
+        self.widgets: dict[str, QWidget] = {}
+        self.notes: dict[str, QLabel] = {}
+
+        layout = QFormLayout(self)
+        layout.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        title = QLabel(self.translator.text("profiles.coach.title"))
+        title.setObjectName("cardTitle")
+        layout.addRow(title)
+        hint = QLabel(self.translator.text("profiles.coach.hint"))
+        hint.setWordWrap(True)
+        hint.setProperty("role", "muted")
+        layout.addRow(hint)
+        for field in self.fields:
+            box = QCheckBox(field_label(self.translator, "coach", field))
+            box.setToolTip(field.doc)
+            widget = editor_widget(field, self.translator, section="coach", on_change=self.changed)
+            note = QLabel()
+            note.setProperty("role", "muted")
+            note.setWordWrap(True)
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            row_layout.addWidget(box)
+            row_layout.addWidget(widget)
+            row_layout.addWidget(note)
+            layout.addRow(row)
+            self.boxes[field.name] = box
+            self.widgets[field.name] = widget
+            self.notes[field.name] = note
+            box.toggled.connect(
+                lambda checked, name=field.name: self._on_toggled(name, bool(checked))
+            )
+        self.load_from_config(self.config)
+
+    def _on_toggled(self, name: str, checked: bool) -> None:
+        widget = self.widgets[name]
+        widget.setEnabled(checked)
+        if checked:
+            self.notes[name].setText(self.translator.text("profiles.coach.overridden"))
+        else:
+            self.notes[name].setText("")
+            # Unticking means "inherit", and the box shows what it is inheriting right now.
+            field = next(item for item in self.fields if item.name == name)
+            inherited = self.config.get(f"coach.{name}", field.default)
+            self.notes[name].setText(
+                self.translator.text("profiles.coach.inherits", value=inherited)
+            )
+        self.changed.emit()
+
+    def load_from_config(self, config: Config) -> None:
+        """Show the active profile's overrides, with the inherited value for unticked rows."""
+        self.config = config
+        overrides = config.profile_coach()
+        for field in self.fields:
+            box = self.boxes[field.name]
+            overridden = field.name in overrides
+            value = (
+                overrides[field.name]
+                if overridden
+                else config.get(f"coach.{field.name}", field.default)
+            )
+            box.blockSignals(True)
+            box.setChecked(overridden)
+            box.blockSignals(False)
+            load_editor(field, self.widgets[field.name], value)
+            self.widgets[field.name].setEnabled(overridden)
+            self.notes[field.name].setText(
+                self.translator.text("profiles.coach.overridden")
+                if overridden
+                else self.translator.text("profiles.coach.inherits", value=value)
+            )
+
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write every ticked row as an override and drop every unticked one."""
+        target = config if config is not None else self.config
+        for field in self.fields:
+            if self.boxes[field.name].isChecked():
+                target.set_profile_coach(field.name, editor_value(field, self.widgets[field.name]))
+            else:
+                target.clear_profile_coach(field.name)
+        self.config = target
+        return target
+
+    def describe(self) -> str:
+        """Return a one-line summary for the status bar and the tests."""
+        return f"profiles.coach: {len(self.fields)} setting(s)"
+
+
 __all__ = [
     "INT_LIMIT",
     "ChannelList",
+    "ProfileCoachForm",
     "SettingsForm",
     "choice_label",
+    "editor_tooltip",
+    "editor_value",
+    "editor_widget",
     "fields_for",
     "key_bounds",
     "label_for",
+    "load_editor",
     "show_from_start",
 ]

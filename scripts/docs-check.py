@@ -251,6 +251,8 @@ def _config_paths() -> set[str]:
         add(section.fields, f"{section.name}.")
     for field in PROFILE_FIELDS:
         paths.add(f"profiles.{field.name}")
+        if field.kind == "table" and field.fields:
+            add(field.fields, f"profiles.{field.name}.")
     return paths
 
 

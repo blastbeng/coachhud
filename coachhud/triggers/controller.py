@@ -89,6 +89,14 @@ def paused_by_player(config: Config) -> bool:
     return config.active_profile in names
 
 
+def _coach_value(config: Config, key: str, default: Any = None) -> Any:
+    """Read one coaching setting: the profile override wins, then the global value."""
+    reader = getattr(config, "coach_value", None)
+    if callable(reader):
+        return reader(key, default)
+    return config.get(f"coach.{key}", default)
+
+
 #: The online-profile warning: continuous coaching stays available there, but the
 #: player is told what it costs them in a live match, once, and owns the decision.
 ONLINE_WARNING = (
@@ -788,7 +796,7 @@ class TriggerController:
         self.coordinator = AskCoordinator(
             ask,
             attached=self.attached,
-            min_interval_s=float(config.get("coach.ask_min_interval_s", 2.0)),
+            min_interval_s=float(_coach_value(config, "ask_min_interval_s", 2.0)),
             clock=clock,
             # Learning needs a store, and the store belongs to the pipeline: the window and
             # the replay hand theirs over, and a controller without one learns in memory only.
@@ -797,9 +805,9 @@ class TriggerController:
         self.policy = CoachingPolicy.from_config(config, clock=clock) if probe is not None else None
         self.continuous = ContinuousMode(
             self.coordinator,
-            interval_s=float(config.get("coach.tick_interval_s", 4)),
-            max_asks=int(config.get("coach.max_asks", 0)),
-            stop_on_error=bool(config.get("coach.stop_on_error", False)),
+            interval_s=float(_coach_value(config, "tick_interval_s", 4)),
+            max_asks=int(_coach_value(config, "max_asks", 0)),
+            stop_on_error=bool(_coach_value(config, "stop_on_error", False)),
             context=str(config.profile().get("context", "singleplayer")),
             clock=clock,
             # The window keeps the real timer; a test injects a clock and ticks by hand.
@@ -1039,7 +1047,7 @@ class TriggerController:
             # The cadence is half the pacing clause; the caps and the stuck detection are
             # the other half, and they were printed nowhere before this row existed.
             "guards": (
-                f"change threshold {self.config.get('coach.change_threshold')}, "
+                f"change threshold {_coach_value(self.config, 'change_threshold')}, "
                 f"{_pacing_guards(self.config)}"
             ),
         }
@@ -1056,10 +1064,10 @@ def _pacing_guards(config: Config) -> str:
     numbers for the same configuration.
     """
     return (
-        f"{config.get('coach.advice_per_minute')}/min and "
-        f"{config.get('coach.advice_per_hour')}/h advice caps, "
-        f"{config.get('coach.frames_per_minute')} frame(s)/min to the model, "
-        f"stuck after {config.get('coach.stuck_after_s')}s"
+        f"{_coach_value(config, 'advice_per_minute')}/min and "
+        f"{_coach_value(config, 'advice_per_hour')}/h advice caps, "
+        f"{_coach_value(config, 'frames_per_minute')} frame(s)/min to the model, "
+        f"stuck after {_coach_value(config, 'stuck_after_s')}s"
     )
 
 
@@ -1118,7 +1126,7 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
         continuous += ", waits for an attached window"
     if context == "online":
         continuous += "; online profile warning shown"
-    cap = int(config.get("coach.max_asks", 0) or 0)
+    cap = int(_coach_value(config, "max_asks", 0) or 0)
     cap_text = f"cap {cap} advice" if cap else "no ask cap"
     # Every guard the pacing clause names is printed, not only the two the cooldown uses:
     # this line is the one place an operator confirms what the loop will really do, and a
@@ -1126,9 +1134,9 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
     return (
         f"Ask now button; hotkey: {hotkey}; stop hotkey: {stop_hotkey}; "
         f"continuous: {continuous} "
-        f"({config.get('coach.tick_interval_s')}s, {cap_text}, "
-        f"change threshold {config.get('coach.change_threshold')}, "
-        f"min gap {config.get('coach.advice_min_gap_s')}s, "
+        f"({_coach_value(config, 'tick_interval_s')}s, {cap_text}, "
+        f"change threshold {_coach_value(config, 'change_threshold')}, "
+        f"min gap {_coach_value(config, 'advice_min_gap_s')}s, "
         f"{_pacing_guards(config)}, profile {context})"
     )
 

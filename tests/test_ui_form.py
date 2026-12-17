@@ -363,3 +363,66 @@ def test_a_schema_field_wider_than_its_box_is_read_from_its_start(app, tmp_path)
     assert field.text() == pattern
     assert field.cursorPosition() == 0
     form.deleteLater()
+
+
+def test_a_profile_coach_override_is_written_only_when_ticked(app, tmp_path) -> None:
+    """The per-profile cadence layer is driven by the real widgets, not by a shortcut."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.ui.form import ProfileCoachForm
+
+    config = make_config(tmp_path)
+    form = ProfileCoachForm(config)
+    form.show()
+    app.processEvents()
+    box = form.boxes["tick_interval_s"]
+    spin = form.widgets["tick_interval_s"]
+    assert not box.isChecked()
+    assert not spin.isEnabled()
+    assert config.get("profiles.default.coach") == {}
+
+    QTest.mouseClick(box, Qt.MouseButton.LeftButton)
+    assert box.isChecked()
+    assert spin.isEnabled()
+    before = spin.value()
+    QTest.keyClick(spin, Qt.Key.Key_Up)
+    assert spin.value() == min(before + 1, spin.maximum())
+    form.apply_to_config()
+    assert config.get("profiles.default.coach.tick_interval_s") == spin.value()
+    assert config.get("coach.tick_interval_s") == 4
+    config.require_valid()
+
+    # Unticking removes the override instead of freezing the inherited value.
+    QTest.mouseClick(box, Qt.MouseButton.LeftButton)
+    assert not box.isChecked()
+    assert not spin.isEnabled()
+    form.apply_to_config()
+    assert config.profile_coach() == {}
+    assert config.coach_value("tick_interval_s") == 4
+    form.deleteLater()
+
+
+def test_the_profile_coach_form_shows_an_override_and_inherits_for_the_default(
+    app, tmp_path
+) -> None:
+    from coachhud.ui.form import ProfileCoachForm
+
+    config = make_config(tmp_path)
+    config.set("profiles.arpg.game", "Sample ARPG")
+    config.set("profiles.arpg.coach.tick_interval_s", 2)
+    config.activate_profile("arpg")
+    form = ProfileCoachForm(config)
+    assert form.boxes["tick_interval_s"].isChecked()
+    assert form.widgets["tick_interval_s"].value() == 2
+    assert form.widgets["tick_interval_s"].isEnabled()
+    assert not form.boxes["advice_min_gap_s"].isChecked()
+    assert form.widgets["advice_min_gap_s"].value() == 45
+    assert not form.widgets["advice_min_gap_s"].isEnabled()
+
+    config.activate_profile("default")
+    form.load_from_config(config)
+    assert not form.boxes["tick_interval_s"].isChecked()
+    assert form.widgets["tick_interval_s"].value() == 4
+    assert not form.widgets["tick_interval_s"].isEnabled()
+    form.deleteLater()

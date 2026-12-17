@@ -255,6 +255,9 @@ class CoachingPolicy:
         """Build the policy from the ``coach`` section, with the shipped defaults."""
 
         def value(key: str, default: object) -> object:
+            reader = getattr(config, "coach_value", None)
+            if callable(reader):
+                return reader(key, default)
             getter = getattr(config, "get", None)
             return getter(f"coach.{key}", default) if callable(getter) else default
 

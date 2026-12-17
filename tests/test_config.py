@@ -553,3 +553,93 @@ def test_all_paths_covers_every_section() -> None:
     paths = all_paths()
     assert "provider.max_tokens" in paths
     assert "profiles.<name>" in paths
+
+
+def test_a_profile_overrides_the_coaching_cadence_without_touching_the_global_value(
+    tmp_path,
+) -> None:
+    """A puzzle and a shooter share one coach config but coach at their own pace."""
+    config = Config.defaults()
+    config.set("profiles.arpg.game", "Sample ARPG")
+    config.set("profiles.arpg.coach.tick_interval_s", "2")
+    config.set("profiles.arpg.coach.advice_per_minute", "8")
+    config.require_valid()
+    assert config.get("coach.tick_interval_s") == 4
+    assert config.coach_value("tick_interval_s") == 4
+    config.activate_profile("arpg")
+    assert config.coach_value("tick_interval_s") == 2
+    assert config.coach_value("advice_per_minute") == 8
+    # An unset key on the profile keeps inheriting the global value.
+    assert config.coach_value("advice_per_hour") == 60
+    config.activate_profile("default")
+    assert config.coach_value("tick_interval_s") == 4
+
+    path = tmp_path / "config.toml"
+    config.save(path)
+    text = path.read_text()
+    assert "[profiles.arpg.coach]" in text
+    assert "[profiles.default.coach]" not in text
+    loaded = load(path)
+    loaded.require_valid()
+    loaded.activate_profile("arpg")
+    assert loaded.coach_value("tick_interval_s") == 2
+    assert loaded.profile_coach("arpg") == {"tick_interval_s": 2, "advice_per_minute": 8}
+    assert loaded.to_toml().count("[profiles.arpg.coach]") == 1
+
+
+def test_clearing_a_profile_override_inherits_the_global_value_again() -> None:
+    config = Config.defaults()
+    config.set_profile_coach("tick_interval_s", 2)
+    assert config.coach_value("tick_interval_s") == 2
+    config.clear_profile_coach("tick_interval_s")
+    assert config.profile_coach() == {}
+    assert "coach" not in config.profile()
+    assert config.coach_value("tick_interval_s") == 4
+
+
+def test_a_profile_override_is_validated_like_the_global_key() -> None:
+    config = Config.defaults()
+    config.set("profiles.default.coach.tick_interval_s", 0)
+    problems = config.validate()
+    assert any(
+        problem.startswith("profiles.default.coach.tick_interval_s:")
+        and "below the minimum" in problem
+        for problem in problems
+    )
+
+
+def test_an_unknown_profile_override_is_rejected_with_the_known_keys() -> None:
+    config = Config.defaults()
+    config.data["profiles"]["default"]["coach"] = {"tick_seconds": 2}
+    problems = config.validate()
+    assert any("profiles.default.coach.tick_seconds: unknown setting" in p for p in problems)
+    with pytest.raises(ConfigError) as error:
+        config.set("profiles.default.coach.tick_seconds", 2)
+    assert "unknown profile setting tick_seconds" in str(error.value)
+
+
+def test_a_profile_table_is_not_editable_as_one_value() -> None:
+    config = Config.defaults()
+    with pytest.raises(ConfigError) as error:
+        config.set("profiles.default.coach", {})
+    assert "edited key by key" in str(error.value)
+
+
+def test_an_old_config_without_a_profile_coach_table_still_loads(tmp_path) -> None:
+    """Older files omit the sparse table; the loader fills it without complaining."""
+    path = tmp_path / "config.toml"
+    path.write_text(
+        f"schema_version = {SCHEMA_VERSION}\n"
+        'active_profile = "default"\n'
+        "[profiles.default]\n"
+        'game = ""\n'
+        'context = "singleplayer"\n'
+        'prompt_override = ""\n'
+        'prompt_override_version = ""\n'
+        'prompt_override_default_sha = ""\n'
+        'search = "inherit"\n'
+    )
+    config = load(path)
+    assert config.profile_coach() == {}
+    config.require_valid()
+    assert config.coach_value("tick_interval_s") == 4

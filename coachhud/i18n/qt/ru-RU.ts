@@ -2707,6 +2707,22 @@
         <translation>Выберите окно для присоединения</translation>
     </message>
     <message>
+        <source>profiles.coach.hint</source>
+        <translation>Отметьте строку, чтобы переопределить её для этого профиля; неотмеченные строки наследуют глобальное значение.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.inherits</source>
+        <translation>Наследует глобальное значение: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.coach.overridden</source>
+        <translation>Собственное значение этого профиля.</translation>
+    </message>
+    <message>
+        <source>profiles.coach.title</source>
+        <translation>Темп коучинга для этого профиля</translation>
+    </message>
+    <message>
         <source>profiles.column_context</source>
         <translation>Контекст</translation>
     </message>
