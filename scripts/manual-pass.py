@@ -372,6 +372,7 @@ def item_overlay_over_a_window(out: Path) -> dict:
     if sys.platform != "win32":
         return _item("overlay_over_a_window", "pending", reason="other-os: down")
     import ctypes
+    from ctypes import wintypes
 
     from PySide6.QtGui import QGuiApplication, QImage
 
@@ -379,6 +380,25 @@ def item_overlay_over_a_window(out: Path) -> dict:
     from coachhud.theme import resolve_theme
 
     user32 = ctypes.windll.user32
+    # Handles and HWND_TOPMOST are pointer-sized: without explicit argtypes ctypes
+    # narrows them to 32-bit ints and -1 is no longer HWND_TOPMOST, so the window
+    # never rises and the call silently fails.
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.SetWindowPos.argtypes = [
+        wintypes.HWND,
+        wintypes.HWND,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        wintypes.UINT,
+    ]
+    user32.SetWindowPos.restype = wintypes.BOOL
+    user32.GetForegroundWindow.argtypes = []
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
     SW_MAXIMIZE = 3
     GWL_EXSTYLE = -20
     WS_EX_TRANSPARENT = 0x00000020
@@ -399,8 +419,8 @@ def item_overlay_over_a_window(out: Path) -> dict:
     except (IndexError, ValueError):
         return _item("overlay_over_a_window", "fail", f"unreadable handle {target.handle!r}")
 
-    HWND_TOPMOST = -1
-    HWND_NOTOPMOST = -2
+    HWND_TOPMOST = ctypes.c_void_p(-1).value
+    HWND_NOTOPMOST = ctypes.c_void_p(-2).value
     SWP_NOSIZE = 0x0001
     SWP_NOMOVE = 0x0002
     SWP_NOACTIVATE = 0x0010
@@ -410,17 +430,19 @@ def item_overlay_over_a_window(out: Path) -> dict:
     # activating it: the host's foreground belongs to the user, and the app never
     # foregrounds a window. The overlay is then shown over this real window.
     user32.ShowWindow(hwnd, SW_MAXIMIZE)
-    user32.SetWindowPos(
-        hwnd,
-        HWND_TOPMOST,
-        0,
-        0,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+    raised = bool(
+        user32.SetWindowPos(
+            hwnd,
+            HWND_TOPMOST,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        )
     )
     time.sleep(0.6)
-    before = user32.GetForegroundWindow()
+    before = int(user32.GetForegroundWindow() or 0)
 
     config = _config()
     theme, _ = resolve_theme("coachhud-dark")
@@ -439,7 +461,11 @@ def item_overlay_over_a_window(out: Path) -> dict:
         time.sleep(0.5)
 
         problems: list[str] = []
-        after = user32.GetForegroundWindow()
+        if not raised:
+            problems.append(
+                "the synthetic notepad window could not be raised (SetWindowPos failed)"
+            )
+        after = int(user32.GetForegroundWindow() or 0)
         if after != before:
             problems.append(
                 f"focus moved: foreground {before} -> {after} after showing the overlay"
