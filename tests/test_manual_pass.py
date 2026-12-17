@@ -79,6 +79,16 @@ def test_a_pending_item_carries_its_verbatim_reason() -> None:
     assert record["reason"] == "other-os: down"
 
 
+def test_the_uia_query_writes_to_a_file_instead_of_a_pipe(tmp_path: Path) -> None:
+    """A deep Qt tree overflows a pipe and PowerShell blocks writing it while we wait."""
+    script = tmp_path / "_uia.ps1"
+    manual_pass._uia_script(script)
+    text = script.read_text(encoding="utf-8")
+    assert "[string]$OutPath" in text
+    assert "[System.IO.File]::WriteAllText($OutPath" in text
+    assert "ConvertTo-Json" in text
+
+
 def test_the_report_shape_is_plain_json(tmp_path: Path) -> None:
     items = [
         manual_pass._item("dpi_scaling", "pass", detail="ok"),

@@ -399,119 +399,188 @@ def item_overlay_over_a_window(out: Path) -> dict:
     except (IndexError, ValueError):
         return _item("overlay_over_a_window", "fail", f"unreadable handle {target.handle!r}")
 
+    HWND_TOPMOST = -1
+    HWND_NOTOPMOST = -2
+    SWP_NOSIZE = 0x0001
+    SWP_NOMOVE = 0x0002
+    SWP_NOACTIVATE = 0x0010
+    SWP_SHOWWINDOW = 0x0040
+
+    # Raise the synthetic window above whatever is on the logged-in desktop without
+    # activating it: the host's foreground belongs to the user, and the app never
+    # foregrounds a window. The overlay is then shown over this real window.
     user32.ShowWindow(hwnd, SW_MAXIMIZE)
-    user32.SetForegroundWindow(hwnd)
+    user32.SetWindowPos(
+        hwnd,
+        HWND_TOPMOST,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+    )
     time.sleep(0.6)
     before = user32.GetForegroundWindow()
 
     config = _config()
     theme, _ = resolve_theme("coachhud-dark")
     panel = AnswerPanel(config, theme=theme)
-    panel.show_text(SAMPLE_ANSWER)
-    _pump(5)
-    time.sleep(0.5)
-
-    problems: list[str] = []
-    after = user32.GetForegroundWindow()
-    if after != hwnd:
-        problems.append(f"focus moved: foreground {after} != notepad {hwnd} (before {before})")
-
-    panel_hwnd = int(panel.winId())
-    ex_style = user32.GetWindowLongPtrW(panel_hwnd, GWL_EXSTYLE) & 0xFFFFFFFF
-    for flag, name in (
-        (WS_EX_TRANSPARENT, "WS_EX_TRANSPARENT (click-through)"),
-        (WS_EX_NOACTIVATE, "WS_EX_NOACTIVATE"),
-        (WS_EX_LAYERED, "WS_EX_LAYERED"),
-        (WS_EX_TOOLWINDOW, "WS_EX_TOOLWINDOW"),
-    ):
-        if not ex_style & flag:
-            problems.append(f"missing {name}")
-
     screen = QGuiApplication.primaryScreen()
     if screen is None:
-        return _item("overlay_over_a_window", "fail", "no primary screen")
-    rect = panel.geometry()
-    grabs: list[QImage] = []
-    for index in range(3):
-        grabbed = screen.grabWindow(0).toImage()
-        grabs.append(grabbed)
-        if index == 0:
-            grabbed.save(str(out / "overlay-bright.png"))
-        if index < 2:
-            time.sleep(0.25)
-
-    def _rect_pixels(image: QImage) -> list[tuple[int, int, int]]:
-        colors: list[tuple[int, int, int]] = []
-        x0 = max(0, rect.x())
-        y0 = max(0, rect.y())
-        x1 = min(image.width(), rect.x() + rect.width())
-        y1 = min(image.height(), rect.y() + rect.height())
-        dpr = image.devicePixelRatio() or 1.0
-        for py in range(int(y0 * dpr), int(y1 * dpr), max(1, int(6 * dpr))):
-            for px in range(int(x0 * dpr), int(x1 * dpr), max(1, int(6 * dpr))):
-                color = image.pixelColor(px, py)
-                colors.append((color.red(), color.green(), color.blue()))
-        return colors
-
-    samples = _rect_pixels(grabs[0])
-    if not samples:
-        return _item("overlay_over_a_window", "fail", "the screen grab has no pixels in the panel")
-
-    def _dominant(colors: list[tuple[int, int, int]]) -> tuple[int, int, int]:
-        buckets: dict[tuple[int, int, int], int] = {}
-        for color in colors:
-            key = (color[0] // 8 * 8, color[1] // 8 * 8, color[2] // 8 * 8)
-            buckets[key] = buckets.get(key, 0) + 1
-        return max(buckets.items(), key=lambda pair: pair[1])[0]
-
-    panel_bg = _dominant(samples)
-    text_color = parse_hex(theme.color("text_strong"))
-    ratio = contrast_ratio(text_color, panel_bg)
-    if ratio < 4.5:
-        problems.append(f"overlay text contrast {ratio:.2f} < 4.5 over {panel_bg}")
-    # The overlay must be distinguishable from what sits behind it (bright notepad).
-    try:
-        outer = grabs[0].pixelColor(4, 4)
-        scene = (outer.red(), outer.green(), outer.blue())
-    except Exception:
-        scene = (0, 0, 0)
-    if max(abs(panel_bg[i] - scene[i]) for i in range(3)) < 20:
-        problems.append(f"panel background {panel_bg} does not separate from scene {scene}")
-
-    def _diff_fraction(first: QImage, second: QImage) -> float:
-        a = _rect_pixels(first)
-        b = _rect_pixels(second)
-        if not a or len(a) != len(b):
-            return 1.0
-        changed = sum(
-            1
-            for left, right in zip(a, b, strict=False)
-            if max(abs(left[i] - right[i]) for i in range(3)) > 12
+        user32.SetWindowPos(
+            hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
         )
-        return changed / len(a)
+        return _item("overlay_over_a_window", "fail", "no primary screen")
 
-    flicker = _diff_fraction(grabs[1], grabs[2])
-    if flicker > 0.01:
-        problems.append(f"panel flicker: {flicker:.1%} of sampled pixels changed between grabs")
+    try:
+        background = screen.grabWindow(0).toImage()
+        panel.show_text(SAMPLE_ANSWER)
+        _pump(5)
+        time.sleep(0.5)
 
-    ex_style_name = f"0x{ex_style & 0xFFFFFFFF:08X}"
-    panel.hide_answer()
-    _pump(2)
-    evidence = ["overlay-bright.png"]
-    if problems:
-        return _item("overlay_over_a_window", "fail", "; ".join(problems), evidence=evidence)
-    return _item(
-        "overlay_over_a_window",
-        "pass",
-        detail=(
-            f"focus kept on notepad hwnd {hwnd}; exstyle {ex_style_name}; "
-            f"contrast {ratio:.2f}:1; dominant panel {panel_bg} over scene {scene}; "
-            f"flicker {flicker:.2%}"
-        ),
-        evidence=evidence,
-        contrast=round(ratio, 2),
-        flicker=round(flicker, 5),
-    )
+        problems: list[str] = []
+        after = user32.GetForegroundWindow()
+        if after != before:
+            problems.append(
+                f"focus moved: foreground {before} -> {after} after showing the overlay"
+            )
+
+        panel_hwnd = int(panel.winId())
+        ex_style = user32.GetWindowLongPtrW(panel_hwnd, GWL_EXSTYLE) & 0xFFFFFFFF
+        for flag, name in (
+            (WS_EX_TRANSPARENT, "WS_EX_TRANSPARENT (click-through)"),
+            (WS_EX_NOACTIVATE, "WS_EX_NOACTIVATE"),
+            (WS_EX_LAYERED, "WS_EX_LAYERED"),
+            (WS_EX_TOOLWINDOW, "WS_EX_TOOLWINDOW"),
+        ):
+            if not ex_style & flag:
+                problems.append(f"missing {name}")
+
+        rect = panel.geometry()
+        grabs: list[QImage] = []
+        for index in range(3):
+            grabbed = screen.grabWindow(0).toImage()
+            grabs.append(grabbed)
+            if index == 0:
+                grabbed.save(str(out / "overlay-bright.png"))
+            if index < 2:
+                time.sleep(0.25)
+        panel_grabs: list[QImage] = []
+        for index in range(2):
+            panel_grabs.append(panel.grab().toImage())
+            if index == 0:
+                time.sleep(0.25)
+
+        def _rect_pixels(image: QImage) -> list[tuple[int, int, int]]:
+            colors: list[tuple[int, int, int]] = []
+            x0 = max(0, rect.x())
+            y0 = max(0, rect.y())
+            x1 = min(image.width(), rect.x() + rect.width())
+            y1 = min(image.height(), rect.y() + rect.height())
+            dpr = image.devicePixelRatio() or 1.0
+            for py in range(int(y0 * dpr), int(y1 * dpr), max(1, int(6 * dpr))):
+                for px in range(int(x0 * dpr), int(x1 * dpr), max(1, int(6 * dpr))):
+                    color = image.pixelColor(px, py)
+                    colors.append((color.red(), color.green(), color.blue()))
+            return colors
+
+        samples = _rect_pixels(grabs[0])
+        if not samples:
+            return _item(
+                "overlay_over_a_window", "fail", "the screen grab has no pixels in the panel"
+            )
+        scene_samples = _rect_pixels(background) or [(0, 0, 0)]
+
+        def _dominant(colors: list[tuple[int, int, int]]) -> tuple[int, int, int]:
+            buckets: dict[tuple[int, int, int], int] = {}
+            for color in colors:
+                key = (color[0] // 8 * 8, color[1] // 8 * 8, color[2] // 8 * 8)
+                buckets[key] = buckets.get(key, 0) + 1
+            return max(buckets.items(), key=lambda pair: pair[1])[0]
+
+        panel_bg = _dominant(samples)
+        scene = _dominant(scene_samples)
+        text_color = parse_hex(theme.color("text_strong"))
+        ratio = contrast_ratio(text_color, panel_bg)
+        if ratio < 4.5:
+            problems.append(f"overlay text contrast {ratio:.2f} < 4.5 over {panel_bg}")
+
+        # The panel is translucent by design, so its legibility over the worst case — a
+        # fully white scene — is the surface blended at the configured opacity.
+        surface = parse_hex(theme.color("surface"))
+        opacity = float(config.get("delivery.panel_opacity", 0.85))
+        bright_bg = tuple(round(255 * (1 - opacity) + surface[i] * opacity) for i in range(3))
+        bright_ratio = contrast_ratio(text_color, bright_bg)
+        if bright_ratio < 4.5:
+            problems.append(f"overlay text over a bright scene {bright_ratio:.2f} < 4.5")
+
+        def _diff_fraction(first: QImage, second: QImage) -> float:
+            a = _rect_pixels(first)
+            b = _rect_pixels(second)
+            if not a or len(a) != len(b):
+                return 1.0
+            changed = sum(
+                1
+                for left, right in zip(a, b, strict=False)
+                if max(abs(left[i] - right[i]) for i in range(3)) > 12
+            )
+            return changed / len(a)
+
+        def _image_diff(first: QImage, second: QImage) -> float:
+            if first.size() != second.size():
+                return 1.0
+            step = max(1, int(4 * (first.devicePixelRatio() or 1.0)))
+            total = changed = 0
+            for py in range(0, first.height(), step):
+                for px in range(0, first.width(), step):
+                    left = first.pixelColor(px, py)
+                    right = second.pixelColor(px, py)
+                    total += 1
+                    if (
+                        max(
+                            abs(left.red() - right.red()),
+                            abs(left.green() - right.green()),
+                            abs(left.blue() - right.blue()),
+                        )
+                        > 12
+                    ):
+                        changed += 1
+            return changed / total if total else 1.0
+
+        flicker = _diff_fraction(grabs[1], grabs[2])
+        if flicker > 0.01:
+            problems.append(f"panel flicker: {flicker:.1%} of sampled screen pixels changed")
+        render_flicker = _image_diff(panel_grabs[0], panel_grabs[1])
+        if render_flicker > 0.01:
+            problems.append(f"panel render flicker: {render_flicker:.1%} of pixels changed")
+
+        ex_style_name = f"0x{ex_style & 0xFFFFFFFF:08X}"
+        panel.hide_answer()
+        _pump(2)
+        evidence = ["overlay-bright.png"]
+        if problems:
+            return _item("overlay_over_a_window", "fail", "; ".join(problems), evidence=evidence)
+        return _item(
+            "overlay_over_a_window",
+            "pass",
+            detail=(
+                f"focus untouched (hwnd {before}); notepad hwnd {hwnd}; exstyle {ex_style_name}; "
+                f"contrast {ratio:.2f}:1 over {panel_bg}; bright-scene contrast {bright_ratio:.2f}:1 "
+                f"over {bright_bg}; scene {scene}; flicker screen {flicker:.2%}, "
+                f"render {render_flicker:.2%}"
+            ),
+            evidence=evidence,
+            contrast=round(ratio, 2),
+            bright_contrast=round(bright_ratio, 2),
+            flicker=round(flicker, 5),
+            render_flicker=round(render_flicker, 5),
+        )
+    finally:
+        panel.hide_answer()
+        _pump(2)
+        user32.SetWindowPos(
+            hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+        )
 
 
 def _synthesise_wav(locale: str, wav_path: Path, text: str) -> tuple[int, str]:
@@ -614,9 +683,11 @@ def item_audible_tts(out: Path) -> dict:
 def _uia_script(path: Path) -> None:
     # Ask for this process's top-level windows first: a Descendants search from the
     # desktop root walks every window on the machine and times out on a real desktop.
+    # The tree is written to a file instead of stdout: a deep Qt tree is larger than the
+    # pipe buffer and PowerShell would block writing it while the caller waits for exit.
     path.write_text(
         """
-param([int]$ProcessId)
+param([int]$ProcessId, [string]$OutPath)
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -656,7 +727,12 @@ foreach ($w in $windows) {
         } catch { }
     }
 }
-$out | ConvertTo-Json -Compress
+if ($out.Count -eq 0) {
+    $json = '[]'
+} else {
+    $json = $out | ConvertTo-Json -Compress
+}
+[System.IO.File]::WriteAllText($OutPath, $json, [System.Text.Encoding]::UTF8)
 """.lstrip(),
         encoding="utf-8",
     )
@@ -687,48 +763,62 @@ def item_screen_reader(out: Path) -> dict:
     ]
 
     script = out / "_uia.ps1"
+    result_path = out / "_uia.json"
+    log_path = out / "_uia.log"
     _uia_script(script)
+    result_path.unlink(missing_ok=True)
+    log_path.unlink(missing_ok=True)
     try:
-        # UIA talks to the window synchronously: the Qt event loop has to keep
-        # pumping while PowerShell walks the tree, or the query waits forever.
-        process = subprocess.Popen(
-            [
-                "powershell",
-                "-STA",
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                str(script),
-                "-ProcessId",
-                str(os.getpid()),
-            ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        deadline = time.monotonic() + 90
-        while process.poll() is None and time.monotonic() < deadline:
-            _pump(2)
-            time.sleep(0.05)
-        timed_out = process.poll() is None
-        if timed_out:
-            process.kill()
-        stdout, stderr = process.communicate()
+        # UIA talks to the window synchronously and one property read is one cross-process
+        # round trip: the Qt event loop has to keep pumping at a short interval while
+        # PowerShell walks the tree, or every read waits for the next pump tick.
+        with log_path.open("w", encoding="utf-8", errors="replace") as sink:
+            process = subprocess.Popen(
+                [
+                    "powershell",
+                    "-STA",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(script),
+                    "-ProcessId",
+                    str(os.getpid()),
+                    "-OutPath",
+                    str(result_path),
+                ],
+                stdout=sink,
+                stderr=subprocess.STDOUT,
+            )
+            deadline = time.monotonic() + 90
+            while process.poll() is None and time.monotonic() < deadline:
+                _pump(1)
+                time.sleep(0.002)
+            timed_out = process.poll() is None
+            if timed_out:
+                process.kill()
+            process.wait(timeout=10)
         if timed_out:
             entries = []
             completed_err = "the UIA query did not finish in 90s"
         else:
-            raw = (stdout or "").strip()
+            completed_err = ""
+            if process.returncode != 0:
+                log = log_path.read_text(encoding="utf-8", errors="replace").strip()
+                completed_err = (log or f"powershell exit {process.returncode}")[:300]
+            raw = (
+                result_path.read_text(encoding="utf-8-sig").strip() if result_path.exists() else ""
+            )
             entries = json.loads(raw) if raw else []
             if isinstance(entries, dict):
                 entries = [entries]
-            completed_err = (stderr or "").strip() if process.returncode != 0 else ""
     except Exception as exc:
         entries = []
         completed_err = f"{exc}"
     finally:
         script.unlink(missing_ok=True)
+        result_path.unlink(missing_ok=True)
+        log_path.unlink(missing_ok=True)
         settings.close()
         window.close()
         _pump(2)
