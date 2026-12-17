@@ -1,8 +1,9 @@
 name: Build
 
 # Builds the two onedir trees with PyInstaller, smoke-tests them with --self-test
-# and publishes the archives on a tag. Tag builds are idempotent: when the release
-# already exists the whole matrix is skipped instead of rebuilding it.
+# and publishes the archives on a tag. Tag builds are idempotent only when the
+# published release already carries its three assets; a tag or draft that misses
+# one is a failed publish and is rebuilt.
 
 on:
   push:
@@ -41,13 +42,23 @@ jobs:
             exit 0
           fi
           VERSION="${GITHUB_REF_NAME#v}"
-          if gh release view "v$VERSION" --json tagName >/dev/null 2>&1; then
-            echo "release v$VERSION already present — skipping the build and the publish"
-            echo "released=true" >> "$GITHUB_OUTPUT"
+          ASSETS="coachhud-win64.zip coachhud-linux-x64.tar.gz SHA256SUMS"
+          if present="$(gh release view "v$VERSION" --json assets --jq '.assets[].name' 2>/dev/null)"; then
+            missing=""
+            for asset in $ASSETS; do
+              printf '%s\n' "$present" | grep -qx "$asset" || missing="$missing $asset"
+            done
+            draft="$(gh release view "v$VERSION" --json isDraft --jq '.isDraft')"
+            if [ -z "$missing" ] && [ "$draft" = "false" ]; then
+              echo "release v$VERSION already carries every asset — skipping the build and the publish"
+              echo "released=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "release v$VERSION exists but is incomplete (missing:${missing:- none}, draft: $draft) — rebuilding and repairing it"
           else
             echo "release v$VERSION does not exist yet"
-            echo "released=false" >> "$GITHUB_OUTPUT"
           fi
+          echo "released=false" >> "$GITHUB_OUTPUT"
 
   build:
     name: build (${{ matrix.os }}, py${{ matrix.python }})

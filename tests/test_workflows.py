@@ -130,6 +130,13 @@ def test_build_workflow_is_idempotent_on_an_existing_release() -> None:
     text = _text(BUILD)
     assert 'gh release view "v$VERSION"' in text
     assert "needs.preflight.outputs.released != 'true'" in text
+    # Skipping requires the published release to carry all three assets, not merely to
+    # exist: a tag or draft without them is a failed publish and must be rebuilt.
+    preflight = text.split("  build:", 1)[0]
+    assert "gh release view \"v$VERSION\" --json assets --jq '.assets[].name'" in preflight
+    assert 'ASSETS="coachhud-win64.zip coachhud-linux-x64.tar.gz SHA256SUMS"' in preflight
+    assert "gh release view \"v$VERSION\" --json isDraft --jq '.isDraft'" in preflight
+    assert 'echo "released=false" >> "$GITHUB_OUTPUT"' in preflight
     # The tag build must not cancel itself: cancel-in-progress is off for tags.
     assert "!startsWith(github.ref, 'refs/tags/')" in text
 
