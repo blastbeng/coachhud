@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.40.1] - 2026-12-17
+
+### Fixed
+
+- **A menu, tutorial or pause screen now lowers the coaching cadence instead of keeping the
+  gameplay pace.** The coaching clause asks stuck/idle detection to lower the cadence when no
+  change is seen for N seconds *or* when a menu/tutorial/pause screen is detected; only the
+  stuck/idle half was implemented. `CoachingPolicy` now recognises passive scenes
+  (`is_passive_scene`) from the frame's local OCR scene label or, without one, the previous
+  observation's scene, and stretches the minimum gap to three times the configured value with
+  a two-minute floor (`passive_gap_s`), so a quest-log or level-up screen still deserves
+  advice while a scrolling menu or a blinking cursor cannot turn the coach into a narrator. A
+  passive tick reports `menu, tutorial or pause scene: cadence lowered, cooling down: Ns`.
+  Covered by `tests/test_coach_policy.py`, documented in `docs/coaching/index.md` (+ IT).
+
+- **The default prompt now says memory may be in a different language than the answer.** The
+  shared-memory clause states that memory is stored as written, `answer_language` does not
+  rewrite old entries, and the prompt says so; the shipped default said nothing about it. The
+  Memory section now tells the model to read each entry in the language it was written in and
+  still answer in `{{language}}`; `memory_language_rule_present` guards the rule like the
+  untrusted, coaching and learning markers, `tests/test_pipeline.py` asserts it, and
+  `docs/prompt/index.md` (+ IT) lists it among the rules the default states.
+
 ## [1.40.0] - 2026-12-17
 
 ### Added
@@ -3463,7 +3486,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.40.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.40.1...HEAD
+[1.40.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.1
 [1.40.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.0
 [1.39.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.5
 [1.39.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.39.4
