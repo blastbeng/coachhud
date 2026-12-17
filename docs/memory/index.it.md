@@ -143,6 +143,11 @@ Prima della scrittura il testo viene normalizzato, redatto (forme di chiave, ind
 hostname interni, indirizzi e-mail, percorsi utente assoluti) e hashato. La ripetizione dello
 stesso testo nella stessa collezione aggiorna la riga esistente invece di aggiungerne una seconda.
 
+Le voci sono salvate così come sono state scritte: non viene applicata alcuna traduzione, e
+cambiare `app.answer_language` non riscrive ciò che è già salvato. Una voce richiamata può
+quindi essere in una lingua diversa dalla risposta; il prompt predefinito lo dice e chiede
+comunque al modello di rispondere nella lingua configurata.
+
 ## Embedding
 
 `memory.embeddings = "local"` usa un vettorizzatore a hashing deterministico: offline, identico su

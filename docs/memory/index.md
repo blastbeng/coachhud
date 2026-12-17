@@ -141,6 +141,11 @@ Before a write, text is normalised, redacted (key shapes, private addresses, int
 hostnames, e-mail addresses, absolute user paths) and hashed. A repetition of the same text in
 the same collection refreshes the existing row instead of adding a second one.
 
+Entries are stored as written: no translation is applied, and changing `app.answer_language`
+does not rewrite what is already stored. A recalled entry may therefore be in a different
+language than the answer; the shipped prompt says so and still asks the model to answer in the
+configured language.
+
 ## Embeddings
 
 `memory.embeddings = "local"` uses a deterministic hashing vectoriser: offline, identical on
