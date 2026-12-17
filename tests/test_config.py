@@ -156,6 +156,49 @@ def test_a_key_the_notes_call_by_another_name_names_the_real_one(path: str, real
     assert real in str(error.value)
 
 
+def test_a_map_entry_is_set_by_its_own_key() -> None:
+    """A map is written one entry at a time, which is how the docs and the hints spell it.
+
+    ``delivery.tts_voices`` holds free-form locale keys, so ``delivery.tts_voices.ru-RU`` is a
+    setting of it and not a section: without that, the migration hint sent the reader from
+    ``tts.voices.ru-RU`` to a path ``--set`` refused, a dead end with a map in the middle.
+    """
+    config = Config.defaults()
+    config.set("delivery.tts_voices.ru-RU", "irina")
+    config.set("delivery.tts_voices.ru", "Milena")
+    config.require_valid()
+    assert config.get("delivery.tts_voices") == {"ru-RU": "irina", "ru": "Milena"}
+
+    # The whole-table form still replaces the map, so both spellings keep one meaning.
+    config.set("delivery.tts_voices", "it=Alice")
+    assert config.get("delivery.tts_voices") == {"it": "Alice"}
+
+
+def test_two_fresh_configs_do_not_share_their_maps() -> None:
+    """``Config.defaults()`` hands out its own maps, never the schema's single object.
+
+    A shared ``{}`` meant that writing ``delivery.tts_voices`` in one configuration rewrote
+    the factory default, and every other configuration in the process read the new value.
+    """
+    first, second = Config.defaults(), Config.defaults()
+    first.set("delivery.tts_voices.ru-RU", "irina")
+
+    assert second.get("delivery.tts_voices") == {}
+    assert first.section("delivery")["tts_voices"] is not second.section("delivery")["tts_voices"]
+
+
+def test_the_path_a_migration_hint_names_is_one_set_accepts() -> None:
+    """A hint is a fix: the path it prints has to be a path ``--set`` takes."""
+    with pytest.raises(ConfigError) as error:
+        Config.defaults().set("tts.voices.ru-RU", "irina")
+    advised = str(error.value).rpartition("is now ")[2].strip()
+    assert advised == "delivery.tts_voices.ru-RU", str(error.value)
+
+    config = Config.defaults()
+    config.set(advised, "irina")
+    assert config.get("delivery.tts_voices") == {"ru-RU": "irina"}
+
+
 def test_a_mistyped_key_names_the_nearest_one() -> None:
     """A typo is answered with the key the user meant, in the section they were already in."""
     with pytest.raises(ConfigError) as error:

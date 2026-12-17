@@ -372,6 +372,23 @@ class Config:
         field_name = parts[-1]
         held = fields_at(owner)
         if not held:
+            # A map holds free-form keys (`delivery.tts_voices.ru-RU`), so one of its entries
+            # is addressed by its own key and is not a section. The docs and the migration
+            # hint both spell the key that way, and refusing it sent the reader from a hint
+            # straight into a dead end.
+            parent, _, leaf = owner.rpartition(".")
+            mapped = next(
+                (
+                    item
+                    for item in fields_at(parent)
+                    if item.name == leaf and item.kind == "map_str"
+                ),
+                None,
+            )
+            if mapped is not None and field_name:
+                entries = self.section(parent).setdefault(leaf, {})
+                entries[field_name] = str(value)
+                return
             raise ConfigError(
                 f"{path}: unknown section {owner}"
                 + _hint(path, [*SECTIONS_BY_NAME, *TABLES], subject=owner)

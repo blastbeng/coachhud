@@ -1311,7 +1311,19 @@ def defaults() -> dict[str, Any]:
 
 
 def _copy_default(value: Any) -> Any:
-    return list(value) if isinstance(value, list) else value
+    """Return a default the caller may mutate: containers are copied, scalars are shared.
+
+    A ``{}`` in the schema is a single object, so without this the map of every
+    ``Config.defaults()`` was the schema's own: writing ``delivery.tts_voices`` in one
+    configuration rewrote the default, and every other configuration in the process saw
+    the change. Lists are copied item by item for the same reason — a list of tables
+    would otherwise share its dicts.
+    """
+    if isinstance(value, dict):
+        return {key: _copy_default(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_copy_default(item) for item in value]
+    return value
 
 
 def all_paths() -> list[str]:
