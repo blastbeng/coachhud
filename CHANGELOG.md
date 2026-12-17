@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-17
+
 ### Changed
 
 - **The GPU question has its own page.** The two-GPU recommendation, the single-GPU cost with the
@@ -3144,7 +3146,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.35.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.36.0...HEAD
+[1.36.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.36.0
 [1.35.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.35.1
 [1.35.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.35.0
 [1.34.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.34.0
