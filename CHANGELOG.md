@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The model-update UI test no longer races the worker it drives.** It waited for the fake model
+  manager to record the upgrade — which happens on the worker thread — and then asserted on the
+  note and the button the UI thread writes afterwards, so on a slow runner the sentence was still
+  the pre-update one. The wait now ends on the rendered state it checks
+  (`tests/test_ui_local_model.py`).
 - **The configuration docs say how `config.local.toml` is actually used.** They told the reader
   to put test credentials there without saying the app never reads it implicitly, so a reader
   following them saw nothing happen. The configuration pages (EN and IT) now separate the user

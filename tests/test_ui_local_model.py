@@ -902,7 +902,16 @@ def test_updating_a_model_switches_it_and_keeps_the_old_weights_for_cleanup(app,
     pump(3000, lambda: bool(page._model_updates))
 
     QTest.mouseClick(page.update_model_button, Qt.MouseButton.LeftButton)
-    pump(3000, lambda: bool(models.upgraded))
+    # Wait on the rendered end state, not on the fake's bookkeeping: ``upgraded`` is filled by
+    # the worker thread, the note and the button by the callbacks that run after it on the UI
+    # thread, so a predicate on the first one loses the race whenever the runner is slow.
+    pump(
+        3000,
+        lambda: (
+            "updated to the new build" in page.model_update_note.text()
+            and page.remove_previous_button.isEnabled()
+        ),
+    )
 
     assert models.upgraded == ["ornith-1.5-9b"]
     assert "updated to the new build" in page.model_update_note.text()
