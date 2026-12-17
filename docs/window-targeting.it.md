@@ -10,7 +10,7 @@ una finestra esplicitamente.
   il rettangolo passato al backend di cattura è l'area client della finestra allegata.
 - **Pixel, in memoria.** Un frame esiste per la durata di una richiesta (o di un aggiornamento
   dell'anteprima) e poi viene scartato. Non viene mai scritto su disco se non lo chiedi tu con
-  `--capture --capture-save PATH`.
+  `--capture --debug-capture`, che conserva un PNG in `artifacts/capture/`.
 - **Tramite API documentate e in user-mode.** Su Windows il backend predefinito è Windows
   Graphics Capture (`windows-capture`); `mss` legge la stessa regione con le API documentate del
   desktop. Su Linux il backend è `mss`, che richiede una sessione X11. Nessuna elevazione,
@@ -61,7 +61,7 @@ sottosistema offline con il backend `fake`:
 ```sh
 coachhud --list-windows                      # handle, processo, classe, dimensione, titolo
 coachhud --capture                           # un frame della finestra allegata
-coachhud --capture --capture-save frame.png  # salvataggio esplicito e opt-in del frame
+coachhud --capture --debug-capture           # un frame conservato in artifacts/capture/
 coachhud --set capture.backend=fake          # finestra sintetica, nulla viene letto dallo schermo
 ```
 

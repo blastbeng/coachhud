@@ -29,7 +29,8 @@ compositor. So the path is different, not weaker.
    file the portal returned for that request is deleted. GNOME writes it into your Pictures
    folder; leaving it there would mean one screenshot saved on every ask, so exactly that
    file is removed and nothing else in the folder is touched. CoachHUD itself writes no
-   image unless you pass `--capture-save`.
+   image unless you pass `--debug-capture` with `--capture` or `--capture-probe`, and then
+   only inside `artifacts/`.
 
 ## The region is the target
 

@@ -31,9 +31,10 @@ would use and why, and `--capture` grabs exactly one frame with it.
 - Only the client area of the attached window is captured, never the title bar or borders.
 - The frame is downscaled to `capture.max_width` (1920 by default) and encoded as JPEG at
   `capture.jpeg_quality` — never upscaled.
-- Nothing is written to disk. No image is saved unless you pass `--capture-save`, or
-  `--debug-capture` with the live probe; on Wayland the file the portal created for the request
-  is removed as soon as it has been read.
+- Nothing is written to disk. No image is saved unless you pass `--debug-capture` with
+  `--capture` or with the live probe, and then only inside the gitignored `artifacts/` folder
+  that is purged at the start of every run; on Wayland the file the portal created for the
+  request is removed as soon as it has been read.
 - A frame leaves the machine only as the image of a request to the provider you selected.
   It is never sent to a search engine or to an MCP tool.
 - Parts of the frame you mark in `capture.redaction` are painted over before anything sees the

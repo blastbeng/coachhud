@@ -330,6 +330,89 @@ def test_the_pseudo_locale_is_accepted_on_the_command_line(capsys) -> None:
     assert 'language = "en-XA"' in capsys.readouterr().out
 
 
+def _fake_capture_config(tmp_path: Path) -> str:
+    """A saved configuration that captures a synthetic window, so the test needs no screen."""
+    config = Config.defaults()
+    config.set("capture.backend", "fake")
+    return str(config.save(tmp_path / "config.toml"))
+
+
+def test_capture_writes_no_image_on_the_product_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The contract allows no exception: `--capture` reports a frame and keeps nothing.
+
+    A `--capture-save PATH` switch used to exist, which let the app write an image to any
+    path the user typed. The NON-GOALS clause says no image is written in the product path
+    and bounds the harness exception to `artifacts/`, so the arbitrary path is gone and this
+    test is what keeps it gone.
+    """
+    monkeypatch.chdir(tmp_path)
+    assert main(["--config", _fake_capture_config(tmp_path), "--capture"]) == EXIT_OK
+    output = capsys.readouterr().out
+    assert "capture:" in output
+    assert not (tmp_path / "artifacts").exists()
+    assert list(tmp_path.rglob("*.png")) == []
+
+
+def test_debug_capture_keeps_one_frame_inside_the_bounded_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`--capture --debug-capture` keeps exactly one PNG, in its own folder, purged per run."""
+    monkeypatch.chdir(tmp_path)
+    directory = tmp_path / "artifacts" / "capture"
+    directory.mkdir(parents=True)
+    stale = directory / "capture-1.png"
+    stale.write_bytes(b"previous run")
+
+    assert main(["--config", _fake_capture_config(tmp_path), "--capture", "--debug-capture"]) == (
+        EXIT_OK
+    )
+    output = capsys.readouterr().out
+    kept = sorted(directory.glob("*.png"))
+    assert len(kept) == 1, "a debug run keeps the last frame, never a pile"
+    assert kept[0].name.startswith("capture-")
+    assert kept[0].read_bytes().startswith(b"\x89PNG")
+    assert stale.exists() is False
+    assert str(kept[0]) in output
+
+
+def test_capture_save_is_refused_and_points_at_the_bounded_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An old invocation still gets a sentence with the replacement, not argparse's exit 2."""
+    monkeypatch.chdir(tmp_path)
+    code = main(
+        ["--config", _fake_capture_config(tmp_path), "--capture", "--capture-save", "frame.png"]
+    )
+    assert code == EXIT_USAGE
+    error = capsys.readouterr().err
+    assert "--capture-save was removed" in error
+    assert "--capture --debug-capture" in error
+    assert not (tmp_path / "frame.png").exists()
+
+
+def test_debug_capture_needs_a_command_that_captures(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("COACHHUD_NO_GUI", "1")
+    assert main(["--debug-capture"]) == EXIT_USAGE
+    assert "--debug-capture only applies" in capsys.readouterr().err
+
+
+def test_the_frame_flags_offer_only_the_bounded_debug_path() -> None:
+    """`--help` cannot advertise a frame dump: the flag is gone and the help names the folder."""
+    from coachhud.cli import build_parser
+
+    actions = build_parser()._actions
+    flags = {option for action in actions for option in action.option_strings}
+    assert "--capture-save" not in flags
+    (action,) = [item for item in actions if "--debug-capture" in item.option_strings]
+    assert "--capture" in action.help
+    assert "--capture-probe" in action.help
+    assert "artifacts/" in action.help
+
+
 def test_an_unknown_locale_is_a_usage_error(capsys) -> None:
     from coachhud.cli import EXIT_USAGE, main
 

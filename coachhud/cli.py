@@ -68,7 +68,7 @@ examples:
   coachhud --prompt                    print the system prompt in use
   coachhud --prompt-diff               diff your prompt against the shipped default
   coachhud --capture                   capture one frame of the attached window
-  coachhud --capture --capture-save frame.png
+  coachhud --capture --debug-capture   keep that one frame under artifacts/capture/
   coachhud --replay ./replay-corpus/arpg/poe2 --fps 2
                                        play a recorded sequence through the real loop
   coachhud --coach --ticks 5           collect 5 advisories from the headless loop, offline
@@ -278,11 +278,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="capture one frame of the attached window and report it",
     )
     parser.add_argument(
-        "--capture-save",
-        metavar="PATH",
-        help="with --capture: also write the frame to PATH as PNG (explicit save)",
-    )
-    parser.add_argument(
         "--capture-probe",
         action="store_true",
         help="read one frame of a window you name, assert on it, keep nothing (never a gate)",
@@ -296,8 +291,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--debug-capture",
         action="store_true",
-        help="with --capture-probe: keep the frame in artifacts/capture-probe/ (the only "
-        "mode that writes an image to disk)",
+        help="with --capture or --capture-probe: keep that one frame under artifacts/ "
+        "(gitignored, purged at the start of every run): the only mode that writes an image",
     )
     parser.add_argument(
         "--visual-check",
@@ -717,7 +712,17 @@ def _replay_run(
     return EXIT_OK
 
 
-def _capture_once(config: Config, save_path: str | None) -> int:
+def _debug_capture_dir(kind: str) -> Path:
+    """The one bounded place a debug frame is written: ``artifacts/<kind>/``, purged per run.
+
+    The product never keeps an image. The harness exception is deliberately narrow: a
+    fixed folder under the gitignored ``artifacts/`` root, never a path the caller picks,
+    and cleared at the start of every run so it holds the last frame and nothing older.
+    """
+    return Path.cwd() / "artifacts" / kind
+
+
+def _capture_once(config: Config, *, debug_dir: Path | None = None) -> int:
     """Capture one frame of the attached window, or explain why it cannot."""
     backend = resolve_backend(str(config.get("capture.backend", "auto")))
     identity = Identity.from_config(config)
@@ -743,23 +748,23 @@ def _capture_once(config: Config, save_path: str | None) -> int:
     quality = int(config.get("capture.jpeg_quality", 80))
     print(f"capture: {frame.describe()}")
     print(f"jpeg: {len(frame.to_jpeg(quality))} bytes at quality {quality}")
-    if save_path:
+    if debug_dir is not None:
+        from coachhud.capture.probe import ProbeError, save_debug_frame
+
         try:
-            frame.image.save(save_path)
-        except OSError as exc:
-            print(f"cannot write {save_path}: {exc}", file=sys.stderr)
+            saved = save_debug_frame(frame, Path(debug_dir), prefix="capture")
+        except (OSError, ProbeError) as exc:
+            print(f"cannot keep the frame: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
-        print(f"saved: {save_path}")
+        print(f"saved: {saved} (debug only: artifacts/ is gitignored and purged per run)")
     return EXIT_OK
 
 
 def _capture_probe(config: Config, args: argparse.Namespace) -> int:
     """Read one frame of a window the user named, assert on it, keep nothing."""
-    from pathlib import Path
-
     from coachhud.capture.probe import candidates_of, online_guard, run_probe
 
-    debug_dir = Path.cwd() / "artifacts" / "capture-probe" if args.debug_capture else None
+    debug_dir = _debug_capture_dir("capture-probe") if args.debug_capture else None
     if not bool(config.get("capture.probe_consent", False)):
         print(
             "note: a live probe reads one frame of a window that is already on screen; "
@@ -1632,9 +1637,36 @@ def _launch_gui(
     return result.started, result.detail
 
 
+#: Flags the product dropped, each with its reason and its replacement. They are absent
+#: from the parser on purpose — the contract forbids the capability — so an old
+#: invocation has to be answered with a sentence, not with argparse's "unrecognized
+#: arguments" and exit 2.
+REMOVED_FLAGS: dict[str, str] = {
+    "--capture-save": (
+        "was removed: the app never writes a frame to a path you pick. Use "
+        "--capture --debug-capture, which keeps one PNG under artifacts/capture/ "
+        "(gitignored, purged at the start of every run)."
+    ),
+}
+
+
+def _refuse_removed_flags(argv: list[str]) -> int | None:
+    """Return the exit code for a dropped flag in ``argv``, or None when all are current."""
+    for token in argv:
+        name = token.split("=", 1)[0]
+        if name in REMOVED_FLAGS:
+            print(f"{name} {REMOVED_FLAGS[name]}", file=sys.stderr)
+            return EXIT_USAGE
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point: parse, dispatch, and return a process exit code."""
     parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    refusal = _refuse_removed_flags(argv)
+    if refusal is not None:
+        return refusal
     args = parser.parse_args(argv)
     # ``--llamacpp`` takes words (``models add <repo>``): fold them into the action the
     # handler knows before anything else reads the flag.
@@ -1729,16 +1761,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.coach:
         return _replay_run(effective, None, fps=1.0, ticks=args.ticks, out=args.replay_out)
 
-    if args.capture_save and not args.capture:
-        print("--capture-save only applies with --capture", file=sys.stderr)
-        return EXIT_USAGE
-
     if args.probe_window and not args.capture_probe:
         print("--probe-window only applies with --capture-probe", file=sys.stderr)
         return EXIT_USAGE
 
-    if args.debug_capture and not args.capture_probe:
-        print("--debug-capture only applies with --capture-probe", file=sys.stderr)
+    if args.debug_capture and not (args.capture or args.capture_probe):
+        print("--debug-capture only applies with --capture or --capture-probe", file=sys.stderr)
         return EXIT_USAGE
 
     for given, flag in (
@@ -1877,7 +1905,10 @@ def main(argv: list[str] | None = None) -> int:
         return _ask_once(effective, args)
 
     if args.capture:
-        return _capture_once(effective, args.capture_save)
+        return _capture_once(
+            effective,
+            debug_dir=_debug_capture_dir("capture") if args.debug_capture else None,
+        )
 
     if args.capture_probe:
         return _capture_probe(effective, args)

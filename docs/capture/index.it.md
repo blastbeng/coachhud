@@ -33,9 +33,10 @@ backend userebbe e perché, e `--capture` cattura esattamente un frame con quell
   bordi.
 - Il frame viene ridotto a `capture.max_width` (1920 per default) e codificato in JPEG alla
   qualità `capture.jpeg_quality` — mai ingrandito.
-- Nulla viene scritto su disco. Nessuna immagine viene salvata se non passi `--capture-save`,
-  oppure `--debug-capture` con la prova dal vivo; su Wayland il file che il portale ha creato
-  per la richiesta viene rimosso appena letto.
+- Nulla viene scritto su disco. Nessuna immagine viene salvata se non passi `--debug-capture`
+  con `--capture` o con la prova dal vivo, e solo dentro la cartella `artifacts/`, ignota a git
+  e svuotata all'inizio di ogni esecuzione; su Wayland il file che il portale ha creato per la
+  richiesta viene rimosso appena letto.
 - Un frame lascia la macchina solo come immagine di una richiesta al provider che hai scelto.
   Non viene mai inviato a un motore di ricerca o a un tool MCP.
 - Le parti del frame che indichi in `capture.redaction` vengono coperte prima che qualcosa veda

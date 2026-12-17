@@ -432,10 +432,16 @@ def _prepare_debug_dir(directory: Path) -> Path:
     return directory
 
 
-def _save_frame(frame: Frame, directory: Path) -> str:
-    """Write the frame inside the debug directory and return the path."""
+def save_debug_frame(frame: Frame, directory: Path, *, prefix: str = "probe") -> str:
+    """Write the frame inside the debug directory and return the path.
+
+    The directory is the bounded one the harness owns: it is purged first, so a run
+    leaves one frame behind instead of a pile, and the containment check means a
+    caller cannot aim the write somewhere else through the name. ``prefix`` separates
+    the two producers, the probe and ``--capture``, inside their own folders.
+    """
     _prepare_debug_dir(directory)
-    path = (directory / f"probe-{int(now())}.png").resolve()
+    path = (directory / f"{prefix}-{int(now())}.png").resolve()
     if not path.is_relative_to(directory.resolve()):
         raise ProbeError(f"refusing to write {path}: outside {directory}")
     frame.image.save(path)
@@ -552,7 +558,7 @@ def run_probe(
     saved = ""
     if debug_dir is not None:
         try:
-            saved = _save_frame(frame, Path(debug_dir))
+            saved = save_debug_frame(frame, Path(debug_dir))
             notes.append(f"frame kept for debugging: {saved}")
         except (OSError, ProbeError) as exc:
             return ProbeResult(

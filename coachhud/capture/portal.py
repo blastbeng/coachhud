@@ -406,8 +406,8 @@ def discard_screenshot(path: Path) -> bool:
     The portal creates a new file per request — GNOME writes it into the user's Pictures
     folder — so leaving it there would mean one screenshot saved on every ask, which the
     product promises not to do. Only the exact path the portal returned is removed;
-    nothing else in that folder is touched. ``--capture-save`` remains the explicit way to
-    keep a frame.
+    nothing else in that folder is touched. The only way to keep a frame is
+    ``--debug-capture``, which writes inside ``artifacts/`` and nowhere else.
     """
     try:
         if not path.is_file():

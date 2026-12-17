@@ -10,7 +10,7 @@ attach a window explicitly.
   frame: the rectangle handed to the capture backend is the attached window's client area.
 - **Pixels, in memory.** A frame exists for the duration of one request (or one preview tick)
   and is then discarded. It is never written to disk unless you ask for it with
-  `--capture --capture-save PATH`.
+  `--capture --debug-capture`, which keeps one PNG under `artifacts/capture/`.
 - **Through documented, user-mode APIs.** On Windows the default backend is Windows Graphics
   Capture (`windows-capture`); `mss` reads the same region through the documented desktop APIs.
   On Linux the backend is `mss`, which needs an X11 session. No elevation, no hooking, no
@@ -60,7 +60,7 @@ verify the subsystem offline with the `fake` backend:
 ```sh
 coachhud --list-windows                      # handle, process, class, size, title
 coachhud --capture                           # one frame of the attached window
-coachhud --capture --capture-save frame.png  # explicit, opt-in save of that frame
+coachhud --capture --debug-capture           # one frame kept under artifacts/capture/
 coachhud --set capture.backend=fake          # synthetic window, nothing on screen is read
 ```
 
