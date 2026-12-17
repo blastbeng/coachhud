@@ -52,6 +52,20 @@ def test_the_endpoint_box_shows_the_catalog_default(app) -> None:
         page.deleteLater()
 
 
+def test_a_long_endpoint_is_read_from_its_start(app) -> None:
+    """The box shows the beginning of the URL, not the tail past the caret.
+
+    ``setText`` leaves the caret at the end, so an endpoint wider than the field painted
+    ``s://api.openai.com/v1`` — the right characters, read as a broken address.
+    """
+    page = make_page(app, provider__id="openai")
+    try:
+        assert page.endpoint.text() == "https://api.openai.com/v1"
+        assert page.endpoint.cursorPosition() == 0
+    finally:
+        page.deleteLater()
+
+
 def test_a_custom_endpoint_is_kept_as_an_override(app) -> None:
     page = make_page(app)
     try:

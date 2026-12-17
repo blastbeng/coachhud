@@ -19,6 +19,7 @@ from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.search import SEARCH_PROVIDERS, SearchService
 from coachhud.search.chain import build_providers, default_cache
+from coachhud.ui.form import show_url
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -229,7 +230,7 @@ class SearchSettings(QWidget):
         self.config = config
         self.enabled.setChecked(bool(config.get("search.enabled", False)))
         self._set_chain([str(name) for name in (config.get("search.chain") or [])])
-        self.url.setText(str(config.get("search.searxng_url", "") or ""))
+        show_url(self.url, str(config.get("search.searxng_url", "") or ""))
         env_name = str(config.get("search.searxng_url_env", "COACH_SEARXNG_URL") or "")
         self.env_hint.setText(self.translator.text("search.env_hint", variable=env_name))
         self.max_results.setValue(int(config.get("search.max_results", 5)))

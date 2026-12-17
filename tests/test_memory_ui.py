@@ -291,3 +291,11 @@ def test_the_panels_speak_the_ui_language(app, tmp_path) -> None:
     # The "all" row is translated too, and the filter still treats it as "no filter".
     assert browser.collection.itemText(0) == "alle"
     assert browser._selected_collection() is None
+
+
+def test_a_long_chroma_url_is_read_from_its_start(app, tmp_path) -> None:
+    panel = memory_settings.MemorySettings(
+        make_config(tmp_path, backend="chroma", chroma_url="https://chroma.example.com/api/v2")
+    )
+    assert panel.chroma_url.text().startswith("https://chroma.example.com")
+    assert panel.chroma_url.cursorPosition() == 0

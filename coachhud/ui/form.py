@@ -43,6 +43,18 @@ FLOAT_LIMIT = 1_000_000.0
 TEXT_KINDS = ("str", "regex", "hotkey")
 
 
+def show_url(field: QLineEdit, text: str) -> None:
+    """Fill a URL box and leave it scrolled to its start.
+
+    ``QLineEdit.setText`` leaves the caret at the end, so an address wider than the box
+    painted its tail — ``s://api.openai.com/v1`` — the right characters read as a broken
+    URL. Every endpoint, gateway and portal URL in the settings goes through here, so the
+    convention lives in one place instead of four.
+    """
+    field.setText(text)
+    field.setCursorPosition(0)
+
+
 def choice_label(field: Field, choice: str) -> str:
     """Return what a dropdown shows for ``choice``.
 
@@ -379,4 +391,5 @@ __all__ = [
     "fields_for",
     "key_bounds",
     "label_for",
+    "show_url",
 ]

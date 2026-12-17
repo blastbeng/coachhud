@@ -244,3 +244,20 @@ def test_the_screen_speaks_the_ui_language(app) -> None:
     )
     discoverer_panel.refresh_tools()
     assert discoverer_panel.tools.item(0, 2).text() == "nur lesen"
+
+
+def test_a_long_server_url_is_read_from_its_start(app) -> None:
+    panel = mcp_settings.MCPSettings(
+        make_config(
+            servers=[
+                {
+                    "id": "gateway",
+                    "transport": "http",
+                    "url": "https://gateway.example.com/mcp/v1",
+                    "enabled": False,
+                }
+            ]
+        )
+    )
+    assert panel.url.text().startswith("https://gateway.example.com")
+    assert panel.url.cursorPosition() == 0

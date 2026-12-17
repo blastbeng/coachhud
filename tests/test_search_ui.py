@@ -177,3 +177,11 @@ def test_the_panel_speaks_the_ui_language(app, temp_cache) -> None:
     assert panel.clear_button.text() == "Cache leeren"
     assert panel.up.text() == "Nach oben"
     assert "Test search" not in panel.test_button.text()
+
+
+def test_a_long_searxng_url_is_read_from_its_start(app, temp_cache) -> None:
+    panel = search_settings.SearchSettings(
+        make_config(searxng_url="https://searx.example.com/search/v1/instance")
+    )
+    assert panel.url.text().startswith("https://searx.example.com")
+    assert panel.url.cursorPosition() == 0

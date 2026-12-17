@@ -18,6 +18,7 @@ from coachhud.config import Config, memory_db_path
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryError, MemoryStore
+from coachhud.ui.form import show_url
 
 try:  # pragma: no cover - import guard for the headless gates
     from PySide6.QtCore import Qt, Signal
@@ -293,7 +294,7 @@ class MemorySettings(QWidget):
         self.config = config
         self.enabled.setChecked(bool(config.get("memory.enabled", False)))
         self.backend.setCurrentText(str(config.get("memory.backend", "sqlite") or "sqlite"))
-        self.chroma_url.setText(str(config.get("memory.chroma_url", "") or ""))
+        show_url(self.chroma_url, str(config.get("memory.chroma_url", "") or ""))
         env_name = str(config.get("memory.chroma_url_env", "COACH_CHROMA_URL") or "")
         self.env_hint.setText(self.translator.text("memory.env_hint", variable=env_name))
         self._show_db_path(config)
