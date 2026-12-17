@@ -202,7 +202,7 @@ Le guardie sono nel codice, non nella documentazione:
 | Un solo comando | *Ferma il coach* dalla prima schermata o da *Coach* lo mette subito in pausa; la pausa è ricordata per profilo e sopravvive al riavvio. |
 | Riscaldamento | Una schermata di caricamento, una dissolvenza o l'istante in cui la finestra appare non ricevono consigli: i primi frame scaldano solo la finestra. |
 | Cambiamento | Sotto `change_threshold` lo schermo conta come fermo e non si dice nulla. |
-| Cooldown | Almeno `advice_min_gap_s` fra due consigli, più i tetti per minuto, per ora e per frame al minuto. |
+| Cooldown | Almeno `advice_min_gap_s` fra due consigli, più i tetti per minuto, per ora e per frame al minuto. Una scena di menu, tutorial, pausa o caricamento abbassa la cadenza: la distanza diventa tre volte il valore configurato, con un minimo di due minuti. |
 | Deduplica | Un consiglio identico a uno dato entro `fingerprint_ttl_s` viene soppresso: non viene mostrato, letto, registrato né memorizzato. |
 | Una alla volta | Un tick mentre una richiesta è in volo viene scartato e contato, mai accodato, così un modello lento non accumula consigli vecchi. |
 | Pausa tipizzata | Ogni pausa è uno stato con un motivo visibile, mai un "sto pensando" stantio. |

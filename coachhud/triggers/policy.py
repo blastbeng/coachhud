@@ -82,6 +82,25 @@ THUMB_SIZE = (32, 32)
 #: a blinking cursor must not look like a new scene.
 PIXEL_DELTA = 16
 
+#: Scene labels that mean the player is not in gameplay: menus, tutorial and pause screens
+#: (and loading or cutscene screens reported as scenes). They do not silence the coach — a
+#: level-up screen still deserves help — they lower the cadence: the floor between two
+#: advices becomes :meth:`CoachingPolicy.passive_gap_s`, three times the configured gap with
+#: a two-minute floor, so a blinking cursor or a scrolling menu cannot turn the coach into a
+#: narrator.
+PASSIVE_SCENE_WORDS = ("pause", "menu", "tutorial", "settings", "options", "loading", "cutscene")
+PASSIVE_GAP_FACTOR = 3.0
+PASSIVE_GAP_FLOOR_S = 120.0
+
+
+def is_passive_scene(scene: str) -> bool:
+    """Return True when a scene label describes a menu, tutorial, pause or loading screen."""
+    collapsed = " ".join(str(scene or "").lower().split())
+    if not collapsed:
+        return False
+    return any(word in collapsed for word in PASSIVE_SCENE_WORDS)
+
+
 #: One advice kept short in the prompt: the continuity is the point, not the full text.
 ADVICE_CHARS = 240
 #: How much of a frame's extracted text a single entry of the window carries. The visible text
@@ -253,6 +272,10 @@ class CoachingPolicy:
     _advisories: int = field(default=0, init=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
 
+    def passive_gap_s(self) -> float:
+        """Return the lowered cadence used while a menu/tutorial/pause scene is on screen."""
+        return max(PASSIVE_GAP_FLOOR_S, self.min_gap_s * PASSIVE_GAP_FACTOR)
+
     @classmethod
     def from_config(
         cls, config: object, clock: Callable[[], float] = time.monotonic
@@ -344,9 +367,24 @@ class CoachingPolicy:
                     )
                 return Decision(WAIT, "the screen has not changed", change, changed)
             self._stable_since = None
-            if self._last_advice_at is not None and at - self._last_advice_at < self.min_gap_s:
-                remaining = int(self.min_gap_s - (at - self._last_advice_at))
-                return Decision(WAIT, f"cooling down: {remaining}s", change, changed)
+            if self._last_advice_at is not None:
+                prior_scene = self.observations[-2].scene if len(self.observations) >= 2 else ""
+                # This frame's local reading wins when it exists; without one, the previous
+                # frame's scene (model reply or local pass) is the best available signal.
+                current_scene = scene if (scene or local) else prior_scene
+                passive = is_passive_scene(current_scene)
+                gap = self.passive_gap_s() if passive else self.min_gap_s
+                if at - self._last_advice_at < gap:
+                    remaining = int(gap - (at - self._last_advice_at))
+                    if passive:
+                        return Decision(
+                            WAIT,
+                            f"menu, tutorial or pause scene: cadence lowered, "
+                            f"cooling down: {remaining}s",
+                            change,
+                            changed,
+                        )
+                    return Decision(WAIT, f"cooling down: {remaining}s", change, changed)
             if self._count(self.advice, at, 60) >= self.per_minute:
                 return Decision(WAIT, "per-minute advice cap reached", change, changed)
             if self._count(self.advice, at, 3600) >= self.per_hour:

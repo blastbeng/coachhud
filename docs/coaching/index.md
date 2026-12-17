@@ -200,7 +200,7 @@ The guards are in the code, not in the documentation:
 | One control | *Stop the coach* on the first screen or on *Coaching* pauses it immediately; the pause is remembered per profile and survives a restart. |
 | Warm-up | A loading screen, a cutscene fade or the moment the window appears gets no advice: the first frames only warm the window. |
 | Change | Under `change_threshold` the screen counts as static and nothing is said. |
-| Cooldown | At least `advice_min_gap_s` between two pieces of advice, plus the per-minute, per-hour and frames-per-minute ceilings. |
+| Cooldown | At least `advice_min_gap_s` between two pieces of advice, plus the per-minute, per-hour and frames-per-minute ceilings. A menu, tutorial, pause or loading scene lowers the cadence: the gap becomes three times the configured value, with a two-minute floor. |
 | Dedupe | An advice identical to one given inside `fingerprint_ttl_s` is suppressed: it is not shown, spoken, recorded or remembered. |
 | One at a time | A tick while a request is still in flight is dropped and counted, never queued, so a slow model cannot build a backlog of stale advice. |
 | Typed pause | Every pause is a state with a visible reason, never a stale "thinking". |

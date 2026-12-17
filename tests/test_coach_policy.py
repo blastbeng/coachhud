@@ -209,6 +209,48 @@ def test_a_stuck_screen_is_reported_without_inventing_advice() -> None:
     assert "has not changed" in stuck.reason
 
 
+def test_a_menu_or_pause_scene_lowers_the_cadence_without_silencing_it() -> None:
+    """A menu/tutorial/pause screen stretches the gap to three times the configured value.
+
+    The contract names menu, tutorial and pause screens as a lower-cadence signal: an
+    animated cursor or a scrolling menu must not turn the coach into a narrator, and the
+    screen is not silenced either — a level-up panel still deserves one short advice.
+    """
+    from coachhud.triggers.ocr import Reading
+
+    detector, clock = policy(warmup_frames=0, min_gap_s=30, fingerprint_ttl_s=0)
+    detector.observe(frame(0, marker=0))
+    clock.advance(4)
+    assert detector.observe(frame(0, marker=1)).action == ADVISE
+    assert detector.allow_advice("spend the point on the open lane", clock())
+
+    # The ordinary gap (30s) has elapsed, but the frame now reads as the pause menu: the
+    # lowered cadence (3 x 30s, floored at 120s) still holds the coach back and says why.
+    clock.advance(40)
+    paused = detector.observe(frame(0, marker=2), ocr=Reading(scene="pause menu"))
+    assert paused.action == WAIT
+    assert "cadence lowered" in paused.reason
+
+    # Back in gameplay the ordinary gap applies again, and once that has elapsed a real
+    # change is advised as usual.
+    clock.advance(10)
+    assert detector.observe(frame(0, marker=3), ocr=Reading(scene="quest log")).action == ADVISE
+    assert detector.allow_advice("the quest marker is behind you", clock())
+    clock.advance(40)
+    assert detector.observe(frame(0, marker=4), ocr=Reading(scene="pause menu")).action == WAIT
+    clock.advance(85)
+    assert detector.observe(frame(0, marker=5), ocr=Reading(scene="pause menu")).action == ADVISE
+
+    # The model's own SEEN line is an equally valid detection: the previous reply named
+    # the pause menu, and the next tick has no local reading to override it.
+    assert detector.allow_advice("click resume when ready", clock())
+    detector.note_seen("pause menu", "")
+    clock.advance(40)
+    seen_pause = detector.observe(frame(0, marker=6))
+    assert seen_pause.action == WAIT
+    assert "cadence lowered" in seen_pause.reason
+
+
 # -------------------------------------------------------------- advice dedupe
 
 
