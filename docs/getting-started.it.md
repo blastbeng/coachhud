@@ -59,7 +59,7 @@ Vedi [la pagina del modello locale](local-models/index.md).
 
 ## La pagina Modello: endpoint, modello, chiave
 
-![La pagina Modello: l'elenco del catalogo e la scheda di connessione con endpoint e modello](assets/screenshots/app-model-tab.png)
+![La pagina Modello: l'elenco del catalogo e la scheda di connessione con endpoint e modello](assets/screenshots/settings-model.png)
 
 La pagina **Modello** è da dove arriva la risposta. Scegli un provider a sinistra; la scheda a
 destra mostra tutto ciò che quel provider richiede:

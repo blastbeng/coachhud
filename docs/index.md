@@ -18,7 +18,7 @@ llama.cpp model gave for the quest tracker on screen, and the model that answere
 `needs setup` because no SearXNG instance or keyed provider is configured; the answer was produced
 without it.*
 
-![The Model page: the catalog on the left, the connection card with endpoint, model and Test connection on the right](assets/screenshots/app-model-tab.png)
+![The Model page: the catalog on the left, the connection card with endpoint, model and Test connection on the right](assets/screenshots/settings-model.png)
 
 *The Model page with a self-hosted provider selected: the endpoint is prefilled from the catalog
 and editable, the model list comes from the presets, and **Test connection** asks the server for its

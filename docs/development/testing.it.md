@@ -25,11 +25,20 @@ python scripts/visual-check.py --locale de-DE             # una sola lingua, con
 python scripts/visual-check.py --display                  # livello 2, sul display attivo
 python scripts/visual-check.py --out /tmp/visual          # una cartella di artefatti diversa
 python scripts/visual-check.py --update-baseline          # riscrive le immagini di riferimento
+python scripts/visual-check.py --screenshots DIR           # rifà le immagini della documentazione
 
 coachhud --visual-check                                   # lo stesso render, dal binario
 coachhud --visual-check --visual-display --visual-out DIR  # su una sessione vera, in DIR
 coachhud --visual-check --visual-locale de-DE              # una sola lingua
 ```
+
+`--screenshots DIR` è l'altra metà della stessa idea: le immagini curate sotto
+`docs/assets/screenshots/` escono da questo renderer, mai da un secondo script e mai da un
+mockup. Rende le pagine delle impostazioni — la scheda del provider e il selettore del tema con
+l'editor dei token — con la configurazione predefinita spedita, così una pagina non può mostrare
+una tavolozza o un'impaginazione che l'app non spedisce più. La finestra principale e l'overlay
+restano fotografie di una sessione vera: il pannello sopra un gioco in esecuzione non si può
+mettere in scena.
 
 `--update-baseline` resta un'azione da checkout: un build impacchettato non riscrive mai le
 immagini di riferimento, le rende e le controlla soltanto. Fuori da un checkout il renderer

@@ -25,11 +25,19 @@ python scripts/visual-check.py --locale de-DE             # one language, for a 
 python scripts/visual-check.py --display                  # level 2, on the running display
 python scripts/visual-check.py --out /tmp/visual          # a different artifact root
 python scripts/visual-check.py --update-baseline          # rewrite the reference images
+python scripts/visual-check.py --screenshots DIR           # re-shoot the documentation images
 
 coachhud --visual-check                                   # the same render, from the binary
 coachhud --visual-check --visual-display --visual-out DIR  # on a real session, into DIR
 coachhud --visual-check --visual-locale de-DE              # one language
 ```
+
+`--screenshots DIR` is the other half of the same idea: the curated images under
+`docs/assets/screenshots/` come from this renderer too, never from a second script and never from
+a mockup. It renders the settings pages — the provider card and the theme picker with the token
+editor — with the shipped default configuration, so a page cannot show a palette or a layout the
+app no longer ships. The main window and the overlay stay photographs of a real session: the panel
+over a running game cannot be staged.
 
 `--update-baseline` stays a checkout-only action: a packaged build never rewrites the reference
 images, it only renders and checks. Outside a checkout the renderer anchors its artifacts to the

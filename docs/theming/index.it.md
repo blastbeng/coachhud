@@ -5,7 +5,7 @@ messaggi — è dipinta da un piccolo insieme di token di colore. Non c'è nessu
 codice: cambi un token e cambiano tutte le superfici. Un test scorre i sorgenti Python e fallisce
 su un letterale esadecimale, così resta vero.
 
-![La scheda Tema: selettore, editor dei token con campioni e anteprima dal vivo](../assets/screenshots/app-theme-tab.png)
+![La pagina Tema nelle Impostazioni: il selettore che legge CoachHUD Dark (coachhud-dark), l'editor dei token con i campioni e l'anteprima dal vivo](../assets/screenshots/settings-theme.png)
 
 *La pagina Tema della build attuale: selettore, un editor e un campione per token e l'anteprima
 dipinta dagli stessi token. Le azioni di reset e applicazione stanno sotto l'elenco dei token,

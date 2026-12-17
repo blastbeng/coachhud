@@ -58,7 +58,7 @@ server with its last log lines. Asking starts it by itself. See
 
 ## The Model page: endpoint, model, key
 
-![The Model page: the catalog list and the connection card with the endpoint and the model](assets/screenshots/app-model-tab.png)
+![The Model page: the catalog list and the connection card with the endpoint and the model](assets/screenshots/settings-model.png)
 
 The **Model** page is where the answer comes from. Pick a provider on the left; the card on the
 right shows everything that provider needs:

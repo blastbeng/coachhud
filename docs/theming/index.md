@@ -5,7 +5,7 @@ painted from one small set of colour tokens. There is no hardcoded colour in the
 change a token and every surface changes with it. A test scans the Python sources and fails on a
 hex literal, so this stays true.
 
-![The Theme tab: the picker, the token editor with swatches and the live preview](../assets/screenshots/app-theme-tab.png)
+![The Theme page in Settings: the picker reading CoachHUD Dark (coachhud-dark), the token editor with swatches and the live preview](../assets/screenshots/settings-theme.png)
 
 *The Theme page of the current build: the picker, one editor and one swatch per token, and the
 preview painted from the same tokens. The Reset and Apply actions sit under the token list, one

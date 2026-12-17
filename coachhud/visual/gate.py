@@ -468,6 +468,53 @@ def _surfaces(config):
     }
 
 
+#: The pages the documentation shows, rendered on request with ``--screenshots``: the name of
+#: the file in ``docs/assets/screenshots/``, and the settings section it is.
+DOC_SCREENSHOTS: dict[str, str] = {
+    "settings-model": "provider",
+    "settings-theme": "theme",
+}
+
+
+def render_screenshots(folder: Path) -> list[Path]:
+    """Render the documentation screenshots into ``folder`` and return what was written.
+
+    The brief requires curated images in ``docs/assets/screenshots/`` and forbids a second
+    rendering module, so re-shooting them is a flag of this renderer rather than a script of
+    its own: the images come from the real settings dialog with the shipped default
+    configuration, which is the only way a page can show the palette the app really ships.
+
+    The main window and the overlay stay photographs of a real session — the panel over a
+    game cannot be staged — so only the settings pages are produced here.
+    """
+    from coachhud.ui.main_window import create_window
+
+    config = _config()
+    # The provider page shows the card of the selected provider, and the fake used by the gate
+    # is not in the catalog: without this the render would show whatever row happens to be
+    # first, which is not what a reader of the page is being shown. OpenAI is the catalog's
+    # own example and its endpoint is the shipped default.
+    config.set("provider.id", "openai")
+    folder.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    window = create_window(config, window_state=lambda: None)
+    window.resize(1240, 920)
+    dialog = window.settings_dialog
+    dialog.resize(1320, 820)
+    for name, section in DOC_SCREENSHOTS.items():
+        if not dialog.open_section(section):
+            print(f"screenshots: the settings dialog has no {section} section", file=sys.stderr)
+            continue
+        image = _grab(dialog)
+        path = folder / f"{name}.png"
+        image.save(str(path))
+        print(f"screenshots: {name} ({dialog.current_key()}) saved to {path}")
+        written.append(path)
+    dialog.deleteLater()
+    window.deleteLater()
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="CoachHUD visual gate")
     parser.add_argument(
@@ -493,6 +540,14 @@ def main(argv: list[str] | None = None) -> int:
             "the remote runs use it for a language-specific pass"
         ),
     )
+    parser.add_argument(
+        "--screenshots",
+        metavar="DIR",
+        help=(
+            "write the documentation screenshots (the settings pages) into DIR instead of "
+            "running the gate: this is how docs/assets/screenshots is re-shot"
+        ),
+    )
     args = parser.parse_args(argv)
     args.locale = _requested_locale(parser, args.locale)
 
@@ -516,6 +571,13 @@ def main(argv: list[str] | None = None) -> int:
     apply_theme(application, theme)
 
     config = _config()
+    if args.screenshots:
+        written = render_screenshots(Path(args.screenshots).expanduser().resolve())
+        if not written:
+            print("visual-check: no screenshot was rendered", file=sys.stderr)
+            return 1
+        print(f"visual-check: {len(written)} screenshot(s) written, the gate did not run")
+        return 0
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     if args.update_baseline:
         BASELINES.mkdir(parents=True, exist_ok=True)

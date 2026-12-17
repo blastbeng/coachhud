@@ -220,7 +220,7 @@ provider and per model preset, an entry that cannot see the screen is listed wit
 cannot be activated, and keys resolve keyring → environment variable → opt-in plaintext with a
 warning.
 
-![The Model page: the catalog on the left, the connection card with endpoint, model and Test connection on the right](docs/assets/screenshots/app-model-tab.png)
+![The Model page: the catalog on the left, the connection card with endpoint, model and Test connection on the right](docs/assets/screenshots/settings-model.png)
 
 *The Model page with a self-hosted provider selected: the endpoint is prefilled from the catalog
 and editable, the model list comes from the presets, and **Test connection** asks the server for its

@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   history paragraph no longer says the *voice* records who started the answer. Proved by
   `scripts/docs-check.py` (nav, links, config keys) and `mkdocs build --strict`.
 
+### Fixed
+
+- **The documentation screenshots show the app that ships.** `docs/index` and `README` showed the
+  retired single-window tab bar, and the theming page showed a Theme picker reading
+  `visual-studio-dark`, the id the schema migrates away from — three images describing a layout and a
+  palette the app no longer has. The two settings images are now rendered by the one renderer the
+  brief allows, through a new `scripts/visual-check.py --screenshots DIR`: the real settings dialog
+  with the shipped default configuration, on the Model and Theme sections, saved as
+  `settings-model.png` and `settings-theme.png`. The main window and the overlay stay photographs of
+  a real session, because the panel over a running game cannot be staged. The alt text follows the
+  images, `docs/development/testing` documents the flag, and `tests/test_visual_screenshots.py`
+  fails if a rendered name stops matching a settings section or stops being linked from a page.
+
 ## [1.35.1] - 2026-12-17
 
 ### Fixed

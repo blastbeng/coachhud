@@ -18,7 +18,7 @@ richiesta, la risposta che il modello llama.cpp incluso ha dato per il quest tra
 il modello che ha risposto. La ricerca dice `needs setup` perché non c'è né un'istanza SearXNG né un
 provider con chiave; la risposta è stata prodotta senza quella funzione.*
 
-![La pagina Modello: l'elenco del catalogo a sinistra, la scheda di connessione con endpoint, modello e Prova connessione a destra](assets/screenshots/app-model-tab.png)
+![La pagina Modello: l'elenco del catalogo a sinistra, la scheda di connessione con endpoint, modello e Prova connessione a destra](assets/screenshots/settings-model.png)
 
 *La pagina Modello con un provider self-hosted selezionato: l'endpoint è precompilato dal catalogo
 e modificabile, l'elenco dei modelli viene dai preset e **Prova connessione** chiede al server i
