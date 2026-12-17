@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.41.1] - 2026-12-17
+
+### Fixed
+
+- Onboarding scrolls every page inside the wizard, so a longer locale (the `en-XA`
+  pseudo-locale) can no longer force the dialog taller than the size it was asked for.
+- Windows window enumeration is per-monitor DPI aware: the client rectangle is reported in
+  physical pixels, matching the captured surface, and `--capture-probe` passes on a scaled
+  desktop.
+- `--doctor` writes UTF-8 to a redirected stdout/stderr, so a Windows cp1252 pipe no longer
+  aborts the report on an arrow or a dash.
+- `--doctor --live --search` reports a chain with only keyless engines as a clean `SKIP`
+  (`needs setup`) instead of a `FAIL`.
+
 ## [1.41.0] - 2026-12-17
 
 ### Added
@@ -3514,7 +3528,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.41.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.41.1...HEAD
+[1.41.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.41.1
 [1.41.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.41.0
 [1.40.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.1
 [1.40.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.40.0
