@@ -49,6 +49,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QListWidgetItem,
         QProgressBar,
         QPushButton,
+        QScrollArea,
         QSpinBox,
         QStackedWidget,
         QVBoxLayout,
@@ -331,14 +332,25 @@ class OnboardingWizard(QDialog):
         self.step_label.setProperty("role", "muted")
 
         self.stack = QStackedWidget(self)
-        self.stack.addWidget(self._fair_play_page())
-        self.stack.addWidget(self._language_page())
-        self.stack.addWidget(self._inference_page())
-        self.stack.addWidget(self._local_model_page())
-        self.stack.addWidget(self._provider_page())
-        self.stack.addWidget(self._window_page())
-        self.stack.addWidget(self._delivery_page())
-        self.stack.addWidget(self._tools_page())
+        # Every page scrolls inside the stack, as the settings dialog does. Without it the
+        # dialog's minimum height is the tallest page at the current width, so a wrapped
+        # pseudo-locale sentence is enough to make the platform force the window taller than
+        # the size it was asked for.
+        for page in (
+            self._fair_play_page(),
+            self._language_page(),
+            self._inference_page(),
+            self._local_model_page(),
+            self._provider_page(),
+            self._window_page(),
+            self._delivery_page(),
+            self._tools_page(),
+        ):
+            scroll = QScrollArea(self)
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setWidget(page)
+            self.stack.addWidget(scroll)
 
         self.status = QLabel(self)
         self.status.setWordWrap(True)

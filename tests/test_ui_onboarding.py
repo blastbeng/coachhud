@@ -203,6 +203,22 @@ def show_for_interaction(wizard: OnboardingWizard) -> None:
     QApplication.processEvents()
 
 
+def test_every_page_scrolls_so_a_longer_locale_cannot_force_the_dialog_taller(
+    app, tmp_path
+) -> None:
+    from PySide6.QtWidgets import QScrollArea
+
+    from coachhud.ui.onboarding import PAGE_COUNT
+
+    wizard, _ = make_wizard(tmp_path, translator=make_translator("en-XA"))
+    assert wizard.stack.count() == PAGE_COUNT
+    for index in range(PAGE_COUNT):
+        assert isinstance(wizard.stack.widget(index), QScrollArea)
+    wizard.resize(900, 700)
+    show_for_interaction(wizard)
+    assert (wizard.width(), wizard.height()) == (900, 700)
+
+
 def test_the_walkthrough_starts_on_the_fair_play_notice(app, tmp_path) -> None:
     wizard, _ = make_wizard(tmp_path)
     assert wizard.index == FAIR_PLAY
