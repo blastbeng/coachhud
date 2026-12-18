@@ -22,7 +22,7 @@ modo supportato per installarle.
 
 ```console
 $ scripts/system-deps.sh --check
-system packages: all 20 present
+system packages: all 22 present
 $ scripts/system-deps.sh --list
 PACKAGE                VERSION                    REASON
 libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links against, >=1.6
@@ -43,6 +43,7 @@ libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links ag
 | `libxcb-shape0` | Finestre overlay sagomate e click-through. |
 | `libx11-6`, `libx11-xcb1`, `libxext6` | `XGetImage` tramite `mss`, il percorso di cattura X11, e il ponte Xlib/XCB. |
 | `xdg-desktop-portal` | `org.freedesktop.portal.Screenshot` su D-Bus, il percorso di cattura Wayland. |
+| `fonts-noto-cjk`, `fonts-thai-tlwg` | Glifi per le interfacce giapponese, coreana, cinese semplificata e thai e per l'overlay. Nessun blob di font viene distribuito, quindi il controllo tofu richiede i font di sistema per ogni locale spedita. |
 | `xvfb`, `x11-utils` | Solo per i gate: un server X headless e `xmessage`, un client reale a cui il test di cattura si aggancia. |
 
 Il *backend* del portale del desktop (`xdg-desktop-portal-gnome`,
@@ -51,29 +52,37 @@ deliberatamente nel manifest: nominare un backend sarebbe sbagliato su ogni altr
 Se `--doctor` segnala che il portale non è raggiungibile, installa il backend della tua
 sessione.
 
-## Il gruppo optional: la voce di sistema
+## Il gruppo optional: la voce, il girato e il decoder Wayland live
 
 Il manifest dichiara i pacchetti in gruppi con una riga di commento `# group: <nome>`;
 tutto ciò che non ha un marcatore è `required`, ed è quello che coprono `--check` e
-`make deps`. Un blocco è marcato `optional` e contiene i due pacchetti che servono alla voce
-**di sistema** su Linux:
+`make deps`. Un blocco è marcato `optional` e contiene i pacchetti di cui il prodotto può fare
+a meno:
 
 | Pacchetto | Perché serve |
 | --- | --- |
 | `speech-dispatcher` | `spd-say`, il motore vocale che il backend TTS `system` chiama su Linux. |
 | `espeak-ng` | Il sintetizzatore che `speech-dispatcher` usa quando non c'è un'altra voce. |
+| `ffmpeg` | Il girato per il `replay-corpus/` locale: un video di gioco viene estratto in frame PNG. Solo harness. |
+| `gstreamer1.0-plugins-base` | `appsink` e `videoconvert`, gli estremi della pipeline Wayland `ScreenCast`. |
+| `gstreamer1.0-plugins-good` | La negoziazione `video/x-raw,format=RGB` con cui quella pipeline finisce. |
+| `gstreamer1.0-pipewire` | `pipewiresrc`, l'elemento che legge il nodo PipeWire del portale. |
 
 Sono volutamente fuori dal gate. L'app funziona senza: la scheda Voice riporta *system voice
-unavailable: install speech-dispatcher (spd-say)*, il pallino di stato resta grigio e ogni
-altro canale continua a funzionare. Solo `--optional` guarda questo gruppo, e non fallisce mai
-una build:
+unavailable: install speech-dispatcher (spd-say)*, il pallino di stato resta grigio, il
+grabber Wayland ricade su uno screenshot per richiesta e ogni altro canale continua a
+funzionare; solo l'acquisizione del girato richiede davvero `ffmpeg`. Solo `--optional` guarda
+questo gruppo, e non fallisce mai una build:
 
 ```console
 $ scripts/system-deps.sh --optional
 optional: speech-dispatcher (needs >=0.9) — spd-say: the Linux system TTS engine the voice settings call, >=0.9
 optional: espeak-ng (needs >=1.49) — the synthesizer speech-dispatcher drives by default, >=1.49
-optional system packages: 2 not installed — the app works without them, and
-  the voice settings say so; install them with your package manager when you want the system voice
+optional: gstreamer1.0-pipewire (needs >=0.3) — pipewiresrc: the element that reads the portal's PipeWire node, >=0.3
+optional system packages: 3 not installed — the app works without them: the voice
+  settings name the system voice, the picker stays on one screenshot per request without
+  the PipeWire elements, and footage acquisition needs ffmpeg. Install what you want with
+  your package manager; no gate and no release depends on this group.
 $ echo $?
 0
 ```
@@ -132,6 +141,7 @@ sviluppato e testato. Gli equivalenti, dagli stessi nomi di libreria:
 | `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1` | `libxcb` | `libxcb` |
 | `libx11-6`, `libx11-xcb1`, `libxext6` | `libX11`, `libXext` | `libx11`, `libxext` |
 | `xdg-desktop-portal` | `xdg-desktop-portal` | `xdg-desktop-portal` |
+| `fonts-noto-cjk`, `fonts-thai-tlwg` | `google-noto-sans-cjk-fonts`, `google-noto-sans-thai-fonts` | `noto-fonts-cjk`, `noto-fonts` |
 | `xvfb`, `x11-utils` | `xorg-x11-server-Xvfb`, `xorg-x11-utils` | `xorg-server-xvfb`, `xorg-x11-utils` |
 
 `scripts/system-deps.sh` esce con 0 e un messaggio su una macchina senza `dpkg`, così il

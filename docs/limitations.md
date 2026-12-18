@@ -100,18 +100,17 @@ process.
 - **The packaged Linux build loads the system's Qt, X11 and Wayland libraries.** It needs
   `libgl1`, `libegl1`, `libfontconfig1`, `libdbus-1-3`, `libxkbcommon-x11-0`, `libxcb-cursor0`,
   `libxcb-icccm4`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-randr0`, `libxcb-render-util0`,
-  `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1`, `libx11-6`, `libx11-xcb1`, `libxext6` and
-  `xdg-desktop-portal`. [System dependencies](development/system-dependencies.md) names every
+  `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1`, `libx11-6`, `libx11-xcb1`, `libxext6`,
+  `xdg-desktop-portal`, `fonts-noto-cjk` and `fonts-thai-tlwg`. [System dependencies](development/system-dependencies.md) names every
   package with its minimum version and the Fedora/Arch equivalents, `make deps` installs them
   once and `--doctor` reports what is missing; the release notes carry the same list. The
   Windows archive carries its own DLLs.
-- **The interface ships in seven languages — eight catalogues — and the whole Tier 1 set is
-  complete**: `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, plus `es-419`, which is
-  the same Castilian catalogue with the Latin American wording layered on top. The Tier 2 CJK/Thai batch
-  (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the Tier 3 pair (`pl-PL`, `tr-TR`) stay pending by
-  decision: `--i18n-status` lists them as pending on every run and the release notes repeat the
-  exact coverage. They are not machine-filled — a locale ships only with a human-written
-  catalog reviewed for completeness and placeholders, and a native-speaker wording pass is
+- **The interface ships in fourteen catalogues and every tier of the brief is complete**:
+  Tier 1 (`en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), the Latin American
+  `es-419` layer on top of Castilian, the Tier 2 CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`,
+  `zh-CN`) and the Tier 3 pair (`pl-PL`, `tr-TR`), all at 100% coverage. `--i18n-status` prints
+  the exact coverage on every run and the release notes repeat it. Every catalogue is checked
+  for key parity, placeholders and required plural forms; a native-speaker wording pass is
   still welcome as issues. Answer language can be set independently, and does not need a
   translated interface.
 - **A small local model answers a Tier 2 or Tier 3 language less reliably than a cloud model.**
@@ -120,8 +119,8 @@ process.
   model's. The Language screen says so as soon as you pair that engine with one of those answer
   languages, and the fix is either a bigger model or an answer language you can check. No parity
   is promised, for the interface or for the advice.
-- **Documentation is English (authoritative) and Italian only.** The five other locales ship
-  the translated interface and link to the English pages; generated pages stay English.
+- **Documentation is English (authoritative) and Italian only.** The other locales ship the
+  translated interface and link to the English pages; generated pages stay English.
 
 ## Fair play
 

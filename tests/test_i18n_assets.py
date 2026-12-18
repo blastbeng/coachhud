@@ -86,11 +86,29 @@ def test_the_coverage_gate_is_green() -> None:
     assert "0 below target" in completed.stdout
 
 
-def test_the_coverage_gate_names_the_locales_that_do_not_ship_yet() -> None:
+def test_the_coverage_gate_reports_every_brief_locale_as_shipped() -> None:
     completed = _run(STATUS)
 
-    assert "PENDING" in completed.stdout
-    assert "de-DE" in completed.stdout
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "PENDING" not in completed.stdout
+    assert "14 shipped, 0 pending, 0 below target" in completed.stdout
+    for code in ("ja-JP", "ko-KR", "th-TH", "zh-CN", "pl-PL", "tr-TR"):
+        assert code in completed.stdout
+
+
+def test_the_coverage_gate_marks_a_brief_locale_without_catalog_as_pending(
+    monkeypatch, capsys
+) -> None:
+    """The PENDING half stays alive: a tier locale that stops shipping is named, not hidden."""
+    module = _load_status()
+    shipped = tuple(code for code in module.available_languages() if code not in module.TIER_2)
+    monkeypatch.setattr(module, "available_languages", lambda directory=None: shipped)
+
+    assert module.main([]) == 0
+    output = capsys.readouterr().out
+    assert (
+        "PENDING 4 locale(s) from the brief do not ship yet: ja-JP, ko-KR, th-TH, zh-CN" in output
+    )
 
 
 def test_the_unused_key_scan_sees_literals_fstrings_and_concatenation(tmp_path: Path) -> None:

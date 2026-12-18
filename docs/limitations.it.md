@@ -109,20 +109,19 @@ mai il processo di un gioco.
 - **La build pacchettizzata per Linux carica le librerie Qt, X11 e Wayland del sistema.** Servono
   `libgl1`, `libegl1`, `libfontconfig1`, `libdbus-1-3`, `libxkbcommon-x11-0`, `libxcb-cursor0`,
   `libxcb-icccm4`, `libxcb-image0`, `libxcb-keysyms1`, `libxcb-randr0`, `libxcb-render-util0`,
-  `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1`, `libx11-6`, `libx11-xcb1`, `libxext6` e
-  `xdg-desktop-portal`. [Dipendenze di sistema](development/system-dependencies.md) nomina ogni
+  `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1`, `libx11-6`, `libx11-xcb1`, `libxext6`,
+  `xdg-desktop-portal`, `fonts-noto-cjk` e `fonts-thai-tlwg`. [Dipendenze di sistema](development/system-dependencies.md) nomina ogni
   pacchetto con la versione minima e gli equivalenti Fedora/Arch, `make deps` le installa una
   volta e `--doctor` riporta cosa manca; le note di rilascio portano la stessa lista. L'archivio
   Windows porta le proprie DLL.
-- L'**interfaccia esce in sette lingue — otto cataloghi — e tutto il Tier 1 è completo**:
-  `en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, più `es-419`, che è lo stesso
-  catalogo castigliano con sopra la dizione latinoamericana. Il blocco Tier 2 CJK/Thai (`ja-JP`,
-  `ko-KR`, `th-TH`, `zh-CN`) e la coppia Tier 3 (`pl-PL`, `tr-TR`) restano pending per
-  decisione: `--i18n-status` li elenca come pending a ogni esecuzione e le note di rilascio
-  ripetono la copertura esatta. Non vengono riempiti a macchina: una lingua esce solo con un
-  catalogo scritto a mano e controllato per completezza e segnaposto, e un passaggio di
-  formulazione da madrelingua resta comunque benvenuto come issue. La lingua delle risposte
-  si imposta separatamente e non richiede un'interfaccia tradotta.
+- L'**interfaccia esce in quattordici cataloghi e ogni tier del brief è completo**:
+  Tier 1 (`en`, `it`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`), lo strato latinoamericano
+  `es-419` sopra il castigliano, il blocco Tier 2 CJK/Thai (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`)
+  e la coppia Tier 3 (`pl-PL`, `tr-TR`), tutti al 100% di copertura. `--i18n-status` stampa la
+  copertura esatta a ogni esecuzione e le note di rilascio la ripetono. Ogni catalogo viene
+  controllato per parità di chiavi, segnaposto e forme plurali richieste; un passaggio di
+  formulazione da madrelingua resta comunque benvenuto come issue. La lingua delle risposte si
+  imposta separatamente e non richiede un'interfaccia tradotta.
 - **Un modello locale piccolo risponde in una lingua Tier 2 o Tier 3 in modo meno affidabile
   di un modello cloud.** Il motore `llama-server` incluso esegue un modello da 9B sul tuo
   hardware; per giapponese, coreano, thai, cinese, polacco e turco i consigli sono utilizzabili
@@ -130,9 +129,8 @@ mai il processo di un gioco.
   abbini quel motore a una di queste lingue di risposta, e la soluzione è un modello più grande
   oppure una lingua che sai verificare. Nessuna parità è promessa, né per l'interfaccia né per
   i consigli.
-- La **documentazione è solo in inglese (autorevole) e italiano.** Le altre cinque locale
-  escono con l'interfaccia tradotta e rimandano alle pagine inglesi; le pagine generate
-  restano in inglese.
+- La **documentazione è solo in inglese (autorevole) e italiano.** Le altre locale escono con
+  l'interfaccia tradotta e rimandano alle pagine inglesi; le pagine generate restano in inglese.
 
 ## Fair play
 

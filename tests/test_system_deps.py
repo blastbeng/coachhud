@@ -54,7 +54,7 @@ echo "$@" >>"$FAKE_SUDO_LOG"
 for arg in "$@"; do
     case "$arg" in
         -* | env | apt-get | install | update | *=*) continue ;;
-        *) echo "99.0" >"$FAKE_DPKG_DIR/$arg.version" ;;
+        *) echo "99999999.0" >"$FAKE_DPKG_DIR/$arg.version" ;;
     esac
 done
 exit 0
@@ -89,7 +89,7 @@ if [ "$1" = "apt-get" ] && [ "$2" = "install" ]; then
     for arg in "$@"; do
         case "$arg" in
             -* | install) continue ;;
-            *) echo "99.0" >"$FAKE_DPKG_DIR/$arg.version" ;;
+            *) echo "99999999.0" >"$FAKE_DPKG_DIR/$arg.version" ;;
         esac
     done
 fi
@@ -178,7 +178,7 @@ def _run(args: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[st
 
 
 def _everything_installed() -> dict[str, str]:
-    return {name: "99.0" for name, _, _ in _manifest_entries()}
+    return {name: "99999999.0" for name, _, _ in _manifest_entries()}
 
 
 def test_the_manifest_names_valid_packages_with_a_reason() -> None:
@@ -270,7 +270,7 @@ def test_install_only_installs_the_missing_packages_and_verifies_them(tmp_path: 
     assert "--no-install-recommends" in install[0]
     assert "libxcb-xinerama0" in install[0]
     assert "libgl1" not in install[0], "only the missing package is named"
-    assert "installed libxcb-xinerama0 99.0" in result.stdout
+    assert "installed libxcb-xinerama0 99999999.0" in result.stdout
     for forbidden in ("upgrade", "dist-upgrade", "autoremove", "purge", " remove"):
         assert all(forbidden not in call for call in calls), forbidden
 
@@ -289,7 +289,7 @@ def test_install_survives_an_unrelated_broken_apt_source(tmp_path: Path) -> None
 
     assert result.returncode == 0, result.stderr
     assert "apt-get update reported an error" in result.stderr
-    assert "installed libxcb-xinerama0 99.0" in result.stdout
+    assert "installed libxcb-xinerama0 99999999.0" in result.stdout
 
 
 def test_install_still_fails_loudly_when_the_package_cannot_be_installed(

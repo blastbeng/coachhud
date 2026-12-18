@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The interface ships every locale of the brief.** The Tier 2 catalogues — `ja-JP`, `ko-KR`,
+  `th-TH` and `zh-CN` — and the Tier 3 pair `pl-PL` and `tr-TR` are complete at 100% coverage,
+  with generated Qt catalogues, so `--i18n-status` reports 14 shipped and no PENDING tier. Polish
+  carries its `_one`, `_few` and `_many` plural siblings; the CJK and Thai glyphs come from the
+  system fonts `fonts-noto-cjk` and `fonts-thai-tlwg` now declared in `scripts/system-deps.txt`.
+  README, the language docs EN+IT, the generated configuration reference and the capability
+  inventory are aligned with the shipped set.
+
 ## [1.43.1] - 2026-12-18
 
 ### Fixed

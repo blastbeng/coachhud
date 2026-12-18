@@ -32,18 +32,21 @@ con `--set app.language=…`) resta com'è, e `--locale` vince su tutto.
 | `es-419` | Español (Latinoamérica) | 1 | 100% | spedita, strato di override su `es-ES` |
 | `pt-BR` | Português (Brasil) | 1 | 100% | spedita |
 | `ru-RU` | Русский | 1 | 100% | spedita |
+| `ja-JP` | 日本語 | 2 | 100% | spedita |
+| `ko-KR` | 한국어 | 2 | 100% | spedita |
+| `th-TH` | ไทย | 2 | 100% | spedita |
+| `zh-CN` | 简体中文 | 2 | 100% | spedita |
+| `pl-PL` | Polski | 3 | 100% | spedita |
+| `tr-TR` | Türkçe | 3 | 100% | spedita |
 | `en-XA` | — | — | generata | pseudo-locale, solo per i test di impaginazione |
 
-Questo è l'intero Tier 1: ogni locale che il brief vuole completa prima di un rilascio
-qui è completa, più lo strato spagnolo latinoamericano. `es-419` non è di proposito una
+Questo è l'intero Tier 1 più ogni locale del blocco Tier 2 CJK/Thai e della coppia Tier 3:
+14 cataloghi spediti, tutti al 100% di copertura. `es-419` non è di proposito una
 seconda traduzione: il suo file contiene solo le chiavi che in America Latina si scrivono
 diversamente, e `load_catalog` fonde sotto il catalogo castigliano, così una correzione in
-`es-ES` arriva a entrambi e il file regionale non può invecchiare. Il blocco Tier 2 CJK/Thai (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) e la
-coppia Tier 3 (`pl-PL`, `tr-TR`) sono **pending**: `--i18n-status` li elenca a ogni
-esecuzione e `--doctor`/le note di rilascio ripetono la copertura esatta. Sono
-traduzioni mancanti, non cose rotte — l'app lo dice invece di proporre una finestra
-tradotta a metà, e una locale compare nel selettore solo il giorno in cui compare il suo
-catalogo.
+`es-ES` arriva a entrambi e il file regionale non può invecchiare. `--i18n-status` stampa a
+ogni esecuzione la copertura esatta di ogni locale spedita e non ha più nessun tier
+PENDING; una locale compare nel selettore il giorno in cui compare il suo catalogo.
 
 ### I plurali sono dati, non un ramo di codice
 
@@ -58,7 +61,7 @@ una lingua porta solo le forme che quella lingua richiede:
 ```
 
 `mcp.saved` è il ripiego e la forma "other"; inglese, italiano, tedesco, francese,
-spagnolo e portoghese aggiungono `_one`; il russo aggiunge `_one`, `_few` e `_many`;
+spagnolo e portoghese aggiungono `_one`; russo e polacco aggiungono `_one`, `_few` e `_many`;
 giapponese, coreano, thai, cinese e turco non hanno bisogno di nessuna sorella.
 `tr("mcp.saved", count=…)` sceglie la forma con le categorie CLDR implementate in
 `coachhud/i18n/__init__.py`, quindi `1 сервер сохранён`, `3 сервера сохранено` e
@@ -126,7 +129,7 @@ tradotta, la riga mostra l'etichetta che il nome del campo produce (`max_lines` 
 scritta.
 
 Il catalogo inglese contiene esattamente il testo che quel ripiego produce, così una riga
-non cambia mai fra i due percorsi. Una traduzione è una voce per riga, e gli otto cataloghi
+non cambia mai fra i due percorsi. Una traduzione è una voce per riga, e i quattordici cataloghi
 distribuiti le hanno tutte. `tests/qa/test_qa_labels.py` è il cancello: costruisce la
 finestra vera e il dialogo delle impostazioni vero, raccoglie ogni riga che disegnano e
 fallisce quando una riga non ha una voce in una lingua distribuita, quando una voce nomina
@@ -170,7 +173,9 @@ foglio di stile della finestra non ne nomina alcuno, le superfici monospaziate c
 (vuoto segue il font di UI della piattaforma) — e Qt risolve il resto con la catena di ripiego
 del sistema. Una locale il cui alfabeto i font installati non sanno disegnare fallisce il
 controllo tofu qui sopra invece di spedire un blob di font; la soluzione è installare i font di
-scrittura del sistema.
+scrittura del sistema. Su Debian e Ubuntu `fonts-noto-cjk` e `fonts-thai-tlwg` sono in
+`scripts/system-deps.txt`, così `make deps` installa i glifi che i cataloghi CJK e thai
+richiedono e il controllo tofu li verifica su ogni locale spedita.
 
 `python scripts/visual-check.py --locale <code>` rende una sola lingua, ed è ciò che usa
 la corsa remota di livello 3 per controllare un'impaginazione tedesca o russa su un

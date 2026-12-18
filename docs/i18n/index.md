@@ -32,18 +32,22 @@ with `--set app.language=…`) is left alone, and `--locale` wins over all of it
 | `es-419` | Español (Latinoamérica) | 1 | 100% | shipped, an override layer on `es-ES` |
 | `pt-BR` | Português (Brasil) | 1 | 100% | shipped |
 | `ru-RU` | Русский | 1 | 100% | shipped |
+| `ja-JP` | 日本語 | 2 | 100% | shipped |
+| `ko-KR` | 한국어 | 2 | 100% | shipped |
+| `th-TH` | ไทย | 2 | 100% | shipped |
+| `zh-CN` | 简体中文 | 2 | 100% | shipped |
+| `pl-PL` | Polski | 3 | 100% | shipped |
+| `tr-TR` | Türkçe | 3 | 100% | shipped |
 | `en-XA` | — | — | generated | the pseudo-locale, for layout tests only |
 
-That is the whole Tier 1 set: every locale the brief calls complete before a release is
-complete here, plus the Latin American Spanish layer. `es-419` is deliberately **not** a
+That is the whole Tier 1 set plus every locale of the Tier 2 CJK/Thai batch and the Tier 3
+pair: 14 shipped catalogues, all at 100% coverage. `es-419` is deliberately **not** a
 second translation: its file holds only the keys whose wording differs in Latin America, and
 `load_catalog` merges the Castilian catalogue underneath it, so a key corrected in `es-ES`
 reaches both and the regional file can never go stale. The test that guards it fails if the
-layer turns into a copy. The Tier 2 CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the
-Tier 3 pair (`pl-PL`, `tr-TR`) are **pending**: `--i18n-status` lists them on every run,
-and `--doctor`/the release notes repeat the exact coverage. They are missing
-translations, not broken ones — the app says so instead of offering a half-translated
-window, and a locale appears in the picker only on the day its catalogue appears.
+layer turns into a copy. `--i18n-status` prints the exact coverage of every shipped locale on
+every run and has no PENDING tier left; a locale appears in the picker on the day its
+catalogue appears.
 
 ### Plural forms are data, not a branch
 
@@ -58,8 +62,8 @@ language carries only the forms that language needs:
 ```
 
 `mcp.saved` is the fallback and the "other" form; English, Italian, German, French,
-Spanish and Portuguese add `_one`; Russian adds `_one`, `_few` and `_many`; Japanese,
-Korean, Thai, Chinese and Turkish need no sibling at all. `tr("mcp.saved", count=…)`
+Spanish and Portuguese add `_one`; Russian and Polish add `_one`, `_few` and `_many`;
+Japanese, Korean, Thai, Chinese and Turkish need no sibling at all. `tr("mcp.saved", count=…)`
 selects the form from the CLDR categories `coachhud/i18n/__init__.py` implements, so
 `1 сервер сохранён`, `3 сервера сохранено` and `5 серверов сохранено` all come out right
 and `{count}` is still available to the sentence. Nothing is glued together at runtime:
@@ -121,7 +125,7 @@ reads the label the field name produces (`max_lines` → "Max lines"), which is 
 new key usable the day it is written.
 
 The English catalogue carries exactly the text that fallback produces, so a row never
-changes between the two paths. A translation is one entry per row, and the eight shipped
+changes between the two paths. A translation is one entry per row, and the fourteen shipped
 catalogues carry all of them. `tests/qa/test_qa_labels.py` is the gate: it builds the real
 window and the real settings dialog, collects every row they draw, and fails when a row has
 no catalogue entry in a shipped locale, when an entry names a key the schema does not
@@ -160,7 +164,9 @@ stylesheet names none, the monospace surfaces ask for `Consolas` → `DejaVu San
 `monospace`, and the overlay takes `delivery.panel_font_family` (empty follows the platform UI
 font) — so Qt's system fallback chain resolves the rest. A locale whose script the installed
 system fonts cannot draw fails the tofu check above instead of shipping a font blob; the fix is
-installing the system's own script fonts.
+installing the system's own script fonts. On Debian and Ubuntu `fonts-noto-cjk` and
+`fonts-thai-tlwg` are in `scripts/system-deps.txt`, so `make deps` installs the glyphs the CJK
+and Thai catalogues need and the tofu check verifies them on every shipped locale.
 
 `python scripts/visual-check.py --locale <code>` renders a single language, which is what
 the remote level-3 run uses to check a German or Russian layout on a real display without

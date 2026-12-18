@@ -123,12 +123,21 @@ def test_a_first_run_opens_in_the_desktop_language(tmp_path) -> None:
     assert config.get("app.language") == "de-DE"
 
 
-def test_a_desktop_language_without_a_catalog_leaves_english(tmp_path) -> None:
-    """No Japanese catalog yet, so a Japanese desktop opens in English, not in nothing."""
+def test_a_shipped_tier_two_desktop_language_is_adopted(tmp_path) -> None:
+    """Japanese ships a catalogue, so a Japanese desktop opens in Japanese."""
     from coachhud.ui.app import adopt_desktop_language
 
     config = load(tmp_path / "config.toml")
-    assert adopt_desktop_language(config, language="ja-JP") == "en"
+    assert adopt_desktop_language(config, language="ja-JP") == "ja-JP"
+    assert config.get("app.language") == "ja-JP"
+
+
+def test_a_desktop_language_without_a_catalog_leaves_english(tmp_path) -> None:
+    """No Dutch catalog, so a Dutch desktop opens in English, not in nothing."""
+    from coachhud.ui.app import adopt_desktop_language
+
+    config = load(tmp_path / "config.toml")
+    assert adopt_desktop_language(config, language="nl-NL") == "en"
     assert config.get("app.language") == "en"
 
 

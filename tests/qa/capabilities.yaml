@@ -345,6 +345,15 @@
     - tests/test_i18n.py::test_the_tier_one_locales_ship
     - tests/test_i18n.py::test_no_ui_module_shows_a_literal_that_bypasses_the_translator
 
+- id: i18n.brief_tiers_shipped
+  name: Every locale of the brief ships at its tier and the coverage gate reports no PENDING tier
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_i18n.py::test_the_brief_locales_ship_at_their_tier
+    - tests/test_i18n_assets.py::test_the_coverage_gate_reports_every_brief_locale_as_shipped
+    - tests/test_i18n_assets.py::test_the_coverage_gate_marks_a_brief_locale_without_catalog_as_pending
+
 - id: i18n.plurals
   name: A counted sentence reads correctly in every shipped language
   milestone: M14

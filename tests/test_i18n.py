@@ -53,6 +53,17 @@ def test_the_tier_one_locales_ship() -> None:
     assert set(LANGUAGE_LABELS) >= set(CATALOGS)
 
 
+def test_the_brief_locales_ship_at_their_tier() -> None:
+    """M14: every brief locale ships, Tier 2 at 95% or better and Tier 3 complete."""
+    from coachhud.i18n import TIER_2, TIER_3, coverage
+
+    assert set(TIER_2) <= set(CATALOGS)
+    assert set(TIER_3) <= set(CATALOGS)
+    for code in (*TIER_2, *TIER_3):
+        report = coverage(code)
+        assert report.passes, report.describe()
+
+
 @pytest.mark.parametrize("code", TRANSLATED)
 def test_the_catalogs_have_the_same_keys(code: str) -> None:
     english = load_catalog(DEFAULT_LANGUAGE)
@@ -560,8 +571,10 @@ def test_a_desktop_locale_name_becomes_a_catalog_code(raw: str, expected: str) -
         ("pt_BR.UTF-8", "pt-BR"),
         ("ru_RU.UTF-8", "ru-RU"),
         # A language whose catalogue does not ship yet must not leave the picker empty.
-        ("ja_JP.UTF-8", DEFAULT_LANGUAGE),
+        ("nl_NL.UTF-8", DEFAULT_LANGUAGE),
         ("C.UTF-8", DEFAULT_LANGUAGE),
+        # The Tier 2 batch ships: a Japanese desktop opens in Japanese now.
+        ("ja_JP.UTF-8", "ja-JP"),
     ],
 )
 def test_the_first_run_language_is_the_desktop_one_when_it_ships(raw: str, expected: str) -> None:

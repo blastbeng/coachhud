@@ -21,7 +21,7 @@ describes the one supported way to install them.
 
 ```console
 $ scripts/system-deps.sh --check
-system packages: all 20 present
+system packages: all 22 present
 $ scripts/system-deps.sh --list
 PACKAGE                VERSION                    REASON
 libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links against, >=1.6
@@ -42,6 +42,7 @@ libgl1                 1.7.0-1+b2                 OpenGL entry point Qt links ag
 | `libxcb-shape0` | Shaped and click-through overlay windows. |
 | `libx11-6`, `libx11-xcb1`, `libxext6` | `XGetImage` through `mss` and `XGrabKey` for the optional hotkey (the X11 capture path), and the Xlib/XCB bridge. |
 | `xdg-desktop-portal` | `org.freedesktop.portal.Screenshot` over D-Bus (the Wayland capture path) and `org.freedesktop.portal.GlobalShortcuts` (the Wayland hotkey, when your desktop backend implements it). |
+| `fonts-noto-cjk`, `fonts-thai-tlwg` | Glyphs for the Japanese, Korean, Simplified Chinese and Thai interfaces and overlay. No font blob ships, so the tofu check needs the system fonts to cover every shipped locale. |
 | `xvfb`, `x11-utils` | Gates only: a headless X server and `xmessage`, a real client the capture check attaches to. |
 
 The Wayland **live** capture path (the `ScreenCast` portal, decoded with the optional
@@ -149,6 +150,7 @@ and tested on. The equivalents, from the same library names:
 | `libxcb-shape0`, `libxcb-xinerama0`, `libxcb-xkb1` | `libxcb` | `libxcb` |
 | `libx11-6`, `libx11-xcb1`, `libxext6` | `libX11`, `libXext` | `libx11`, `libxext` |
 | `xdg-desktop-portal` | `xdg-desktop-portal` | `xdg-desktop-portal` |
+| `fonts-noto-cjk`, `fonts-thai-tlwg` | `google-noto-sans-cjk-fonts`, `google-noto-sans-thai-fonts` | `noto-fonts-cjk`, `noto-fonts` |
 | `xvfb`, `x11-utils` | `xorg-x11-server-Xvfb`, `xorg-x11-utils` | `xorg-server-xvfb`, `xorg-x11-utils` |
 
 `scripts/system-deps.sh` exits 0 with a report on a machine without `dpkg`, so the gate

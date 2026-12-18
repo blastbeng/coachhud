@@ -5,7 +5,7 @@
 [![release](https://img.shields.io/github/v/release/blastbeng/coachhud?logo=github)](https://github.com/blastbeng/coachhud/releases)
 [![license](https://img.shields.io/github/license/blastbeng/coachhud)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![languages](https://img.shields.io/badge/interface-8%20languages-007ACC)](https://blastbeng.github.io/coachhud/i18n/)
+[![languages](https://img.shields.io/badge/interface-14%20languages-007ACC)](https://blastbeng.github.io/coachhud/i18n/)
 
 **[Documentation](https://blastbeng.github.io/coachhud/)** ·
 **[Getting started](https://blastbeng.github.io/coachhud/getting-started/)** ·
@@ -269,8 +269,8 @@ Full documentation, in English and Italian: <https://blastbeng.github.io/coachhu
 
 ## Languages
 
-The interface is translated, not machine-converted: `coachhud --i18n-status` prints the coverage
-below on every run and is a gate in CI.
+The interface ships complete catalogues: `coachhud --i18n-status` prints the coverage below on
+every run and is a gate in CI.
 
 | Locale | Language | Interface | Tier |
 | --- | --- | --- | --- |
@@ -282,16 +282,24 @@ below on every run and is a gate in CI.
 | `es-419` | Español (Latinoamérica) | 100% | 1 |
 | `pt-BR` | Português (Brasil) | 100% | 1 |
 | `ru-RU` | Русский | 100% | 1 |
+| `ja-JP` | 日本語 | 100% | 2 |
+| `ko-KR` | 한국어 | 100% | 2 |
+| `th-TH` | ไทย | 100% | 2 |
+| `zh-CN` | 简体中文 | 100% | 2 |
+| `pl-PL` | Polski | 100% | 3 |
+| `tr-TR` | Türkçe | 100% | 3 |
 
 `es-419` is not a second translation: it is an override layer on `es-ES` that carries only the
 keys whose wording differs in Latin America (peninsular vocabulary, the imperative form), and the
 loader merges the Castilian catalogue underneath it, so a correction in `es-ES` reaches both.
 
-The CJK/Thai batch (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and the pair `pl-PL`, `tr-TR` are planned
-and reported as `PENDING` until they ship; a locale is offered in the picker only when its
-catalogue exists. The documentation is English (authoritative) and Italian; every other locale
-ships the translated interface and links to the English docs. Answer language is a separate
-setting and needs no translated interface.
+Every locale of the brief ships: Tier 2 (`ja-JP`, `ko-KR`, `th-TH`, `zh-CN`) and Tier 3
+(`pl-PL`, `tr-TR`) are complete catalogues, so `--i18n-status` has no PENDING tier left. Polish
+carries its `_one`, `_few` and `_many` plural siblings; Japanese, Korean, Thai, Chinese and
+Turkish need none. No font blob is bundled: on Linux the CJK and Thai glyphs come from the system
+fonts declared in `scripts/system-deps.txt`. The documentation is English (authoritative) and
+Italian; every other locale ships the translated interface and links to the English docs. Answer
+language is a separate setting and needs no translated interface.
 
 ## Contributing
 

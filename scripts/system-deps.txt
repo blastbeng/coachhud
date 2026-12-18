@@ -32,6 +32,10 @@ libxext6               # X extensions mss relies on, >=1.3
 # --- Wayland: the desktop portals the capture path talks to ---
 xdg-desktop-portal     # portal.Screenshot (capture) and portal.GlobalShortcuts (hotkey), >=1.16
 
+# --- Fonts: no font blob ships, so the CJK/Thai catalogues need the system fonts ---
+fonts-noto-cjk         # Japanese, Korean and Simplified Chinese glyphs in the UI, >=20220127
+fonts-thai-tlwg        # Thai glyphs for the interface and the overlay, >=0.7.3
+
 # --- Gates and tests ---
 xvfb                   # headless X11 server for the capture end-to-end check, >=21.1
 x11-utils              # xmessage: a real X11 client the capture test attaches to, >=7.7
