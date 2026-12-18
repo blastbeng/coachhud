@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search tests read saved SearXNG JSON/HTML and DuckDuckGo fixtures under
   `tests/fixtures/search/`, and the keyed providers talk to a loopback fake HTTP server
   (`tests/fixtures/fake_search_server.py`) instead of an inline `MockTransport`.
+- Switching `delivery.tts_enabled` off in the Voice page now silences the sentence being
+  spoken at once, not only the next answer, and the switch stays off across sessions, which
+  makes the Voice page's switch a real instant mute.
 
 ## [1.44.3] - 2026-12-18
 

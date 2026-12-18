@@ -413,6 +413,23 @@ def test_tts_channel_respects_off_and_mute() -> None:
         channel.close()
 
 
+def test_switching_the_voice_off_stops_the_sentence_being_spoken() -> None:
+    config = make_config(delivery__tts_enabled=True)
+    speaker = SlowSpeaker()
+    channel = TtsChannel(config, speaker=speaker)
+    try:
+        assert channel.deliver("speak this", Answer(text="speak this"), config).status == SENT
+        assert speaker.started.wait(2.0)
+        config.set("delivery.tts_enabled", False)
+        assert channel.sync_enabled(config) is False
+        assert channel.speaking is False
+        assert speaker.texts == ["speak this"]
+        speaker.release.set()
+    finally:
+        speaker.release.set()
+        channel.close()
+
+
 def test_tts_channel_records_a_voice_error() -> None:
     config = make_config(delivery__tts_enabled=True)
     channel = TtsChannel(config, speaker=FailingSpeaker())

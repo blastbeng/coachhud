@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
@@ -181,3 +181,36 @@ def test_the_window_stops_speaking_through_the_channel(app, tmp_path) -> None:
 
     assert speaker.stops >= 1
     assert channel.speaking is False
+
+
+def test_unchecking_the_voice_switch_silences_now_and_persists(app, tmp_path) -> None:
+    speaker = EndlessSpeaker()
+    window, channel = make_window(tmp_path, speaker)
+    ask(window)
+    assert speaker.spoken and speaker.busy()
+    stops_before = speaker.stops
+
+    window.open_settings("voice")
+    QApplication.processEvents()
+    switch = window.voice_form.widgets["tts_enabled"]
+    assert switch.isChecked()
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton, pos=QPoint(8, switch.height() // 2))
+    assert switch.isChecked() is False
+    window.settings_dialog.save_button.click()
+    QApplication.processEvents()
+
+    assert speaker.stops > stops_before
+    assert channel.speaking is False
+    assert window.stop_speaking_button.isEnabled() is False
+    assert window.speech_state.isHidden()
+    assert load(tmp_path / "config.toml").get("delivery.tts_enabled") is False
+    # The mute survives a restart: a fresh channel on the stored config does not speak.
+    again = EndlessSpeaker()
+    fresh_config = load(tmp_path / "config.toml")
+    fresh = TtsChannel(fresh_config, speaker=again)
+    try:
+        result = fresh.deliver(ANSWER, Answer(text=ANSWER), fresh_config)
+        assert result.status == "skipped"
+        assert again.spoken == []
+    finally:
+        fresh.close()

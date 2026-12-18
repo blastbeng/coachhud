@@ -391,6 +391,20 @@ class TtsChannel:
         """Allow speech again."""
         self._muted = False
 
+    def sync_enabled(self, config: Config | None = None) -> bool:
+        """Apply ``delivery.tts_enabled`` now: switching it off silences the voice at once.
+
+        The Voice page's switch is the persisted mute: it survives restarts, and turning
+        it off while an answer is being read stops that answer instead of letting the
+        sentence finish. Turning it back on leaves the next answer free to speak.
+        """
+        live = config or self.config
+        enabled = bool(live.get("delivery.tts_enabled", False))
+        if not enabled:
+            self._drop_pending()
+            self._idle.set()
+        return enabled
+
     def wait_idle(self, timeout: float = 5.0) -> bool:
         """Wait until the worker has spoken everything queued (used by tests)."""
         return self._idle.wait(timeout)

@@ -2858,6 +2858,13 @@ class MainWindow(QWidget):
         # The settings just changed the defaults: the ask switches follow them instead of
         # keeping a state that no longer matches what the app will do.
         self.sync_toggles()
+        # The Voice page switch is the persisted mute: saving it off has to silence the
+        # sentence already playing, not only the next answer.
+        channel = self.speech_channel()
+        sync_enabled = getattr(channel, "sync_enabled", None)
+        if callable(sync_enabled):
+            sync_enabled(self.config)
+        self.refresh_speech()
         # A profile created, renamed or marked online is a saved change like any other, and
         # the footer switcher is the visible half of it.
         self.refresh_profiles()

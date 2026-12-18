@@ -124,7 +124,7 @@ How an answer reaches the player, and how loud it is.
 | `delivery.toast_theme` | theme id | `""` | Theme id for the popups; empty follows app.theme, independently of the overlay. |
 | `delivery.toast_sound` | boolean | `false` | Play a short system sound with each toast. |
 | `delivery.toast_template` | string | `"{{answer}}"` | Toast text; the same variables as the panel template. |
-| `delivery.tts_enabled` | boolean | `false` | Speak answers through the chosen voice. |
+| `delivery.tts_enabled` | boolean | `false` | Speak answers through the chosen voice; switching it off mutes the voice at once and stays off across sessions. |
 | `delivery.tts_backend` | enum (`system`, `openai`) | `"system"` | Voice backend: the platform voice or an OpenAI-compatible /audio/speech. |
 | `delivery.tts_model` | string | `"tts-1"` | Speech model used by the openai backend. |
 | `delivery.tts_voice` | string | `"alloy"` | Default voice id: the openai voice name, or the last fallback of the chain. |

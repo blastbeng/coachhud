@@ -560,7 +560,13 @@ SECTIONS: tuple[Section, ...] = (
                 "{{answer}}",
                 "Toast text; the same variables as the panel template.",
             ),
-            Field("tts_enabled", "bool", False, "Speak answers through the chosen voice."),
+            Field(
+                "tts_enabled",
+                "bool",
+                False,
+                "Speak answers through the chosen voice; switching it off mutes the voice "
+                "at once and stays off across sessions.",
+            ),
             Field(
                 "tts_backend",
                 "enum",
