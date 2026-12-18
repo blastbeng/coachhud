@@ -60,7 +60,7 @@ from coachhud.triggers import (
     STOPPED,
     TriggerController,
 )
-from coachhud.ui.form import ChannelList, ProfileCoachForm, SettingsForm
+from coachhud.ui.form import ChannelList, ProfileCoachForm, ProfileVoiceForm, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.learned_panel import LearnedPanel
 from coachhud.ui.local_model_page import LocalModelPage
@@ -798,6 +798,7 @@ class MainWindow(QWidget):
             # overrides before save() collects the pages, or the stale unchecked rows of
             # the old profile would erase the new profile's layer.
             self.profile_coach_form.load_from_config(self.config)
+            self.profile_voice_form.load_from_config(self.config)
         except (profile_rules.ProfileError, ConfigError) as exc:
             self.refresh_profiles()
             self.status.setText(self.translator.text("save.failed", detail=str(exc)))
@@ -1125,6 +1126,11 @@ class MainWindow(QWidget):
             speaker=self.audition_voice,
             parent=self,
         )
+        # The per-profile voice layer sits beside the global controls: TTS is the
+        # low-vision path, so the voice and rate a player needs are remembered per game.
+        self.profile_voice_form = ProfileVoiceForm(
+            self.config, translator=self.translator, parent=self
+        )
         voice_page = self._build_voice_page()
 
         self.search_settings = SearchSettings(self.config, translator=self.translator, parent=self)
@@ -1300,6 +1306,7 @@ class MainWindow(QWidget):
             self.popup_form,
             self.voice_form,
             self.voice_settings,
+            self.profile_voice_form,
             self.search_settings,
             self.memory_settings,
             self.triggers_form,
@@ -1418,6 +1425,9 @@ class MainWindow(QWidget):
         layout.setSpacing(12)
         layout.addWidget(self._card(self.translator.text("page.voice"), self.voice_form))
         layout.addWidget(self._card(self.translator.text("voice.map"), self.voice_settings))
+        layout.addWidget(
+            self._card(self.translator.text("profiles.tts.title"), self.profile_voice_form)
+        )
         layout.addStretch(1)
         return self._scrollable(page)
 

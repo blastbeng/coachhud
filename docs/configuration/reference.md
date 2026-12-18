@@ -314,6 +314,9 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | `profiles.<name>.coach.observation_window` | integer — min 1, max 600 | `60` | Thumbnails kept in the rolling observation window (memory only, bounded). |
 | `profiles.<name>.coach.ocr_enabled` | boolean | `true` | Read the frame's visible text with the optional local OCR pass (the [ocr] extra). On by default; when the engine is missing --doctor reports needs setup and the vision model still reads the screen. |
 | `profiles.<name>.coach.ocr_languages` | string | `"eng"` | Languages the local OCR pass reads, as tesseract language codes separated by spaces, e.g. "eng" or "eng ita"; empty means eng. |
+| `profiles.<name>.tts` | table | `{}` (empty) | Voice and speech rate overrides for this profile; an unset key inherits the global [delivery] value. |
+| `profiles.<name>.tts.voice` | string | `""` | Voice for this profile; empty inherits the voice resolved for the answer language. |
+| `profiles.<name>.tts.rate` | number — min 0.5, max 2 | `1.0` | Speech rate for this profile; absent inherits delivery.tts_rate. |
 
 ## Where the file lives
 

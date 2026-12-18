@@ -12,7 +12,13 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 
 from coachhud.config import Config
-from coachhud.config.schema import CHANNELS, COACH_OVERRIDE_FIELDS, Field, fields_at
+from coachhud.config.schema import (
+    CHANNELS,
+    COACH_OVERRIDE_FIELDS,
+    TTS_OVERRIDE_FIELDS,
+    Field,
+    fields_at,
+)
 from coachhud.i18n import (
     LANGUAGE_LABELS,
     PSEUDO_LOCALE,
@@ -532,10 +538,122 @@ class ProfileCoachForm(QWidget):
         return f"profiles.coach: {len(self.fields)} setting(s)"
 
 
+class ProfileVoiceForm(QWidget):
+    """The sparse ``profiles.<name>.tts`` layer: voice and speech rate for one game.
+
+    TTS is the low-vision path, so the voice and the rate a player needs are remembered
+    per profile like the coaching cadence. Unticked rows inherit the global ``[delivery]``
+    values and say so; saving writes only the ticked rows into the active profile.
+    """
+
+    changed = Signal()
+
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        translator: Translator | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.config = config or Config.defaults()
+        self.translator = translator or make_translator(self.config.get("app.language", "en"))
+        self.fields = TTS_OVERRIDE_FIELDS
+        self.boxes: dict[str, QCheckBox] = {}
+        self.widgets: dict[str, QWidget] = {}
+        self.notes: dict[str, QLabel] = {}
+
+        layout = QFormLayout(self)
+        layout.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        title = QLabel(self.translator.text("profiles.tts.title"))
+        title.setObjectName("cardTitle")
+        layout.addRow(title)
+        hint = QLabel(self.translator.text("profiles.tts.hint"))
+        hint.setWordWrap(True)
+        hint.setProperty("role", "muted")
+        layout.addRow(hint)
+        for field in self.fields:
+            box = QCheckBox(field_label(self.translator, "tts", field))
+            box.setToolTip(field.doc)
+            widget = editor_widget(field, self.translator, section="tts", on_change=self.changed)
+            note = QLabel()
+            note.setProperty("role", "muted")
+            note.setWordWrap(True)
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            row_layout.addWidget(box)
+            row_layout.addWidget(widget)
+            row_layout.addWidget(note)
+            layout.addRow(row)
+            self.boxes[field.name] = box
+            self.widgets[field.name] = widget
+            self.notes[field.name] = note
+            box.toggled.connect(
+                lambda checked, name=field.name: self._on_toggled(name, bool(checked))
+            )
+        self.load_from_config(self.config)
+
+    def _inherited(self, field: Field) -> object:
+        """Return the global value an unticked row inherits (``voice`` has its own wording)."""
+        return self.config.get(f"delivery.tts_{field.name}", field.default)
+
+    def _note(self, field: Field, overridden: bool, value: object) -> str:
+        if overridden:
+            return self.translator.text("profiles.tts.overridden")
+        if field.name == "voice":
+            return self.translator.text("profiles.tts.inherits_voice")
+        return self.translator.text("profiles.tts.inherits", value=value)
+
+    def _on_toggled(self, name: str, checked: bool) -> None:
+        field = next(item for item in self.fields if item.name == name)
+        widget = self.widgets[name]
+        widget.setEnabled(checked)
+        self.notes[name].setText(self._note(field, checked, self._inherited(field)))
+        self.changed.emit()
+
+    def load_from_config(self, config: Config) -> None:
+        """Show the active profile's voice overrides, with the inherited value for unticked rows."""
+        self.config = config
+        overrides = config.profile_tts()
+        for field in self.fields:
+            box = self.boxes[field.name]
+            raw = overrides.get(field.name)
+            overridden = field.name in overrides and not (
+                field.name == "voice" and not str(raw or "").strip()
+            )
+            value = raw if overridden else self._inherited(field)
+            box.blockSignals(True)
+            box.setChecked(overridden)
+            box.blockSignals(False)
+            load_editor(field, self.widgets[field.name], value)
+            self.widgets[field.name].setEnabled(overridden)
+            self.notes[field.name].setText(self._note(field, overridden, value))
+
+    def apply_to_config(self, config: Config | None = None) -> Config:
+        """Write every ticked row as an override and drop every unticked one."""
+        target = config if config is not None else self.config
+        for field in self.fields:
+            value = editor_value(field, self.widgets[field.name])
+            if self.boxes[field.name].isChecked() and not (
+                field.name == "voice" and not str(value or "").strip()
+            ):
+                target.set_profile_tts(field.name, value)
+            else:
+                target.clear_profile_tts(field.name)
+        self.config = target
+        return target
+
+    def describe(self) -> str:
+        """Return a one-line summary for the status bar and the tests."""
+        return f"profiles.tts: {len(self.fields)} setting(s)"
+
+
 __all__ = [
     "INT_LIMIT",
     "ChannelList",
     "ProfileCoachForm",
+    "ProfileVoiceForm",
     "SettingsForm",
     "choice_label",
     "editor_tooltip",

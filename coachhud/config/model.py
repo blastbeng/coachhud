@@ -389,6 +389,46 @@ class Config:
         if not overrides:
             table.pop("coach", None)
 
+    def profile_tts(self, name: str | None = None) -> dict[str, Any]:
+        """Return the sparse ``profiles.<name>.tts`` voice overrides of one profile."""
+        table = self.profiles().get(name or self.active_profile)
+        if not isinstance(table, dict):
+            return {}
+        overrides = table.get("tts")
+        return overrides if isinstance(overrides, dict) else {}
+
+    def tts_value(self, key: str, default: Any = None, profile: str | None = None) -> Any:
+        """Read one voice setting: the profile override wins, then ``delivery.tts_<key>``."""
+        overrides = self.profile_tts(profile)
+        if key in overrides:
+            return overrides[key]
+        return self.get(f"delivery.tts_{key}", default)
+
+    def set_profile_tts(self, key: str, value: Any, profile: str | None = None) -> None:
+        """Write one sparse voice override for the active (or named) profile."""
+        name = profile or self.active_profile
+        table = self.profile(name)
+        fields = PROFILE_FIELDS_BY_NAME["tts"].fields
+        field = next((item for item in fields if item.name == key), None)
+        if field is None:
+            allowed = [item.name for item in fields]
+            raise ConfigError(f"profiles.{name}.tts.{key}: unknown setting" + _hint(key, allowed))
+        overrides = table.setdefault("tts", {})
+        if not isinstance(overrides, dict):
+            raise ConfigError(f"profiles.{name}.tts: expected a table")
+        overrides[key] = _coerce(field, value)
+
+    def clear_profile_tts(self, key: str, profile: str | None = None) -> None:
+        """Remove one voice override, so the profile inherits ``[delivery]`` again."""
+        name = profile or self.active_profile
+        table = self.profile(name)
+        overrides = table.get("tts")
+        if not isinstance(overrides, dict):
+            return
+        overrides.pop(key, None)
+        if not overrides:
+            table.pop("tts", None)
+
     # ----------------------------------------------------------------------- edits
     def set(self, path: str, value: Any) -> None:
         """Set one dotted key path, coercing command-line strings to the right type."""

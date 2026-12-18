@@ -1147,6 +1147,14 @@
         <translation>Vision</translation>
     </message>
     <message>
+        <source>field.tts.rate.label</source>
+        <translation>Vitesse</translation>
+    </message>
+    <message>
+        <source>field.tts.voice.label</source>
+        <translation>Voix</translation>
+    </message>
+    <message>
         <source>form.list_hint</source>
         <translation>séparés par des virgules</translation>
     </message>
@@ -2853,6 +2861,26 @@
     <message>
         <source>profiles.title</source>
         <translation>Profils de jeu</translation>
+    </message>
+    <message>
+        <source>profiles.tts.hint</source>
+        <translation>Cochez une ligne pour la remplacer dans ce profil ; les lignes non cochées héritent de la valeur globale.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits</source>
+        <translation>Hérite de la valeur globale : {value}</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits_voice</source>
+        <translation>Hérite de la voix résolue pour la langue de la réponse.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.overridden</source>
+        <translation>Valeur propre à ce profil.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.title</source>
+        <translation>Voix pour ce profil</translation>
     </message>
     <message>
         <source>profiles.use</source>

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Voice and speech rate can be remembered per profile.** TTS is the low-vision path, so
+  `[profiles.<name>.tts]` now overrides `voice` and `rate` (0.5–2.0) for one game profile,
+  following the sparse shape of the per-profile coaching cadence. The profile voice wins over the
+  per-language map, the profile rate wins over `delivery.tts_rate`, and switching profile reloads
+  the Voice page rows and rebuilds the speaker on the next utterance. The *Voice* page shows the
+  rows with keyboard-reachable checkboxes that write only ticked overrides; docs and the
+  configuration reference are updated in English and Italian.
+
 ## [1.42.2] - 2026-12-18
 
 ### Fixed

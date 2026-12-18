@@ -428,3 +428,81 @@ def test_the_profile_coach_form_shows_an_override_and_inherits_for_the_default(
     assert form.widgets["tick_interval_s"].value() == 4
     assert not form.widgets["tick_interval_s"].isEnabled()
     form.deleteLater()
+
+
+def test_a_profile_voice_override_is_written_only_when_ticked(app, tmp_path) -> None:
+    """Voice and rate are edited through the real widgets and stored only when ticked."""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.ui.form import ProfileVoiceForm
+
+    config = make_config(tmp_path)
+    form = ProfileVoiceForm(config)
+    form.show()
+    app.processEvents()
+    voice_box = form.boxes["voice"]
+    voice_edit = form.widgets["voice"]
+    rate_box = form.boxes["rate"]
+    rate_spin = form.widgets["rate"]
+    assert not voice_box.isChecked() and not voice_edit.isEnabled()
+    assert not rate_box.isChecked() and not rate_spin.isEnabled()
+    assert config.profile_tts() == {}
+
+    def click(box) -> None:
+        QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=QPoint(8, box.height() // 2))
+
+    click(voice_box)
+    assert voice_box.isChecked()
+    voice_edit.clear()
+    QTest.keyClicks(voice_edit, "nova")
+    click(rate_box)
+    assert rate_box.isChecked()
+    assert rate_spin.isEnabled()
+    before = rate_spin.value()
+    for _ in range(5):
+        QTest.keyClick(rate_spin, Qt.Key.Key_Up)
+    assert rate_spin.value() == min(before + 5 * rate_spin.singleStep(), rate_spin.maximum())
+    form.apply_to_config()
+    assert config.profile_tts() == {"voice": "nova", "rate": rate_spin.value()}
+    assert config.get("delivery.tts_voice") == "alloy"
+    assert config.get("delivery.tts_rate") == 1.0
+    config.require_valid()
+
+    # Unticking removes the override instead of freezing the inherited value.
+    click(voice_box)
+    form.apply_to_config()
+    assert config.profile_tts() == {"rate": rate_spin.value()}
+    click(rate_box)
+    form.apply_to_config()
+    assert config.profile_tts() == {}
+    form.deleteLater()
+
+
+def test_the_profile_voice_form_shows_an_override_and_inherits_for_the_default(
+    app, tmp_path
+) -> None:
+    from coachhud.ui.form import ProfileVoiceForm
+
+    config = make_config(tmp_path)
+    config.set("profiles.arpg.game", "Sample ARPG")
+    config.set("profiles.arpg.tts.voice", "nova")
+    config.set("profiles.arpg.tts.rate", 1.5)
+    config.activate_profile("arpg")
+    form = ProfileVoiceForm(config)
+    assert form.boxes["voice"].isChecked()
+    assert form.widgets["voice"].text() == "nova"
+    assert form.widgets["voice"].isEnabled()
+    assert form.boxes["rate"].isChecked()
+    assert form.widgets["rate"].value() == 1.5
+    assert form.widgets["rate"].isEnabled()
+
+    config.activate_profile("default")
+    form.load_from_config(config)
+    assert not form.boxes["voice"].isChecked()
+    assert form.widgets["voice"].text() == "alloy"
+    assert not form.widgets["voice"].isEnabled()
+    assert not form.boxes["rate"].isChecked()
+    assert form.widgets["rate"].value() == 1.0
+    assert not form.widgets["rate"].isEnabled()
+    form.deleteLater()

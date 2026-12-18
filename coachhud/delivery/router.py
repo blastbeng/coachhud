@@ -197,6 +197,7 @@ class TtsChannel:
         self._injected = speaker
         self._speaker: Speaker = speaker or create_speaker(config, self.locale())
         self._speaker_locale = self.locale()
+        self._speaker_profile = str(getattr(config, "active_profile", "default"))
         self.last_error = ""
         #: The one-line notice a locale without a voice produces, shown once in the window.
         self.notice = ""
@@ -227,9 +228,11 @@ class TtsChannel:
         if self._injected is not None:
             return self._injected
         locale = self.locale()
-        if self._speaker_locale != locale:
+        profile = str(getattr(self.config, "active_profile", "default"))
+        if self._speaker_locale != locale or self._speaker_profile != profile:
             self._speaker = create_speaker(self.config, locale)
             self._speaker_locale = locale
+            self._speaker_profile = profile
         return self._speaker
 
     @property

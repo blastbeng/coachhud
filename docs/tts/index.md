@@ -59,11 +59,35 @@ tts_voice = "alloy"          # the default, and the last step of the chain
 The chain is fixed and visible in the window, which shows what the current language resolves to
 while you type:
 
-1. the exact locale (`ru-RU`);
-2. its base language (`ru`);
-3. the default voice (`tts_voice`);
-4. nothing — the answer is not spoken, and the reason is one line in the *Voice* page and in the
+1. the active profile's own voice (`profiles.<name>.tts.voice`);
+2. the exact locale (`ru-RU`);
+3. its base language (`ru`);
+4. the default voice (`tts_voice`);
+5. nothing — the answer is not spoken, and the reason is one line in the *Voice* page and in the
    delivery report, never a silent failure.
+
+## Voice and rate per profile
+
+TTS is the low-vision path, so the voice and the speech rate a player needs are remembered per
+profile, like the coaching cadence: the same app can read a puzzle with one voice and a shooter
+with another, without editing the shared language map. Both keys live in the sparse
+`[profiles.<name>.tts]` table; an absent key inherits the global `[delivery]` value.
+
+```toml
+[profiles.arpg.tts]
+voice = "nova"   # wins over the per-language map for this profile
+rate = 1.3       # 0.5-2.0, wins over delivery.tts_rate for this profile
+```
+
+The *Voice* page shows the rows with a checkbox: tick one to override it, untick it to inherit the
+global value again, and every control is reachable from the keyboard. Switching profile reloads
+the rows and rebuilds the speaker on the next utterance, so a voice change is never queued behind
+the old one. Set one from the terminal with the full key path:
+
+```sh
+coachhud --set profiles.arpg.tts.voice=nova
+coachhud --set profiles.arpg.tts.rate=1.3
+```
 
 What an id means depends on the backend, and the backend says so rather than guessing:
 

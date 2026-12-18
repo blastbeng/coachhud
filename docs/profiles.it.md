@@ -13,6 +13,7 @@ allegata, canali, ricerca, memoria) resta condiviso, salvo cambiarlo dopo aver c
 | `profiles.<name>.prompt_override` | il prompt di sistema per questo gioco | vuoto, eredita lo strato globale |
 | `profiles.<name>.prompt_override_version` | la versione che l'ha salvato | impostata automaticamente |
 | `profiles.<name>.coach` | sovrascritture sparse di ritmo e limiti del coaching per questo gioco | vuoto, eredita `[coach]` |
+| `profiles.<name>.tts` | sovrascritture sparse di voce e ritmo di parlato per questo gioco | vuoto, eredita `[delivery]` |
 
 ```toml
 active_profile = "default"
@@ -122,6 +123,31 @@ della finestra:
 ```sh
 coachhud --set profiles.arpg.coach.tick_interval_s=2
 ```
+
+## Voce e ritmo per profilo
+
+Anche la voce e il ritmo di parlato possono seguire il profilo, perché il TTS è il percorso per
+ipovedenti e la voce su cui un giocatore fa affidamento non dovrebbe andare riscelta a ogni cambio
+di gioco. La tabella è sparsa e ha due chiavi, `voice` e `rate` (0.5–2.0):
+
+```toml
+[profiles.arpg.tts]
+voice = "nova"
+rate = 1.3
+```
+
+La voce del profilo vince sulla mappa delle voci per lingua, e il ritmo del profilo vince su
+`delivery.tts_rate`; una chiave assente continua a ereditare il valore globale. Modificale dalla
+pagina *Voce* (ogni riga è una casella: spunta per sovrascrivere, togli la spunta per ereditare) o
+dal terminale:
+
+```sh
+coachhud --set profiles.arpg.tts.voice=nova
+coachhud --set profiles.arpg.tts.rate=1.3
+```
+
+Vedi [Voce e parlato](tts/index.md) per la catena di fallback e per cosa si aspetta ogni backend
+da un id.
 
 ## Note
 

@@ -13,6 +13,7 @@ channels, search, memory) stays shared unless you switch profile and change it.
 | `profiles.<name>.prompt_override` | the system prompt for this game | empty, inherits the global layer |
 | `profiles.<name>.prompt_override_version` | the version that saved it | set automatically |
 | `profiles.<name>.coach` | sparse coaching cadence and cap overrides for this game | empty, inherits `[coach]` |
+| `profiles.<name>.tts` | sparse voice and speech-rate overrides for this game | empty, inherits `[delivery]` |
 
 ```toml
 active_profile = "default"
@@ -118,6 +119,30 @@ Set one from the command line with the full key path, or from the Coaching page 
 ```sh
 coachhud --set profiles.arpg.coach.tick_interval_s=2
 ```
+
+## Per-profile voice and rate
+
+The voice and the speech rate can follow the profile too, because TTS is the low-vision path and
+the voice a player relies on should not have to be re-chosen on every game switch. The table is
+sparse and has two keys, `voice` and `rate` (0.5–2.0):
+
+```toml
+[profiles.arpg.tts]
+voice = "nova"
+rate = 1.3
+```
+
+The profile voice wins over the per-language voice map, and the profile rate wins over
+`delivery.tts_rate`; an absent key keeps inheriting the global value. Edit them from the *Voice*
+page (each row is a checkbox: tick to override, untick to inherit) or from the terminal:
+
+```sh
+coachhud --set profiles.arpg.tts.voice=nova
+coachhud --set profiles.arpg.tts.rate=1.3
+```
+
+See [Voice and speech](tts/index.md) for the fallback chain and what each backend expects an id to
+be.
 
 ## Notes
 

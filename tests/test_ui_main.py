@@ -1618,3 +1618,22 @@ def test_switching_profile_reloads_the_profile_coaching_overrides(app, tmp_path)
     assert not window.profile_coach_form.boxes["tick_interval_s"].isChecked()
     assert window.profile_coach_form.widgets["tick_interval_s"].value() == 4
     window.close()
+
+
+def test_switching_profile_reloads_the_profile_voice_overrides(app, tmp_path) -> None:
+    """The Voice page shows the new game's voice and rate as soon as the profile changes."""
+    window = make_window(tmp_path)
+    window.config.set("profiles.arpg.tts.voice", "nova")
+    window.config.set("profiles.arpg.tts.rate", 1.5)
+    assert not window.profile_voice_form.boxes["voice"].isChecked()
+
+    window.switch_profile("arpg")
+
+    assert window.profile_voice_form.boxes["voice"].isChecked()
+    assert window.profile_voice_form.widgets["voice"].text() == "nova"
+    assert window.profile_voice_form.boxes["rate"].isChecked()
+    assert window.profile_voice_form.widgets["rate"].value() == 1.5
+    window.switch_profile("default")
+    assert not window.profile_voice_form.boxes["voice"].isChecked()
+    assert window.profile_voice_form.widgets["voice"].text() == "alloy"
+    window.close()

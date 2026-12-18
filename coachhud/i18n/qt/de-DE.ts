@@ -1147,6 +1147,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Bildverständnis</translation>
     </message>
     <message>
+        <source>field.tts.rate.label</source>
+        <translation>Geschwindigkeit</translation>
+    </message>
+    <message>
+        <source>field.tts.voice.label</source>
+        <translation>Stimme</translation>
+    </message>
+    <message>
         <source>form.list_hint</source>
         <translation>durch Komma getrennt</translation>
     </message>
@@ -2853,6 +2861,26 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>profiles.title</source>
         <translation>Spielprofile</translation>
+    </message>
+    <message>
+        <source>profiles.tts.hint</source>
+        <translation>Aktiviere eine Zeile, um sie für dieses Profil zu überschreiben; nicht aktivierte Zeilen übernehmen den globalen Wert.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits</source>
+        <translation>Übernimmt den globalen Wert: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits_voice</source>
+        <translation>Übernimmt die für die Antwortsprache aufgelöste Stimme.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.overridden</source>
+        <translation>Eigener Wert dieses Profils.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.title</source>
+        <translation>Stimme für dieses Profil</translation>
     </message>
     <message>
         <source>profiles.use</source>

@@ -815,6 +815,21 @@
     - tests/test_ui_voice.py::test_the_preview_follows_the_fallback_chain
     - tests/test_ui_voice.py::test_a_base_language_row_is_used_for_a_regional_answer
 
+- id: tts.per_profile_voice
+  name: Voice and speech rate are persisted per profile and reachable from the keyboard
+  milestone: M9
+  state: works
+  tests:
+    - tests/test_config.py::test_a_profile_voice_and_rate_override_only_that_profile
+    - tests/test_config.py::test_clearing_a_profile_voice_override_inherits_the_global_value_again
+    - tests/test_config.py::test_a_profile_voice_override_is_validated_and_unknown_keys_are_rejected
+    - tests/test_delivery_voices.py::test_the_profile_voice_wins_over_the_shared_language_map
+    - tests/test_delivery_voices.py::test_the_profile_rate_is_used_by_the_openai_speaker
+    - tests/test_delivery_voices.py::test_the_channel_rebuilds_the_speaker_when_the_profile_changes
+    - tests/test_ui_form.py::test_a_profile_voice_override_is_written_only_when_ticked
+    - tests/test_ui_form.py::test_the_profile_voice_form_shows_an_override_and_inherits_for_the_default
+    - tests/test_ui_main.py::test_switching_profile_reloads_the_profile_voice_overrides
+
 - id: tts.audition
   name: The Voice tab reads one sample sentence through the channel the answers use
   milestone: M9

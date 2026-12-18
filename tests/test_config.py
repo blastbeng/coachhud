@@ -710,3 +710,63 @@ def test_an_old_config_without_a_profile_coach_table_still_loads(tmp_path) -> No
     assert config.profile_coach() == {}
     config.require_valid()
     assert config.coach_value("tick_interval_s") == 4
+
+
+def test_a_profile_voice_and_rate_override_only_that_profile(tmp_path) -> None:
+    """TTS is the low-vision path: the voice a player needs follows the game profile."""
+    config = Config.defaults()
+    config.set("profiles.arpg.game", "Sample ARPG")
+    config.set("profiles.arpg.tts.voice", "nova")
+    config.set("profiles.arpg.tts.rate", "1.5")
+    config.require_valid()
+    assert config.tts_value("voice") == "alloy"
+    assert config.tts_value("rate") == 1.0
+    config.activate_profile("arpg")
+    assert config.tts_value("voice") == "nova"
+    assert config.tts_value("rate") == 1.5
+    # An unset key on the profile keeps inheriting the global delivery value.
+    config.set("delivery.tts_volume", 0.5)
+    assert config.tts_value("volume") == 0.5
+    config.activate_profile("default")
+    assert config.tts_value("voice") == "alloy"
+
+    path = tmp_path / "config.toml"
+    config.save(path)
+    text = path.read_text()
+    assert "[profiles.arpg.tts]" in text
+    assert "[profiles.default.tts]" not in text
+    loaded = load(path)
+    loaded.require_valid()
+    assert loaded.profile_tts("arpg") == {"voice": "nova", "rate": 1.5}
+    loaded.activate_profile("arpg")
+    assert loaded.tts_value("rate") == 1.5
+
+
+def test_clearing_a_profile_voice_override_inherits_the_global_value_again() -> None:
+    config = Config.defaults()
+    config.set_profile_tts("voice", "nova")
+    config.set_profile_tts("rate", 1.5)
+    assert config.tts_value("voice") == "nova"
+    config.clear_profile_tts("voice")
+    config.clear_profile_tts("rate")
+    assert config.profile_tts() == {}
+    assert "tts" not in config.profile()
+    assert config.tts_value("voice") == "alloy"
+    assert config.tts_value("rate") == 1.0
+
+
+def test_a_profile_voice_override_is_validated_and_unknown_keys_are_rejected() -> None:
+    config = Config.defaults()
+    config.set("profiles.default.tts.rate", 3.0)
+    problems = config.validate()
+    assert any(
+        problem.startswith("profiles.default.tts.rate:") and "above the maximum" in problem
+        for problem in problems
+    )
+    config.data["profiles"]["default"]["tts"]["pitch"] = 2
+    assert any("profiles.default.tts.pitch: unknown setting" in p for p in config.validate())
+    with pytest.raises(ConfigError) as error:
+        config.set_profile_tts("pitch", 2)
+    assert "unknown setting" in str(error.value)
+    with pytest.raises(ConfigError):
+        config.set("profiles.default.tts.pitch", 2)

@@ -61,11 +61,36 @@ tts_voice = "alloy"          # la predefinita, e l'ultimo passo della catena
 La catena è fissa e visibile nella finestra, che mostra a cosa si risolve la lingua corrente
 mentre scrivi:
 
-1. la lingua esatta (`ru-RU`);
-2. la sua lingua base (`ru`);
-3. la voce predefinita (`tts_voice`);
-4. niente — la risposta non viene letta, e il motivo è una riga nella pagina *Voce* e nel report
+1. la voce del profilo attivo (`profiles.<name>.tts.voice`);
+2. la lingua esatta (`ru-RU`);
+3. la sua lingua base (`ru`);
+4. la voce predefinita (`tts_voice`);
+5. niente — la risposta non viene letta, e il motivo è una riga nella pagina *Voce* e nel report
    di consegna, mai un fallimento silenzioso.
+
+## Voce e ritmo per profilo
+
+Il TTS è il percorso per ipovedenti, quindi la voce e il ritmo di parlato che servono a un
+giocatore restano salvati per profilo, come il ritmo del coaching: la stessa app può leggere un
+puzzle con una voce e uno sparatutto con un'altra senza toccare la mappa condivisa delle lingue.
+Entrambe le chiavi stanno nella tabella sparsa `[profiles.<name>.tts]`; una chiave assente eredita
+il valore globale di `[delivery]`.
+
+```toml
+[profiles.arpg.tts]
+voice = "nova"   # vince sulla mappa per lingua per questo profilo
+rate = 1.3       # 0.5-2.0, vince su delivery.tts_rate per questo profilo
+```
+
+La pagina *Voce* mostra le righe con una casella: spuntane una per sovrascriverla, togli la spunta
+per ereditare di nuovo il valore globale; ogni controllo è raggiungibile da tastiera. Cambiare
+profilo ricarica le righe e ricostruisce il lettore alla frase successiva, così un cambio di voce
+non resta in coda dietro a quella vecchia. Impostane una dal terminale con il percorso completo:
+
+```sh
+coachhud --set profiles.arpg.tts.voice=nova
+coachhud --set profiles.arpg.tts.rate=1.3
+```
 
 Cosa significhi un id dipende dal backend, e il backend lo dice invece di indovinare:
 

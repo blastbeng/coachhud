@@ -1147,6 +1147,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Visione</translation>
     </message>
     <message>
+        <source>field.tts.rate.label</source>
+        <translation>Velocità</translation>
+    </message>
+    <message>
+        <source>field.tts.voice.label</source>
+        <translation>Voce</translation>
+    </message>
+    <message>
         <source>form.list_hint</source>
         <translation>separati da virgola</translation>
     </message>
@@ -2853,6 +2861,26 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>profiles.title</source>
         <translation>Profili di gioco</translation>
+    </message>
+    <message>
+        <source>profiles.tts.hint</source>
+        <translation>Seleziona una riga per sovrascriverla in questo profilo; le righe non selezionate ereditano il valore globale.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits</source>
+        <translation>Eredita il valore globale: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits_voice</source>
+        <translation>Eredita la voce risolta per la lingua della risposta.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.overridden</source>
+        <translation>Valore proprio di questo profilo.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.title</source>
+        <translation>Voce per questo profilo</translation>
     </message>
     <message>
         <source>profiles.use</source>

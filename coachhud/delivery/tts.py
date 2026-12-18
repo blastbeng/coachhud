@@ -72,6 +72,7 @@ class VoiceChoice:
                 f"delivery.tts_voices.{self.locale.split('-')[0]} or delivery.tts_voice"
             )
         where = {
+            "profile": f"profiles.{self.key}.tts.voice",
             "exact": f"delivery.tts_voices.{self.key}",
             "language": f"delivery.tts_voices.{self.key} (base language)",
             "default": "delivery.tts_voice",
@@ -91,6 +92,16 @@ def voice_for_locale(config: Config, locale: str | None = None) -> VoiceChoice:
         or str(config.get("app.language", "en"))
     )
     full, base = split_locale(code)
+    # The profile layer is the most specific thing a player can say: the voice chosen for one
+    # game wins over the shared per-language map, so switching profile switches the voice.
+    reader = getattr(config, "profile_tts", None)
+    overrides = reader() if callable(reader) else {}
+    profile_voice = ""
+    if isinstance(overrides, dict):
+        profile_voice = str(overrides.get("voice", "") or "").strip()
+    if profile_voice:
+        profile_name = str(getattr(config, "active_profile", "") or "")
+        return VoiceChoice(locale=full, voice=profile_voice, source="profile", key=profile_name)
     table = config.get("delivery.tts_voices", {}) or {}
     if not isinstance(table, dict):
         table = {}
@@ -103,6 +114,15 @@ def voice_for_locale(config: Config, locale: str | None = None) -> VoiceChoice:
     if default:
         return VoiceChoice(locale=full, voice=default, source="default")
     return VoiceChoice(locale=full, voice="", source="none")
+
+
+def rate_for_config(config: Config) -> float:
+    """Return the speech rate: the profile override wins, then ``delivery.tts_rate``."""
+    global_rate = float(config.get("delivery.tts_rate", 1.0))
+    reader = getattr(config, "tts_value", None)
+    if callable(reader):
+        return float(reader("rate", global_rate))
+    return global_rate
 
 
 class Speaker(Protocol):
@@ -375,7 +395,7 @@ class OpenAISpeaker:
         self.model = str(config.get("delivery.tts_model", "tts-1"))
         self.choice = voice_for_locale(config, locale)
         self.voice = self.choice.voice or "alloy"
-        self.rate = float(config.get("delivery.tts_rate", 1.0))
+        self.rate = rate_for_config(config)
         self.max_chars = int(config.get("delivery.tts_max_chars", 600))
         self.locale = locale or self.choice.locale
         self._client = client
@@ -470,7 +490,7 @@ class OpenAISpeaker:
 def create_speaker(config: Config, locale: str | None = None) -> Speaker:
     """Return the speaker the configuration asks for, voiced for ``locale``."""
     backend = str(config.get("delivery.tts_backend", "system"))
-    rate = float(config.get("delivery.tts_rate", 1.0))
+    rate = rate_for_config(config)
     volume = float(config.get("delivery.tts_volume", 1.0))
     choice = voice_for_locale(config, locale)
     if backend == "openai":
@@ -490,6 +510,7 @@ __all__ = [
     "VoiceChoice",
     "create_speaker",
     "play_audio_file",
+    "rate_for_config",
     "split_locale",
     "voice_for_locale",
 ]

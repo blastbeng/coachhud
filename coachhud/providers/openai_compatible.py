@@ -208,11 +208,15 @@ class OpenAICompatibleProvider(BaseProvider):
                 f"{self.label} ({self.id}) does not serve /audio/speech: choose a provider "
                 "that does, or set delivery.tts_backend = system"
             )
+        speed = float(self.config.get("delivery.tts_rate", 1.0))
+        reader = getattr(self.config, "tts_value", None)
+        if callable(reader):
+            speed = float(reader("rate", speed))
         payload = {
             "model": str(self.config.get("delivery.tts_model", "tts-1")),
             "voice": voice or "alloy",
             "input": spoken,
-            "speed": float(self.config.get("delivery.tts_rate", 1.0)),
+            "speed": speed,
             "response_format": "wav",
         }
         audio = self.transport.post_bytes(

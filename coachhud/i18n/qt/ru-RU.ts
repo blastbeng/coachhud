@@ -1187,6 +1187,14 @@
         <translation>Зрение</translation>
     </message>
     <message>
+        <source>field.tts.rate.label</source>
+        <translation>Скорость</translation>
+    </message>
+    <message>
+        <source>field.tts.voice.label</source>
+        <translation>Голос</translation>
+    </message>
+    <message>
         <source>form.list_hint</source>
         <translation>через запятую</translation>
     </message>
@@ -2925,6 +2933,26 @@
     <message>
         <source>profiles.title</source>
         <translation>Профили игр</translation>
+    </message>
+    <message>
+        <source>profiles.tts.hint</source>
+        <translation>Отметьте строку, чтобы переопределить её для этого профиля; неотмеченные строки наследуют глобальное значение.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits</source>
+        <translation>Наследует глобальное значение: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits_voice</source>
+        <translation>Наследует голос, выбранный для языка ответа.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.overridden</source>
+        <translation>Собственное значение этого профиля.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.title</source>
+        <translation>Голос для этого профиля</translation>
     </message>
     <message>
         <source>profiles.use</source>

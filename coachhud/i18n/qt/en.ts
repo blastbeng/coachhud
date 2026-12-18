@@ -1147,6 +1147,14 @@ Tool state: {notes}</translation>
         <translation>Vision</translation>
     </message>
     <message>
+        <source>field.tts.rate.label</source>
+        <translation>Rate</translation>
+    </message>
+    <message>
+        <source>field.tts.voice.label</source>
+        <translation>Voice</translation>
+    </message>
+    <message>
         <source>form.list_hint</source>
         <translation>comma separated</translation>
     </message>
@@ -2853,6 +2861,26 @@ Tool state: {notes}</translation>
     <message>
         <source>profiles.title</source>
         <translation>Game profiles</translation>
+    </message>
+    <message>
+        <source>profiles.tts.hint</source>
+        <translation>Tick a row to override it for this profile; unticked rows inherit the global value.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits</source>
+        <translation>Inherits the global value: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits_voice</source>
+        <translation>Inherits the voice resolved for the answer language.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.overridden</source>
+        <translation>This profile's own value.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.title</source>
+        <translation>Voice for this profile</translation>
     </message>
     <message>
         <source>profiles.use</source>

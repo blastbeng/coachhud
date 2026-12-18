@@ -1147,6 +1147,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Visión</translation>
     </message>
     <message>
+        <source>field.tts.rate.label</source>
+        <translation>Velocidad</translation>
+    </message>
+    <message>
+        <source>field.tts.voice.label</source>
+        <translation>Voz</translation>
+    </message>
+    <message>
         <source>form.list_hint</source>
         <translation>separados por comas</translation>
     </message>
@@ -2853,6 +2861,26 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>profiles.title</source>
         <translation>Perfiles de juego</translation>
+    </message>
+    <message>
+        <source>profiles.tts.hint</source>
+        <translation>Marca una fila para sobrescribirla en este perfil; las filas sin marcar heredan el valor global.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits</source>
+        <translation>Hereda el valor global: {value}</translation>
+    </message>
+    <message>
+        <source>profiles.tts.inherits_voice</source>
+        <translation>Hereda la voz resuelta para el idioma de la respuesta.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.overridden</source>
+        <translation>Valor propio de este perfil.</translation>
+    </message>
+    <message>
+        <source>profiles.tts.title</source>
+        <translation>Voz para este perfil</translation>
     </message>
     <message>
         <source>profiles.use</source>

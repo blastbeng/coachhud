@@ -1296,6 +1296,27 @@ COACH_OVERRIDE_FIELDS: tuple[Field, ...] = tuple(
     if field.name not in COACH_GLOBAL_ONLY
 )
 
+#: The voice keys a profile may override: the voice itself and the speech rate. An absent key
+#: inherits the global ``delivery.tts_voice`` / ``delivery.tts_rate`` value; the table is a
+#: sparse layer, exactly like ``coach``. TTS is the low-vision path, so the voice a player
+#: relies on is remembered per profile and not re-chosen on every game switch.
+TTS_OVERRIDE_FIELDS: tuple[Field, ...] = (
+    Field(
+        "voice",
+        "str",
+        "",
+        "Voice for this profile; empty inherits the voice resolved for the answer language.",
+    ),
+    Field(
+        "rate",
+        "float",
+        1.0,
+        "Speech rate for this profile; absent inherits delivery.tts_rate.",
+        minimum=0.5,
+        maximum=2.0,
+    ),
+)
+
 PROFILE_FIELDS: tuple[Field, ...] = (
     Field("game", "str", "", "Human name of the game this profile is for."),
     Field(
@@ -1338,6 +1359,14 @@ PROFILE_FIELDS: tuple[Field, ...] = (
         "Coaching cadence and cap overrides for this profile; an unset key inherits the "
         "global [coach] value.",
         fields=COACH_OVERRIDE_FIELDS,
+    ),
+    Field(
+        "tts",
+        "table",
+        {},
+        "Voice and speech rate overrides for this profile; an unset key inherits the "
+        "global [delivery] value.",
+        fields=TTS_OVERRIDE_FIELDS,
     ),
 )
 
@@ -1433,6 +1462,7 @@ __all__ = [
     "SECTIONS",
     "SECTIONS_BY_NAME",
     "TOP_LEVEL_KEYS",
+    "TTS_OVERRIDE_FIELDS",
     "Field",
     "Section",
     "all_paths",

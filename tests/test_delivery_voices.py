@@ -268,6 +268,60 @@ def test_a_locale_with_no_voice_skips_the_speech_and_keeps_the_line() -> None:
     assert channel.notice == result.detail
 
 
+def test_the_profile_voice_wins_over_the_shared_language_map() -> None:
+    """Switching game profile switches the voice, without editing the global map."""
+    config = _config(delivery__tts_voices={"it-IT": "Alice", "it": "Irene"})
+    config.set("app.answer_language", "it-IT")
+    config.set("profiles.arpg.tts.voice", "nova")
+    config.activate_profile("arpg")
+
+    choice = voice_for_locale(config)
+
+    assert choice.voice == "nova"
+    assert choice.source == "profile"
+    assert "profiles.arpg.tts.voice" in choice.describe()
+    config.activate_profile("default")
+    assert voice_for_locale(config).voice == "Alice"
+
+
+def test_the_profile_rate_is_used_by_the_openai_speaker() -> None:
+    config = _config(delivery__tts_backend="openai", delivery__tts_rate=1.0)
+    config.set("profiles.arpg.tts.rate", 1.6)
+    config.activate_profile("arpg")
+    requests: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, content=b"RIFFfake")
+
+    speaker = OpenAISpeaker(
+        config,
+        locale="en",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+        player=lambda path: "fake",
+    )
+    speaker.speak("Hold the lane")
+
+    assert requests[0]["speed"] == 1.6
+    assert config.get("delivery.tts_rate") == 1.0
+
+
+def test_the_channel_rebuilds_the_speaker_when_the_profile_changes() -> None:
+    config = _config(delivery__tts_backend="system", delivery__tts_voices={"en": "male1"})
+    config.set("profiles.arpg.tts.voice", "female2")
+    config.set("profiles.arpg.tts.rate", 1.4)
+    channel = TtsChannel(config)
+    first = channel.speaker
+    config.activate_profile("arpg")
+
+    second = channel.speaker
+    channel.close()
+
+    assert isinstance(first, SystemSpeaker) and first.voice == "male1"
+    assert isinstance(second, SystemSpeaker) and second.voice == "female2"
+    assert second.rate == 1.4
+
+
 def test_the_map_is_a_table_of_strings_the_schema_accepts() -> None:
     config = _config()
     assert config.get("delivery.tts_voices") == {}
