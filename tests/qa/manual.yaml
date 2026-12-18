@@ -32,9 +32,8 @@ items:
 
   - id: portal_consent
     name: The portal consent dialog accepted once and remembered, and the refusal explained in plain words
-    state: pending
-    checked: ""
-    reason: "other-os: down"
+    state: pass
+    checked: "2026-12-18"
 
   - id: screen_reader
     name: Screen-reader navigation of the main window and of the settings
