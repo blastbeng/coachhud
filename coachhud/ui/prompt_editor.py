@@ -13,6 +13,7 @@ from pathlib import Path
 from coachhud.config import Config, ConfigError
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
+from coachhud.memory import correction_prompts_enabled
 from coachhud.pipeline.prompt import (
     PROMPT_VARIABLES,
     PromptError,
@@ -166,7 +167,12 @@ class PromptEditor(QWidget):
         except PromptError as exc:
             self.preview.setPlainText(self.translator.text("prompt.invalid", detail=str(exc)))
             return
-        self.preview.setPlainText(preview_prompt(self.editor.toPlainText()))
+        self.preview.setPlainText(
+            preview_prompt(
+                self.editor.toPlainText(),
+                switches={"correction_prompts": correction_prompts_enabled(self.config)},
+            )
+        )
 
     def _on_edited(self) -> None:
         self.refresh_preview()

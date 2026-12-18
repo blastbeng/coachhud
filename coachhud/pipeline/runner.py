@@ -45,6 +45,7 @@ from coachhud.memory import (
     MemoryError,
     MemoryHit,
     MemoryStore,
+    correction_prompts_enabled,
     learning_enabled,
     memory_enabled,
 )
@@ -727,8 +728,9 @@ class Pipeline:
                 elif not any("mcp" in note for note in notes):
                     notes.append("mcp: no enabled server offers a tool; nothing is offered")
 
+        switches = {"correction_prompts": correction_prompts_enabled(self.config)}
         try:
-            prompt = render_prompt(effective_prompt(self.config).text, values)
+            prompt = render_prompt(effective_prompt(self.config).text, values, switches=switches)
         except PromptError as exc:
             raise PipelineError(f"the system prompt is unusable: {exc}") from exc
 
@@ -1067,7 +1069,13 @@ class Pipeline:
                 try:
                     conversation[0] = {
                         "role": "system",
-                        "content": render_prompt(effective_prompt(self.config).text, values),
+                        "content": render_prompt(
+                            effective_prompt(self.config).text,
+                            values,
+                            switches={
+                                "correction_prompts": correction_prompts_enabled(self.config)
+                            },
+                        ),
                     }
                 except PromptError as exc:
                     raise PipelineError(f"the system prompt is unusable: {exc}") from exc

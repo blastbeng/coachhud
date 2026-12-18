@@ -15,7 +15,13 @@ import pytest
 from coachhud.capture import FakeGrabber
 from coachhud.cli import EXIT_GATE_FAILED, EXIT_OK, EXIT_PENDING, main
 from coachhud.config import Config, load
-from coachhud.memory import FactError, FactStore, learning_enabled, ownership_of
+from coachhud.memory import (
+    FactError,
+    FactStore,
+    correction_prompts_enabled,
+    learning_enabled,
+    ownership_of,
+)
 from coachhud.memory.facts import OWNERSHIP_KEY, SCOPE_GAME, SCOPE_SESSION
 from coachhud.pipeline import MODE_COACH, Pipeline
 from coachhud.pipeline.prompt import learning_rules_present
@@ -266,6 +272,55 @@ def test_learning_off_rejects_nothing(tmp_path) -> None:
     pipeline = make_pipeline(config, provider)
     outcome = coach_tick(pipeline, provider)
     assert outcome.suppressed is False
+
+
+def test_the_correction_prompt_switch_defaults_on_and_asks_once(tmp_path) -> None:
+    """A contradiction is stated once and asked about, as the default prompt says."""
+    config = make_config(tmp_path)
+    assert correction_prompts_enabled(config) is True
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    facts.close()
+    provider = ScriptedProvider("Hold the gate while the wave passes.")
+    pipeline = make_pipeline(config, provider)
+
+    outcome = coach_tick(pipeline, provider)
+
+    prompt = prompt_of(provider, outcome)
+    assert "ask once" in prompt
+    assert "Correction prompts are off" not in prompt
+
+
+def test_the_correction_prompt_switch_off_keeps_the_fact_and_never_asks(tmp_path) -> None:
+    """With coach.learning.correction_prompts off the fact still wins and no question rides."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    facts.close()
+    config.set("coach.learning.correction_prompts", False)
+    config.require_valid()
+    assert correction_prompts_enabled(config) is False
+    provider = ScriptedProvider("Kill those minions: they are enemies, focus them first.")
+    pipeline = make_pipeline(config, provider)
+
+    outcome = coach_tick(pipeline, provider)
+
+    prompt = prompt_of(provider, outcome)
+    assert "ask once" not in prompt
+    assert "Correction prompts are off" in prompt
+    assert f"{OWNERSHIP_KEY}:minions = mine" in prompt
+    assert outcome.suppressed is True
+    assert any(
+        "contradicted a learned fact (entity.ownership:minions = mine)" in note
+        for note in outcome.notes
+    )
+
+
+def test_correction_prompts_follow_learning_being_off(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("coach.learning.enabled", False)
+    config.require_valid()
+    assert correction_prompts_enabled(config) is False
 
 
 def test_a_multi_word_subject_is_matched_against_prose(tmp_path) -> None:

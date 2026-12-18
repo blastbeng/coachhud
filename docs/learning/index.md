@@ -88,7 +88,9 @@ the fact outranks a fresh guess, so nothing was delivered, recorded or remembere
 `unknown` never triggers it, because `unknown` is a real answer and not a synonym for `enemy`.
 When the frame genuinely contradicts a fact, the coach says what it sees, asks once
 (`coach.learning.correction_prompts`) and keeps coaching with the fact until you confirm — it never
-flips silently between ticks.
+flips silently between ticks. With `coach.learning.correction_prompts` off, that question is taken
+out of the prompt the coach is rendered from: the fact still outranks the frame and a contradicting
+advice is still suppressed, but the coach never asks you to re-confirm it.
 
 ## Correcting it
 
@@ -141,7 +143,7 @@ text.
 | `coach.learning.session_ttl_days` | `7` | lifetime of a session fact; 0 keeps it for the whole sitting |
 | `coach.session_persist` | `false` | write this sitting's facts to disk, so a session leaves no trace by default |
 | `coach.learning.prompt_facts` | `12` | facts carried by one request, strongest first |
-| `coach.learning.correction_prompts` | `true` | say it once and ask when the frame contradicts a fact |
+| `coach.learning.correction_prompts` | `true` | say it once and ask when the frame contradicts a fact; off keeps coaching with the fact and suppresses contradicting advice without asking |
 | `coach.learning.db_path` | empty | where the facts live; empty means `coach.learning.db` in the data folder |
 
 Learning never blocks advice: a fact store that cannot open is a warning in the notes, the coach

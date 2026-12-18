@@ -31,6 +31,7 @@ from coachhud.memory.facts import (
     Fact,
     FactError,
     FactStore,
+    correction_prompts_enabled,
     learning_enabled,
     ownership_of,
 )
@@ -75,6 +76,7 @@ __all__ = [
     "build_backend",
     "build_embedder",
     "content_hash",
+    "correction_prompts_enabled",
     "count_older",
     "game_id_of",
     "learning_enabled",

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `coach.learning.correction_prompts` is now a real switch: the shipped default prompt
+  branches on the built-in `correction_prompts` template switch, so with the setting off
+  the coach keeps coaching from the learned fact and never asks the player to confirm a
+  contradiction, while a contradicting advice is still suppressed. The switch reaches the
+  pipeline, `--doctor --live --vision` and the Prompt editor preview, and the setting is
+  documented in `docs/prompt` and `docs/learning` (EN + IT).
+
 ## [1.44.4] - 2026-12-18
 
 ### Fixed

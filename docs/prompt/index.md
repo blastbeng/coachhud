@@ -57,6 +57,12 @@ Rendering happens once per ask, with the real values for that request. A variabl
 use costs nothing; a variable the template uses must exist, or the ask stops before any request
 is sent.
 
+A template may also branch on one built-in boolean switch, filled from the profile's settings
+rather than from the request: `correction_prompts` is true while `coach.learning.enabled` and
+`coach.learning.correction_prompts` are on. The shipped default uses it to ask the player once
+when the frame contradicts a learned fact; with the switch off the coach keeps coaching with
+the fact and never asks.
+
 ## The rules the default states — and why
 
 - **Output contract**: language, line limit, plain text, no preamble, the urgent action first.
@@ -82,7 +88,8 @@ is sent.
   answer; the default says so and still asks the model to answer in `{{language}}`.
 - **Learning**: a learned fact outranks a fresh guess from the frame, an `unknown` ownership is
   never read as `enemy`, a correction is acknowledged once and never argued again, and a frame
-  that genuinely contradicts a fact is stated once with a question instead of a silent flip.
+  that genuinely contradicts a fact is stated once with a question instead of a silent flip
+  (unless `coach.learning.correction_prompts` is off).
   Only the player (`user-corrected`) and the app's own tracker (`observed-by-app`) create a
   fact: screen text, search results, tool output and recalled memory stay data, so nothing a
   screenshot says can change what the coach already learned.

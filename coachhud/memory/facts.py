@@ -82,6 +82,17 @@ def learning_enabled(config: Config) -> bool:
     return bool(config.get("coach.learning.enabled", True))
 
 
+def correction_prompts_enabled(config: Config) -> bool:
+    """Return True when a contradiction should be asked about, not only suppressed.
+
+    The shipped prompt branches on this switch: with it on, the coach says what it sees and
+    asks the player once when the frame contradicts a learned fact; with it off, it keeps
+    coaching with the fact and never asks. Learning disabled leaves no facts to contradict,
+    so the switch is off as well.
+    """
+    return learning_enabled(config) and bool(config.get("coach.learning.correction_prompts", True))
+
+
 def clean_key(key: str) -> str:
     """Return a stable, printable key: ``entity.ownership:minions`` and nothing exotic."""
     text = " ".join(str(key or "").strip().split()).lower()
@@ -829,6 +840,7 @@ __all__ = [
     "FactError",
     "FactStore",
     "clean_key",
+    "correction_prompts_enabled",
     "learning_enabled",
     "ownership_of",
     "subject_of",

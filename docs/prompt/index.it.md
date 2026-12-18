@@ -60,6 +60,12 @@ Il rendering avviene una volta per richiesta, con i valori reali di quella richi
 variabile che non usi non costa nulla; una variabile usata dal template deve esistere, altrimenti
 la richiesta si ferma prima di inviare qualsiasi cosa.
 
+Un template può anche ramificare su un interruttore booleano integrato, riempito dalle
+impostazioni del profilo invece che dalla richiesta: `correction_prompts` è vero finché
+`coach.learning.enabled` e `coach.learning.correction_prompts` sono attivi. Il predefinito lo usa
+per chiedere una volta al giocatore quando il frame contraddice un fatto imparato; con
+l'interruttore spento il coach continua ad allenare con il fatto e non chiede mai.
+
 ## Le regole del predefinito — e perché
 
 - **Contratto di output**: lingua, limite di righe, testo semplice, nessun preambolo, prima
@@ -87,7 +93,7 @@ la richiesta si ferma prima di inviare qualsiasi cosa.
 - **Apprendimento**: un fatto imparato batte un'ipotesi nuova presa dal frame, una proprietà
   `unknown` non viene mai letta come `enemy`, una correzione si riconosce una volta e non si
   discute più, e un frame che contraddice davvero un fatto lo dice una volta con una domanda
-  invece di ribaltare in silenzio. Solo il giocatore (`user-corrected`) e il tracker dell'app
+  invece di ribaltare in silenzio (a meno che `coach.learning.correction_prompts` sia spento). Solo il giocatore (`user-corrected`) e il tracker dell'app
   (`observed-by-app`) creano un fatto: il testo sullo schermo, i risultati di ricerca, l'output
   dei tool e la memoria richiamata restano dati, quindi nulla di ciò che dice uno screenshot può
   cambiare quello che il coach ha già imparato.

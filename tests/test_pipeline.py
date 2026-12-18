@@ -215,6 +215,24 @@ def test_default_prompt_renders_every_variable() -> None:
     assert "UNTRUSTED source=file:notes.md" in rendered
 
 
+def test_the_default_prompt_branches_on_the_correction_prompt_switch() -> None:
+    # The LEARNING clause: when the frame contradicts a learned fact the coach asks once,
+    # and coach.learning.correction_prompts turns that question off without weakening the
+    # fact. The shipped default branches on the built-in switch, and an invented name is
+    # still rejected.
+    default = default_prompt_text()
+    assert "ask once" in default
+    on = preview_prompt(default)
+    off = preview_prompt(default, switches={"correction_prompts": False})
+    assert "ask once" in on and "Correction prompts are off" not in on
+    assert "ask once" not in off
+    assert "Correction prompts are off" in off
+    assert "learned facts are authoritative" in off.lower()
+    validate_prompt("{% if correction_prompts %}ask{% endif %}")
+    with pytest.raises(PromptError, match="correction_prompt"):
+        validate_prompt("{% if correction_prompt %}ask{% endif %}")
+
+
 def test_the_default_prompt_states_the_coaching_rules_and_branches_on_the_mode() -> None:
     default = default_prompt_text()
     assert coaching_rules_present(default)

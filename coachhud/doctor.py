@@ -815,6 +815,7 @@ def coach_prompt(config: Config, question: str) -> str:
     override) prompt with the same variables the pipeline uses, so the answer the
     operator reads in ``--doctor --live --vision`` came from the app's own contract.
     """
+    from coachhud.memory import correction_prompts_enabled
     from coachhud.pipeline.prompt import MODE_ASK, render_prompt
     from coachhud.pipeline.runner import answer_language, channel_line_limit
     from coachhud.pipeline.store import effective_prompt
@@ -841,7 +842,11 @@ def coach_prompt(config: Config, question: str) -> str:
         "language": answer_language(config),
         "tools": "",
     }
-    return render_prompt(effective_prompt(config).text, values)
+    return render_prompt(
+        effective_prompt(config).text,
+        values,
+        switches={"correction_prompts": correction_prompts_enabled(config)},
+    )
 
 
 def _check_frames(

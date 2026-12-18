@@ -671,6 +671,17 @@
     - tests/test_learning.py::test_ownership_labels_are_closed_and_unknown_is_a_value
     - tests/test_learning.py::test_evidence_is_redacted_before_it_is_written
 
+- id: learning.correction_prompts
+  name: The contradiction ask-once rule is wired to coach.learning.correction_prompts
+  milestone: M11
+  state: works
+  tests:
+    - tests/test_pipeline.py::test_the_default_prompt_branches_on_the_correction_prompt_switch
+    - tests/test_learning.py::test_the_correction_prompt_switch_defaults_on_and_asks_once
+    - tests/test_learning.py::test_the_correction_prompt_switch_off_keeps_the_fact_and_never_asks
+    - tests/test_learning.py::test_correction_prompts_follow_learning_being_off
+    - tests/qa/test_qa_bindings.py::test_every_key_is_drawn_or_named
+
 - id: learning.correction_from_ask
   name: The ask box corrects the last pushed advisory without opening the history
   milestone: M11

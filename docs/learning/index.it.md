@@ -87,7 +87,10 @@ the fact outranks a fresh guess, so nothing was delivered, recorded or remembere
 `unknown` non lo attiva mai, perché `unknown` è una risposta vera e non un sinonimo di `enemy`.
 Quando il frame contraddice davvero un fatto, il coach dice cosa vede, chiede una volta
 (`coach.learning.correction_prompts`) e continua a allenare con il fatto finché non confermi — non
-cambia mai in silenzio tra un tick e l'altro.
+cambia mai in silenzio tra un tick e l'altro. Con `coach.learning.correction_prompts` spento quella
+domanda viene tolta dal prompt da cui il coach viene renderizzato: il fatto continua a battere il
+frame e un consiglio contraddittorio viene comunque soppresso, ma il coach non ti chiede mai di
+riconfermarlo.
 
 ## Correggerlo
 
@@ -142,7 +145,7 @@ pannello lo dice.
 | `coach.learning.session_ttl_days` | `7` | durata di un fatto di sessione; 0 lo tiene per tutta la sessione |
 | `coach.session_persist` | `false` | scrive su disco i fatti di questa sessione: di default non lascia traccia |
 | `coach.learning.prompt_facts` | `12` | fatti portati in una richiesta, dal più forte |
-| `coach.learning.correction_prompts` | `true` | dillo una volta e chiedi quando il frame contraddice un fatto |
+| `coach.learning.correction_prompts` | `true` | dillo una volta e chiedi quando il frame contraddice un fatto; spento continua ad allenare con il fatto e sopprime i consigli contraddittori senza chiedere |
 | `coach.learning.db_path` | vuoto | dove vivono i fatti; vuoto significa `coach.learning.db` nella cartella dati |
 
 L'apprendimento non blocca mai il consiglio: uno store che non si apre è un avviso nelle note, il

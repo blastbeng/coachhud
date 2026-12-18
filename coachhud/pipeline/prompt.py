@@ -8,6 +8,7 @@ base every override is diffed against.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from jinja2 import Environment, StrictUndefined
@@ -36,6 +37,13 @@ PROMPT_VARIABLES: tuple[str, ...] = (
     "language",
     "tools",
 )
+
+# Built-in boolean switches the template may branch on. They are not request variables:
+# the pipeline fills them from the configuration, so the shipped default can ask the
+# player once when the frame contradicts a learned fact, and drop that sentence when the
+# switch is off. ``correction_prompts`` is tied to ``coach.learning.correction_prompts``.
+POLICY_SWITCHES: tuple[str, ...] = ("correction_prompts",)
+DEFAULT_SWITCHES: dict[str, bool] = {"correction_prompts": True}
 
 # A prompt without these markers is not a CoachHUD prompt: the test asserts the
 # shipped default states the untrusted-content rules, verbatim enough to be found.
@@ -118,15 +126,21 @@ def validate_prompt(template: str) -> None:
         parsed = _ENV.parse(template)
     except JinjaError as exc:
         raise PromptError(f"the prompt does not compile: {exc}") from exc
-    unknown = sorted({node.name for node in parsed.find_all(Name)} - set(PROMPT_VARIABLES))
+    allowed = set(PROMPT_VARIABLES) | set(POLICY_SWITCHES)
+    unknown = sorted({node.name for node in parsed.find_all(Name)} - allowed)
     if unknown:
         raise PromptError(
             f"unknown variable(s) {', '.join(unknown)}; available: {', '.join(PROMPT_VARIABLES)}"
         )
 
 
-def render_prompt(template: str, values: dict[str, Any]) -> str:
-    """Render a validated prompt with every documented variable."""
+def render_prompt(
+    template: str,
+    values: dict[str, Any],
+    *,
+    switches: Mapping[str, bool] | None = None,
+) -> str:
+    """Render a validated prompt with every documented variable and built-in switch."""
     validate_prompt(template)
     missing = sorted(set(PROMPT_VARIABLES) - set(values))
     if missing:
@@ -134,8 +148,14 @@ def render_prompt(template: str, values: dict[str, Any]) -> str:
     extra = sorted(set(values) - set(PROMPT_VARIABLES))
     if extra:  # pragma: no cover - internal misuse, kept as a guard
         raise PromptError(f"values supplied for unknown variables: {', '.join(extra)}")
+    chosen = dict(DEFAULT_SWITCHES)
+    if switches:
+        unknown_switches = sorted(set(switches) - set(POLICY_SWITCHES))
+        if unknown_switches:  # pragma: no cover - internal misuse, kept as a guard
+            raise PromptError(f"unknown policy switch(es): {', '.join(unknown_switches)}")
+        chosen.update({name: bool(switches[name]) for name in switches})
     try:
-        return _ENV.from_string(template).render(**values).strip()
+        return _ENV.from_string(template).render(**values, **chosen).strip()
     except JinjaError as exc:
         raise PromptError(f"the prompt cannot be rendered: {exc}") from exc
 
@@ -219,19 +239,26 @@ def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
     }
 
 
-def preview_prompt(template: str, mode: str = MODE_COACH) -> str:
+def preview_prompt(
+    template: str,
+    mode: str = MODE_COACH,
+    *,
+    switches: Mapping[str, bool] | None = None,
+) -> str:
     """Render the template against the sample context, raising on any problem."""
-    return render_prompt(template, sample_values(mode))
+    return render_prompt(template, sample_values(mode), switches=switches)
 
 
 __all__ = [
     "BUILTIN_TOOLS_MARKERS",
     "COACHING_MARKERS",
+    "DEFAULT_SWITCHES",
     "LEARNING_MARKERS",
     "MEMORY_LANGUAGE_MARKERS",
     "MODES",
     "MODE_ASK",
     "MODE_COACH",
+    "POLICY_SWITCHES",
     "PROMPT_VARIABLES",
     "SILENCE_TOKEN",
     "UNTRUSTED_MARKERS",
