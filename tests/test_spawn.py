@@ -152,3 +152,20 @@ def test_a_machine_without_nice_still_starts_the_server() -> None:
 
     with mock.patch.object(spawn.shutil, "which", return_value=None):
         assert spawn.prioritised(["llama-server"], True) == ["llama-server"]
+
+
+def test_a_windows_mcp_command_resolves_its_script_wrapper() -> None:
+    from unittest import mock
+
+    def which(name: str) -> str | None:
+        return r"C:\nodejs\npx.cmd" if name == "npx.cmd" else None
+
+    with mock.patch.object(spawn.shutil, "which", side_effect=which):
+        assert spawn._resolve_windows_command("npx") == r"C:\nodejs\npx.cmd"
+
+
+def test_an_unresolvable_windows_mcp_command_stays_as_configured() -> None:
+    from unittest import mock
+
+    with mock.patch.object(spawn.shutil, "which", return_value=None):
+        assert spawn._resolve_windows_command("missing-server") == "missing-server"

@@ -17,6 +17,7 @@ import asyncio
 import concurrent.futures
 import contextlib
 import os
+import sys
 import threading
 from collections.abc import AsyncIterator, Mapping
 from contextlib import AsyncExitStack
@@ -87,17 +88,38 @@ REQUEST_TIMEOUT_CODE = -32001
 HANDSHAKE_FLOOR_S = 15.0
 
 #: What a stdio server inherits from the app's environment; everything else it needs
-#: comes from its own ``env`` table in the configuration. Matches the safe subset the
-#: official SDK passes to a stdio server.
-_INHERITED_ENV = ("HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER")
+#: comes from its own ``env`` table in the configuration. Matches the platform-specific
+#: safe subset the official SDK passes to a stdio server: Windows needs ``SYSTEMROOT``
+#: and ``USERPROFILE`` for the interpreter to start at all, POSIX needs ``HOME`` and
+#: ``PATH``.
+_WINDOWS_INHERITED_ENV = (
+    "APPDATA",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "LOCALAPPDATA",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "USERNAME",
+    "USERPROFILE",
+)
+_POSIX_INHERITED_ENV = ("HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER")
 
 _EOF = object()
+
+
+def _inherited_env_keys() -> tuple[str, ...]:
+    """Return the safe inheritance list for this platform, as the SDK defines it."""
+    return _WINDOWS_INHERITED_ENV if sys.platform == "win32" else _POSIX_INHERITED_ENV
 
 
 def _default_environment() -> dict[str, str]:
     """Return the safe environment subset a stdio MCP server inherits."""
     env: dict[str, str] = {}
-    for key in _INHERITED_ENV:
+    for key in _inherited_env_keys():
         value = os.environ.get(key)
         if value is None or value.startswith("()"):
             continue
@@ -247,13 +269,26 @@ def _is_timeout(exc: BaseException) -> bool:
     return getattr(exc, "code", None) == REQUEST_TIMEOUT_CODE
 
 
+def _describe_failure(exc: BaseException) -> str:
+    """Describe a failure so an ExceptionGroup still names its real cause.
+
+    AnyIO wraps transport failures in a task group, whose ``str()`` says only "unhandled
+    errors in a TaskGroup"; the actionable text is on the leaf exception inside it.
+    """
+    if isinstance(exc, BaseExceptionGroup) and exc.exceptions:
+        leaves = [_describe_failure(item) for item in exc.exceptions]
+        unique = list(dict.fromkeys(leaves))
+        return " / ".join(unique) if unique else type(exc).__name__
+    detail = str(exc)
+    return f"{type(exc).__name__}: {detail}" if detail else type(exc).__name__
+
+
 def _wrap(spec: ServerSpec, exc: BaseException) -> MCPError:
-    detail = str(exc) or type(exc).__name__
     if isinstance(exc, MCPError):
         return exc
     if _is_timeout(exc):
         return MCPTimeout(f"{spec.id}: timed out after {spec.timeout_s:g}s")
-    return MCPError(f"{spec.id}: {type(exc).__name__}: {detail}")
+    return MCPError(f"{spec.id}: {_describe_failure(exc)}")
 
 
 def flatten_content(content: Any) -> str:

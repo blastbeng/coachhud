@@ -592,6 +592,37 @@ def test_an_unknown_server_is_named_in_the_error(logs: MCPCallLog) -> None:
         manager.spec("nope")
 
 
+# -- stdio environment and failure reporting ---------------------------------
+
+
+def test_the_stdio_environment_matches_the_sdk_platform_keys() -> None:
+    from mcp.client.stdio import DEFAULT_INHERITED_ENV_VARS
+
+    from coachhud.mcpclient import session as session_mod
+
+    assert session_mod._inherited_env_keys() == tuple(DEFAULT_INHERITED_ENV_VARS)
+
+
+def test_the_windows_stdio_environment_keeps_the_system_root() -> None:
+    from coachhud.mcpclient import session as session_mod
+
+    # Without SYSTEMROOT/USERPROFILE a Windows child cannot even start the interpreter.
+    assert "SYSTEMROOT" in session_mod._WINDOWS_INHERITED_ENV
+    assert "USERPROFILE" in session_mod._WINDOWS_INHERITED_ENV
+    assert "PATH" in session_mod._WINDOWS_INHERITED_ENV
+    assert "HOME" not in session_mod._WINDOWS_INHERITED_ENV
+
+
+def test_a_grouped_transport_failure_names_its_real_cause() -> None:
+    from coachhud.mcpclient import session as session_mod
+
+    spec = load_servers([server_table()])[0]
+    group = ExceptionGroup("unhandled errors in a TaskGroup", [FileNotFoundError("no node")])
+    wrapped = session_mod._wrap(spec, group)
+    assert "FileNotFoundError" in str(wrapped)
+    assert "no node" in str(wrapped)
+
+
 # -- integration: the real stdio fixture over the official SDK --------------
 
 

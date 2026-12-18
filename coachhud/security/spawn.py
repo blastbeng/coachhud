@@ -268,6 +268,23 @@ def start_player(argv: Sequence[str]) -> Process:
     )
 
 
+def _resolve_windows_command(command: str) -> str:
+    """Resolve a configured command to an executable path the way the MCP SDK does.
+
+    ``shutil.which`` honours ``PATHEXT``; the extension loop covers a command written
+    without one whose executable is a script wrapper (``npx`` → ``npx.cmd``).
+    """
+    try:
+        if found := shutil.which(command):
+            return found
+        for extension in (".cmd", ".bat", ".exe", ".ps1"):
+            if found := shutil.which(f"{command}{extension}"):
+                return found
+    except OSError:
+        pass
+    return command
+
+
 def start_mcp_server(
     argv: Sequence[str],
     *,
@@ -281,8 +298,12 @@ def start_mcp_server(
     ``[[mcp.servers]]`` table (see :func:`allow_mcp_commands`); a command built anywhere
     else is refused before a child exists. Binary pipes belong to the session, which
     speaks JSON-RPC over them; ``stderr`` goes to the server's log file or is discarded.
+    The allowlist check runs on the configured command; only the resolved executable
+    path differs on Windows.
     """
     command = _require_allowed(argv, kind="mcp server")
+    if sys.platform == "win32":  # pragma: no cover - platform specific
+        command[0] = _resolve_windows_command(command[0])
     return subprocess.Popen(
         command,
         stdin=subprocess.PIPE,
