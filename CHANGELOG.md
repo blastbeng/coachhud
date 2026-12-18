@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-12-18
+
 ### Added
 
 - **Voice and speech rate can be remembered per profile.** TTS is the low-vision path, so
@@ -3585,7 +3587,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.42.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.43.0...HEAD
+[1.43.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.43.0
 [1.42.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.42.2
 [1.42.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.42.1
 [1.42.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.42.0
