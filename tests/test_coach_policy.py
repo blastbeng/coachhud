@@ -460,18 +460,22 @@ def test_a_tick_during_a_request_in_flight_is_dropped_and_counted() -> None:
 
 
 def test_a_lost_target_is_a_typed_pause_and_stops_capturing() -> None:
+    from coachhud.capture.base import Frame
     from coachhud.triggers import AskCoordinator, ContinuousMode
 
     clock = ManualClock()
+    state = {"attached": True}
     coordinator = AskCoordinator(
-        lambda q, **o: "x", attached=lambda: True, min_interval_s=0.0, clock=clock
+        lambda q, **o: "x", attached=lambda: state["attached"], min_interval_s=0.0, clock=clock
     )
     calls: list[int] = []
     detector, _ = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=0)
 
-    def probe() -> None:
+    def probe() -> Frame | None:
         calls.append(1)
-        return None
+        if len(calls) == 1:
+            return None
+        return Frame(image=frame(1, marker=1), source="fake")
 
     mode = ContinuousMode(
         coordinator, interval_s=4, clock=clock, threaded=False, probe=probe, policy=detector
@@ -481,10 +485,19 @@ def test_a_lost_target_is_a_typed_pause_and_stops_capturing() -> None:
     mode.tick()
     assert mode.state == "paused"
     assert mode.reason == PAUSE_TARGET_LOST
+    state["attached"] = False
     clock.advance(4)
     mode.tick()
     # Nothing is captured while the coach is paused for a lost target.
     assert calls == [1]
+
+    # Re-attaching resumes the coach and the next tick captures again.
+    state["attached"] = True
+    clock.advance(4)
+    mode.tick()
+    coordinator.wait_idle(2.0)
+    assert mode.state == "running"
+    assert len(calls) == 2
 
 
 def test_the_fullscreen_condition_is_a_typed_pause_not_a_matched_message() -> None:

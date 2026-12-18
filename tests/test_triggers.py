@@ -459,9 +459,10 @@ def test_continuous_mode_pauses_resumes_and_stops() -> None:
 
 def test_continuous_mode_stops_when_the_window_goes_away() -> None:
     state = {"attached": True}
+    asked: list[str] = []
     clock = ManualClock()
     ask = AskCoordinator(
-        lambda question: None,
+        lambda question: asked.append(question),
         attached=lambda: state["attached"],
         min_interval_s=0.0,
         clock=clock,
@@ -476,6 +477,18 @@ def test_continuous_mode_stops_when_the_window_goes_away() -> None:
     # resumes it and nothing is captured while it is paused.
     assert mode.state == PAUSED
     assert "target lost" in mode.reason
+    clock.advance(60)
+    assert not mode.tick().accepted
+    assert mode.state == PAUSED
+    assert asked == []
+
+    state["attached"] = True
+    clock.advance(1)
+    result = mode.tick()
+    ask.wait_idle(2.0)
+    assert result.accepted
+    assert mode.state == RUNNING
+    assert len(asked) == 1
 
 
 def test_the_threaded_timer_asks_once_and_stops_cleanly() -> None:

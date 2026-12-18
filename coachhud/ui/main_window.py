@@ -2492,6 +2492,12 @@ class MainWindow(QWidget):
             return
         if bool(self.config.get("app.safe_mode", False)):
             return
+        if trigger.continuous.state == PAUSED and trigger.continuous.reason == PAUSE_TARGET_LOST:
+            resumed = trigger.continuous.resume()
+            if resumed.state == RUNNING:
+                self._log.info("coach resumed: the window is attached again")
+                self.refresh_triggers()
+            return
         if trigger.continuous.state != OFF:
             return
         result = trigger.continuous.start(self.question.text().strip())

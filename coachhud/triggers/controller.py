@@ -611,6 +611,14 @@ class ContinuousMode:
     def tick(self) -> AskResult:
         """Look at the screen once and speak only if the policy says it is worth it."""
         now = self._clock()
+        # A lost target ends the moment a target is attached again: the pause was the
+        # window being gone, not the player stopping the coach.
+        if (
+            self._state == PAUSED
+            and self._reason == PAUSE_TARGET_LOST
+            and self.coordinator.attached()
+        ):
+            self.resume()
         # A typed pause for an unreachable provider is not the end: the loop retries alone.
         if self._state == PAUSED and (
             (self._retry_at and now >= self._retry_at)

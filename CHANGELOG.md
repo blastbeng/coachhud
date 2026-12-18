@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every enabled server; discovery only refreshes when the UI, the CLI or `test` asks for it.
 - `mcp.call_timeout_s` now bounds MCP tool calls: the effective timeout is the smaller of the global
   setting and the server's own `timeout_s`.
+- A `target lost or minimised` pause now ends when a window is attached again: the coach resumes
+  itself on the next tick and the UI refreshes the indicator when attachment returns.
 
 ## [1.44.3] - 2026-12-18
 
