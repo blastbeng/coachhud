@@ -45,6 +45,8 @@ def test_the_visual_check_renders_every_surface() -> None:
         env=environment,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
         timeout=300,
     )
@@ -125,6 +127,8 @@ def test_locale_renders_one_language_and_never_the_whole_matrix(tmp_path) -> Non
         env=environment,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
         timeout=300,
     )
@@ -144,6 +148,8 @@ def test_an_unknown_locale_is_refused_with_the_list_of_shipped_ones(tmp_path) ->
         env=environment,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
         timeout=300,
     )
@@ -287,6 +293,8 @@ def test_out_writes_every_locale_where_it_was_told_to(tmp_path) -> None:
         env=environment,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
         timeout=300,
     )
@@ -318,6 +326,8 @@ def test_the_packaged_build_reaches_the_same_renderer(tmp_path) -> None:
         env=environment,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
         timeout=300,
     )

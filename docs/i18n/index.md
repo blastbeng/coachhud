@@ -162,8 +162,8 @@ Two more checks belong to the same gate:
 **No font file is bundled.** The interface draws with the platform's own UI font — the window
 stylesheet names none, the monospace surfaces ask for `Consolas` → `DejaVu Sans Mono` →
 `monospace`, and the overlay takes `delivery.panel_font_family` (empty follows the platform UI
-font) — and Qt resolves the rest through the fallback chain. The application font lists the
-system CJK, Thai and symbol faces (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic
+font) — and Qt resolves the rest through the system fallback chain. The application font lists
+the system CJK, Thai and symbol faces (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic
 UI`, `Malgun Gothic`, `Microsoft YaHei UI`, `Leelawadee UI` and their macOS equivalents) after
 the platform UI font, so a script-neutral codepoint such as U+30FC resolves instead of painting
 the missing-glyph box; a family the machine does not have is skipped. A locale whose script the

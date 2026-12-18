@@ -22,7 +22,6 @@ FALLBACK_FAMILIES: tuple[str, ...] = (
     "Noto Sans CJK KR",
     "Noto Sans CJK SC",
     "Noto Sans Thai",
-    "DejaVu Sans",
     "Yu Gothic UI",
     "Yu Gothic",
     "Meiryo",
@@ -39,8 +38,14 @@ FALLBACK_FAMILIES: tuple[str, ...] = (
 
 def install_font_fallbacks(application: Any) -> list[str]:
     """Append the CJK, Thai and symbol faces to the application font's family chain."""
+    from PySide6.QtGui import QFontInfo
+
     font = application.font()
-    families = list(font.families()) or ([font.family()] if font.family() else [])
+    # The platform default may be a generic alias (``Sans Serif`` on Linux): leading the
+    # chain with the family Qt actually resolved keeps every Latin page on the same face
+    # and bitmap it had before, while the named faces still back the missing glyphs.
+    primary = QFontInfo(font).family() or font.family()
+    families = [primary] if primary else []
     for family in FALLBACK_FAMILIES:
         if family not in families:
             families.append(family)
