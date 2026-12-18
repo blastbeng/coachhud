@@ -826,8 +826,10 @@
     - tests/test_delivery_voices.py::test_the_profile_voice_wins_over_the_shared_language_map
     - tests/test_delivery_voices.py::test_the_profile_rate_is_used_by_the_openai_speaker
     - tests/test_delivery_voices.py::test_the_channel_rebuilds_the_speaker_when_the_profile_changes
+    - tests/test_delivery_voices.py::test_editing_the_rate_or_voice_on_the_same_profile_reaches_the_next_utterance
     - tests/test_ui_form.py::test_a_profile_voice_override_is_written_only_when_ticked
     - tests/test_ui_form.py::test_the_profile_voice_form_shows_an_override_and_inherits_for_the_default
+    - tests/test_ui_form.py::test_the_profile_voice_controls_are_operable_from_the_keyboard_alone
     - tests/test_ui_main.py::test_switching_profile_reloads_the_profile_voice_overrides
 
 - id: tts.audition
