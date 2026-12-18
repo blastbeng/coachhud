@@ -907,12 +907,53 @@ def _assert_no_tofu(code: str, failures: list[str]) -> None:
     box = _glyph_pixels(UNMAPPED_CODEPOINT)
     missing = [char for char in characters if _glyph_pixels(char) == box]
     if missing:
+        _font_diagnostics(code, missing[0], box)
         shown = " ".join(f"U+{ord(char):04X} {char!r}" for char in missing[:5])
         failures.append(
             f"{code}: {len(missing)} character(s) have no glyph in the interface font: {shown}"
         )
         return
     print(f"{code}: {len(characters)} distinct characters render, no tofu")
+
+
+def _font_diagnostics(code: str, sample: str, box: bytes) -> None:
+    """Print what the platform font database offers when a locale paints tofu.
+
+    A red tofu gate is only actionable with the installed families, their scripts, the
+    application font chain and the face that really draws the first missing character: a
+    Windows runner differs from a Linux host by fonts and by font database, and guessing
+    which of the two is wrong has already cost several runs.
+    """
+    from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
+    from PySide6.QtWidgets import QApplication
+
+    font = QApplication.font()
+    families = list(font.families())
+    installed = QFontDatabase.families()
+    installed_set = set(installed)
+    scripts = ("Japanese", "SimplifiedChinese", "TraditionalChinese", "Korean", "Thai")
+    print(
+        f"visual-check: {code} font family={font.family()!r} "
+        f"resolved={QFontInfo(font).family()!r} chain={len(families)} "
+        f"installed={len(installed)}"
+    )
+    print(f"visual-check: {code} chain={families[:24]}")
+    print(
+        f"visual-check: {code} chain installed={[name for name in families if name in installed_set][:24]}"
+    )
+    for family in installed:
+        systems = [str(system).split(".")[-1] for system in QFontDatabase.writingSystems(family)]
+        if any(name in systems for name in scripts) or not systems:
+            print(f"visual-check: {code} installed {family!r} systems={systems}")
+    painters: list[str] = []
+    for family in installed:
+        candidate = QFont(font)
+        candidate.setFamilies([family])
+        QApplication.setFont(candidate)
+        if _glyph_pixels(sample) != box:
+            painters.append(family)
+    QApplication.setFont(font)
+    print(f"visual-check: {code} painters for U+{ord(sample):04X}: {painters[:24]}")
 
 
 def _text_paints() -> bool:
