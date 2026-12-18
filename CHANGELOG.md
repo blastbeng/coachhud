@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.6] - 2026-12-19
+
 ### Fixed
 
 - The contradiction ask-once rule is now app-side and deterministic instead of prompt-only: on the
@@ -3721,7 +3723,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.5...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.6...HEAD
+[1.44.6]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.6
 [1.44.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.5
 [1.44.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.4
 [1.44.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.3
