@@ -305,15 +305,15 @@ def test_providers_prints_the_capability_matrix(capsys: pytest.CaptureFixture[st
 
 def test_i18n_status_prints_the_coverage(capsys) -> None:
     from coachhud.cli import main
-    from coachhud.i18n import available_languages
+    from coachhud.i18n import available_languages, tier_of
 
     assert main(["--i18n-status"]) == 0
     output = capsys.readouterr().out
     # The exact numbers change with every new string; the coverage does not.
     assert "en (tier 1): " in output and "= 100%" in output
     for code in available_languages():
-        assert f"{code} (tier 1): " in output, code
-    assert "PENDING" in output
+        assert f"{code} (tier {tier_of(code)}): " in output, code
+    assert "0 below target" in output
 
 
 def test_locale_overrides_the_interface_language_for_one_run(capsys) -> None:
