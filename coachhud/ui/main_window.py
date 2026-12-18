@@ -276,6 +276,16 @@ class MainWindow(QWidget):
         self.resize(1260, 860)
         self.setMinimumSize(980, 620)
 
+        # Paint the configured theme before the screens are built: a fresh window must open
+        # on coachhud-dark, and every page must be measured with the same styling it will
+        # have on screen instead of being laid out unstyled and resized after the fact.
+        from coachhud.theme import DEFAULT_THEME_ID, resolve_theme
+        from coachhud.ui.styling import stylesheet
+
+        initial, _ = resolve_theme(str(self.config.get("app.theme", "") or DEFAULT_THEME_ID))
+        self._sheet = stylesheet(initial)
+        self.setStyleSheet(self._sheet)
+
         # The screens first: the source card paints itself with the theme the editor holds.
         self._build_pages()
         self.settings_dialog = SettingsDialog(
@@ -438,6 +448,7 @@ class MainWindow(QWidget):
         card.setObjectName("card")
         card.setMinimumWidth(320)
         card.setMaximumWidth(360)
+        self._source_card = card
 
         heading = QLabel(self.translator.text("home.window"), card)
         heading.setObjectName("cardTitle")
@@ -2061,7 +2072,26 @@ class MainWindow(QWidget):
         if sheet != self._sheet:
             self._sheet = sheet
             self.setStyleSheet(sheet)
+        self._refresh_themed_layout()
         return sheet
+
+    def _refresh_themed_layout(self) -> None:
+        """Re-measure the controls whose minimum depends on the active stylesheet."""
+        dialog = getattr(self, "settings_dialog", None)
+        if dialog is not None:
+            dialog.refresh_minimum_width()
+        card = getattr(self, "_source_card", None)
+        if card is not None:
+            self.change_button.ensurePolished()
+            self.detach_button.ensurePolished()
+            needed = (
+                self.change_button.sizeHint().width()
+                + self.detach_button.sizeHint().width()
+                + 8
+                + 32
+                + 8
+            )
+            card.setMaximumWidth(max(360, needed))
 
     # -------------------------------------------------------------- attachment
     def choose_window(self) -> Any:

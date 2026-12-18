@@ -141,13 +141,34 @@ class SettingsDialog(QDialog):
         layout.addLayout(body, 1)
         layout.addLayout(footer)
 
+        self._body_spacing = body.spacing()
+        self.refresh_minimum_width()
+
+        first = self.nav.item(1)
+        self.nav.setCurrentItem(first if first is not None else self.nav.item(0))
+
+    # ------------------------------------------------------------------ state
+    def refresh_minimum_width(self) -> None:
+        """Re-measure the pages after a stylesheet or font change.
+
+        The dialog is built before the window applies its theme, so the first measurement
+        sees unstyled widgets. Styling adds button padding and font weight, which can widen
+        a page past the initial minimum; re-running the measurement keeps the minimum a
+        real minimum instead of leaving the first themed frame scrolling sideways.
+        """
+        layout = self.layout()
+        if not isinstance(layout, QVBoxLayout):
+            return
         self.setMinimumWidth(
             min(
                 MAX_WIDTH,
                 max(
                     MIN_WIDTH,
                     self._narrowest_width(
-                        self._scrolls.values(), self.nav.width(), body.spacing(), layout
+                        self._scrolls.values(),
+                        self.nav.width(),
+                        self._body_spacing,
+                        layout,
                     ),
                 ),
             )
@@ -157,10 +178,6 @@ class SettingsDialog(QDialog):
             # push the minimum past it, and the first frame is then the one that must grow.
             self.resize(self.minimumWidth(), self.height())
 
-        first = self.nav.item(1)
-        self.nav.setCurrentItem(first if first is not None else self.nav.item(0))
-
-    # ------------------------------------------------------------------ state
     @staticmethod
     def _narrowest_width(scrolls: object, nav_width: int, spacing: int, layout: QVBoxLayout) -> int:
         """Return the width at which no page needs to scroll sideways.

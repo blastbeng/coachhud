@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first-screen coach bar is a prominent primary control with a tooltip and the Stop/Start
   switch, and `coach.enabled` defaults to `true` wherever it is read; continuous coaching is the
   same loop on `singleplayer` and `online` profiles, with only the online risk warning added.
+- Settings pages stay within the dialog's minimum width in every shipped locale: button strips
+  wrap, the local-model hardware form wraps its fields and the MCP columns stack, so translated
+  captions no longer cause sideways scrolling; the window applies its theme before building the
+  pages and re-measures after theme changes.
 
 ## [1.44.0] - 2026-12-18
 

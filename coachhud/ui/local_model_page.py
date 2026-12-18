@@ -50,6 +50,7 @@ from coachhud.llamacpp.policy import (
 )
 from coachhud.llamacpp.runtime import LocalError, LocalRuntime
 from coachhud.llamacpp.server import ServerError, ServerManager
+from coachhud.ui.flow_layout import button_row
 from coachhud.ui.form import SettingsForm
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -281,16 +282,12 @@ class LocalModelPage(QWidget):
         self.update_binary_note.setWordWrap(True)
         self.update_binary_note.setProperty("role", "muted")
         self.update_binary_note.setVisible(False)
-        buttons = QHBoxLayout()
-        buttons.setContentsMargins(0, 0, 0, 0)
-        for button in (
+        buttons = button_row(
             self.install_binary_button,
             self.check_binary_button,
             self.update_binary_button,
             self.rollback_binary_button,
-        ):
-            buttons.addWidget(button)
-        buttons.addStretch(1)
+        )
         self.binary_progress = QProgressBar(card)
         self.binary_progress.setVisible(False)
         # Managed or external is a configuration key the manager already honoured: the two
@@ -307,7 +304,7 @@ class LocalModelPage(QWidget):
         layout.addWidget(self.binary_note)
         layout.addWidget(self.update_binary_note)
         layout.addWidget(self.binary_form)
-        layout.addLayout(buttons)
+        layout.addWidget(buttons)
         layout.addWidget(self.binary_progress)
         return card
 
@@ -352,16 +349,16 @@ class LocalModelPage(QWidget):
         self.remove_previous_button.setProperty("variant", "danger")
         self.remove_previous_button.clicked.connect(self.remove_previous_selected)
 
-        buttons = QHBoxLayout()
-        buttons.addWidget(self.use_model_button)
-        buttons.addWidget(self.remove_model_button)
-        buttons.addWidget(self.refresh_models_button)
-        buttons.addStretch(1)
-        update_buttons = QHBoxLayout()
-        update_buttons.addWidget(self.check_updates_button)
-        update_buttons.addWidget(self.update_model_button)
-        update_buttons.addWidget(self.remove_previous_button)
-        update_buttons.addStretch(1)
+        buttons = button_row(
+            self.use_model_button,
+            self.remove_model_button,
+            self.refresh_models_button,
+        )
+        update_buttons = button_row(
+            self.check_updates_button,
+            self.update_model_button,
+            self.remove_previous_button,
+        )
 
         self.model_update_note = QLabel(card)
         self.model_update_note.setWordWrap(True)
@@ -380,8 +377,8 @@ class LocalModelPage(QWidget):
         self.suggestions.setVisible(False)
 
         layout.addWidget(self.models_table)
-        layout.addLayout(buttons)
-        layout.addLayout(update_buttons)
+        layout.addWidget(buttons)
+        layout.addWidget(update_buttons)
         layout.addWidget(self.model_update_note)
         layout.addWidget(self.model_progress)
         layout.addWidget(self.vision_note)
@@ -526,6 +523,10 @@ class LocalModelPage(QWidget):
         self.backend_note.setProperty("role", "muted")
 
         form = QFormLayout()
+        # A translated caption plus a long backend label cannot share one line at the
+        # settings dialog's minimum width: wrap the field under its caption there instead of
+        # setting a horizontal floor that makes the whole page scroll sideways.
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.addRow(self.translator.text("local.policy"), self.policy)
         form.addRow(self.translator.text("local.device_index"), self.device_index)
         form.addRow(self.translator.text("local.split"), self.split)

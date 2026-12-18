@@ -309,7 +309,7 @@ class MCPSettings(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(self.enabled)
         layout.addWidget(self.notice)
-        columns = QHBoxLayout()
+        columns = QVBoxLayout()
         columns.addLayout(left)
         columns.addLayout(right, 1)
         layout.addLayout(columns)

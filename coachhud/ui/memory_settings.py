@@ -18,6 +18,7 @@ from coachhud.config import Config, memory_db_path
 from coachhud.i18n import Translator
 from coachhud.i18n import translator as make_translator
 from coachhud.memory import MemoryError, MemoryStore
+from coachhud.ui.flow_layout import button_row
 from coachhud.ui.form import show_from_start
 
 try:  # pragma: no cover - import guard for the headless gates
@@ -397,16 +398,13 @@ class MemoryBrowser(QWidget):
         self.export_button.clicked.connect(self.export_dialog)
         self.import_button.clicked.connect(self.import_dialog)
 
-        actions = QHBoxLayout()
-        for button in (
+        actions = button_row(
             self.refresh_button,
-            self.delete_button,
-            self.forget_button,
             self.export_button,
             self.import_button,
-        ):
-            actions.addWidget(button)
-        actions.addStretch(1)
+            self.delete_button,
+            self.forget_button,
+        )
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(text("memory.browser_title")))
@@ -416,7 +414,7 @@ class MemoryBrowser(QWidget):
         row.addWidget(self.search)
         layout.addLayout(row)
         layout.addWidget(self.table)
-        layout.addLayout(actions)
+        layout.addWidget(actions)
         layout.addWidget(self.status)
 
         self.collection.currentTextChanged.connect(lambda _name: self.refresh())
