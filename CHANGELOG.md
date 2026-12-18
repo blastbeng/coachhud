@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.42.1] - 2026-12-18
+
 ### Added
 
 - **The manual pass now has a Linux driver.** `scripts/visual-remote-linux.sh --manual` runs
@@ -3564,7 +3566,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.42.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.42.1...HEAD
+[1.42.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.42.1
 [1.42.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.42.0
 [1.41.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.41.1
 [1.41.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.41.0
