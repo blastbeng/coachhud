@@ -65,8 +65,9 @@ mai il processo di un gioco.
   inclusa; qualità e supporto linguistico variano, e il TTS può fallire senza bloccare la risposta
   testuale.
 - Il **testo parlato viene espanso, non tradotto.** Le tabelle di abbreviazioni e cifre esistono
-  per `en`, `it`, `de`, `fr`, `es`, `pt` e `ru`; un'altra lingua viene letta come è scritta, e una
-  lingua la cui voce legge male le cifre senza una tabella se le tiene così.
+  per ogni lingua spedita — `en`, `it`, `de`, `fr`, `es`, `pt`, `ru`, `pl`, `tr`, `ja`, `ko`,
+  `zh` e `th`; una lingua fuori da questo insieme viene letta come è scritta, e una lingua la cui
+  voce legge male le cifre senza una tabella se le tiene così.
 - **La voce parte con la prima frase della risposta**, appena la risposta esiste, e legge il
   resto una frase alla volta; una nuova risposta o *Stop* abbandonano il resto fra due frasi.
   Quello che la voce *non* fa è partire sul testo parziale del modello: un consiglio di coaching

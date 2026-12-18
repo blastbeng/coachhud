@@ -141,8 +141,9 @@ Before synthesis:
 - with `tts_spell_numbers = true` every digit is read one by one, which is what an id, a level
   or a cooldown needs.
 
-The abbreviation and digit tables ship for `en`, `it`, `de`, `fr`, `es`, `pt` and `ru`; in any
-other language the text is spoken as the model wrote it, never mangled by a guess. A new answer
+The abbreviation and digit tables ship for every shipped answer language: `en`, `it`, `de`,
+`fr`, `es`, `pt`, `ru`, `pl`, `tr`, `ja`, `ko`, `zh` and `th`; in any other language the text
+is spoken as the model wrote it, never mangled by a guess. A new answer
 cancels the sentence being spoken and replaces it: the queue never holds more than one
 utterance, so asking twice does not leave the voice a minute behind the screen.
 

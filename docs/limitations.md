@@ -60,9 +60,10 @@ process.
   when the target is not attached.
 - **Voice output depends on the provider or the system voice.** There is no bundled neural voice;
   quality and language support vary, and TTS can fail without blocking the text answer.
-- **The spoken form is expanded, not translated.** Abbreviation and digit tables ship for `en`,
-  `it`, `de`, `fr`, `es`, `pt` and `ru`; another answer language is spoken as written, and a
-  language whose voice reads digits badly without a table keeps its digits.
+- **The spoken form is expanded, not translated.** Abbreviation and digit tables ship for every
+  shipped answer language — `en`, `it`, `de`, `fr`, `es`, `pt`, `ru`, `pl`, `tr`, `ja`, `ko`,
+  `zh` and `th`; a language outside that set is spoken as written, and one whose voice reads
+  digits badly without a table keeps its digits.
 - **The voice starts with the first sentence of the answer**, as soon as the answer exists, and
   reads the rest one sentence at a time; a new answer or *Stop* abandons the remainder between
   two sentences. What the voice does *not* do is start on the model's partial text: a coaching

@@ -145,8 +145,9 @@ Prima della sintesi:
 - con `tts_spell_numbers = true` ogni cifra viene letta una per una, che è quello che serve a un
   id, a un livello o a un cooldown.
 
-Le tabelle di abbreviazioni e cifre esistono per `en`, `it`, `de`, `fr`, `es`, `pt` e `ru`; in
-qualsiasi altra lingua il testo viene letto come l'ha scritto il modello, mai storpiato da
+Le tabelle di abbreviazioni e cifre esistono per ogni lingua spedita: `en`, `it`, `de`, `fr`,
+`es`, `pt`, `ru`, `pl`, `tr`, `ja`, `ko`, `zh` e `th`; in qualsiasi altra lingua il testo viene
+letto come l'ha scritto il modello, mai storpiato da
 un'ipotesi. Una nuova risposta annulla la frase in corso e la sostituisce: la coda non tiene mai
 più di una frase, quindi chiedere due volte non lascia la voce un minuto indietro rispetto allo
 schermo.

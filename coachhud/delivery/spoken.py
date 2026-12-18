@@ -66,6 +66,44 @@ ABBREVIATIONS: dict[str, dict[str, str]] = {
         "т.п.": "тому подобное",
         "напр.": "например",
     },
+    "pl": {
+        "np.": "na przykład",
+        "tzn.": "to znaczy",
+        "itd.": "i tak dalej",
+        "itp.": "i tym podobne",
+        "m.in.": "między innymi",
+    },
+    "tr": {
+        "örn.": "örneğin",
+        "vb.": "ve benzeri",
+        "vd.": "ve diğerleri",
+        "bkz.": "bakınız",  # noqa: RUF001 - Turkish dotless i
+        "yakl.": "yaklaşık",  # noqa: RUF001 - Turkish dotless i
+    },
+    "ja": {
+        "e.g.": "たとえば",
+        "i.e.": "つまり",
+        "etc.": "など",
+        "vs.": "対",
+    },
+    "ko": {
+        "e.g.": "예를 들어",
+        "i.e.": "즉",
+        "etc.": "등",
+        "vs.": "대",
+    },
+    "zh": {
+        "e.g.": "例如",
+        "i.e.": "即",
+        "etc.": "等等",
+        "vs.": "对比",
+    },
+    "th": {
+        "e.g.": "เช่น",
+        "i.e.": "กล่าวคือ",
+        "etc.": "ฯลฯ",
+        "vs.": "เทียบกับ",
+    },
 }
 
 #: Digit words, spelled one digit at a time: an id or a cooldown read as a number is
@@ -78,6 +116,34 @@ DIGIT_WORDS: dict[str, tuple[str, ...]] = {
     "es": ("cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"),
     "pt": ("zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"),
     "ru": ("ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"),
+    "pl": (
+        "zero",
+        "jeden",
+        "dwa",
+        "trzy",
+        "cztery",
+        "pięć",
+        "sześć",
+        "siedem",
+        "osiem",
+        "dziewięć",
+    ),
+    "tr": (
+        "sıfır",  # noqa: RUF001 - Turkish dotless i
+        "bir",
+        "iki",
+        "üç",
+        "dört",
+        "beş",
+        "altı",  # noqa: RUF001 - Turkish dotless i
+        "yedi",
+        "sekiz",
+        "dokuz",
+    ),
+    "ja": ("ゼロ", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"),
+    "ko": ("영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"),
+    "zh": ("零", "一", "二", "三", "四", "五", "六", "七", "八", "九"),
+    "th": ("ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"),
 }
 
 _FENCED = re.compile(r"```.*?(?:```|\Z)", re.S)

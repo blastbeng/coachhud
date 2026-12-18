@@ -116,14 +116,28 @@ def test_abbreviations_are_expanded_per_language() -> None:
     assert "per esempio" in expand_abbreviations("Usa il fuoco, es. la torcia.", "it")
     assert "например" in expand_abbreviations("напр. огонь", "ru")
     assert "circa" in expand_abbreviations("ca. 3 Sekunden", "de")
-    # A language with no table is spoken as written, never guessed.
-    assert expand_abbreviations("e.g. this", "ja") == "e.g. this"
+    # Every shipped interface language has a table, Tier 2 and Tier 3 included.
+    assert "na przykład" in expand_abbreviations("użyj np. pochodni", "pl")
+    assert "örneğin" in expand_abbreviations("örn. meşale kullan", "tr")
+    assert "たとえば" in expand_abbreviations("e.g. 松明を使う", "ja")
+    assert "예를 들어" in expand_abbreviations("e.g. 횃불을 써", "ko")
+    assert "例如" in expand_abbreviations("e.g. 用火把", "zh")
+    assert "เช่น" in expand_abbreviations("e.g. ใช้คบไฟ", "th")
+    # A language outside the shipped set is spoken as written, never guessed.
+    assert expand_abbreviations("e.g. this", "nl") == "e.g. this"
 
 
 def test_digits_are_spelt_only_where_the_language_has_a_table() -> None:
     assert spell_digits("HP 450", "en") == "HP four five zero"
     assert spell_digits("HP 450", "it") == "HP quattro cinque zero"
-    assert spell_digits("HP 450", "ja") == "HP 450"
+    assert spell_digits("HP 450", "pl") == "HP cztery pięć zero"
+    assert spell_digits("HP 450", "tr") == "HP dört beş sıfır"  # noqa: RUF001 - Turkish dotless i
+    assert spell_digits("HP 450", "ja") == "HP よん ご ゼロ"
+    assert spell_digits("HP 450", "ko") == "HP 사 오 영"
+    assert spell_digits("HP 450", "zh") == "HP 四 五 零"
+    assert spell_digits("HP 450", "th") == "HP สี่ ห้า ศูนย์"
+    # A language outside the shipped set keeps its digits.
+    assert spell_digits("HP 450", "nl") == "HP 450"
     assert spoken_form("Use item 12.", locale="en", spell_numbers=True) == "Use item one two."
 
 

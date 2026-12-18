@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   user correction, confirmation or forget so a fresh contradiction can ask once again. The shipped
   default prompt now states that the app asks on the model's behalf, and the new
   `coach.contradiction_ask` string ships in every locale (#108).
+- The spoken form now expands abbreviations and spells digits for every shipped answer language:
+  `pl`, `tr`, `ja`, `ko`, `zh` and `th` join the seven Tier 1 tables, while a language outside the
+  shipped set is still spoken as written. Docs (EN + IT) and tests updated (#109).
 
 ## [1.44.5] - 2026-12-18
 
