@@ -120,6 +120,38 @@ def test_a_failed_walk_names_where_it_stopped(app: Any, tmp_path: Path) -> None:
     assert "after" not in payload and "detail" not in payload
 
 
+def test_the_copy_click_reads_the_clipboard_before_wayland_can_drop_the_offer(
+    app: Any, tmp_path: Path
+) -> None:
+    """A synthetic click has no Wayland serial, so its clipboard offer dies on the next turn.
+
+    The helper reads synchronously after the click, which is the moment the click's slot
+    wrote the answer; waiting first would turn a working copy into an empty clipboard.
+    """
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QPushButton
+
+    module = walk_module("qa_walk_copy_under_test")
+    walk = module.Walk(tmp_path, app, QTest)
+    button = QPushButton("Copy")
+    payload = "the stored answer"
+
+    def copy(_checked: bool = False) -> None:
+        app.clipboard().setText(payload)
+
+    def drop(_checked: bool = False) -> None:
+        QTimer.singleShot(0, app.clipboard().clear)
+
+    button.clicked.connect(copy)
+    button.clicked.connect(drop)
+    button.show()
+    walk.settle()
+
+    assert walk.click_for_clipboard(button) == payload
+    assert app.clipboard().text() == "", "the event loop turn drops a serial-less Wayland offer"
+    button.close()
+
+
 def test_the_scripted_frames_change_only_when_the_walk_asks(app: Any) -> None:
     """Attaching arms a real loop, so its frames are the walk's to script.
 

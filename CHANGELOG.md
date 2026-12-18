@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The QA walkthrough reads the clipboard right after a synthesized Copy click, so the Wayland
+  real-session walk no longer reports a working copy as empty when the compositor drops a
+  serial-less selection offer on the next event-loop turn.
+- The remote visual helpers quote the walk's actual failure detail instead of the detail of the
+  first passed step.
+
 ## [1.44.2] - 2026-12-18
 
 ### Fixed

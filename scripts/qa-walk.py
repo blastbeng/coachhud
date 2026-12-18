@@ -418,6 +418,27 @@ class Walk:
         )
         self.settle()
 
+    def click_for_clipboard(self, widget: Any) -> str:
+        """Click a copy control and return what the click put on the clipboard.
+
+        The read happens before the event loop turns: on Wayland a synthetic click has no
+        compositor input serial, so Qt's own selection offer is discarded on the next turn
+        even though a real click keeps it alive. Reading synchronously still proves the
+        synthesized click reached the control and wrote the selected answer.
+        """
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QApplication
+
+        self.qtest.mouseClick(
+            widget,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            widget.rect().center(),
+        )
+        copied = QApplication.clipboard().text()
+        self.settle()
+        return copied
+
     def click_checkbox(self, box: Any) -> None:
         """Click the indicator of a check box, which is the part that owns the toggle.
 
@@ -1618,7 +1639,6 @@ class Walk:
 
     def browse_history(self, window: Any) -> None:
         """Store one answer through the interface, then read it back from the panel."""
-        from PySide6.QtWidgets import QApplication
 
         # The channel is switched on the way a user does it: the box in the settings,
         # then Save. Nothing here writes the delivery list behind the dialog's back.
@@ -1664,8 +1684,7 @@ class Walk:
             raise WalkError("searching the history for a word in the answer found nothing")
         self.type_text(panel.search, "")
 
-        self.click(panel.copy_button)
-        kept = QApplication.clipboard().text()
+        kept = self.click_for_clipboard(panel.copy_button)
         if HISTORY_QUESTION[:24] not in kept:
             raise WalkError("Copy did not put the stored answer on the clipboard")
 

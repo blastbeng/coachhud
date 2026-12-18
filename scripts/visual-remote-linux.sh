@@ -642,7 +642,9 @@ if [ "$WALK" -eq 1 ]; then
     rm -rf "$QA_STAGE"
 
     if [ "$walk_rc" != "0" ]; then
-        detail=$(sed -n 's/^.*"detail": "\(.*\)",\{0,1\}$/\1/p' "$QA_OUT/walk.json" 2>/dev/null | head -n 1)
+        # The failure detail is the top-level field after the step list, so the last
+        # match is the failure; the first match is the detail of step one.
+        detail=$(sed -n 's/^.*"detail": "\(.*\)",\{0,1\}$/\1/p' "$QA_OUT/walk.json" 2>/dev/null | tail -n 1)
         printf '%s\n' "visual-remote-linux: walk FAILED (exit ${walk_rc:-unknown})${detail:+: $detail}" >&2
         exit 1
     fi

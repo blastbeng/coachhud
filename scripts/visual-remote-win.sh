@@ -551,8 +551,10 @@ if [ "$WALK" -eq 1 ]; then
         printf '%s\n' "$log" | tr -d '\r' >"$QA_OUT/remote.log"
         # cmd.exe writes CRLF, and a `$`-anchored pattern never matches with the trailing
         # CR: a real failure was reported with no reason at all until this strip.
+        # The failure detail is the top-level field after the step list, so the last
+        # match is the failure; the first match is the detail of step one.
         detail=$(tr -d '\r' <"$QA_OUT/walk.json" 2>/dev/null \
-            | sed -n 's/^ *"detail": "\(.*\)",\{0,1\}$/\1/p' | head -n 1)
+            | sed -n 's/^ *"detail": "\(.*\)",\{0,1\}$/\1/p' | tail -n 1)
         after=$(tr -d '\r' <"$QA_OUT/walk.json" 2>/dev/null \
             | sed -n 's/^ *"after": "\(.*\)",\{0,1\}$/\1/p' | head -n 1)
         printf '%s\n' "$log" | tr -d '\r' | grep -E 'qa-walk:|Traceback' | tail -n 10 >&2

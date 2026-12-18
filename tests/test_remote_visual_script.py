@@ -468,6 +468,16 @@ def test_the_linux_walk_round_runs_the_walk_after_the_renderer(tmp_path) -> None
 
 
 @pytest.mark.parametrize("script", (WINDOWS, LINUX))
+def test_a_failed_walk_reports_the_failure_detail_not_the_first_step(script) -> None:
+    """walk.json repeats ``detail`` on every passed step before the failure's own detail."""
+    text = script.read_text(encoding="utf-8")
+    assert "| tail -n 1)" in text
+    details = [line for line in text.splitlines() if "detail=$(sed" in line or '"detail":' in line]
+    assert details, "the script does not read the failure detail"
+    assert all("head -n 1" not in line for line in details)
+
+
+@pytest.mark.parametrize("script", (WINDOWS, LINUX))
 def test_without_walk_the_payload_never_mentions_the_walk(script, tmp_path) -> None:
     """The walk is a separate question, and a routine render must not pay for it."""
     completed = _run(script, tmp_path, "--host", "tester@example.invalid", "--dry-run")
