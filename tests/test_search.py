@@ -1,13 +1,16 @@
 """Web search: parsers, providers, chain, cache and page fetch, all offline.
 
-Every network hop is an injected ``httpx.MockTransport``: the fixtures here are
-the shapes real engines and APIs return, so the chain logic is exercised without
-touching the internet.
+SearXNG JSON/HTML and DuckDuckGo samples are saved under ``tests/fixtures/search/``.
+The SearXNG/keyless hops use an injected ``httpx.MockTransport``; the keyed providers
+talk HTTP to the loopback fake server in ``tests/fixtures/fake_search_server.py``,
+so the key placement is exercised over a real socket without touching the internet.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -30,35 +33,33 @@ from coachhud.search.chain import ProviderSlot
 from coachhud.search.htmlparse import extract_results, html_to_text, unwrap_href
 from coachhud.search.page import fetch_page
 
-SEARXNG_HTML = """
-<html><body>
-<article class="result result-default">
-  <a class="url_header" href="https://example.com/a"><span class="url_wrapper">example.com</span></a>
-  <h3><a href="https://example.com/a">First <b>result</b></a></h3>
-  <p class="content">A snippet about the first result.</p>
-</article>
-<article class="result result-default">
-  <h3><a href="https://example.org/b">Second result</a></h3>
-  <p class="content">Second snippet.</p>
-</article>
-</body></html>
-"""
+FIXTURES = Path(__file__).parent / "fixtures"
+SEARCH_FIXTURES = FIXTURES / "search"
 
-DUCKDUCKGO_HTML = """
-<div class="result results_links results_links_deep web-result">
- <div class="links_main links_deep result__body">
-  <h2 class="result__title">
-    <a rel="nofollow" class="result__a"
-       href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.net%2Fc&amp;rut=abc">Engine <b>hit</b></a>
-  </h2>
-  <a class="result__snippet"
-     href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.net%2Fc">Snippet text here.</a>
- </div>
-</div>
-<div class="result results_links web-result">
-  <h2 class="result__title"><a class="result__a" href="https://duckduckgo.com/y.js?ad=1">Ad</a></h2>
-</div>
-"""
+
+def _fixture(name: str) -> str:
+    return (SEARCH_FIXTURES / name).read_text(encoding="utf-8")
+
+
+SEARXNG_HTML = _fixture("searxng.html")
+DUCKDUCKGO_HTML = _fixture("duckduckgo.html")
+
+
+@pytest.fixture
+def search_server():
+    """Run the fake keyed-API server on a loopback ephemeral port."""
+    spec = importlib.util.spec_from_file_location(
+        "fake_search_server", FIXTURES / "fake_search_server.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    server = module.FakeSearchServer(SEARCH_FIXTURES)
+    server.start()
+    try:
+        yield server
+    finally:
+        server.stop()
 
 
 def client_for(handler) -> httpx.Client:
@@ -152,19 +153,11 @@ def test_result_limit_is_respected() -> None:
 # ------------------------------------------------------------------------ searxng
 def test_searxng_json_provider_reads_hits_and_skips_bad_urls() -> None:
     seen: dict = {}
+    payload = json.loads(_fixture("searxng.json"))
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["url"] = str(request.url)
-        return httpx.Response(
-            200,
-            json={
-                "results": [
-                    {"title": "A", "url": "https://example.com/a", "content": "alpha"},
-                    {"title": "B", "url": "not-a-url", "content": "skipped"},
-                    {"title": "C", "url": "https://example.com/c", "content": "gamma"},
-                ]
-            },
-        )
+        return httpx.Response(200, json=payload)
 
     provider = searxng.SearxngJsonProvider("https://searx.example.com", client=client_for(handler))
     hits = provider.search("build", 5)
@@ -225,67 +218,45 @@ def test_duckduckgo_without_results_is_a_search_error() -> None:
 
 
 # ------------------------------------------------------------------------ keyed
-def test_tavily_sends_the_key_in_the_body(monkeypatch) -> None:
+def test_tavily_sends_the_key_in_the_body(search_server, monkeypatch) -> None:
+    monkeypatch.setattr(keyed, "TAVILY_ENDPOINT", search_server.endpoint("tavily"))
     monkeypatch.setenv("COACH_TAVILY_KEY", "tv-secret")
-    seen: dict = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen["body"] = json.loads(request.content)
-        seen["url"] = str(request.url)
-        return httpx.Response(
-            200,
-            json={"results": [{"title": "T", "url": "https://example.com/t", "content": "c"}]},
-        )
-
-    provider = keyed.build(config_with(), "tavily", client=client_for(handler))
+    provider = keyed.build(config_with(), "tavily")
     hits = provider.search("build", 3)
     assert hits[0].url == "https://example.com/t"
-    assert seen["url"] == keyed.TAVILY_ENDPOINT
-    assert seen["body"]["api_key"] == "tv-secret"
-    assert seen["body"]["query"] == "build"
+    request = search_server.requests[-1]
+    assert request["path"] == "/tavily/search"
+    assert request["body"]["api_key"] == "tv-secret"
+    assert request["body"]["query"] == "build"
 
 
-def test_brave_sends_the_subscription_header(monkeypatch) -> None:
+def test_brave_sends_the_subscription_header(search_server, monkeypatch) -> None:
+    monkeypatch.setattr(keyed, "BRAVE_ENDPOINT", search_server.endpoint("brave"))
     monkeypatch.setenv("COACH_BRAVE_KEY", "brave-secret")
-    seen: dict = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen["headers"] = dict(request.headers)
-        return httpx.Response(
-            200,
-            json={
-                "web": {
-                    "results": [{"title": "B", "url": "https://example.com/b", "description": "d"}]
-                }
-            },
-        )
-
-    provider = keyed.build(config_with(), "brave", client=client_for(handler))
+    provider = keyed.build(config_with(), "brave")
     assert provider.search("build", 3)[0].title == "B"
-    assert seen["headers"]["x-subscription-token"] == "brave-secret"
+    request = search_server.requests[-1]
+    assert request["path"] == "/brave/search"
+    assert request["headers"]["x-subscription-token"] == "brave-secret"
 
 
-def test_serper_and_google_cse_parse_organic_results(monkeypatch) -> None:
+def test_serper_and_google_cse_parse_organic_results(search_server, monkeypatch) -> None:
+    monkeypatch.setattr(keyed, "SERPER_ENDPOINT", search_server.endpoint("serper"))
+    monkeypatch.setattr(keyed, "GOOGLE_CSE_ENDPOINT", search_server.endpoint("google-cse"))
     monkeypatch.setenv("COACH_SERPER_KEY", "serper-secret")
     monkeypatch.setenv("COACH_GOOGLE_CSE_KEY", "cse-secret")
-    payloads = {
-        keyed.SERPER_ENDPOINT: {
-            "organic": [{"title": "S", "link": "https://example.com/s", "snippet": "x"}]
-        },
-        keyed.GOOGLE_CSE_ENDPOINT: {
-            "items": [{"title": "G", "link": "https://example.com/g", "snippet": "y"}]
-        },
-    }
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=payloads[str(request.url).split("?")[0]])
 
     config = config_with(google_cse_cx="engine-id")
-    client = client_for(handler)
-    assert keyed.build(config, "serper", client=client).search("q", 2)[0].url.endswith("/s")
-    cse = keyed.build(config, "google-cse", client=client)
+    assert keyed.build(config, "serper").search("q", 2)[0].url.endswith("/s")
+    cse = keyed.build(config, "google-cse")
     assert cse.search("q", 2)[0].title == "G"
     assert cse.engine_id == "engine-id"
+    serper_request, cse_request = search_server.requests[-2:]
+    assert serper_request["headers"]["x-api-key"] == "serper-secret"
+    assert cse_request["query"]["key"] == ["cse-secret"]
+    assert cse_request["query"]["cx"] == ["engine-id"]
 
 
 def test_keyed_provider_without_a_key_is_unavailable(monkeypatch) -> None:
@@ -294,11 +265,11 @@ def test_keyed_provider_without_a_key_is_unavailable(monkeypatch) -> None:
         keyed.build(config_with(), "serper")
 
 
-def test_rejected_key_is_unavailable(monkeypatch) -> None:
+def test_rejected_key_is_unavailable(search_server, monkeypatch) -> None:
+    monkeypatch.setattr(keyed, "TAVILY_ENDPOINT", search_server.endpoint("tavily"))
     monkeypatch.setenv("COACH_TAVILY_KEY", "wrong")
-    provider = keyed.build(
-        config_with(), "tavily", client=client_for(lambda request: httpx.Response(401))
-    )
+    search_server.status_overrides["/tavily/search"] = 401
+    provider = keyed.build(config_with(), "tavily")
     with pytest.raises(SearchUnavailable, match="rejected the key"):
         provider.search("build", 3)
 

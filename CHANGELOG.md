@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GPU enumeration tests now read saved fixtures under `tests/fixtures/gpu/` (nvidia-smi text, DXGI
   JSON and Linux sysfs trees) covering no device, one device and two devices instead of inline
   constants.
+- Search tests read saved SearXNG JSON/HTML and DuckDuckGo fixtures under
+  `tests/fixtures/search/`, and the keyed providers talk to a loopback fake HTTP server
+  (`tests/fixtures/fake_search_server.py`) instead of an inline `MockTransport`.
 
 ## [1.44.3] - 2026-12-18
 
