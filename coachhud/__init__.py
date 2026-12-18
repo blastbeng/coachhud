@@ -9,5 +9,5 @@ from __future__ import annotations
 
 __all__ = ["APP_NAME", "__version__"]
 
-__version__ = "1.44.4"
+__version__ = "1.44.5"
 APP_NAME = "CoachHUD"
