@@ -175,10 +175,13 @@ Il font dell'applicazione elenca dopo il font di UI della piattaforma le famigli
 CJK, thai e simboli (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic UI`,
 `Malgun Gothic`, `Microsoft YaHei UI`, `Leelawadee UI` e le equivalenti macOS), così un
 codepoint neutro rispetto allo script come U+30FC viene risolto invece di dipingere il
-riquadro del glifo mancante; una famiglia assente sulla macchina viene saltata. Le famiglie
-installate che il database dei font segnala per giapponese, cinese, coreano o thai vengono aggiunte
-quando nessuna delle famiglie nominate copre ancora quello script (`MS Gothic` e `SimSun` in
-un'immagine Windows Server, per esempio). Una locale il
+riquadro del glifo mancante; una famiglia assente sulla macchina viene saltata. La catena viene
+ricostruita per la lingua dell'interfaccia attiva mettendo per prima la famiglia di quello script
+(il giapponese guida con `Yu Gothic`/`MS Gothic`, il cinese semplificato con
+`Microsoft YaHei`/`SimSun`), perché un'immagine Windows Server non ha un unico font Han che copra
+entrambi e vince la prima famiglia Han della catena. Le famiglie installate che il database dei
+font segnala per giapponese, cinese, coreano o thai vengono aggiunte al gruppo di quello script
+quando nessuna delle famiglie nominate lo copre ancora. Una locale il
 cui alfabeto i font installati non sanno disegnare fallisce il controllo tofu qui sopra invece
 di spedire un blob di font; la soluzione è installare i font di scrittura del sistema. Su
 Debian e Ubuntu `fonts-noto-cjk` e `fonts-thai-tlwg` sono in `scripts/system-deps.txt`, così

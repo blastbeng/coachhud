@@ -166,9 +166,12 @@ font) — and Qt resolves the rest through the system fallback chain. The applic
 the system CJK, Thai and symbol faces (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic
 UI`, `Malgun Gothic`, `Microsoft YaHei UI`, `Leelawadee UI` and their macOS equivalents) after
 the platform UI font, so a script-neutral codepoint such as U+30FC resolves instead of painting
-the missing-glyph box; a family the machine does not have is skipped. Installed faces the font
-database reports for Japanese, Chinese, Korean or Thai are appended when none of the named faces
-covers that script yet (`MS Gothic` and `SimSun` on a Windows Server image, for example). A locale whose script the
+the missing-glyph box; a family the machine does not have is skipped. The chain is rebuilt for the
+active UI language with that script's face first (Japanese leads with `Yu Gothic`/`MS Gothic`,
+Simplified Chinese with `Microsoft YaHei`/`SimSun`), because a Windows Server image has no single
+Han face covering both and the first Han family in the chain wins. Installed faces the font
+database reports for Japanese, Chinese, Korean or Thai are added in that script's group when none
+of the named faces covers it yet. A locale whose script the
 installed system fonts cannot draw fails the tofu check above instead of shipping a font blob;
 the fix is installing the system's own script fonts. On Debian and Ubuntu `fonts-noto-cjk` and
 `fonts-thai-tlwg` are in `scripts/system-deps.txt`, so `make deps` installs the glyphs the CJK

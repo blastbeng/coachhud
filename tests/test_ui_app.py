@@ -223,3 +223,19 @@ def test_the_application_font_falls_back_to_the_cjk_and_thai_faces(app) -> None:
     # A second start must not grow the chain or reorder the primary family.
     assert install_font_fallbacks(application) == families
     assert families[0] not in FALLBACK_FAMILIES
+
+    # Each locale that needs a non-Latin face leads with the face for its own script:
+    # a Windows image where Malgun Gothic, SimSun and MS Gothic coexist must not put
+    # Japanese text in the Korean Han face or Simplified Chinese in the Japanese one.
+    from coachhud.delivery.qtapp import LOCALE_SCRIPTS, SCRIPT_FAMILIES
+
+    for locale, script in LOCALE_SCRIPTS.items():
+        chain = install_font_fallbacks(application, locale)
+        assert chain[0] == families[0]
+        assert chain[1] == SCRIPT_FAMILIES[script][0]
+        assert set(chain[1:]) >= set(FALLBACK_FAMILIES)
+    japanese = install_font_fallbacks(application, "ja-JP")
+    chinese = install_font_fallbacks(application, "zh-CN")
+    assert japanese[1] == "Noto Sans CJK JP"
+    assert chinese[1] == "Noto Sans CJK SC"
+    assert install_font_fallbacks(application) == families

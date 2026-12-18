@@ -682,9 +682,12 @@ def main(argv: list[str] | None = None) -> int:
 
     failures: list[str] = []
     per_locale: dict[str, dict[str, object]] = {}
+    from coachhud.delivery.qtapp import install_font_fallbacks
+
     for code in _locales(args.locale):
         per_locale[code] = _render_locale(config, code, failures)
         _assert_no_tofu(code, failures)
+    install_font_fallbacks(application, "en")
     _assert_the_pseudo_locale_reached_the_widgets(per_locale, failures, args.locale is None)
 
     screen = _screen_size()
@@ -923,9 +926,18 @@ def _text_paints() -> bool:
 
 def _render_locale(config, code: str, failures: list[str]) -> dict[str, object]:
     """Render every surface in one locale and run the intrinsic checks on it."""
+    from PySide6.QtWidgets import QApplication
+
     from coachhud import i18n
+    from coachhud.delivery.qtapp import install_font_fallbacks
 
     i18n.use(code)
+    application = QApplication.instance()
+    if application is not None:
+        # The Han face that covers Japanese is not the one that covers Simplified Chinese;
+        # leading the chain with this locale's script keeps the tofu check on the face the
+        # user will actually see.
+        install_font_fallbacks(application, code)
     config.set("app.language", code)
     folder = ARTIFACTS / code
     folder.mkdir(parents=True, exist_ok=True)

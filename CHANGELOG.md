@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The application font now names the system CJK, Thai and symbol faces as explicit fallbacks, so
-  the prolonged sound mark (U+30FC) resolves to a real glyph on Windows instead of the
-  missing-glyph box; the offscreen visual gate verifies every catalog character against that
-  fallback chain.
+- The application font now names the system CJK, Thai and symbol faces as explicit fallbacks, with
+  the active UI language's script face first (Japanese `Yu Gothic`/`MS Gothic`, Simplified Chinese
+  `Microsoft YaHei`/`SimSun`, Korean `Malgun Gothic`), so the prolonged sound mark (U+30FC)
+  resolves to a real glyph on Windows and Japanese, Chinese and Korean text each land in a face
+  that carries their glyphs instead of the missing-glyph box; the offscreen visual gate verifies
+  every catalog character against that fallback chain.
 
 ### Added
 

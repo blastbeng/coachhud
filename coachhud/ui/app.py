@@ -130,7 +130,7 @@ def launch(
     if os.environ.get(GUI_ENV):
         return LaunchResult(False, f"the GUI is disabled by {GUI_ENV}")
 
-    from coachhud.delivery.qtapp import ensure_app
+    from coachhud.delivery.qtapp import ensure_app, install_font_fallbacks
 
     application, reason = ensure_app()
     if application is None:
@@ -148,6 +148,7 @@ def launch(
         if adopt_language
         else str(config.get("app.language", "") or DEFAULT_LANGUAGE)
     )
+    install_font_fallbacks(application, language)
     vocabulary = translator or make_translator(language)
     theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
     apply_theme(application, theme)
@@ -165,6 +166,9 @@ def launch(
         except (ConfigError, OSError) as exc:
             return LaunchResult(False, str(exc))
 
+    language = str(config.get("app.language", "") or language)
+    install_font_fallbacks(application, language)
+    vocabulary = translator or make_translator(language)
     window = build_window(config, translator=vocabulary)
     window.status.setText(warning or "")
     window.show()
