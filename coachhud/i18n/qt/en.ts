@@ -483,6 +483,10 @@ Tool state: {notes}</translation>
         <translation>Continuous mode is looking at the screen; {asks} advice given.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>I learned {facts}, but this frame looks different. Is that still true? Correct me in the Learned panel if it changed.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>Hotkey {combo} is bound through {backend}.</translation>
     </message>

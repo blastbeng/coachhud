@@ -118,6 +118,7 @@
   "coach.continuous_refused": "Sürekli mod başlatılamıyor: {reason}",
   "coach.continuous_stopped": "Sürekli mod durdu: {reason}",
   "coach.continuous_thinking": "Sürekli mod ekrana bakıyor; {asks} tavsiye verildi.",
+  "coach.contradiction_ask": "{facts} öğrendim ama bu kare farklı görünüyor. Bu hâlâ doğru mu? Değiştiyse Koçun öğrendikleri panelinden beni düzelt.",
   "coach.hotkey_bound": "{combo} kısayol tuşu {backend} üzerinden atandı.",
   "coach.hotkey_configured": "{combo} kısayol tuşu {backend} için yapılandırıldı; pencere açıldığında atanır.",
   "coach.hotkey_invalid": "Yapılandırılan kısayol tuşu geçersiz: {reason}",

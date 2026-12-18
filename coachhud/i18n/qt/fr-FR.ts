@@ -483,6 +483,10 @@
         <translation>Le mode continu regarde l'écran ; {asks} conseils donnés.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>J'ai appris {facts}, mais cette image semble différente. Est-ce toujours vrai ? Corrige-moi dans le panneau Ce que le coach a appris si cela a changé.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>Le raccourci {combo} est lié via {backend}.</translation>
     </message>

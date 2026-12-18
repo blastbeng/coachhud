@@ -118,6 +118,7 @@
   "coach.continuous_refused": "O modo contínuo não pode iniciar: {reason}",
   "coach.continuous_stopped": "O modo contínuo parou: {reason}",
   "coach.continuous_thinking": "O modo contínuo está olhando a tela; {asks} conselhos dados.",
+  "coach.contradiction_ask": "Aprendi {facts}, mas este quadro parece diferente. Isso ainda é verdade? Corrija-me no painel O que o coach aprendeu se mudou.",
   "coach.hotkey_bound": "O atalho {combo} está registrado via {backend}.",
   "coach.hotkey_configured": "O atalho {combo} está configurado para {backend}; ele é registrado ao abrir a janela.",
   "coach.hotkey_invalid": "O atalho configurado é inválido: {reason}",

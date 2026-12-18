@@ -483,6 +483,10 @@ Araç durumu: {notes}</translation>
         <translation>Sürekli mod ekrana bakıyor; {asks} tavsiye verildi.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>{facts} öğrendim ama bu kare farklı görünüyor. Bu hâlâ doğru mu? Değiştiyse Koçun öğrendikleri panelinden beni düzelt.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>{combo} kısayol tuşu {backend} üzerinden atandı.</translation>
     </message>

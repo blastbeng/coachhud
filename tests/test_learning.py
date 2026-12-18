@@ -151,23 +151,49 @@ def test_a_correction_rides_in_the_prompt_of_a_coaching_tick(tmp_path) -> None:
 
 
 def test_an_advice_that_contradicts_the_fact_is_suppressed(tmp_path) -> None:
-    """The minion case: the coach must not call the player's own minions enemies."""
+    """The minion case: the coach must not call the player's own minions enemies.
+
+    With correction prompts on (the default) the first contradiction drops the model's
+    sentence and emits the app's own question once; a rephrased contradiction on the next
+    tick stays quiet, is suppressed, and the rendered prompt says the fact was asked about.
+    """
     config = make_config(tmp_path)
     facts = FactStore(config)
     facts.correct_ownership("minions", "mine")
+    facts.close()
     provider = ScriptedProvider("Kill those minions: they are enemies, focus them first.")
     pipeline = make_pipeline(config, provider)
 
-    outcome = coach_tick(pipeline, provider)
+    first = coach_tick(pipeline, provider)
 
-    assert outcome.suppressed is True
-    assert outcome.silent is False
+    assert first.silent is False
+    assert first.suppressed is False
+    assert "Kill those minions" not in first.text
+    assert "minions = mine" in first.text
+    assert "Learned panel" in first.text
+    assert any("asked the player once" in note for note in first.notes)
     assert any(
         "contradicted a learned fact (entity.ownership:minions = mine)" in note
-        for note in outcome.notes
+        for note in first.notes
     )
-    assert outcome.memory.state == "off"
-    facts.close()
+    marker = "(already asked the player about this contradiction; do not ask again)"
+    assert marker not in prompt_of(provider, first)
+
+    provider.text = "Take down those enemies, the minions are hostile."
+    second = coach_tick(pipeline, provider)
+
+    assert second.suppressed is True
+    assert second.silent is False
+    assert second.memory.state == "off"
+    assert "minions = mine" not in second.text
+    assert any(
+        "suppressed — it contradicted a learned fact (entity.ownership:minions = mine)" in note
+        for note in second.notes
+    )
+    assert marker in prompt_of(provider, second)
+    asked_fact = pipeline.facts.lookup(f"{OWNERSHIP_KEY}:minions")
+    assert asked_fact is not None
+    assert pipeline.facts.contradiction_asked(asked_fact) is True
 
 
 def test_advice_about_another_subject_is_not_suppressed(tmp_path) -> None:
@@ -310,10 +336,105 @@ def test_the_correction_prompt_switch_off_keeps_the_fact_and_never_asks(tmp_path
     assert "Correction prompts are off" in prompt
     assert f"{OWNERSHIP_KEY}:minions = mine" in prompt
     assert outcome.suppressed is True
+    assert "Learned panel" not in outcome.text
     assert any(
         "contradicted a learned fact (entity.ownership:minions = mine)" in note
         for note in outcome.notes
     )
+    stored = pipeline.facts.lookup(f"{OWNERSHIP_KEY}:minions")
+    assert stored is not None
+    assert pipeline.facts.contradiction_asked(stored) is False
+
+
+def test_a_user_correction_updates_the_fact_and_clears_the_ask_once_marker(tmp_path) -> None:
+    """A correction or confirmation settles the question and allows one fresh ask later."""
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    fact = facts.correct_ownership("minions", "mine")
+    assert fact is not None
+    assert facts.mark_contradiction_asked(fact) is True
+    assert facts.contradiction_asked(fact) is True
+    assert "already asked the player about this contradiction" in facts.render()
+
+    corrected = facts.correct_ownership("minions", "enemy", evidence="they turned hostile")
+    assert corrected is not None
+    assert corrected.value == "enemy"
+    assert facts.contradiction_asked(corrected) is False
+    assert facts.contradictions("Kill those minions") == []
+
+    # Confirming the same value is also a settled answer, so the marker is cleared.
+    mine = facts.correct_ownership("minions", "mine", evidence="yes, they are mine")
+    assert mine is not None
+    assert facts.mark_contradiction_asked(mine) is True
+    confirmed = facts.correct_ownership("minions", "mine")
+    assert confirmed is not None
+    assert facts.contradiction_asked(confirmed) is False
+
+    # Forgetting clears the marker with the fact; re-learning starts unasked.
+    assert facts.mark_contradiction_asked(confirmed) is True
+    assert facts.forget(confirmed.id) == 1
+    relearned = facts.correct_ownership("minions", "mine")
+    assert relearned is not None
+    assert facts.contradiction_asked(relearned) is False
+    facts.close()
+
+
+def test_the_ask_once_marker_is_session_state_and_renders_the_prompt_marker(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    fact = facts.correct_ownership("minions", "mine")
+    assert fact is not None
+    assert "already asked" not in facts.render()
+    facts.mark_contradiction_asked(fact)
+    assert "already asked the player about this contradiction; do not ask again" in facts.render()
+    facts.close()
+
+    # A new sitting starts clean: the durable fact stays, the question has not been asked yet.
+    reopened = FactStore(config)
+    loaded = reopened.lookup(f"{OWNERSHIP_KEY}:minions")
+    assert loaded is not None
+    assert reopened.contradiction_asked(loaded) is False
+    reopened.close()
+
+
+def test_confirming_the_fact_asks_again_once_on_the_next_contradiction(tmp_path) -> None:
+    config = make_config(tmp_path)
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    facts.close()
+    provider = ScriptedProvider("Kill those minions: they are enemies, focus them first.")
+    pipeline = make_pipeline(config, provider)
+
+    first = coach_tick(pipeline, provider)
+    assert first.suppressed is False
+    assert "minions = mine" in first.text
+
+    # The player confirms the fact; the marker clears and another contradiction asks once.
+    stored = pipeline.facts.lookup(f"{OWNERSHIP_KEY}:minions")
+    assert stored is not None
+    pipeline.facts.correct_ownership(stored.subject, stored.value, scope=stored.scope)
+    provider.text = "Those minions are hostile — kill them now."
+    confirmed = coach_tick(pipeline, provider)
+    assert confirmed.suppressed is False
+    assert "minions = mine" in confirmed.text
+    assert any("asked the player once" in note for note in confirmed.notes)
+
+
+def test_the_once_question_follows_the_answer_language(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("app.answer_language", "it")
+    config.require_valid()
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    facts.close()
+    provider = ScriptedProvider("Kill those minions: they are enemies, focus them first.")
+    pipeline = make_pipeline(config, provider)
+
+    outcome = coach_tick(pipeline, provider)
+
+    assert outcome.suppressed is False
+    assert "Ho imparato minions = mine" in outcome.text
+    assert "Learned panel" not in outcome.text
 
 
 def test_correction_prompts_follow_learning_being_off(tmp_path) -> None:

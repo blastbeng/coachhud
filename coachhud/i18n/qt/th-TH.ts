@@ -483,6 +483,10 @@
         <translation>โหมดต่อเนื่องกำลังดูหน้าจอ; ให้คำแนะนำแล้ว {asks} ครั้ง</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>ฉันเรียนว่า {facts} แต่ภาพนี้ดูแตกต่างออกไป ยังเป็นจริงอยู่ไหม หากเปลี่ยนไป โปรดแก้ไขในแผงสิ่งที่โค้ชเรียนรู้</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>ผูกปุ่มลัด {combo} ผ่าน {backend} แล้ว</translation>
     </message>

@@ -118,6 +118,7 @@
   "coach.continuous_refused": "โหมดต่อเนื่องเริ่มไม่ได้: {reason}",
   "coach.continuous_stopped": "โหมดต่อเนื่องหยุดแล้ว: {reason}",
   "coach.continuous_thinking": "โหมดต่อเนื่องกำลังดูหน้าจอ; ให้คำแนะนำแล้ว {asks} ครั้ง",
+  "coach.contradiction_ask": "ฉันเรียนว่า {facts} แต่ภาพนี้ดูแตกต่างออกไป ยังเป็นจริงอยู่ไหม หากเปลี่ยนไป โปรดแก้ไขในแผงสิ่งที่โค้ชเรียนรู้",
   "coach.hotkey_bound": "ผูกปุ่มลัด {combo} ผ่าน {backend} แล้ว",
   "coach.hotkey_configured": "ตั้งค่าปุ่มลัด {combo} สำหรับ {backend} แล้ว; จะผูกเมื่อเปิดหน้าต่าง",
   "coach.hotkey_invalid": "ปุ่มลัดที่ตั้งค่าไว้ไม่ถูกต้อง: {reason}",

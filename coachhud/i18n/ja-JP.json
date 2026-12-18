@@ -118,6 +118,7 @@
   "coach.continuous_refused": "連続モードを開始できません: {reason}",
   "coach.continuous_stopped": "連続モードが停止しました: {reason}",
   "coach.continuous_thinking": "連続モードが画面を確認中です。アドバイス回数: {asks}。",
+  "coach.contradiction_ask": "{facts} と学習しましたが、このフレームは違って見えます。今も正しいですか？変わった場合は「コーチが学習した内容」パネルで訂正してください。",
   "coach.hotkey_bound": "ホットキー {combo} は {backend} 経由で割り当てられています。",
   "coach.hotkey_configured": "ホットキー {combo} は {backend} 用に設定されています。ウィンドウを開くと割り当てられます。",
   "coach.hotkey_invalid": "設定されたホットキーが無効です: {reason}",

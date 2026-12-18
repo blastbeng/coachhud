@@ -118,6 +118,7 @@
   "coach.continuous_refused": "La modalità continua non può partire: {reason}",
   "coach.continuous_stopped": "La modalità continua si è fermata: {reason}",
   "coach.continuous_thinking": "La modalità continua sta guardando lo schermo; {asks} consigli dati.",
+  "coach.contradiction_ask": "Ho imparato {facts}, ma questo fotogramma sembra diverso. È ancora vero? Correggimi nel pannello Cosa ha imparato il coach se è cambiato.",
   "coach.hotkey_bound": "La scorciatoia {combo} è registrata tramite {backend}.",
   "coach.hotkey_configured": "La scorciatoia {combo} è configurata per {backend}; viene registrata all'apertura della finestra.",
   "coach.hotkey_invalid": "La scorciatoia configurata non è valida: {reason}",

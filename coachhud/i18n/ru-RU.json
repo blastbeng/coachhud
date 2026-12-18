@@ -126,6 +126,7 @@
   "coach.continuous_refused": "Непрерывный режим не может запуститься: {reason}",
   "coach.continuous_stopped": "Непрерывный режим остановлен: {reason}",
   "coach.continuous_thinking": "Непрерывный режим смотрит на экран; выдано советов: {asks}.",
+  "coach.contradiction_ask": "Я узнал: {facts}, но этот кадр выглядит иначе. Это всё ещё верно? Исправь меня в панели «Чему научился тренер», если это изменилось.",
   "coach.hotkey_bound": "Сочетание {combo} зарегистрировано через {backend}.",
   "coach.hotkey_configured": "Сочетание {combo} настроено для {backend}; оно регистрируется при открытии окна.",
   "coach.hotkey_invalid": "Настроенное сочетание клавиш неверно: {reason}",

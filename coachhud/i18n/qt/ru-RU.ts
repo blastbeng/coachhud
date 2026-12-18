@@ -515,6 +515,10 @@
         <translation>Непрерывный режим смотрит на экран; выдано советов: {asks}.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>Я узнал: {facts}, но этот кадр выглядит иначе. Это всё ещё верно? Исправь меня в панели «Чему научился тренер», если это изменилось.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>Сочетание {combo} зарегистрировано через {backend}.</translation>
     </message>

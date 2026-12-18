@@ -170,11 +170,18 @@ class Fact:
         """Return ``scope, source, age`` as the prompt and the panel show it."""
         return f"{self.scope}, {self.source}, {age_label(now - self.updated_at)}"
 
-    def line(self, now: float) -> str:
-        """Return one printable line for the prompt block."""
+    def line(self, now: float, *, asked: bool = False) -> str:
+        """Return one printable line for the prompt block.
+
+        ``asked`` marks a fact the coach has already asked the player to re-confirm
+        after a contradiction: the fact stays authoritative, and the marker is how the
+        next rendered prompt tells the model not to ask the same question again.
+        """
         text = f"- [{self.label(now)}] {self.key} = {self.value}"
         if self.evidence:
             text += f" ({self.evidence})"
+        if asked:
+            text += " (already asked the player about this contradiction; do not ask again)"
         return text
 
 
@@ -208,6 +215,10 @@ class FactStore:
             else bool(persist_session)
         )
         self._rows: dict[tuple[str, str, str], Fact] = {}
+        #: Facts the coach already asked about once after a contradiction, keyed by fact id
+        #: with the ask's timestamp. Session state: a new sitting starts with a clean slate,
+        #: and a correction, confirmation or forget clears the marker of that fact.
+        self._asked: dict[str, float] = {}
         self._connection: sqlite3.Connection | None = None
         self._closed = False
         self.state = "ready"
@@ -421,6 +432,7 @@ class FactStore:
     def _remove(self, fact: Fact) -> None:
         """Forget one fact in memory and on disk."""
         self._rows.pop((fact.scope, fact.scope_key, fact.key), None)
+        self._asked.pop(fact.id, None)
         connection = self._connection
         if connection is None:
             return
@@ -471,6 +483,11 @@ class FactStore:
             updated_at=now,
         )
         self._write(fact)
+        # A new value is a confirmation or a correction: whatever was asked about the old
+        # one is settled, so a later contradiction may ask once again.
+        self._asked.pop(fact.id, None)
+        if previous is not None:
+            self._asked.pop(previous.id, None)
         self._enforce_cap(now)
         return fact
 
@@ -546,6 +563,7 @@ class FactStore:
             updated_at=now,
         )
         self._remove(source)
+        self._asked.pop(promoted.id, None)
         self._write(promoted)
         self._enforce_cap(now)
         return promoted
@@ -640,7 +658,30 @@ class FactStore:
         """Return the block for ``{{learned}}``: one line per fact, with its source."""
         at = self.now() if now is None else now
         chosen = list(facts) if facts is not None else self.prompt_facts()
-        return "\n".join(fact.line(at) for fact in chosen)
+        return "\n".join(fact.line(at, asked=self.contradiction_asked(fact)) for fact in chosen)
+
+    def contradiction_asked(self, fact: Fact) -> bool:
+        """Return True when the coach already asked the player about a contradiction of ``fact``.
+
+        The question is asked once per fact and sitting: after a contradiction has been
+        put to the player, the fact stays authoritative and the next rendered prompt
+        carries the marker so neither the model nor the app asks it again. Learning off
+        records and reads no markers.
+        """
+        if not self.enabled():
+            return False
+        return fact.id in self._asked
+
+    def mark_contradiction_asked(self, fact: Fact) -> bool:
+        """Record that the one-time contradiction question was asked about ``fact``.
+
+        Returns False when learning is off. Updating the fact (a correction or a
+        confirmation), promoting it or forgetting it clears the marker.
+        """
+        if not self.enabled():
+            return False
+        self._asked[fact.id] = self.now()
+        return True
 
     def contradictions(self, text: str) -> list[Fact]:
         """Return the learned facts an advice text contradicts.

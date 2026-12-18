@@ -483,6 +483,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Der Dauerbetrieb sieht sich den Bildschirm an; {asks} Hinweise gegeben.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>Ich habe {facts} gelernt, aber dieser Frame sieht anders aus. Stimmt das noch? Korrigiere mich im Bereich Was der Coach gelernt hat, wenn es sich geändert hat.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>Die Tastenkombination {combo} ist über {backend} gebunden.</translation>
     </message>

@@ -85,9 +85,14 @@ the fact outranks a fresh guess, so nothing was delivered, recorded or remembere
 ```
 
 `unknown` non lo attiva mai, perché `unknown` è una risposta vera e non un sinonimo di `enemy`.
-Quando il frame contraddice davvero un fatto, il coach dice cosa vede, chiede una volta
-(`coach.learning.correction_prompts`) e continua a allenare con il fatto finché non confermi — non
-cambia mai in silenzio tra un tick e l'altro. Con `coach.learning.correction_prompts` spento quella
+Quando il frame contraddice davvero un fatto, l'app scarta la frase contraddittoria del modello e
+chiede una volta (`coach.learning.correction_prompts`): emette una propria domanda breve nella lingua
+della risposta, che nomina il fatto imparato e rimanda al pannello Appreso. L'archivio dei fatti
+registra che la domanda è stata posta, così il prompt successivo porta `(already asked the player
+about this contradiction; do not ask again)` e un tick che riformula la stessa contraddizione resta
+in silenzio — non ribalta mai in silenzio tra un tick e l'altro. Una correzione, una conferma o un
+`dimentica` azzerano il segno, quindi una nuova contraddizione può chiedere ancora una volta; il
+fatto cambia solo quando confermi o correggi. Con `coach.learning.correction_prompts` spento quella
 domanda viene tolta dal prompt da cui il coach viene renderizzato: il fatto continua a battere il
 frame e un consiglio contraddittorio viene comunque soppresso, ma il coach non ti chiede mai di
 riconfermarlo.

@@ -483,6 +483,10 @@
         <translation>连续模式正在查看屏幕；已给出 {asks} 条建议。</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>我学到的是 {facts}，但这个画面看起来不同。现在仍然如此吗？如果已经变化，请在“教练学到的内容”面板中纠正我。</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>热键 {combo} 已通过 {backend} 绑定。</translation>
     </message>

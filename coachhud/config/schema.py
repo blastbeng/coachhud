@@ -101,8 +101,8 @@ LEARNING_FIELDS: tuple[Field, ...] = (
         "correction_prompts",
         "bool",
         True,
-        "When the frame contradicts a learned fact, say so once and ask instead of "
-        "flipping silently between ticks.",
+        "When the frame contradicts a learned fact, drop the contradicting advice and ask "
+        "the player once instead of flipping silently between ticks.",
     ),
     Field(
         "db_path",

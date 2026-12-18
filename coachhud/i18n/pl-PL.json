@@ -126,6 +126,7 @@
   "coach.continuous_refused": "Nie można uruchomić trybu ciągłego: {reason}",
   "coach.continuous_stopped": "Tryb ciągły zatrzymany: {reason}",
   "coach.continuous_thinking": "Tryb ciągły patrzy na ekran; udzielono porad: {asks}.",
+  "coach.contradiction_ask": "Nauczyłem się: {facts}, ale ten kadr wygląda inaczej. Czy to nadal prawda? Popraw mnie w panelu Czego nauczył się trener, jeśli się zmieniło.",
   "coach.hotkey_bound": "Skrót {combo} jest przypisany przez {backend}.",
   "coach.hotkey_configured": "Skrót {combo} jest skonfigurowany dla {backend}; zostanie przypisany po otwarciu okna.",
   "coach.hotkey_invalid": "Skonfigurowany skrót jest nieprawidłowy: {reason}",

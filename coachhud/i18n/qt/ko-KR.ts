@@ -483,6 +483,10 @@
         <translation>연속 모드가 화면을 보는 중입니다. 지금까지 조언 {asks}회.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>{facts}(으)로 학습했지만 이 프레임은 달라 보입니다. 아직 맞나요? 바뀌었다면 '코치가 학습한 내용' 패널에서 정정해 주세요.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>단축키 {combo}이(가) {backend}을(를) 통해 연결되었습니다.</translation>
     </message>

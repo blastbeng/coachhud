@@ -118,6 +118,7 @@
   "coach.continuous_refused": "Continuous mode cannot start: {reason}",
   "coach.continuous_stopped": "Continuous mode stopped: {reason}",
   "coach.continuous_thinking": "Continuous mode is looking at the screen; {asks} advice given.",
+  "coach.contradiction_ask": "I learned {facts}, but this frame looks different. Is that still true? Correct me in the Learned panel if it changed.",
   "coach.hotkey_bound": "Hotkey {combo} is bound through {backend}.",
   "coach.hotkey_configured": "Hotkey {combo} is configured for {backend}; it is bound when the window opens.",
   "coach.hotkey_invalid": "The configured hotkey is invalid: {reason}",

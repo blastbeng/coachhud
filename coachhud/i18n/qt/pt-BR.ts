@@ -483,6 +483,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>O modo contínuo está olhando a tela; {asks} conselhos dados.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>Aprendi {facts}, mas este quadro parece diferente. Isso ainda é verdade? Corrija-me no painel O que o coach aprendeu se mudou.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>O atalho {combo} está registrado via {backend}.</translation>
     </message>

@@ -118,6 +118,7 @@
   "coach.continuous_refused": "연속 모드를 시작할 수 없습니다: {reason}",
   "coach.continuous_stopped": "연속 모드가 중지되었습니다: {reason}",
   "coach.continuous_thinking": "연속 모드가 화면을 보는 중입니다. 지금까지 조언 {asks}회.",
+  "coach.contradiction_ask": "{facts}(으)로 학습했지만 이 프레임은 달라 보입니다. 아직 맞나요? 바뀌었다면 '코치가 학습한 내용' 패널에서 정정해 주세요.",
   "coach.hotkey_bound": "단축키 {combo}이(가) {backend}을(를) 통해 연결되었습니다.",
   "coach.hotkey_configured": "단축키 {combo}이(가) {backend}용으로 구성되었습니다. 창을 열 때 연결됩니다.",
   "coach.hotkey_invalid": "구성된 단축키가 올바르지 않습니다: {reason}",

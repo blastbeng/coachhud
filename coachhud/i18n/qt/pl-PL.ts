@@ -515,6 +515,10 @@ Stan narzędzi: {notes}</translation>
         <translation>Tryb ciągły patrzy na ekran; udzielono porad: {asks}.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>Nauczyłem się: {facts}, ale ten kadr wygląda inaczej. Czy to nadal prawda? Popraw mnie w panelu Czego nauczył się trener, jeśli się zmieniło.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>Skrót {combo} jest przypisany przez {backend}.</translation>
     </message>

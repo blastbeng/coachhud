@@ -680,6 +680,11 @@
     - tests/test_learning.py::test_the_correction_prompt_switch_defaults_on_and_asks_once
     - tests/test_learning.py::test_the_correction_prompt_switch_off_keeps_the_fact_and_never_asks
     - tests/test_learning.py::test_correction_prompts_follow_learning_being_off
+    - tests/test_learning.py::test_an_advice_that_contradicts_the_fact_is_suppressed
+    - tests/test_learning.py::test_a_user_correction_updates_the_fact_and_clears_the_ask_once_marker
+    - tests/test_learning.py::test_the_ask_once_marker_is_session_state_and_renders_the_prompt_marker
+    - tests/test_learning.py::test_confirming_the_fact_asks_again_once_on_the_next_contradiction
+    - tests/test_learning.py::test_the_once_question_follows_the_answer_language
     - tests/qa/test_qa_bindings.py::test_every_key_is_drawn_or_named
 
 - id: learning.correction_from_ask

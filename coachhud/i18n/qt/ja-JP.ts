@@ -483,6 +483,10 @@
         <translation>連続モードが画面を確認中です。アドバイス回数: {asks}。</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>{facts} と学習しましたが、このフレームは違って見えます。今も正しいですか？変わった場合は「コーチが学習した内容」パネルで訂正してください。</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>ホットキー {combo} は {backend} 経由で割り当てられています。</translation>
     </message>

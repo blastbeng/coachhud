@@ -118,6 +118,7 @@
   "coach.continuous_refused": "El modo continuo no puede iniciarse: {reason}",
   "coach.continuous_stopped": "El modo continuo se detuvo: {reason}",
   "coach.continuous_thinking": "El modo continuo está mirando la pantalla; {asks} consejos dados.",
+  "coach.contradiction_ask": "Aprendí {facts}, pero este fotograma se ve distinto. ¿Sigue siendo cierto? Corrígeme en el panel Lo que el coach ha aprendido si ha cambiado.",
   "coach.hotkey_bound": "El atajo {combo} está registrado mediante {backend}.",
   "coach.hotkey_configured": "El atajo {combo} está configurado para {backend}; se registra al abrir la ventana.",
   "coach.hotkey_invalid": "El atajo configurado no es válido: {reason}",

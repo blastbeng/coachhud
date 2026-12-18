@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The contradiction ask-once rule is now app-side and deterministic instead of prompt-only: on the
+  first contradiction of a friendly learned fact the app drops the model's contradicting sentence
+  and emits its own one-time question in the answer language, marks the fact as already asked so
+  the next rendered prompt carries `(already asked the player about this contradiction; do not ask
+  again)` and a rephrased contradiction on a later tick stays quiet, and clears the marker on a
+  user correction, confirmation or forget so a fresh contradiction can ask once again. The shipped
+  default prompt now states that the app asks on the model's behalf, and the new
+  `coach.contradiction_ask` string ships in every locale (#108).
+
 ## [1.44.5] - 2026-12-18
 
 ### Fixed

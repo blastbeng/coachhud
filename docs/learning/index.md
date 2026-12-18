@@ -86,11 +86,16 @@ the fact outranks a fresh guess, so nothing was delivered, recorded or remembere
 ```
 
 `unknown` never triggers it, because `unknown` is a real answer and not a synonym for `enemy`.
-When the frame genuinely contradicts a fact, the coach says what it sees, asks once
-(`coach.learning.correction_prompts`) and keeps coaching with the fact until you confirm — it never
-flips silently between ticks. With `coach.learning.correction_prompts` off, that question is taken
-out of the prompt the coach is rendered from: the fact still outranks the frame and a contradicting
-advice is still suppressed, but the coach never asks you to re-confirm it.
+When the frame genuinely contradicts a fact, the app drops the model's contradicting sentence and
+asks once (`coach.learning.correction_prompts`): it emits its own short question in the answer
+language, naming the learned fact and pointing to the Learned panel. The fact store marks that the
+question has been asked, so the next rendered prompt carries `(already asked the player about this
+contradiction; do not ask again)` and a later tick that rephrases the same contradiction stays
+quiet — it never flips silently between ticks. A correction, confirmation or forget clears the
+marker, so a fresh contradiction can ask once again; the fact itself only changes when you confirm
+or correct it. With `coach.learning.correction_prompts` off, that question is taken out of the
+prompt the coach is rendered from: the fact still outranks the frame and a contradicting advice is
+still suppressed, but the coach never asks you to re-confirm it.
 
 ## Correcting it
 

@@ -54,6 +54,7 @@ from coachhud.pipeline.context import ClipboardReader, build_context, notes_text
 from coachhud.pipeline.log import RequestLog
 from coachhud.pipeline.prompt import (
     MODE_ASK,
+    MODE_COACH,
     MODES,
     PromptError,
     is_silence,
@@ -773,25 +774,10 @@ class Pipeline:
                 "deliver, the scene goes into the continuity window"
             )
 
-        answer = Answer(
-            text=advice,
-            question=question,
-            game=game,
-            profile=self.config.active_profile,
-            provider=str(getattr(self.provider, "id", "")),
-            model=completion.model or str(getattr(self.provider, "model", "")),
-            # The advisory's id is its dedupe fingerprint, so the prompt's ``#<id>``, the
-            # history record, the log line and a correction's evidence name one advisory.
-            fingerprint=fingerprint(advice),
-            notes=tuple(notes),
-            mode=mode,
-        )
         # A coaching tick that finds nothing to act on says so with the silence token: it
         # is not advice, so it is not delivered, not written to the history, not spoken and
         # not remembered. An ask never silences itself — the player asked a question.
         silent = mode != MODE_ASK and (not advice.strip() or is_silence(advice))
-        allowed = not silent and self._advice_allowed(advice_gate, advice, notes)
-        suppressed = not silent and not allowed
         # A learned fact outranks a fresh guess: an advisory that contradicts what the
         # player corrected is not delivered, because arguing with a correction is a
         # defect and catching it here is what keeps the rule honest.
@@ -809,6 +795,45 @@ class Pipeline:
                 rejected = self.facts.rejected(advice)
             except Exception as exc:
                 notes.append(f"learning: could not check the rejected advice ({exc})")
+        # The contradiction policy is asked once per fact and it is the app that asks: the
+        # model's contradicting sentence is never delivered, and on the first contradiction
+        # the pipeline emits its own question, marked in the fact store so a later tick
+        # that rephrases the same contradiction stays quiet. A correction or confirmation
+        # updates the fact and clears the marker.
+        ask_facts: list[Fact] = []
+        ask_text = ""
+        if (
+            not silent
+            and conflicts
+            and mode == MODE_COACH
+            and correction_prompts_enabled(self.config)
+        ):
+            try:
+                unasked = [fact for fact in conflicts if not self.facts.contradiction_asked(fact)]
+            except Exception as exc:
+                notes.append(f"learning: could not check the contradiction markers ({exc})")
+                unasked = []
+            if unasked:
+                ask_facts = unasked
+                ask_text = self._contradiction_question(unasked)
+        delivered = ask_text or advice
+        answer = Answer(
+            text=delivered,
+            question=question,
+            game=game,
+            profile=self.config.active_profile,
+            provider=str(getattr(self.provider, "id", "")),
+            model=completion.model or str(getattr(self.provider, "model", "")),
+            # The advisory's id is its dedupe fingerprint, so the prompt's ``#<id>``, the
+            # history record, the log line and a correction's evidence name one advisory.
+            fingerprint=fingerprint(delivered),
+            notes=tuple(notes),
+            mode=mode,
+        )
+        allowed = not silent and (
+            True if ask_text else self._advice_allowed(advice_gate, advice, notes)
+        )
+        suppressed = not silent and not allowed
         if silent:
             notes.append(
                 "advice: the coach stayed silent — the frame offered nothing to act on, so "
@@ -816,13 +841,37 @@ class Pipeline:
             )
             report, write = DeliveryReport(), MemoryWrite("off")
         elif conflicts:
-            suppressed = True
             named = ", ".join(f"{fact.key} = {fact.value}" for fact in conflicts)
-            notes.append(
-                f"advice: suppressed — it contradicted a learned fact ({named}); the fact "
-                "outranks a fresh guess, so nothing was delivered, recorded or remembered"
-            )
-            report, write = DeliveryReport(), MemoryWrite("off")
+            if ask_facts:
+                # One-time contradiction question: the contradicting advice itself is still
+                # dropped, and only the app's question reaches the player.
+                self._cancel.raise_if_cancelled()
+                for fact in ask_facts:
+                    try:
+                        self.facts.mark_contradiction_asked(fact)
+                    except Exception as exc:
+                        notes.append(f"learning: could not record the contradiction ask ({exc})")
+                notes.append(
+                    f"advice: the frame contradicted a learned fact ({named}); the "
+                    "contradicting advice was dropped and the coach asked the player once — "
+                    "the fact stays authoritative until the player confirms or corrects it"
+                )
+                report, delivery_note = self._deliver(answer) if deliver else (DeliveryReport(), "")
+                if delivery_note:
+                    notes.append(delivery_note)
+                self._record_turn(answer, delivered, notes)
+                write = (
+                    self._remember_answer(question, delivered, game, notes)
+                    if memory_on
+                    else MemoryWrite("off")
+                )
+            else:
+                suppressed = True
+                notes.append(
+                    f"advice: suppressed — it contradicted a learned fact ({named}); the fact "
+                    "outranks a fresh guess, so nothing was delivered, recorded or remembered"
+                )
+                report, write = DeliveryReport(), MemoryWrite("off")
         elif rejected is not None:
             suppressed = True
             notes.append(
@@ -882,9 +931,28 @@ class Pipeline:
             memory=write,
             suppressed=suppressed,
             silent=silent,
-            learned=tuple(fact.line(self.facts.now()) for fact in learned),
+            learned=tuple(
+                fact.line(self.facts.now(), asked=self.facts.contradiction_asked(fact))
+                for fact in learned
+            ),
             seen=seen,
         )
+
+    def _contradiction_question(self, facts: Sequence[Fact]) -> str:
+        """Return the one-time question the app asks when the frame contradicts facts.
+
+        The sentence is the app's, not the model's: it names what was learned, states the
+        frame looks different, asks once and points to the Learned panel where the player
+        confirms or corrects it. It follows the answer language, like every advisory.
+        """
+        from coachhud.i18n import locale_of_language, translator
+
+        code = str(
+            self.config.get("app.answer_language") or self.config.get("app.language") or "en"
+        )
+        locale = locale_of_language(code) or "en"
+        listed = "; ".join(f"{fact.subject} = {fact.value}" for fact in facts)
+        return translator(locale).text("coach.contradiction_ask", facts=listed)
 
     def _record_cancelled(self, question: str, mode: str) -> None:
         """Write one cancelled line to the request log, because the outcome is auditable.

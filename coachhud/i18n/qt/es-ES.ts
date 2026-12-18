@@ -483,6 +483,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>El modo continuo está mirando la pantalla; {asks} consejos dados.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>Aprendí {facts}, pero este fotograma se ve distinto. ¿Sigue siendo cierto? Corrígeme en el panel Lo que el coach ha aprendido si ha cambiado.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>El atajo {combo} está registrado mediante {backend}.</translation>
     </message>

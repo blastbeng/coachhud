@@ -118,6 +118,7 @@
   "coach.continuous_refused": "Der Dauerbetrieb kann nicht starten: {reason}",
   "coach.continuous_stopped": "Der Dauerbetrieb wurde beendet: {reason}",
   "coach.continuous_thinking": "Der Dauerbetrieb sieht sich den Bildschirm an; {asks} Hinweise gegeben.",
+  "coach.contradiction_ask": "Ich habe {facts} gelernt, aber dieser Frame sieht anders aus. Stimmt das noch? Korrigiere mich im Bereich Was der Coach gelernt hat, wenn es sich geändert hat.",
   "coach.hotkey_bound": "Die Tastenkombination {combo} ist über {backend} gebunden.",
   "coach.hotkey_configured": "Die Tastenkombination {combo} ist für {backend} konfiguriert; sie wird beim Öffnen des Fensters gebunden.",
   "coach.hotkey_invalid": "Die konfigurierte Tastenkombination ist ungültig: {reason}",

@@ -483,6 +483,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>La modalità continua sta guardando lo schermo; {asks} consigli dati.</translation>
     </message>
     <message>
+        <source>coach.contradiction_ask</source>
+        <translation>Ho imparato {facts}, ma questo fotogramma sembra diverso. È ancora vero? Correggimi nel pannello Cosa ha imparato il coach se è cambiato.</translation>
+    </message>
+    <message>
         <source>coach.hotkey_bound</source>
         <translation>La scorciatoia {combo} è registrata tramite {backend}.</translation>
     </message>

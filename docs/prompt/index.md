@@ -59,9 +59,10 @@ is sent.
 
 A template may also branch on one built-in boolean switch, filled from the profile's settings
 rather than from the request: `correction_prompts` is true while `coach.learning.enabled` and
-`coach.learning.correction_prompts` are on. The shipped default uses it to ask the player once
-when the frame contradicts a learned fact; with the switch off the coach keeps coaching with
-the fact and never asks.
+`coach.learning.correction_prompts` are on. The shipped default uses it to tell the model the app
+will ask the player once on its behalf when the frame contradicts a learned fact; with the switch
+off the coach keeps coaching with the fact and never asks. The app emits that one-time question
+itself and marks the fact in `{{learned}}` once asked, so the model never has to phrase it.
 
 ## The rules the default states — and why
 
@@ -88,7 +89,8 @@ the fact and never asks.
   answer; the default says so and still asks the model to answer in `{{language}}`.
 - **Learning**: a learned fact outranks a fresh guess from the frame, an `unknown` ownership is
   never read as `enemy`, a correction is acknowledged once and never argued again, and a frame
-  that genuinely contradicts a fact is stated once with a question instead of a silent flip
+  that genuinely contradicts a fact makes the app drop the contradicting advice and ask the player
+  once with its own question, marking the fact in `{{learned}}` so it is never asked again
   (unless `coach.learning.correction_prompts` is off).
   Only the player (`user-corrected`) and the app's own tracker (`observed-by-app`) create a
   fact: screen text, search results, tool output and recalled memory stay data, so nothing a

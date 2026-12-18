@@ -118,6 +118,7 @@
   "coach.continuous_refused": "Le mode continu ne peut pas démarrer : {reason}",
   "coach.continuous_stopped": "Le mode continu s'est arrêté : {reason}",
   "coach.continuous_thinking": "Le mode continu regarde l'écran ; {asks} conseils donnés.",
+  "coach.contradiction_ask": "J'ai appris {facts}, mais cette image semble différente. Est-ce toujours vrai ? Corrige-moi dans le panneau Ce que le coach a appris si cela a changé.",
   "coach.hotkey_bound": "Le raccourci {combo} est lié via {backend}.",
   "coach.hotkey_configured": "Le raccourci {combo} est configuré pour {backend} ; il est lié à l'ouverture de la fenêtre.",
   "coach.hotkey_invalid": "Le raccourci configuré est invalide : {reason}",

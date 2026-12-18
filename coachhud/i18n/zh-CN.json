@@ -118,6 +118,7 @@
   "coach.continuous_refused": "连续模式无法启动：{reason}",
   "coach.continuous_stopped": "连续模式已停止：{reason}",
   "coach.continuous_thinking": "连续模式正在查看屏幕；已给出 {asks} 条建议。",
+  "coach.contradiction_ask": "我学到的是 {facts}，但这个画面看起来不同。现在仍然如此吗？如果已经变化，请在“教练学到的内容”面板中纠正我。",
   "coach.hotkey_bound": "热键 {combo} 已通过 {backend} 绑定。",
   "coach.hotkey_configured": "热键 {combo} 已为 {backend} 配置；窗口打开时会绑定。",
   "coach.hotkey_invalid": "配置的热键无效：{reason}",

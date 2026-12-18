@@ -117,8 +117,10 @@ suppressed by the app. Each line says its scope (game or session) and its source
 - A correction is acknowledged once, then never argued again. Repeating a mistake
   about an entity you already learned is a failure, not a style issue.
 {%- if correction_prompts %}
-- If the frame genuinely contradicts a learned fact, say what you see, ask once, and
-  keep coaching with the fact until the player confirms.
+- If the frame genuinely contradicts a learned fact, say what you see, but keep coaching
+  with the fact: the app drops any advice that contradicts it and will ask once on your
+  behalf. A fact marked as already asked stays authoritative until the player confirms
+  or corrects it — never ask again.
 {%- else %}
 - Correction prompts are off for this profile: when the frame seems to contradict a
   learned fact, keep coaching with the learned fact and do not ask the player to

@@ -171,7 +171,7 @@ The continuous coach: armed by default, optional hotkeys, and what it learns.
 | `coach.learning.game_fact_cap` | integer — min 1, max 5000 | `200` | Facts kept per game. Above it the weakest and oldest are dropped. |
 | `coach.learning.session_ttl_days` | integer — min 0, max 365 | `7` | Days a session fact survives; 0 keeps it for the whole sitting. |
 | `coach.learning.prompt_facts` | integer — min 1, max 100 | `12` | Facts carried by the prompt of one request, strongest first. |
-| `coach.learning.correction_prompts` | boolean | `true` | When the frame contradicts a learned fact, say so once and ask instead of flipping silently between ticks. |
+| `coach.learning.correction_prompts` | boolean | `true` | When the frame contradicts a learned fact, drop the contradicting advice and ask the player once instead of flipping silently between ticks. |
 | `coach.learning.db_path` | string | `""` | Where the learned facts live; empty means learning.db in the data directory. |
 
 ## `search` — Web search

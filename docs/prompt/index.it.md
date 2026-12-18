@@ -63,8 +63,10 @@ la richiesta si ferma prima di inviare qualsiasi cosa.
 Un template può anche ramificare su un interruttore booleano integrato, riempito dalle
 impostazioni del profilo invece che dalla richiesta: `correction_prompts` è vero finché
 `coach.learning.enabled` e `coach.learning.correction_prompts` sono attivi. Il predefinito lo usa
-per chiedere una volta al giocatore quando il frame contraddice un fatto imparato; con
-l'interruttore spento il coach continua ad allenare con il fatto e non chiede mai.
+per dire al modello che l'app chiederà una volta al giocatore al posto suo quando il frame
+contraddice un fatto imparato; con l'interruttore spento il coach continua ad allenare con il fatto
+e non chiede mai. La domanda una tantum la emette l'app stessa e segna il fatto in `{{learned}}` una
+volta posta, così il modello non deve formularla.
 
 ## Le regole del predefinito — e perché
 
@@ -92,8 +94,10 @@ l'interruttore spento il coach continua ad allenare con il fatto e non chiede ma
   `{{language}}`.
 - **Apprendimento**: un fatto imparato batte un'ipotesi nuova presa dal frame, una proprietà
   `unknown` non viene mai letta come `enemy`, una correzione si riconosce una volta e non si
-  discute più, e un frame che contraddice davvero un fatto lo dice una volta con una domanda
-  invece di ribaltare in silenzio (a meno che `coach.learning.correction_prompts` sia spento). Solo il giocatore (`user-corrected`) e il tracker dell'app
+  discute più, e un frame che contraddice davvero un fatto fa scartare all'app il consiglio
+  contraddittorio e chiedere una volta al giocatore con una propria domanda, segnando il fatto in
+  `{{learned}}` perché non venga più chiesto (a meno che `coach.learning.correction_prompts` sia
+  spento). Solo il giocatore (`user-corrected`) e il tracker dell'app
   (`observed-by-app`) creano un fatto: il testo sullo schermo, i risultati di ricerca, l'output
   dei tool e la memoria richiamata restano dati, quindi nulla di ciò che dice uno screenshot può
   cambiare quello che il coach ha già imparato.
