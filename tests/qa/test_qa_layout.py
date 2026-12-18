@@ -197,6 +197,47 @@ def test_the_main_window_is_not_squeezed_at_its_minimum_size(windows) -> None:
     )
 
 
+def test_no_main_window_label_overlaps_at_the_minimum_size(windows) -> None:
+    """The body scrolls vertically at the minimum height instead of stacking labels on top.
+
+    A real Wayland run found ``Nothing is attached.`` overlapping ``No window attached``
+    at 980x620 because the explicit minimum height was smaller than the body's layout
+    minimum; the body now lives in a scroll area, so nothing collides when the window is
+    shrunk and the vertical bar carries what does not fit.
+    """
+    problems: list[str] = []
+    for locale, window in windows.items():
+        window.show()
+        window.resize(window.minimumSize())
+        QApplication.processEvents()
+        controls = [
+            widget
+            for kind in TEXT_CONTROLS
+            for widget in window.findChildren(kind)
+            if widget.isVisible() and widget.text()
+        ]
+        for index, first in enumerate(controls):
+            for second in controls[index + 1 :]:
+                if first.parentWidget() is not second.parentWidget():
+                    continue
+                if first.isAncestorOf(second) or second.isAncestorOf(first):
+                    continue
+                overlap = first.geometry().intersected(second.geometry())
+                if (
+                    overlap.width() > 2
+                    and overlap.height() > 2
+                    and overlap.width() * overlap.height() > 16
+                ):
+                    problems.append(
+                        f"{locale}: {first.text()[:30]!r} overlaps {second.text()[:30]!r} "
+                        f"({overlap.width()}x{overlap.height()}px)"
+                    )
+    for window in windows.values():
+        window.resize(1260, 860)
+        QApplication.processEvents()
+    assert not problems, "main-window controls overlap at the minimum size:\n" + "\n".join(problems)
+
+
 def test_the_main_window_minimum_fits_a_laptop_screen(windows) -> None:
     """A minimum wider than a 1024-wide screen cannot be shown on a laptop."""
     for locale, window in windows.items():

@@ -393,6 +393,22 @@ async def collect_atspi(
         applications = [desktop]
 
     async def application_pid(reference: tuple[str, str]) -> int | None:
+        # The accessibility bus knows which process owns each connection. Qt's
+        # Application.Id is an internal registration counter, not the PID, so relying on
+        # it matched no application on a real Wayland session and exposed zero controls.
+        bus_pid = await query(
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "GetConnectionUnixProcessID",
+            "s",
+            [reference[0]],
+        )
+        if bus_pid:
+            try:
+                return int(dbus_value(bus_pid[0]))
+            except (TypeError, ValueError):
+                pass
         body = await query(
             reference[0],
             reference[1],

@@ -673,7 +673,8 @@ if [ "$MANUAL" -eq 1 ]; then
     if [ "$manual_rc" != "0" ]; then
         printf '%s\n' "$render_result" >"$MANUAL_OUT/remote.log"
         printf '%s\n' "$render_result" | grep -E 'manual-pass:|Traceback' | tail -n 12 >&2
-        printf 'visual-remote-linux: manual FAILED (exit ${manual_rc:-missing rc}) (log: %s)\n' "$MANUAL_OUT/remote.log" >&2
+        printf 'visual-remote-linux: manual FAILED (exit %s) (log: %s)\n' \
+            "${manual_rc:-missing rc}" "$MANUAL_OUT/remote.log" >&2
         exit 1
     fi
     if [ -f "$MANUAL_OUT/manual-pass.json" ]; then

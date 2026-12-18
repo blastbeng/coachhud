@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   serial-less selection offer on the next event-loop turn.
 - The remote visual helpers quote the walk's actual failure detail instead of the detail of the
   first passed step.
+- The main window body scrolls vertically at the minimum height instead of letting the preview,
+  state and answer labels overlap, and the source-card buttons wrap so the Spanish caption is not
+  squeezed at the minimum width.
+- The screen-reader pass identifies our application on the AT-SPI bus by the D-Bus process id of
+  its connection, because Qt's `Application.Id` is a registration counter rather than the PID.
 
 ## [1.44.2] - 2026-12-18
 

@@ -60,6 +60,7 @@ from coachhud.triggers import (
     STOPPED,
     TriggerController,
 )
+from coachhud.ui.flow_layout import button_row
 from coachhud.ui.form import ChannelList, ProfileCoachForm, ProfileVoiceForm, SettingsForm
 from coachhud.ui.history_panel import HistoryPanel
 from coachhud.ui.learned_panel import LearnedPanel
@@ -314,7 +315,15 @@ class MainWindow(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self._build_topbar())
-        layout.addWidget(self._build_body(), 1)
+        body = self._build_body()
+        body_scroll = QScrollArea(self)
+        body_scroll.setObjectName("mainBodyScroll")
+        body_scroll.setWidgetResizable(True)
+        body_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        body_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body_scroll.setWidget(body)
+        self.body_scroll = body_scroll
+        layout.addWidget(body_scroll, 1)
         layout.addWidget(self.history_panel, 0)
         layout.addWidget(self.log_panel, 0)
         layout.addWidget(self._build_footer())
@@ -473,11 +482,7 @@ class MainWindow(QWidget):
         self.detach_button = QPushButton(self.translator.text("capture.clear"), card)
         self.detach_button.setProperty("variant", "ghost")
         self.detach_button.clicked.connect(lambda: self.detach_window())
-        actions = QHBoxLayout()
-        actions.setSpacing(8)
-        actions.addWidget(self.change_button)
-        actions.addWidget(self.detach_button)
-        actions.addStretch(1)
+        actions = button_row(self.change_button, self.detach_button, spacing=8)
 
         self.capture_status = QLabel(card)
         self.capture_status.setWordWrap(True)
@@ -504,7 +509,7 @@ class MainWindow(QWidget):
         layout.addWidget(self.preview)
         layout.addWidget(self.state)
         layout.addWidget(self.model_summary)
-        layout.addLayout(actions)
+        layout.addWidget(actions)
         layout.addWidget(divider)
         layout.addWidget(self.probe_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.capture_status)

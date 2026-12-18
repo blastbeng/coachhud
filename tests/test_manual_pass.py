@@ -244,10 +244,14 @@ class FakeAtspiBus:
                     ["org.a11y.atspi.Registry:1.2", "/root/other"],
                 ]
             ]
+        if member == "GetConnectionUnixProcessID":
+            return [self.pid if body[0] == "org.a11y.atspi.Registry:1.1" else 9999]
         if member == "Get":
             prop = body[1]
             if prop == "Id":
-                return [self.pid if path == "/root/app1" else 9999]
+                # Qt on the real accessibility bus reports a registration counter here,
+                # never the process id; this fake keeps that shape so the old filter fails.
+                return [43 if path == "/root/app1" else 44]
             if prop == "Name":
                 return [self.names.get(path, "")]
         if member == "GetRoleName":
