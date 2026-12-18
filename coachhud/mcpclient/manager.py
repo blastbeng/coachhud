@@ -363,7 +363,7 @@ class MCPManager:
 
         session = self.session(spec.id)
         try:
-            output = session.call(binding.tool, args, timeout_s=spec.timeout_s)
+            output = session.call(binding.tool, args, timeout_s=self.call_timeout_s(spec))
         except MCPError as exc:
             elapsed = int((self.clock() - started) * 1000)
             status = "timeout" if isinstance(exc, MCPTimeout) else "error"
@@ -409,6 +409,15 @@ class MCPManager:
         return detail
 
     # --------------------------------------------------------------------- helpers
+
+    def call_timeout_s(self, spec: ServerSpec) -> float:
+        """Return the effective per-call timeout for one server.
+
+        ``mcp.call_timeout_s`` is the hard cap; a server's own ``timeout_s`` can only
+        lower it, never raise it above the global guard.
+        """
+        global_cap = float(self.config.get("mcp.call_timeout_s", 30.0))
+        return min(global_cap, float(spec.timeout_s))
 
     def _binding_by_key(self, key: str, *, refresh: bool) -> ToolBinding:
         if refresh:

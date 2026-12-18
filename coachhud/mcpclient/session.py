@@ -427,7 +427,15 @@ class ServerSession:
         timeout_s: float | None = None,
     ) -> ToolOutput:
         """Run one tool and return its flattened text, or raise :class:`MCPError`."""
-        result = self._submit("call", {"name": name, "arguments": dict(arguments or {})}, timeout_s)
+        result = self._submit(
+            "call",
+            {
+                "name": name,
+                "arguments": dict(arguments or {}),
+                "timeout_s": timeout_s if timeout_s is not None else self.spec.timeout_s,
+            },
+            timeout_s,
+        )
         text = flatten_content(getattr(result, "content", None))
         structured = getattr(result, "structured_content", None)
         if not text and structured:
@@ -555,7 +563,7 @@ class ServerSession:
                     result = await self._session.call_tool(
                         payload["name"],
                         payload["arguments"],
-                        read_timeout_seconds=self.spec.timeout_s,
+                        read_timeout_seconds=float(payload.get("timeout_s") or self.spec.timeout_s),
                     )
                 else:  # pragma: no cover - guarded by _submit callers
                     raise MCPError(f"{self.spec.id}: unknown operation {op!r}")

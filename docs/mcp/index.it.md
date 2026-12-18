@@ -120,7 +120,9 @@ non deve mai diventare la via per cui l'input arriva a un gioco. Vedi [Fair play
 | `mcp.call_timeout_s` | `30` | una chiamata; un timeout fa fallire la chiamata, non l'app |
 | `mcp.output_char_cap` | `4000` | caratteri tenuti da un output |
 
-Un output più lungo del limite viene troncato con un avviso visibile che dice quanti caratteri
+Il timeout effettivo di una chiamata è il minore tra `mcp.call_timeout_s` e il `timeout_s` del
+server: il limite globale è un tetto rigido e un server può solo chiedere meno. Un output più lungo
+del limite viene troncato con un avviso visibile che dice quanti caratteri
 c'erano e quanti sono stati tenuti. Un server che fallisce o va in timeout viene riportato come
 nota sulla risposta: al modello viene detto che lo strumento ha fallito e risponde con ciò che ha.
 

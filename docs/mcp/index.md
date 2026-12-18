@@ -120,7 +120,9 @@ server must never become the path by which input reaches a game. See [Fair play]
 | `mcp.call_timeout_s` | `30` | one call; a timeout fails the call, never the app |
 | `mcp.output_char_cap` | `4000` | characters kept from one output |
 
-An output longer than the cap is truncated with a visible notice that names how many characters
+The effective timeout of a call is the smaller of `mcp.call_timeout_s` and the server's own
+`timeout_s`, so the global guard is a hard ceiling and a server can only ask for less. An output
+longer than the cap is truncated with a visible notice that names how many characters
 existed and how many were kept. A server that fails or times out is reported as a note on the
 answer: the model is told the tool failed and answers with what it has.
 

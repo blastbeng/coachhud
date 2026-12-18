@@ -2,8 +2,9 @@
 
 The numbers come from the configuration and are enforced here, not trusted to the
 model: a request may run at most ``mcp.max_tool_iterations`` rounds, the session at
-most ``mcp.max_calls_per_hour`` calls, one call at most ``mcp.call_timeout_s``
-seconds, and one output at most the smaller of the server cap and
+most ``mcp.max_calls_per_hour`` calls, one call at most
+``min(mcp.call_timeout_s, server.timeout_s)`` seconds, and one output at most the smaller of the
+server cap and
 ``mcp.output_char_cap`` characters. A truncated output says so, visibly.
 """
 

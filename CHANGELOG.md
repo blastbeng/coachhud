@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   environment is the supported auth mechanism, with no separate `auth` key.
 - An MCP tool call resolves its binding from the cached tool list instead of re-running discovery on
   every enabled server; discovery only refreshes when the UI, the CLI or `test` asks for it.
+- `mcp.call_timeout_s` now bounds MCP tool calls: the effective timeout is the smaller of the global
+  setting and the server's own `timeout_s`.
 
 ## [1.44.3] - 2026-12-18
 

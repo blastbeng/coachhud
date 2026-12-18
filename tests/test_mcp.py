@@ -400,6 +400,7 @@ class FakeSession:
         self.output = output
         self.error = error
         self.calls: list[tuple[str, dict]] = []
+        self.timeouts: list[float | None] = []
 
     def start(self) -> None:
         self.started += 1
@@ -416,6 +417,7 @@ class FakeSession:
 
     def call(self, name: str, arguments: dict | None = None, *, timeout_s: float | None = None):
         self.calls.append((name, dict(arguments or {})))
+        self.timeouts.append(timeout_s)
         if self.error is not None:
             raise self.error
         return ToolOutput(text=self.output, chars=len(self.output))
@@ -602,6 +604,32 @@ def test_a_call_uses_cached_discovery_and_only_an_explicit_refresh_relists(
     manager.call("mcp__fake__echo", {"text": "three"}, refresh=True)
     assert len(list_calls) == 2
     assert [name for name, _ in session.calls] == ["echo", "echo", "echo"]
+
+
+def test_the_effective_call_timeout_is_the_lower_of_global_and_server(
+    logs: MCPCallLog,
+) -> None:
+    global_capped = FakeSession()
+    manager = make_manager(
+        global_capped,
+        logs,
+        [server_table(tools={"echo": "auto"}, timeout_s=30)],
+        mcp={"call_timeout_s": 5},
+    )
+    manager.bindings()
+    manager.call("mcp__fake__echo", {"text": "x"})
+    assert global_capped.timeouts == [5.0]
+
+    server_capped = FakeSession()
+    manager = make_manager(
+        server_capped,
+        logs,
+        [server_table(tools={"echo": "auto"}, timeout_s=2)],
+        mcp={"call_timeout_s": 30},
+    )
+    manager.bindings()
+    manager.call("mcp__fake__echo", {"text": "x"})
+    assert server_capped.timeouts == [2.0]
 
 
 def test_status_and_describe_reflect_the_sessions(logs: MCPCallLog) -> None:
