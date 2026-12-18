@@ -28,7 +28,8 @@ The first start is a short walkthrough on big cards, and it writes nothing until
    **Download later** leaves the walkthrough usable. With the external branch, the provider list, the masked key,
    *Test connection*, and the environment variable that wins when it is set. The key goes to the
    OS keyring, never into the configuration file.
-5. **Window** — the attachable windows, refreshed on demand.
+5. **Window** — the attachable windows, refreshed on demand. Nothing is preselected: click the
+   window you want to attach.
 6. **Delivery** — at least one channel: overlay panel, toast, voice, history, clipboard, and
    the **cadence**: how many seconds between two looks at the window (4 by default) and the
    minimum seconds between two pieces of advice (45 by default). Both are floors, not a

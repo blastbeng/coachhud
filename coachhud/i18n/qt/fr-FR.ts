@@ -667,6 +667,10 @@
         <translation>Couper la voix : {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Activer ou désactiver le coaching continu</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Ajouter</translation>
     </message>

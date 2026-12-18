@@ -145,6 +145,15 @@ def store_target(config: Config, target: Target) -> Identity:
     return identity
 
 
+def clear_target(config: Config) -> None:
+    """Forget the stored window; nothing is attached until the user picks one again."""
+    config.set("capture.target_process", "")
+    config.set("capture.target_class", "")
+    config.set("capture.target_title_regex", "")
+    config.set("capture.target_hwnd", 0)
+    config.set("capture.target_handle", "")
+
+
 def resolve_target(candidates: Iterable[Target], identity: Identity) -> Target | None:
     """Find the attached window among the current candidates.
 
@@ -186,6 +195,7 @@ __all__ = [
     "Identity",
     "IdentityError",
     "attach",
+    "clear_target",
     "is_own_window",
     "resolve_target",
 ]

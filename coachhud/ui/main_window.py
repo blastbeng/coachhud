@@ -343,6 +343,10 @@ class MainWindow(QWidget):
         self.refresh_profiles()
         self.refresh_state()
         self._refresh_safe_mode_note()
+        # The window is built before the theme editor has read the configuration, so paint
+        # the configured theme once here: a fresh window must open on coachhud-dark instead
+        # of an unstyled default until the user picks a theme.
+        self.repaint_theme()
         self._log.info("window ready")
 
     # ------------------------------------------------------------------ top bar
@@ -591,10 +595,12 @@ class MainWindow(QWidget):
         self.coach_state = QLabel(coach_bar)
         self.coach_state.setObjectName("coachState")
         self.coach_state.setWordWrap(True)
-        self.coach_state.setProperty("role", "muted")
+        self.coach_state.setProperty("role", "strong")
         self.coach_button = QPushButton(coach_bar)
         self.coach_button.setObjectName("coachButton")
-        self.coach_button.setProperty("variant", "ghost")
+        # The coach switch is the main capability, not a secondary action: it reads as the
+        # primary control on the first screen so it can be found and toggled immediately.
+        self.coach_button.setProperty("variant", "primary")
         self.coach_button.clicked.connect(self.toggle_continuous)
         coach_layout = QHBoxLayout(coach_bar)
         coach_layout.setContentsMargins(14, 8, 14, 8)
@@ -2161,11 +2167,9 @@ class MainWindow(QWidget):
 
     def detach_window(self) -> Config:
         """Forget the attached window; nothing is captured until another is picked."""
-        for key in ("capture.target_process", "capture.target_class"):
-            self.config.set(key, "")
-        self.config.set("capture.target_title_regex", "")
-        self.config.set("capture.target_hwnd", 0)
-        self.config.set("capture.target_handle", "")
+        from coachhud.capture import clear_target
+
+        clear_target(self.config)
         self.capture_form.load_from_config(self.config)
         self.capture_identity_form.load_from_config(self.config)
         self._report_capture(self.translator.text("capture.detached"))
@@ -2433,7 +2437,7 @@ class MainWindow(QWidget):
             return
         if self.config.active_profile in self._paused_profiles():
             return
-        if not bool(self.config.get("coach.enabled", False)):
+        if not bool(self.config.get("coach.enabled", True)):
             return
         if bool(self.config.get("app.safe_mode", False)):
             return
@@ -2489,6 +2493,9 @@ class MainWindow(QWidget):
         self.coach_button.setText(
             self.translator.text("coach.stop" if state == RUNNING else "coach.start")
         )
+        # The control says what it does ("Stop the coach" / "Start the coach"); the tooltip
+        # spells out that it is the continuous-mode switch on the first screen.
+        self.coach_button.setToolTip(self.translator.text("coach.toggle_hint"))
         return text
 
     def pause_text(self, reason: str) -> str:

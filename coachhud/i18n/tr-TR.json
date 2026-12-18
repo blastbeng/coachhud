@@ -164,6 +164,7 @@
   "coach.state.thinking": "Koç ekranda ne olduğuna bakıyor…",
   "coach.stop": "Koçu durdur",
   "coach.stop_hotkey_label": "Sesi durdur: {state}",
+  "coach.toggle_hint": "Sürekli koçluğu aç/kapat",
   "common.add": "Ekle",
   "common.delete_all": "Tümünü sil",
   "common.delete_selected": "Seçilenleri sil",

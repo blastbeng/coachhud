@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from coachhud.capture import Identity, IdentityError, TargetNotAttached, attach, resolve_target
+from coachhud.capture import (
+    Identity,
+    IdentityError,
+    TargetNotAttached,
+    attach,
+    clear_target,
+    resolve_target,
+)
 from coachhud.capture.identity import Identity as IdentityClass
 from coachhud.capture.targets import Target
 from coachhud.config import Config
@@ -116,3 +123,19 @@ def test_identity_from_target_keeps_process_class_and_handle() -> None:
     assert identity.window_class == "CrimsonWindow"
     assert identity.handle == "hwnd:4242"
     assert identity.title_regex == ""
+
+
+def test_clear_target_forgets_every_stored_field() -> None:
+    config = Config.defaults()
+    config.set("capture.target_process", "game.exe")
+    config.set("capture.target_class", "GameClass")
+    config.set("capture.target_title_regex", "arena")
+    config.set("capture.target_hwnd", 4242)
+    config.set("capture.target_handle", "hwnd:4242")
+    clear_target(config)
+    assert Identity.from_config(config).empty is True
+    assert config.get("capture.target_process") == ""
+    assert config.get("capture.target_class") == ""
+    assert config.get("capture.target_title_regex") == ""
+    assert config.get("capture.target_hwnd") == 0
+    assert config.get("capture.target_handle") == ""

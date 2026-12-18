@@ -197,7 +197,7 @@ The guards are in the code, not in the documentation:
 | Guard | Behaviour |
 | --- | --- |
 | On by default | The coach arms itself as soon as a window is attached, on `singleplayer` and `online` profiles alike, cloud or bundled engine. |
-| One control | *Stop the coach* on the first screen or on *Coaching* pauses it immediately; the pause is remembered per profile and survives a restart. |
+| One control | The prominent coach bar on the first screen — and *Coaching* — has the *Stop the coach* / *Start the coach* switch; it pauses or resumes immediately, and the pause is remembered per profile and survives a restart. |
 | Warm-up | A loading screen, a cutscene fade or the moment the window appears gets no advice: the first frames only warm the window. |
 | Change | Under `change_threshold` the screen counts as static and nothing is said. |
 | Cooldown | At least `advice_min_gap_s` between two pieces of advice, plus the per-minute, per-hour and frames-per-minute ceilings. A menu, tutorial, pause or loading scene lowers the cadence: the gap becomes three times the configured value, with a two-minute floor. |

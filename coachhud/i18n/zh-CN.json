@@ -164,6 +164,7 @@
   "coach.state.thinking": "教练正在查看屏幕内容…",
   "coach.stop": "停止教练",
   "coach.stop_hotkey_label": "停止语音：{state}",
+  "coach.toggle_hint": "切换连续指导",
   "common.add": "添加",
   "common.delete_all": "全部删除",
   "common.delete_selected": "删除所选",

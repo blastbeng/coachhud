@@ -989,8 +989,10 @@ class OnboardingWizard(QDialog):
             item = QListWidgetItem(target.describe())
             item.setData(TARGET_ROLE, index)
             self.windows.addItem(item)
+        # No window is preselected: attaching is an explicit choice the player makes in
+        # the list, never one this page makes on their behalf.
+        self.windows.clearSelection()
         if targets:
-            self.windows.setCurrentRow(0)
             self.window_status.setText("")
         else:
             self.window_status.setText(self.translator.text("capture.none"))

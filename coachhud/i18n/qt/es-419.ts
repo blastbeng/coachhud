@@ -667,6 +667,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Detener la voz: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Activar o desactivar el coaching continuo</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Añadir</translation>
     </message>

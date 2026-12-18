@@ -164,6 +164,7 @@
   "coach.state.thinking": "โค้ชกำลังดูสิ่งที่อยู่บนหน้าจอ…",
   "coach.stop": "หยุดโค้ช",
   "coach.stop_hotkey_label": "หยุดเสียง: {state}",
+  "coach.toggle_hint": "สลับการโค้ชต่อเนื่อง",
   "common.add": "เพิ่ม",
   "common.delete_all": "ลบทั้งหมด",
   "common.delete_selected": "ลบที่เลือก",

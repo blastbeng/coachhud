@@ -187,8 +187,9 @@ position before anything else is chosen; every later start opens the application
 
 1. **Model** — choose a provider, paste the API key (masked, stored in the OS keyring), point the
    endpoint at your own server if you run one, and press **Test connection**.
-2. **Window** — press **Choose a window…**, pick the game from the OBS-style picker; only that
-   window's client area is read, and only because you attached it.
+2. **Window** — press **Choose a window…**, pick the game from the OBS-style picker; nothing is
+   preselected and every start begins with no window attached, so you choose it each time. Only
+   that window's client area is read, and only because you attached it.
 3. **Overlay / Popup / Voice** — choose where the advice appears and how brief it must be.
 4. **Ask** — type a question, press **Ask now**, read the answer. Then ask again whenever you
    want; the optional hotkey is an accelerator, never a requirement.

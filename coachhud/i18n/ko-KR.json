@@ -164,6 +164,7 @@
   "coach.state.thinking": "코치가 화면의 내용을 살펴보는 중…",
   "coach.stop": "코치 중지",
   "coach.stop_hotkey_label": "음성 중지: {state}",
+  "coach.toggle_hint": "연속 코칭 전환",
   "common.add": "추가",
   "common.delete_all": "모두 삭제",
   "common.delete_selected": "선택 항목 삭제",

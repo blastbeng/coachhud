@@ -707,6 +707,10 @@
         <translation>Остановить голос: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Включить или выключить непрерывного тренера</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Добавить</translation>
     </message>

@@ -164,6 +164,7 @@
   "coach.state.thinking": "Il coach sta guardando cosa c'è sullo schermo…",
   "coach.stop": "Ferma il coach",
   "coach.stop_hotkey_label": "Ferma la voce: {state}",
+  "coach.toggle_hint": "Attiva o mette in pausa il coach continuo",
   "common.add": "Aggiungi",
   "common.delete_all": "Elimina tutto",
   "common.delete_selected": "Elimina selezionati",

@@ -101,6 +101,62 @@ def test_launch_starts_the_window_without_the_walkthrough(app, tmp_path) -> None
     assert result.detail == ""
 
 
+def test_launch_applies_the_default_theme_to_the_window(app, tmp_path) -> None:
+    from coachhud.theme import DEFAULT_THEME_ID
+    from coachhud.ui.main_window import MainWindow
+
+    config = load(tmp_path / "config.toml")
+    config.set("app.onboarded", True)
+    config.set("app.fair_play_ack", True)
+    result = launch(config, execute=False)
+    assert result.started is True
+
+    window = next(
+        (
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if isinstance(widget, MainWindow) and widget.config is config
+        ),
+        None,
+    )
+    assert window is not None
+    assert window.theme_editor.picker.currentData() == DEFAULT_THEME_ID
+    assert window.styleSheet() == stylesheet(load_theme(DEFAULT_THEME_ID))
+    window.close()
+
+
+def test_launch_never_reattaches_the_window_from_the_previous_run(app, tmp_path) -> None:
+    from coachhud.ui.main_window import MainWindow
+
+    config = load(tmp_path / "config.toml")
+    config.set("app.onboarded", True)
+    config.set("app.fair_play_ack", True)
+    config.set("capture.target_process", "PathOfExileSteam.exe")
+    config.set("capture.target_class", "POEWindow")
+    config.set("capture.target_hwnd", 4242)
+    config.set("capture.target_handle", "hwnd:4242")
+    result = launch(config, execute=False)
+    assert result.started is True
+
+    # Every start begins with nothing attached: the player picks a window like in OBS.
+    assert config.get("capture.target_process") == ""
+    assert config.get("capture.target_class") == ""
+    assert config.get("capture.target_hwnd") == 0
+    assert config.get("capture.target_handle") == ""
+    window = next(
+        (
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if isinstance(widget, MainWindow) and widget.config is config
+        ),
+        None,
+    )
+    assert window is not None
+    assert window.state.text() == window.translator.text("window.none")
+    assert not window.coach_running()
+    window.close()
+
+
 def test_a_disabled_ghost_button_does_not_look_pressable(app) -> None:
     from coachhud.delivery.qtutil import rgba
 

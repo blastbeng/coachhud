@@ -30,7 +30,8 @@ concludi:
    **Scarica dopo** lascia la procedura utilizzabile. Con il ramo esterno, l'elenco dei provider, la
    chiave mascherata, *Prova connessione* e la variabile d'ambiente che ha la precedenza. La chiave
    va nel keyring di sistema, mai nel file di configurazione.
-5. **Finestra** — le finestre agganciabili, aggiornate su richiesta.
+5. **Finestra** — le finestre agganciabili, aggiornate su richiesta. Niente è preselezionato:
+   clicca la finestra che vuoi agganciare.
 6. **Consegna** — almeno un canale: pannello overlay, toast, voce, cronologia, appunti, e la
    **cadenza**: quanti secondi fra due sguardi alla finestra (4 per default) e i secondi
    minimi fra due consigli (45 per default). Sono entrambi un minimo, non un orario: il

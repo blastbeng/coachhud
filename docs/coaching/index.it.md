@@ -199,7 +199,7 @@ Le guardie sono nel codice, non nella documentazione:
 | Guardia | Comportamento |
 | --- | --- |
 | Attiva di default | Il coach si arma appena colleghi una finestra, sui profili `singleplayer` e `online`, con motore cloud o incluso. |
-| Un solo comando | *Ferma il coach* dalla prima schermata o da *Coach* lo mette subito in pausa; la pausa è ricordata per profilo e sopravvive al riavvio. |
+| Un solo comando | La barra del coach in evidenza nella prima schermata — e *Coach* — ha l'interruttore *Ferma il coach* / *Avvia il coach*: mette subito in pausa o riprende, e la pausa è ricordata per profilo e sopravvive al riavvio. |
 | Riscaldamento | Una schermata di caricamento, una dissolvenza o l'istante in cui la finestra appare non ricevono consigli: i primi frame scaldano solo la finestra. |
 | Cambiamento | Sotto `change_threshold` lo schermo conta come fermo e non si dice nulla. |
 | Cooldown | Almeno `advice_min_gap_s` fra due consigli, più i tetti per minuto, per ora e per frame al minuto. Una scena di menu, tutorial, pausa o caricamento abbassa la cadenza: la distanza diventa tre volte il valore configurato, con un minimo di due minuti. |

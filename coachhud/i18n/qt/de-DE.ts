@@ -667,6 +667,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Stimme stoppen: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Kontinuierliches Coaching umschalten</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Hinzufügen</translation>
     </message>

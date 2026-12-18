@@ -667,6 +667,10 @@
         <translation>停止语音：{state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>切换连续指导</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>添加</translation>
     </message>

@@ -117,6 +117,17 @@ QFrame#composer {{
     border: 1px solid {border};
     border-radius: 12px;
 }}
+/* The continuous-mode bar is the product's main control: it gets its own surface so the
+   state line and the Stop/Start switch stay visible instead of blending into the page. */
+QFrame#coachBar {{
+    background-color: {accent_soft};
+    border: 1px solid {accent_line};
+    border-radius: 10px;
+}}
+QLabel#coachState {{
+    color: {text_strong};
+    font-weight: 600;
+}}
 QGroupBox {{
     background-color: {surface};
     border: 1px solid {border};

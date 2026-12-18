@@ -667,6 +667,10 @@
         <translation>音声を停止: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>継続コーチングを切り替える</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>追加</translation>
     </message>

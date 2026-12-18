@@ -667,6 +667,10 @@
         <translation>음성 중지: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>연속 코칭 전환</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>추가</translation>
     </message>

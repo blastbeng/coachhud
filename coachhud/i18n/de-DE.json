@@ -164,6 +164,7 @@
   "coach.state.thinking": "Der Coach sieht sich an, was auf dem Bildschirm ist…",
   "coach.stop": "Coach stoppen",
   "coach.stop_hotkey_label": "Stimme stoppen: {state}",
+  "coach.toggle_hint": "Kontinuierliches Coaching umschalten",
   "common.add": "Hinzufügen",
   "common.delete_all": "Alle löschen",
   "common.delete_selected": "Ausgewählte löschen",

@@ -85,8 +85,9 @@ configurata. Fallisce con un messaggio utile quando nulla è allegato.
   viene cercata nell'elenco delle finestre allegabili, quindi chiudere il gioco non lascia
   dietro di sé una riga verde: `--doctor` risponde `WARN windows: …; attached: class Foo is not
   one of them, so the coach is paused (target lost or minimised)`, cioè la stessa pausa tipizzata
-  che mostra l'indicatore. Riapri la finestra e il tick successivo riprende da solo: non serve
-  alzare di nuovo il bersaglio dal selettore.
+  che mostra l'indicatore. Riapri la finestra nella stessa esecuzione e il tick successivo riprende
+  da solo. Ogni nuovo avvio dell'app parte sempre senza finestra allegata: scegli di nuovo la
+  finestra dal selettore, come in OBS.
 - **Finestre elevate** non vengono catturate in modo diverso: l'app gira senza elevazione, per
   scelta.
 

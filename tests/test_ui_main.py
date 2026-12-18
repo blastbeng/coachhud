@@ -1061,6 +1061,9 @@ def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> No
     assert window.trigger_continuous_button.text() == "Stop the coach"
     assert "armed" in window.coach_state.text()
     assert window.coach_button.text() == "Stop the coach"
+    # The continuous-mode switch is the first-screen primary control and says what it does.
+    assert window.coach_button.property("variant") == "primary"
+    assert window.coach_button.toolTip() == window.translator.text("coach.toggle_hint")
 
     # Warm-up is two frames, then one real change: the timer is the capability, so it is
     # advanced by the injected clock and never by sleeping four seconds.
@@ -1166,6 +1169,30 @@ def test_a_configuration_with_the_coach_off_does_not_start_it(app, tmp_path) -> 
         window.coach_state.text() == "The coach is stopped. Start it to be coached while you play."
     )
     assert window.coach_button.text() == "Start the coach"
+    # The switch stays reachable and starts the coach again from the first screen.
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
+    assert window.trigger.continuous.state == RUNNING
+    assert window.coach_button.text() == "Stop the coach"
+
+
+def test_online_and_offline_profiles_share_the_same_coach_controls(app, tmp_path) -> None:
+    """Continuous mode is one loop on both contexts; only the warning differs."""
+    offline = trigger_window(tmp_path, attached_config(tmp_path))
+    online_config = attached_config(tmp_path)
+    online_config.profile()["context"] = "online"
+    online = trigger_window(tmp_path, online_config)
+
+    assert offline.trigger.continuous.state == online.trigger.continuous.state == RUNNING
+    assert offline.coach_button.isEnabled() and online.coach_button.isEnabled()
+    assert offline.coach_button.text() == online.coach_button.text() == "Stop the coach"
+    assert offline.coach_state.text() == online.coach_state.text()
+    assert offline.trigger.continuous.warning() == ""
+    assert online.trigger.continuous.warning()
+    offline.trigger.close()
+    online.trigger.close()
 
 
 # ---------------------------------------------------------------- profiles (issue #57)

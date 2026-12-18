@@ -84,7 +84,8 @@ It fails with an actionable message when nothing is attached.
   list of attachable windows, so closing the game does not leave a green line behind:
   `--doctor` answers `WARN windows: …; attached: class Foo is not one of them, so the coach is
   paused (target lost or minimised)`, which is the same typed pause the indicator shows. Reopen
-  the window and the next tick resumes on its own; nothing has to be re-attached.
+  the window during the same run and the next tick resumes on its own. A new application start
+  always begins with no window attached: choose the window again in the picker, like OBS.
 - **Elevated windows** are not captured differently: the app runs unelevated, by design.
 
 ## What window targeting never does

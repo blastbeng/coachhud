@@ -164,6 +164,7 @@
   "coach.state.thinking": "コーチが画面の内容を確認しています…",
   "coach.stop": "コーチを停止",
   "coach.stop_hotkey_label": "音声を停止: {state}",
+  "coach.toggle_hint": "継続コーチングを切り替える",
   "common.add": "追加",
   "common.delete_all": "すべて削除",
   "common.delete_selected": "選択項目を削除",

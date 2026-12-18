@@ -667,6 +667,10 @@ Tool state: {notes}</translation>
         <translation>Stop the voice: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Toggle continuous coaching</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Add</translation>
     </message>

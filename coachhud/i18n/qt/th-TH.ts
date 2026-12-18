@@ -667,6 +667,10 @@
         <translation>หยุดเสียง: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>สลับการโค้ชต่อเนื่อง</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>เพิ่ม</translation>
     </message>

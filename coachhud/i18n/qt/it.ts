@@ -667,6 +667,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Ferma la voce: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Attiva o mette in pausa il coach continuo</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Aggiungi</translation>
     </message>

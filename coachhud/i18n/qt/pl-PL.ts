@@ -707,6 +707,10 @@ Stan narzędzi: {notes}</translation>
         <translation>Zatrzymaj głos: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Przełącz ciągłe coachingowanie</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Dodaj</translation>
     </message>

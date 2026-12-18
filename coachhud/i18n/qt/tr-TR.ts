@@ -667,6 +667,10 @@ Araç durumu: {notes}</translation>
         <translation>Sesi durdur: {state}</translation>
     </message>
     <message>
+        <source>coach.toggle_hint</source>
+        <translation>Sürekli koçluğu aç/kapat</translation>
+    </message>
+    <message>
         <source>common.add</source>
         <translation>Ekle</translation>
     </message>

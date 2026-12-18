@@ -683,6 +683,8 @@ class Walk:
         self.click(wizard.refresh_button)
         if wizard.windows.count() == 0:
             raise WalkError("the window page listed no synthetic window")
+        if wizard.selected_target() is not None:
+            raise WalkError("the window page preselected a window instead of waiting for a click")
         self.click_item(wizard.windows, 0)
         if wizard.selected_target() is None:
             raise WalkError("clicking a row did not select a window")

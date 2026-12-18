@@ -508,6 +508,9 @@ def test_the_window_page_lists_the_enumerated_windows(app, tmp_path) -> None:
     walk_to(wizard, WINDOW)
     assert wizard.windows.count() == 1
     assert "PathOfExileSteam.exe" in wizard.windows.item(0).text()
+    # Nothing is preselected: attaching is an explicit choice like in OBS.
+    assert wizard.selected_target() is None
+    wizard.windows.setCurrentRow(0)
     assert wizard.selected_target() == GAME
 
 
@@ -580,6 +583,9 @@ def test_finishing_the_local_branch_needs_no_key_and_writes_the_bundled_model(
     app, tmp_path
 ) -> None:
     wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, WINDOW)
+    # The player picks the window explicitly on the walkthrough, like in the picker.
+    wizard.windows.setCurrentRow(0)
     walk_to(wizard, TOOLS)
     wizard.search.setChecked(True)
     assert wizard.finish() is True

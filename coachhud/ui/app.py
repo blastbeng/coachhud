@@ -153,6 +153,20 @@ def launch(
     theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
     apply_theme(application, theme)
 
+    # Attachment is explicit on every start, like OBS: a window from the previous run is
+    # never re-attached behind the player's back. The detachment is in memory so the run
+    # starts with nothing selected; the picker is what attaches a window from here.
+    from coachhud.capture import Identity, IdentityError, clear_target
+
+    try:
+        previous = Identity.from_config(config)
+        forgotten = "" if previous.empty else previous.describe()
+    except IdentityError:
+        forgotten = "an invalid stored window identity"
+    if forgotten:
+        clear_target(config)
+        log.info("starting with no window attached (forgot %s)", forgotten)
+
     walkthrough = needs_onboarding(config) if force_onboarding is None else force_onboarding
     saved: Path | None = None
     if walkthrough:
@@ -169,6 +183,10 @@ def launch(
     language = str(config.get("app.language", "") or language)
     install_font_fallbacks(application, language)
     vocabulary = translator or make_translator(language)
+    # The walkthrough can save a different language or theme; resolve and paint the
+    # theme again so the first window opens on what the configuration now holds.
+    theme, warning = resolve_theme(str(config.get("app.theme", "") or ""))
+    apply_theme(application, theme)
     window = build_window(config, translator=vocabulary)
     window.status.setText(warning or "")
     window.show()

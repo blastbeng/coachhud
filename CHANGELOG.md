@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The main window paints the configured theme as soon as it is built, so a first start opens on
+  the default `coachhud-dark` palette instead of an unstyled window; the theme is resolved again
+  after onboarding in case the walkthrough changed it.
+- The GUI never re-attaches the window from the previous run: every start begins with nothing
+  attached, and the onboarding window page no longer preselects the first entry, so the player
+  chooses the window explicitly each time like in OBS.
+- The first-screen coach bar is a prominent primary control with a tooltip and the Stop/Start
+  switch, and `coach.enabled` defaults to `true` wherever it is read; continuous coaching is the
+  same loop on `singleplayer` and `online` profiles, with only the online risk warning added.
+
 ## [1.44.0] - 2026-12-18
 
 ### Fixed

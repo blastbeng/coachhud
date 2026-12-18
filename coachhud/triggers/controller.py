@@ -1012,7 +1012,7 @@ class TriggerController:
         notes = [self.bind_hotkey(), self.bind_stop_hotkey()]
         # Safe mode holds the coach visibly even when the file still says
         # ``coach.enabled = true``: "paused (safe-mode)" is the state, "off" would be a lie.
-        wanted = bool(self.config.get("coach.enabled")) or self.continuous.safe_mode
+        wanted = bool(self.config.get("coach.enabled", True)) or self.continuous.safe_mode
         if wanted and self.continuous.state == OFF:
             result = self.continuous.start("")
             notes.append(
@@ -1142,7 +1142,7 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
                 else f"{stop_parsed.text} configured, unavailable: {backend.describe()}"
             )
 
-    enabled = bool(config.get("coach.enabled"))
+    enabled = bool(config.get("coach.enabled", True))
     if config.get("app.safe_mode"):
         # Safe mode is a typed pause, not the player's switch: the CLI has to say what the
         # indicator says, or ``--doctor`` blames them for a control they never touched.
