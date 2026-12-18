@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.4] - 2026-12-18
+
 ### Fixed
 
 - MCP stdio servers are now launched by the `coachhud/security/spawn.py` chokepoint instead of the
@@ -3694,7 +3696,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.3...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.4...HEAD
+[1.44.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.4
 [1.44.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.3
 [1.44.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.2
 [1.44.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.1
