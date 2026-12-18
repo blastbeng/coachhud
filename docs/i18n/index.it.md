@@ -170,12 +170,17 @@ Altri due controlli appartengono allo stesso gate:
 **Nessun file di font è distribuito.** L'interfaccia usa il font di UI della piattaforma — il
 foglio di stile della finestra non ne nomina alcuno, le superfici monospaziate chiedono
 `Consolas` → `DejaVu Sans Mono` → `monospace`, e l'overlay prende `delivery.panel_font_family`
-(vuoto segue il font di UI della piattaforma) — e Qt risolve il resto con la catena di ripiego
-del sistema. Una locale il cui alfabeto i font installati non sanno disegnare fallisce il
-controllo tofu qui sopra invece di spedire un blob di font; la soluzione è installare i font di
-scrittura del sistema. Su Debian e Ubuntu `fonts-noto-cjk` e `fonts-thai-tlwg` sono in
-`scripts/system-deps.txt`, così `make deps` installa i glifi che i cataloghi CJK e thai
-richiedono e il controllo tofu li verifica su ogni locale spedita.
+(vuoto segue il font di UI della piattaforma) — e Qt risolve il resto con la catena di ripiego.
+Il font dell'applicazione elenca dopo il font di UI della piattaforma le famiglie di sistema
+CJK, thai e simboli (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic UI`,
+`Malgun Gothic`, `Microsoft YaHei UI`, `Leelawadee UI` e le equivalenti macOS), così un
+codepoint neutro rispetto allo script come U+30FC viene risolto invece di dipingere il
+riquadro del glifo mancante; una famiglia assente sulla macchina viene saltata. Una locale il
+cui alfabeto i font installati non sanno disegnare fallisce il controllo tofu qui sopra invece
+di spedire un blob di font; la soluzione è installare i font di scrittura del sistema. Su
+Debian e Ubuntu `fonts-noto-cjk` e `fonts-thai-tlwg` sono in `scripts/system-deps.txt`, così
+`make deps` installa i glifi che i cataloghi CJK e thai richiedono e il controllo tofu li
+verifica su ogni locale spedita.
 
 `python scripts/visual-check.py --locale <code>` rende una sola lingua, ed è ciò che usa
 la corsa remota di livello 3 per controllare un'impaginazione tedesca o russa su un

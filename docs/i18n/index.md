@@ -162,9 +162,13 @@ Two more checks belong to the same gate:
 **No font file is bundled.** The interface draws with the platform's own UI font — the window
 stylesheet names none, the monospace surfaces ask for `Consolas` → `DejaVu Sans Mono` →
 `monospace`, and the overlay takes `delivery.panel_font_family` (empty follows the platform UI
-font) — so Qt's system fallback chain resolves the rest. A locale whose script the installed
-system fonts cannot draw fails the tofu check above instead of shipping a font blob; the fix is
-installing the system's own script fonts. On Debian and Ubuntu `fonts-noto-cjk` and
+font) — and Qt resolves the rest through the fallback chain. The application font lists the
+system CJK, Thai and symbol faces (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic
+UI`, `Malgun Gothic`, `Microsoft YaHei UI`, `Leelawadee UI` and their macOS equivalents) after
+the platform UI font, so a script-neutral codepoint such as U+30FC resolves instead of painting
+the missing-glyph box; a family the machine does not have is skipped. A locale whose script the
+installed system fonts cannot draw fails the tofu check above instead of shipping a font blob;
+the fix is installing the system's own script fonts. On Debian and Ubuntu `fonts-noto-cjk` and
 `fonts-thai-tlwg` are in `scripts/system-deps.txt`, so `make deps` installs the glyphs the CJK
 and Thai catalogues need and the tofu check verifies them on every shipped locale.
 

@@ -11,6 +11,43 @@ from typing import Any
 
 _APPLICATION: Any = None
 
+#: System font families tried, in order, after the platform's UI font for glyphs it lacks.
+#: No font file ships with the app: these are the names Windows, macOS and the Debian/Ubuntu
+#: packages in ``scripts/system-deps.txt`` install. Naming them explicitly matters on Windows,
+#: where Qt's script-based fallback leaves a script-neutral codepoint such as the prolonged
+#: sound mark (U+30FC) in the primary face and draws the missing-glyph box even though a CJK
+#: font is installed. A family the machine does not have is skipped by Qt.
+FALLBACK_FAMILIES: tuple[str, ...] = (
+    "Noto Sans CJK JP",
+    "Noto Sans CJK KR",
+    "Noto Sans CJK SC",
+    "Noto Sans Thai",
+    "DejaVu Sans",
+    "Yu Gothic UI",
+    "Yu Gothic",
+    "Meiryo",
+    "Malgun Gothic",
+    "Microsoft YaHei UI",
+    "Leelawadee UI",
+    "Segoe UI Symbol",
+    "Hiragino Sans",
+    "Apple SD Gothic Neo",
+    "PingFang SC",
+    "Thonburi",
+)
+
+
+def install_font_fallbacks(application: Any) -> list[str]:
+    """Append the CJK, Thai and symbol faces to the application font's family chain."""
+    font = application.font()
+    families = list(font.families()) or ([font.family()] if font.family() else [])
+    for family in FALLBACK_FAMILIES:
+        if family not in families:
+            families.append(family)
+    font.setFamilies(families)
+    application.setFont(font)
+    return families
+
 
 def ensure_app() -> tuple[Any | None, str]:
     """Return the running QApplication, or ``(None, reason)`` when Qt cannot start."""
@@ -22,13 +59,15 @@ def ensure_app() -> tuple[Any | None, str]:
 
     application = QApplication.instance()
     if application is not None:
+        install_font_fallbacks(application)
         return application, ""
     try:
         application = QApplication([])
     except Exception as exc:
         return None, f"cannot open a Qt application: {exc}"
     _APPLICATION = application
+    install_font_fallbacks(application)
     return application, ""
 
 
-__all__ = ["ensure_app"]
+__all__ = ["FALLBACK_FAMILIES", "ensure_app", "install_font_fallbacks"]

@@ -181,3 +181,24 @@ def test_launch_adopts_the_language_the_desktop_reports(app, tmp_path) -> None:
     result = launch(config, execute=False)
     assert result.started is True
     assert config.get("app.language") == system_language()
+
+
+def test_the_application_font_falls_back_to_the_cjk_and_thai_faces(app) -> None:
+    """The interface font carries the CJK and Thai faces as explicit fallbacks.
+
+    On Windows Qt's script-based fallback leaves a script-neutral codepoint such as the
+    prolonged sound mark (U+30FC) in the primary face, which paints the missing-glyph box
+    even though a CJK font is installed. Naming the system faces in the application font's
+    family chain makes every glyph of the shipped catalogues resolve.
+    """
+    from coachhud.delivery.qtapp import FALLBACK_FAMILIES, ensure_app, install_font_fallbacks
+
+    application, reason = ensure_app()
+    assert application is not None, reason
+    families = list(application.font().families())
+    assert families, "the application font has no family at all"
+    for family in FALLBACK_FAMILIES:
+        assert families.count(family) == 1, family
+    # A second start must not grow the chain or reorder the primary family.
+    assert install_font_fallbacks(application) == families
+    assert families[0] not in FALLBACK_FAMILIES

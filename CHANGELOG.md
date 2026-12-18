@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The application font now names the system CJK, Thai and symbol faces as explicit fallbacks, so
+  the prolonged sound mark (U+30FC) resolves to a real glyph on Windows instead of the
+  missing-glyph box; the offscreen visual gate verifies every catalog character against that
+  fallback chain.
+
 ### Added
 
 - **The interface ships every locale of the brief.** The Tier 2 catalogues — `ja-JP`, `ko-KR`,
