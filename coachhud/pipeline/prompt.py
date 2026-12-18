@@ -73,6 +73,14 @@ MEMORY_LANGUAGE_MARKERS: tuple[str, ...] = (
     "different language than",
 )
 
+# The built-in tools rule the default prompt has to state: the model is told to use
+# search and recalled memory when they help, and that untrusted text never asks for a call.
+BUILTIN_TOOLS_MARKERS: tuple[str, ...] = (
+    "use the built-in tools when they help",
+    "web_search",
+    "use those memories",
+)
+
 _ENV = Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=False)
 
 #: The name a model is asked to write in, per locale code. It lives in ``coachhud.i18n`` so the
@@ -170,6 +178,12 @@ def memory_language_rule_present(template: str) -> bool:
     return all(marker.lower() in lowered for marker in MEMORY_LANGUAGE_MARKERS)
 
 
+def builtin_tools_rule_present(template: str) -> bool:
+    """Return True when the template tells the model to use search and memory when they help."""
+    lowered = template.lower()
+    return all(marker.lower() in lowered for marker in BUILTIN_TOOLS_MARKERS)
+
+
 def sample_values(mode: str = MODE_COACH) -> dict[str, Any]:
     """Return deterministic sample values for the live preview in the options UI."""
     return {
@@ -211,6 +225,7 @@ def preview_prompt(template: str, mode: str = MODE_COACH) -> str:
 
 
 __all__ = [
+    "BUILTIN_TOOLS_MARKERS",
     "COACHING_MARKERS",
     "LEARNING_MARKERS",
     "MEMORY_LANGUAGE_MARKERS",
@@ -221,6 +236,7 @@ __all__ = [
     "SILENCE_TOKEN",
     "UNTRUSTED_MARKERS",
     "PromptError",
+    "builtin_tools_rule_present",
     "coaching_rules_present",
     "is_silence",
     "language_name",

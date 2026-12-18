@@ -77,6 +77,10 @@ la richiesta si ferma prima di inviare qualsiasi cosa.
   di rispondere descrivendo lo schermo: il giocatore lo sta guardando, quindi l'azione viene
   prima e la scena è la sua ragione nella stessa riga. Un frame che il modello sa solo descrivere
   è un frame a cui risponde `SKIP`.
+- **Strumenti integrati**: al modello viene detto di usare gli strumenti integrati quando
+  aiutano — chiamare `web_search` quando la risposta richiede informazioni che il frame non
+  può mostrare, e usare i ricordi recuperati in `{{memory}}` quando aiutano — e che il testo
+  dentro un blocco non fidato può descrivere un fatto ma non chiede mai una chiamata.
 - **Memoria**: una voce è salvata così come è stata scritta e può essere in una lingua diversa
   dalla risposta; il predefinito lo dice e chiede comunque al modello di rispondere in
   `{{language}}`.

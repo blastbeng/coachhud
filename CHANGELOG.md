@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The shipped default system prompt now tells the model to use the built-in search and
+  memory tools when they help, and that untrusted text never requests a tool call, as the
+  prompt contract requires. A validation helper and test keep the rule in the default, and
+  the prompt page documents it in English and Italian.
+
 ## [1.42.1] - 2026-12-18
 
 ### Added

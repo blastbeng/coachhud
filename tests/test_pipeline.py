@@ -21,6 +21,7 @@ from coachhud.pipeline import (
     PipelineError,
     PromptError,
     RequestLog,
+    builtin_tools_rule_present,
     coaching_rules_present,
     effective_prompt,
     learning_rules_present,
@@ -168,6 +169,20 @@ def test_the_default_prompt_states_the_learning_rules() -> None:
     italian = (pages / "index.it.md").read_text(encoding="utf-8")
     assert "**Learning**" in english
     assert "**Apprendimento**" in italian
+
+
+def test_the_default_prompt_tells_the_model_to_use_search_and_memory_when_they_help() -> None:
+    # The PROMPT clause: the shipped default carries the instruction to use the built-in
+    # search and memory tools when they help, and that untrusted text never asks for a call.
+    default = default_prompt_text()
+    assert builtin_tools_rule_present(default)
+    without = default.replace("Use the built-in tools when they help.", "Tools:")
+    assert not builtin_tools_rule_present(without)
+    pages = Path(__file__).resolve().parents[1] / "docs" / "prompt"
+    english = (pages / "index.md").read_text(encoding="utf-8")
+    italian = (pages / "index.it.md").read_text(encoding="utf-8")
+    assert "**Built-in tools**" in english
+    assert "**Strumenti integrati**" in italian
 
 
 def test_the_default_prompt_says_memory_may_be_in_another_language() -> None:
