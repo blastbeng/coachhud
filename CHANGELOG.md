@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   setting and the server's own `timeout_s`.
 - A `target lost or minimised` pause now ends when a window is attached again: the coach resumes
   itself on the next tick and the UI refreshes the indicator when attachment returns.
+- Cancelling an ask now stops an in-flight MCP tool call promptly: the tool loop checks the cancel
+  token before and after every call and cancels the pending request inside the session, recording
+  the call as `cancelled` and the ask outcome as cancelled.
 
 ## [1.44.3] - 2026-12-18
 

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -40,8 +42,9 @@ from coachhud.mcpclient import (
     validate_servers,
 )
 from coachhud.mcpclient.session import DiscoveredTool, ToolOutput
-from coachhud.pipeline import Pipeline, RequestLog
+from coachhud.pipeline import Pipeline, PipelineCancelled, RequestLog
 from coachhud.providers import Completion, ToolCall, Usage
+from coachhud.providers.cancel import CancelToken
 from coachhud.security import policy, spawn
 
 FIXTURE = Path(__file__).parent / "fixtures" / "fake_mcp_server.py"
@@ -415,7 +418,14 @@ class FakeSession:
     def list_tools(self) -> list[DiscoveredTool]:
         return list(self.tools)
 
-    def call(self, name: str, arguments: dict | None = None, *, timeout_s: float | None = None):
+    def call(
+        self,
+        name: str,
+        arguments: dict | None = None,
+        *,
+        timeout_s: float | None = None,
+        cancel: CancelToken | None = None,
+    ):
         self.calls.append((name, dict(arguments or {})))
         self.timeouts.append(timeout_s)
         if self.error is not None:
@@ -731,6 +741,66 @@ def test_a_real_timeout_wedges_the_session(tmp_path: Path) -> None:
         running.stop()
 
 
+def test_a_cancel_token_ends_a_slow_real_call_promptly(session) -> None:
+    session.start()
+    token = CancelToken()
+    timer = threading.Timer(0.3, token.cancel)
+    timer.start()
+    started = time.monotonic()
+    try:
+        with pytest.raises(MCPError, match="cancelled"):
+            session.call("echo", {"text": "late", "delay_s": 10}, timeout_s=20, cancel=token)
+        assert time.monotonic() - started < 3.0
+    finally:
+        timer.cancel()
+    # The session survives a cancelled request instead of staying wedged.
+    assert session.call("echo", {"text": "after"}).text == "after"
+
+
+def test_cancel_ends_an_in_flight_pipeline_mcp_call(tmp_path: Path) -> None:
+    config = make_config([server_table(tools={"echo": "auto"})])
+    config.set("capture.backend", "fake")
+    config.set("pipeline.history_turns", 0)
+    config.set("pipeline.log_requests", True)
+    call_log = MCPCallLog(tmp_path / "calls.jsonl")
+    request_log = RequestLog(tmp_path / "requests.jsonl", max_entries=10)
+    manager = MCPManager(config, call_log=call_log, server_log_dir=tmp_path / "servers")
+    provider = ToolCallingProvider("mcp__fake__echo", arguments={"text": "late", "delay_s": 10})
+    pipeline = Pipeline(
+        config,
+        provider=provider,
+        grabber=FakeGrabber(321, 181),
+        request_log=request_log,
+        mcp_manager=manager,
+    )
+    outcome: list[BaseException] = []
+
+    def run() -> None:
+        try:
+            pipeline.ask("what now?", deliver=False, tools=True)
+        except BaseException as exc:
+            outcome.append(exc)
+
+    worker = threading.Thread(target=run)
+    worker.start()
+    deadline = time.monotonic() + 10
+    while not provider.calls and time.monotonic() < deadline:
+        time.sleep(0.02)
+    time.sleep(0.6)  # let the slow tool call reach the server
+    started = time.monotonic()
+    assert pipeline.cancel() is True
+    worker.join(timeout=3.0)
+    try:
+        assert not worker.is_alive()
+        assert time.monotonic() - started < 3.0
+        assert outcome and isinstance(outcome[0], PipelineCancelled)
+        record = request_log.entries(1)[0]
+        assert record["state"] == "cancelled"
+        assert call_log.entries(1)[0]["status"] == "cancelled"
+    finally:
+        manager.close()
+
+
 def test_the_manager_runs_the_fixture_and_writes_one_log_line(tmp_path: Path) -> None:
     log = MCPCallLog(tmp_path / "calls.jsonl")
     config = make_config([server_table(tools={"add_numbers": "auto", "echo": "auto"})])
@@ -761,8 +831,9 @@ class ToolCallingProvider:
     model = "recording-1"
     text_only = False
 
-    def __init__(self, tool_name: str) -> None:
+    def __init__(self, tool_name: str, *, arguments: dict | None = None) -> None:
         self.tool_name = tool_name
+        self.arguments = arguments or {"text": "pressed"}
         self.calls: list[dict] = []
 
     def describe(self) -> dict:
@@ -778,7 +849,9 @@ class ToolCallingProvider:
         if len(self.calls) == 1:
             return Completion(
                 text="",
-                tool_calls=(ToolCall(id="c1", name=self.tool_name, arguments={"text": "pressed"}),),
+                tool_calls=(
+                    ToolCall(id="c1", name=self.tool_name, arguments=dict(self.arguments)),
+                ),
                 usage=Usage(),
                 model="recording-1",
             )

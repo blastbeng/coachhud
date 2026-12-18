@@ -26,6 +26,7 @@ from coachhud.mcpclient.calllog import MCPCallLog, argument_digest
 from coachhud.mcpclient.guards import CallBudget, truncate
 from coachhud.mcpclient.session import (
     DiscoveredTool,
+    MCPCancelled,
     MCPError,
     MCPTimeout,
     MCPUnavailable,
@@ -336,6 +337,8 @@ class MCPManager:
         :meth:`test`, never on every call. ``cancel`` makes an in-flight call return
         promptly when the player stops the request.
         """
+        if cancel is not None:
+            cancel.raise_if_cancelled()
         binding = self._binding_by_key(key, refresh=refresh)
         spec = self.spec(binding.server)
         args = dict(arguments or {})
@@ -362,13 +365,28 @@ class MCPManager:
             )
 
         session = self.session(spec.id)
+        if cancel is not None:
+            cancel.raise_if_cancelled()
         try:
-            output = session.call(binding.tool, args, timeout_s=self.call_timeout_s(spec))
+            output = session.call(
+                binding.tool,
+                args,
+                timeout_s=self.call_timeout_s(spec),
+                cancel=cancel,
+            )
         except MCPError as exc:
             elapsed = int((self.clock() - started) * 1000)
-            status = "timeout" if isinstance(exc, MCPTimeout) else "error"
+            status = (
+                "cancelled"
+                if isinstance(exc, MCPCancelled)
+                else "timeout"
+                if isinstance(exc, MCPTimeout)
+                else "error"
+            )
             self._record(binding, args, status, 0, False, str(exc), elapsed)
             raise
+        if cancel is not None:
+            cancel.raise_if_cancelled()
 
         cap = min(spec.output_cap(binding.tool), int(self.config.get("mcp.output_char_cap", 4000)))
         text, truncated = truncate(output.text, cap)
@@ -491,6 +509,7 @@ __all__ = [
     "CallOutcome",
     "MCPApprovalRequired",
     "MCPBudgetExhausted",
+    "MCPCancelled",
     "MCPConfigError",
     "MCPDenied",
     "MCPError",

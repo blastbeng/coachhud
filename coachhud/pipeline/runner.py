@@ -435,10 +435,11 @@ class Pipeline:
         """Stop the request in flight; return True when there was one to stop.
 
         The flag is honoured at the boundaries the app owns — before the capture, before
-        and after every model request, between tool rounds, before delivery and before the
-        memory write — so a cancelled ask is never shown, never spoken and never stored.
-        A request already on the wire is abandoned when the provider answers; it is not
-        kept and not delivered.
+        and after every model request, before and during every tool call, before delivery
+        and before the memory write — so a cancelled ask is never shown, never spoken and
+        never stored. A request already on the wire is abandoned when the provider answers;
+        it is not kept and not delivered, and an in-flight MCP tool call is cancelled
+        promptly instead of blocking until its timeout.
         """
         if not self._lock.locked():
             return False
@@ -1046,6 +1047,7 @@ class Pipeline:
                 }
             )
             for call in completion.tool_calls:
+                self._cancel.raise_if_cancelled()
                 conversation.append(
                     {
                         "role": "tool",
@@ -1118,6 +1120,7 @@ class Pipeline:
         notes: list[str],
     ) -> str:
         """Run one requested tool call and return the text the model will read."""
+        self._cancel.raise_if_cancelled()
         name = str(getattr(call, "name", "") or "")
         binding = next((item for item, _ in bindings if item.key == name), None)
         if binding is not None:
@@ -1135,8 +1138,10 @@ class Pipeline:
         try:
             bundle = service.search(query)
         except SearchError as exc:
+            self._cancel.raise_if_cancelled()
             notes.append(f"search failed: {exc}")
             return f"search failed: {exc}"
+        self._cancel.raise_if_cancelled()
         queries.append(query)
         if bundle.empty:
             detail = "; ".join(bundle.notes)
@@ -1160,17 +1165,22 @@ class Pipeline:
         if manager is None:
             return f"{binding.server} is not available; answer with what you know"
         arguments = dict(getattr(call, "arguments", {}) or {})
+        self._cancel.raise_if_cancelled()
         try:
-            outcome = manager.call(binding.key, arguments)
+            outcome = manager.call(binding.key, arguments, cancel=self._cancel)
         except MCPApprovalRequired as exc:
+            self._cancel.raise_if_cancelled()
             notes.append(f"mcp: {exc}")
             return (
                 f"the tool {binding.server}/{binding.tool} was not run: the user has not "
                 "approved it. Answer without it or ask the user to approve the call."
             )
         except MCPError as exc:
+            # A stop that cancelled the call is a cancellation, not a tool failure.
+            self._cancel.raise_if_cancelled()
             notes.append(f"mcp failed: {exc}")
             return f"the tool failed: {exc}"
+        self._cancel.raise_if_cancelled()
         calls_made.append(outcome.binding)
         notes.append(f"mcp: {outcome.describe()}")
         return fence(

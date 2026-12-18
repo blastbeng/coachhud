@@ -19,19 +19,27 @@ import contextlib
 import os
 import sys
 import threading
+import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from coachhud.mcpclient.spec import ServerSpec
 from coachhud.security import spawn
 from coachhud.security.policy import denied_reason
 
+if TYPE_CHECKING:
+    from coachhud.providers.cancel import CancelToken
+
 
 class MCPError(RuntimeError):
     """An MCP server could not be used; the message says what happened."""
+
+
+class MCPCancelled(MCPError):
+    """The player stopped the request while this MCP call was in flight."""
 
 
 class MCPUnavailable(MCPError):
@@ -425,16 +433,23 @@ class ServerSession:
         arguments: Mapping[str, Any] | None = None,
         *,
         timeout_s: float | None = None,
+        cancel: CancelToken | None = None,
     ) -> ToolOutput:
-        """Run one tool and return its flattened text, or raise :class:`MCPError`."""
+        """Run one tool and return its flattened text, or raise :class:`MCPError`.
+
+        ``cancel`` lets a stop end the wait promptly and cancels the pending request
+        inside the session loop instead of blocking until the timeout.
+        """
         result = self._submit(
             "call",
             {
                 "name": name,
                 "arguments": dict(arguments or {}),
                 "timeout_s": timeout_s if timeout_s is not None else self.spec.timeout_s,
+                "cancel": cancel,
             },
             timeout_s,
+            cancel=cancel,
         )
         text = flatten_content(getattr(result, "content", None))
         structured = getattr(result, "structured_content", None)
@@ -450,10 +465,19 @@ class ServerSession:
 
     # ------------------------------------------------------------------- internals
 
-    def _submit(self, op: str, payload: Any = None, timeout_s: float | None = None) -> Any:
+    def _submit(
+        self,
+        op: str,
+        payload: Any = None,
+        timeout_s: float | None = None,
+        *,
+        cancel: CancelToken | None = None,
+    ) -> Any:
         loop, queue = self._loop, self._queue
         if not self.running or loop is None or queue is None:
             raise MCPUnavailable(f"{self.spec.id}: the server is not running")
+        if cancel is not None and cancel.cancelled:
+            raise MCPCancelled(f"{self.spec.id}: {op} was cancelled")
         budget = self.spec.timeout_s if timeout_s is None else timeout_s
         # One second of grace over the SDK's own read timeout, so a server-side
         # timeout comes back as its own error instead of racing this one.
@@ -463,17 +487,50 @@ class ServerSession:
             loop.call_soon_threadsafe(queue.put_nowait, (op, future, payload))
         except RuntimeError as exc:  # the loop closed between the check and the call
             raise MCPUnavailable(f"{self.spec.id}: the connection is closed ({exc})") from exc
+        deadline = time.monotonic() + timeout
+        while True:
+            if cancel is not None and cancel.cancelled:
+                raise MCPCancelled(f"{self.spec.id}: {op} was cancelled")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                # The request is still queued inside the loop: treat the connection as
+                # unusable and let the next call start it again.
+                self._wedged = True
+                raise MCPTimeout(f"{self.spec.id}: {op} timed out after {budget:g}s")
+            try:
+                return future.result(timeout=min(0.05, remaining))
+            except concurrent.futures.TimeoutError:
+                continue
+            except MCPError:
+                raise
+            except Exception as exc:
+                raise _wrap(self.spec, exc) from exc
+
+    async def _call_tool(self, payload: Mapping[str, Any]) -> Any:
+        """Run one tool call inside the session loop, watching the cancel token."""
+        request = self._session.call_tool(
+            payload["name"],
+            payload["arguments"],
+            read_timeout_seconds=float(payload.get("timeout_s") or self.spec.timeout_s),
+        )
+        token = payload.get("cancel")
+        if token is None:
+            return await request
+        task = asyncio.ensure_future(request)
         try:
-            return future.result(timeout=timeout)
-        except concurrent.futures.TimeoutError as exc:
-            # The request is still queued inside the loop: treat the connection as
-            # unusable and let the next call start it again.
-            self._wedged = True
-            raise MCPTimeout(f"{self.spec.id}: {op} timed out after {budget:g}s") from exc
-        except MCPError:
-            raise
-        except Exception as exc:
-            raise _wrap(self.spec, exc) from exc
+            while not task.done():
+                if token.cancelled:
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError, Exception):
+                        await task
+                    raise MCPCancelled(f"{self.spec.id}: the tool {payload['name']} was cancelled")
+                await asyncio.sleep(0.05)
+            return task.result()
+        finally:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
 
     def _thread_main(self) -> None:
         loop = asyncio.new_event_loop()
@@ -560,11 +617,7 @@ class ServerSession:
                 elif op == "list":
                     result = await self._list_all()
                 elif op == "call":
-                    result = await self._session.call_tool(
-                        payload["name"],
-                        payload["arguments"],
-                        read_timeout_seconds=float(payload.get("timeout_s") or self.spec.timeout_s),
-                    )
+                    result = await self._call_tool(payload)
                 else:  # pragma: no cover - guarded by _submit callers
                     raise MCPError(f"{self.spec.id}: unknown operation {op!r}")
             except Exception as exc:
@@ -591,6 +644,7 @@ class ServerSession:
 
 __all__ = [
     "DiscoveredTool",
+    "MCPCancelled",
     "MCPError",
     "MCPTimeout",
     "MCPUnavailable",

@@ -3,8 +3,8 @@
 The interface needs one control that ends an ask the player no longer wants: a slow
 CPU-only generation, a provider that hangs until its timeout, a tool round that is
 clearly going nowhere. Cancellation is a one-way flag the request watches at every
-boundary the app owns — before the capture, before each model request, between tool
-rounds, before delivery and before the memory write — so a cancelled ask never leaves
+boundary the app owns — before the capture, before each model request, before and
+during an in-flight MCP tool call, before delivery and before the memory write — so a cancelled ask never leaves
 half an answer in the panel, never speaks it and never remembers it.
 
 The flag lives here, next to the transport that reads it, because both the pipeline and
