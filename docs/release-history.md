@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.44.2](https://github.com/blastbeng/coachhud/releases/tag/v1.44.2) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.44.1](https://github.com/blastbeng/coachhud/releases/tag/v1.44.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.44.0](https://github.com/blastbeng/coachhud/releases/tag/v1.44.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.43.1](https://github.com/blastbeng/coachhud/releases/tag/v1.43.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
