@@ -2435,11 +2435,13 @@ class MainWindow(QWidget):
                 # its typed reason and the log says why the click did not start anything.
                 self._log.info("coach not resumed: %s", resumed.reason)
             else:
+                self._set_coach_enabled(True)
                 self._remember_pause(False)
                 self._log.info("coach resumed by the player")
         else:
             result = trigger.continuous.start(self.question.text().strip())
             if result.accepted:
+                self._set_coach_enabled(True)
                 self._remember_pause(False)
             else:
                 # A refused start (no window attached yet, safe mode) is a state, not a
@@ -2447,6 +2449,22 @@ class MainWindow(QWidget):
                 self._log.info("coach refused: %s", result.reason)
         self.refresh_triggers()
         return self.trigger_continuous_state.text()
+
+    def _set_coach_enabled(self, enabled: bool) -> None:
+        """Keep ``coach.enabled`` and its Coaching checkbox in step with the main switch.
+
+        The first-screen control is the player's trigger for continuous mode, so starting
+        it from a configuration that had the coach switched off must stay started after a
+        restart instead of reverting at the next launch.
+        """
+        if bool(self.config.get("coach.enabled", True)) == enabled:
+            return
+        self.config.set("coach.enabled", enabled)
+        widget = self.triggers_form.widgets.get("enabled")
+        if isinstance(widget, QCheckBox):
+            widget.blockSignals(True)
+            widget.setChecked(enabled)
+            widget.blockSignals(False)
 
     def coach_running(self) -> bool:
         """Return True while the coach is watching the attached window on its timer."""

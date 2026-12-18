@@ -1210,6 +1210,12 @@ def test_a_configuration_with_the_coach_off_does_not_start_it(app, tmp_path) -> 
     QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
     assert window.trigger.continuous.state == RUNNING
     assert window.coach_button.text() == "Stop the coach"
+    # Starting it from the first-screen trigger also turns the setting back on, so the
+    # coach stays started after a restart instead of reverting to off.
+    assert window.config.get("coach.enabled") is True
+    enabled_box = window.triggers_form.widgets["enabled"]
+    assert enabled_box.isChecked()
+    assert load(tmp_path / "config.toml").get("coach.enabled") is True
 
 
 def test_online_and_offline_profiles_share_the_same_coach_controls(app, tmp_path) -> None:

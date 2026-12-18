@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Clicking the first-screen coach switch before attaching a window no longer remembers the refusal
   as a stop: attaching a window from the picker still arms continuous coaching on its own.
+- Pressing Start from the first-screen coach switch when `coach.enabled` was off also turns the
+  setting back on and ticks its Coaching checkbox, so the coach stays started across a restart.
 
 ## [1.44.1] - 2026-12-18
 
