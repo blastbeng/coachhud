@@ -18,7 +18,10 @@ modo supportato per installarle.
 - `scripts/system-deps.sh --optional` riporta il gruppo **optional** — la voce di sistema —
   ed **esce sempre con 0**: un gate non deve mai fallire per un pacchetto di cui l'app può
   fare a meno.
-- Su Windows non si installa nulla di tutto questo: lì l'ambiente virtuale basta.
+- Su Windows non si installa nulla di tutto questo: lì l'ambiente virtuale basta. Il runner
+  CI Windows installa i font supplementari delle Features on Demand (giapponese, cinese
+  semplificato, coreano, thai) così il gate visivo per locale verifica i glifi di ogni
+  catalogo spedito anche lì; un desktop Windows ha le stesse famiglie.
 
 ```console
 $ scripts/system-deps.sh --check

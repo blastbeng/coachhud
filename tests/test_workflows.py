@@ -77,6 +77,15 @@ def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
     assert "scripts/system-deps.sh --check" in text
 
 
+def test_windows_runner_installs_the_script_fonts_the_tofu_gate_checks() -> None:
+    text = _text(CI)
+    # A GitHub Windows Server image carries no Japanese, Chinese or Thai supplementary
+    # fonts by default, and the visual gate must verify every shipped locale there too.
+    assert r"^Language\.Fonts\.(Japanese|Chinese\.Simplified|Korean|Thai)~" in text
+    assert "Add-WindowsCapability -Online" in text
+    assert text.index("Add-WindowsCapability -Online") < text.index("pytest (headless)")
+
+
 def test_ci_runs_the_suite_on_every_supported_interpreter() -> None:
     text = _text(CI)
     # The build matrix proves the spec compiles on 3.14; the suite has to prove the

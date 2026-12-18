@@ -87,6 +87,24 @@ jobs:
       - name: Install the Linux system packages from the manifest
         if: runner.os == 'Linux'
         run: sh scripts/system-deps.sh --install
+      - name: Install the CJK and Thai supplemental fonts the locale visual gate checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wanted = '^Language\.Fonts\.(Japanese|Chinese\.Simplified|Korean|Thai)~'
+          $missing = Get-WindowsCapability -Online |
+            Where-Object { $_.Name -match $wanted -and $_.State -ne 'Installed' }
+          foreach ($capability in $missing) {
+            Write-Host "Installing $($capability.Name)"
+            Add-WindowsCapability -Online -Name $capability.Name | Out-Null
+          }
+          $absent = Get-WindowsCapability -Online |
+            Where-Object { $_.Name -match $wanted -and $_.State -ne 'Installed' }
+          if ($absent) {
+            throw "Font capabilities still missing: $($absent.Name -join ', ')"
+          }
       - name: pytest (headless)
         shell: bash
         run: |

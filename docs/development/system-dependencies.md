@@ -17,7 +17,10 @@ describes the one supported way to install them.
   action that installs the missing packages locally.
 - `scripts/system-deps.sh --optional` reports the **optional** group — the system voice —
   and **always exits 0**: a gate must never fail over a package the app works without.
-- Nothing here is installed on Windows: the venv is the whole dependency there.
+- Nothing here is installed on Windows: the venv is the whole dependency there. The CI
+  Windows runner installs the Windows Features on Demand supplemental fonts (Japanese,
+  Simplified Chinese, Korean, Thai) so the locale visual gate can verify every shipped
+  catalogue's glyphs there as well; a Windows desktop ships the same faces.
 
 ```console
 $ scripts/system-deps.sh --check
