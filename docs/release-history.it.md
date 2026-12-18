@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.44.1](https://github.com/blastbeng/coachhud/releases/tag/v1.44.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.44.0](https://github.com/blastbeng/coachhud/releases/tag/v1.44.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.43.1](https://github.com/blastbeng/coachhud/releases/tag/v1.43.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.43.0](https://github.com/blastbeng/coachhud/releases/tag/v1.43.0) | Accessibilità | Voce e ritmo del parlato per profilo nella pagina Voce, salvati in `[profiles.<name>.tts]` e risolti prima della mappa voce per lingua |
