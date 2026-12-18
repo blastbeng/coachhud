@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.43.1](https://github.com/blastbeng/coachhud/releases/tag/v1.43.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.43.0](https://github.com/blastbeng/coachhud/releases/tag/v1.43.0) | Accessibility | Per-profile voice and speech rate overrides on the Voice page, stored in `[profiles.<name>.tts]` and resolved before the per-language voice map |
 | [1.42.2](https://github.com/blastbeng/coachhud/releases/tag/v1.42.2) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.42.1](https://github.com/blastbeng/coachhud/releases/tag/v1.42.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
