@@ -809,7 +809,7 @@ class _FakeMCPSession:
             DiscoveredTool("mouse_click", "Click the mouse", read_only=False),
         ]
 
-    def call(self, name: str, arguments=None, *, timeout_s=None):
+    def call(self, name: str, arguments=None, *, timeout_s=None, cancel=None):
         from coachhud.mcpclient import ToolOutput
 
         self.calls.append(name)

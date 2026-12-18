@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switching `delivery.tts_enabled` off in the Voice page now silences the sentence being
   spoken at once, not only the next answer, and the switch stays off across sessions, which
   makes the Voice page's switch a real instant mute.
+- The generated provider catalog no longer names a nonexistent voice-backend key:
+  speech on a provider is `delivery.tts_backend = openai` with `delivery.tts_enabled = true`, and
+  `scripts/docs-check.py` now also checks backticked assignments written with spaces around `=`.
+- The offline self-test's fake MCP session accepts the `cancel` argument the cancellable tool call
+  passes, so `coachhud --self-test` passes again.
 
 ## [1.44.3] - 2026-12-18
 
