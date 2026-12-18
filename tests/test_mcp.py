@@ -493,14 +493,18 @@ def test_the_allowlist_hides_unlisted_tools(logs: MCPCallLog) -> None:
 
 
 def test_a_denied_tool_cannot_be_called_even_by_name(logs: MCPCallLog) -> None:
-    manager = make_manager(FakeSession(), logs)
+    session = FakeSession()
+    manager = make_manager(session, logs)
+    manager.bindings()
     with pytest.raises(MCPError, match="no MCP tool is offered"):
         manager.call("mcp__fake__mouse_click", {})
+    assert session.calls == []
 
 
 def test_ask_without_an_approver_is_refused_and_logged(logs: MCPCallLog) -> None:
     session = FakeSession()
     manager = make_manager(session, logs)
+    manager.bindings()
     with pytest.raises(MCPApprovalRequired, match="needs your approval"):
         manager.call("mcp__fake__store", {"note": "x"})
     assert session.calls == []
@@ -517,6 +521,7 @@ def test_an_approver_can_accept_and_the_output_is_capped(logs: MCPCallLog) -> No
         return True
 
     manager = make_manager(session, logs, approver=approver, mcp={"output_char_cap": 200})
+    manager.bindings()
     outcome = manager.call("mcp__fake__store", {"note": "keep"})
     assert seen == [("store", {"note": "keep"})]
     assert outcome.is_error is False
@@ -532,6 +537,7 @@ def test_a_failing_approver_is_a_refusal(logs: MCPCallLog) -> None:
         raise RuntimeError("the dialog crashed")
 
     manager = make_manager(FakeSession(), logs, approver=approver)
+    manager.bindings()
     with pytest.raises(MCPApprovalRequired):
         manager.call("mcp__fake__store", {})
 
@@ -541,6 +547,7 @@ def test_an_exhausted_budget_stops_the_call(logs: MCPCallLog) -> None:
     manager = make_manager(
         session, logs, mcp={"max_calls_per_hour": 1}, approver=lambda binding, arguments: True
     )
+    manager.bindings()
     manager.call("mcp__fake__echo", {"text": "one"})
     with pytest.raises(MCPBudgetExhausted, match="budget"):
         manager.call("mcp__fake__echo", {"text": "two"})
@@ -572,6 +579,29 @@ def test_discovery_is_cached_until_refreshed(logs: MCPCallLog) -> None:
     assert len(list_calls) == 1
     manager.discover("fake", refresh=True)
     assert len(list_calls) == 2
+
+
+def test_a_call_uses_cached_discovery_and_only_an_explicit_refresh_relists(
+    logs: MCPCallLog,
+) -> None:
+    session = FakeSession()
+    manager = make_manager(session, logs, [server_table(tools={"echo": "auto"})])
+    list_calls: list[int] = []
+    original = session.list_tools
+
+    def counting() -> list[DiscoveredTool]:
+        list_calls.append(1)
+        return original()
+
+    session.list_tools = counting
+    manager.bindings()
+    manager.call("mcp__fake__echo", {"text": "one"})
+    manager.call("mcp__fake__echo", {"text": "two"})
+    assert len(list_calls) == 1
+
+    manager.call("mcp__fake__echo", {"text": "three"}, refresh=True)
+    assert len(list_calls) == 2
+    assert [name for name, _ in session.calls] == ["echo", "echo", "echo"]
 
 
 def test_status_and_describe_reflect_the_sessions(logs: MCPCallLog) -> None:
@@ -680,6 +710,7 @@ def test_the_manager_runs_the_fixture_and_writes_one_log_line(tmp_path: Path) ->
     try:
         assert "handshake ok, 3 tool(s)" in manager.test("fake")
 
+        manager.bindings()
         outcome = manager.call("mcp__fake__add_numbers", {"a": 2, "b": 40})
         assert float(outcome.text) == 42
         assert outcome.binding == "fake/add_numbers"

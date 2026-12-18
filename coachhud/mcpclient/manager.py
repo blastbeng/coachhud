@@ -18,7 +18,7 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from coachhud import __version__
 from coachhud.config import Config, logs_dir
@@ -35,6 +35,9 @@ from coachhud.mcpclient.spec import MCPConfigError, ServerSpec, load_servers
 from coachhud.providers import ToolSpec
 from coachhud.security import spawn
 from coachhud.security.policy import denied_reason
+
+if TYPE_CHECKING:
+    from coachhud.providers.cancel import CancelToken
 
 Approver = Callable[["ToolBinding", Mapping[str, Any]], bool]
 SessionFactory = Callable[[ServerSpec], ServerSession]
@@ -291,25 +294,30 @@ class MCPManager:
                 self.notes.append(f"mcp: {exc}")
                 continue
             for tool in tools:
-                reason = tool.denied or denied_reason(tool.name, tool.input_schema)
-                if reason:
-                    continue
-                if not spec.listed(tool.name):
-                    continue
-                rule = spec.rule(tool.name)
-                if rule.policy == "deny":
-                    continue
-                binding = ToolBinding(
-                    key=tool_key(spec.id, tool.name),
-                    server=spec.id,
-                    tool=tool.name,
-                    description=rule.description or tool.description,
-                    policy=rule.policy,
-                    read_only=rule.read_only if rule.read_only is not None else tool.read_only,
-                    note=rule.note or spec.note,
-                )
-                offered.append((binding, binding.tool_spec(tool.input_schema)))
+                binding = self._binding_for(spec, tool)
+                if binding is not None:
+                    offered.append((binding, binding.tool_spec(tool.input_schema)))
         return offered
+
+    def _binding_for(self, spec: ServerSpec, tool: DiscoveredTool) -> ToolBinding | None:
+        """Build the offered binding for one tool, or None when policy hides it."""
+        reason = tool.denied or denied_reason(tool.name, tool.input_schema)
+        if reason:
+            return None
+        if not spec.listed(tool.name):
+            return None
+        rule = spec.rule(tool.name)
+        if rule.policy == "deny":
+            return None
+        return ToolBinding(
+            key=tool_key(spec.id, tool.name),
+            server=spec.id,
+            tool=tool.name,
+            description=rule.description or tool.description,
+            policy=rule.policy,
+            read_only=rule.read_only if rule.read_only is not None else tool.read_only,
+            note=rule.note or spec.note,
+        )
 
     # ------------------------------------------------------------------------- calls
 
@@ -318,9 +326,16 @@ class MCPManager:
         key: str,
         arguments: Mapping[str, Any] | None = None,
         *,
-        refresh: bool = True,
+        refresh: bool = False,
+        cancel: CancelToken | None = None,
     ) -> CallOutcome:
-        """Run one offered tool, enforcing policy, budget, timeout and cap."""
+        """Run one offered tool, enforcing policy, budget, timeout and cap.
+
+        The binding is resolved from the discovery cache (``refresh=False``): the tool
+        list is fetched once and refreshed explicitly from the UI, the CLI or
+        :meth:`test`, never on every call. ``cancel`` makes an in-flight call return
+        promptly when the player stops the request.
+        """
         binding = self._binding_by_key(key, refresh=refresh)
         spec = self.spec(binding.server)
         args = dict(arguments or {})
@@ -396,9 +411,18 @@ class MCPManager:
     # --------------------------------------------------------------------- helpers
 
     def _binding_by_key(self, key: str, *, refresh: bool) -> ToolBinding:
-        for binding, _ in self.bindings(refresh=refresh):
-            if binding.key == key:
-                return binding
+        if refresh:
+            for binding, _ in self.bindings(refresh=True):
+                if binding.key == key:
+                    return binding
+            raise MCPError(f"no MCP tool is offered under the name {key!r}")
+        # A call never triggers discovery: it resolves the tool from what was already
+        # offered, so no enabled server is asked to list its tools on every call.
+        for spec in self.enabled_specs():
+            for tool in self._discovered.get(spec.id, ()):
+                binding = self._binding_for(spec, tool)
+                if binding is not None and binding.key == key:
+                    return binding
         raise MCPError(f"no MCP tool is offered under the name {key!r}")
 
     def _approved(self, binding: ToolBinding, arguments: Mapping[str, Any]) -> bool:
