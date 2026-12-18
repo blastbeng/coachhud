@@ -10,8 +10,8 @@ provider is one data file, not code — only the four request families
 - Vision, embeddings and speech are never assumed: the catalog states them per provider.
   Vision is required, so an entry that reports `no` is listed with that reason and
   cannot be activated: CoachHUD has nothing to coach from without the screen. `tts` says
-  whether the provider serves `/audio/speech`, which is what `delivery.tts_engine = provider`
-  needs; `unknown` means it has to be tried once.
+  whether the provider serves `/audio/speech`, which is what `delivery.tts_backend = openai`
+  (with `delivery.tts_enabled = true`) needs; `unknown` means it has to be tried once.
 - Run `coachhud --providers` to print the same matrix from the running build.
 - Tier C providers are off by default and carry a warning; they are best-effort
   and may stop working without notice.

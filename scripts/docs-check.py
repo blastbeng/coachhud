@@ -330,9 +330,12 @@ def _documented_config_keys(text: str) -> list[tuple[int, str]]:
     for number, line in enumerate(text.splitlines(), start=1):
         for match in BACKTICK_RE.finditer(line):
             token = match.group(1).strip()
+            # A backticked assignment may put spaces around the ``=``: trim it before the
+            # whitespace check so ``delivery.tts_engine = provider`` is still checked.
+            if "=" in token:
+                token = token.split("=", 1)[0].strip()
             if " " in token or "." not in token:
                 continue
-            token = token.split("=", 1)[0]
             if token.lower().endswith(FILE_SUFFIXES):
                 continue
             if _code_reference(token):

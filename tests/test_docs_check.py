@@ -116,6 +116,13 @@ def test_a_module_constant_is_not_a_configuration_key(docs_check) -> None:
     assert [token for _, token in keys] == ["capture.max_width"]
 
 
+def test_a_backticked_assignment_with_spaces_is_still_checked(docs_check) -> None:
+    keys = docs_check._documented_config_keys(
+        "sets `delivery.tts_engine = provider` and `delivery.tts_backend = openai`"
+    )
+    assert [token for _, token in keys] == ["delivery.tts_engine", "delivery.tts_backend"]
+
+
 def test_prose_references_flag_a_dead_flag_script_and_make_target(
     docs_check, monkeypatch, tree
 ) -> None:
