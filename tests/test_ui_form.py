@@ -506,3 +506,42 @@ def test_the_profile_voice_form_shows_an_override_and_inherits_for_the_default(
     assert form.widgets["rate"].value() == 1.0
     assert not form.widgets["rate"].isEnabled()
     form.deleteLater()
+
+
+def test_the_profile_voice_controls_are_operable_from_the_keyboard_alone(app, tmp_path) -> None:
+    """TTS is the low-vision path: Space ticks a row and the keyboard sets both values."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.ui.form import ProfileVoiceForm
+
+    config = make_config(tmp_path)
+    form = ProfileVoiceForm(config)
+    form.show()
+    app.processEvents()
+    voice_box = form.boxes["voice"]
+    rate_box = form.boxes["rate"]
+    voice_edit = form.widgets["voice"]
+    rate_spin = form.widgets["rate"]
+
+    voice_box.setFocus()
+    QTest.keyClick(voice_box, Qt.Key.Key_Space)
+    assert voice_box.isChecked()
+    assert voice_edit.isEnabled()
+    voice_edit.setFocus()
+    QTest.keyClick(voice_edit, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(voice_edit, Qt.Key.Key_Backspace)
+    QTest.keyClicks(voice_edit, "nova")
+    assert voice_edit.text() == "nova"
+
+    rate_box.setFocus()
+    QTest.keyClick(rate_box, Qt.Key.Key_Space)
+    assert rate_box.isChecked()
+    rate_spin.setFocus()
+    before = rate_spin.value()
+    QTest.keyClick(rate_spin, Qt.Key.Key_Up)
+    assert rate_spin.value() > before
+
+    form.apply_to_config()
+    assert config.profile_tts() == {"voice": "nova", "rate": rate_spin.value()}
+    form.deleteLater()

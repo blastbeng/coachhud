@@ -162,3 +162,17 @@ def test_every_label_key_names_a_field_the_schema_declares() -> None:
         if key.startswith("field.") and tuple(key.split(".")[1:3]) not in declared
     ]
     assert not orphans, "label keys with no field behind them:\n" + "\n".join(sorted(orphans))
+
+
+def test_profile_override_rows_have_a_label_in_every_shipped_locale() -> None:
+    """The sparse per-profile rows are labelled from the catalogue, not left in English."""
+    rows = [("coach", field) for field in schema.COACH_OVERRIDE_FIELDS]
+    rows += [("tts", field) for field in schema.TTS_OVERRIDE_FIELDS]
+    missing = [
+        f"{locale}: {field_key(section, field.name)}"
+        for locale in available_languages()
+        for texts in [catalogue(locale)]
+        for section, field in rows
+        if not texts.get(field_key(section, field.name), "").strip()
+    ]
+    assert not missing, "profile rows with no translated label:\n" + "\n".join(sorted(missing))
