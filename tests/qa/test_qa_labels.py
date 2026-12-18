@@ -148,6 +148,14 @@ def test_every_label_key_names_a_field_the_schema_declares() -> None:
     declared = {
         (section.name, field.name) for section in schema.SECTIONS for field in section.fields
     }
+    # Sparse profile override tables (``profiles.<name>.tts``) are schema fields too, and their
+    # forms label rows with the table name as the section (``field.tts.voice.label``).
+    declared.update(
+        (field.name, child.name)
+        for field in schema.PROFILE_FIELDS
+        if field.kind == "table"
+        for child in field.fields
+    )
     orphans = [
         key
         for key in catalogue(DEFAULT_LANGUAGE)
