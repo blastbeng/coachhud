@@ -28,7 +28,13 @@ from coachhud.delivery.clipboard import ClipboardBackend, create_clipboard
 from coachhud.delivery.history import HistoryStore
 from coachhud.delivery.spoken import DEFAULT_SENTENCES, spoken_sentences
 from coachhud.delivery.templates import TemplateError, prepare
-from coachhud.delivery.tts import Speaker, VoiceChoice, create_speaker, voice_for_locale
+from coachhud.delivery.tts import (
+    Speaker,
+    VoiceChoice,
+    create_speaker,
+    rate_for_config,
+    voice_for_locale,
+)
 from coachhud.prompts import MODE_COACH
 from coachhud.theme import Theme
 
@@ -196,8 +202,7 @@ class TtsChannel:
         self.config = config
         self._injected = speaker
         self._speaker: Speaker = speaker or create_speaker(config, self.locale())
-        self._speaker_locale = self.locale()
-        self._speaker_profile = str(getattr(config, "active_profile", "default"))
+        self._speaker_signature = self._current_speaker_signature()
         self.last_error = ""
         #: The one-line notice a locale without a voice produces, shown once in the window.
         self.notice = ""
@@ -222,17 +227,35 @@ class TtsChannel:
         """Return the voice this channel resolved for the current answer language."""
         return voice_for_locale(self.config, self.locale())
 
+    def _current_speaker_signature(self) -> tuple[object, ...]:
+        """Return the settings that decide which speaker the channel needs.
+
+        A voice, rate, volume or backend edited in the *Voice* page has to reach the next
+        utterance without a restart, so the speaker is rebuilt whenever any of these values
+        changes, not only when the answer language or the profile does.
+        """
+        choice = self.voice
+        return (
+            self.locale(),
+            str(getattr(self.config, "active_profile", "default")),
+            str(self.config.get("delivery.tts_backend", "system")),
+            choice.voice,
+            choice.locale,
+            round(rate_for_config(self.config), 4),
+            round(float(self.config.get("delivery.tts_volume", 1.0)), 4),
+            str(self.config.get("delivery.tts_model", "tts-1")),
+            int(self.config.get("delivery.tts_max_chars", 600)),
+        )
+
     @property
     def speaker(self) -> Speaker:
-        """Return the speaker for the current language, rebuilt when the language changes."""
+        """Return the speaker for the current settings, rebuilt when any of them changes."""
         if self._injected is not None:
             return self._injected
-        locale = self.locale()
-        profile = str(getattr(self.config, "active_profile", "default"))
-        if self._speaker_locale != locale or self._speaker_profile != profile:
-            self._speaker = create_speaker(self.config, locale)
-            self._speaker_locale = locale
-            self._speaker_profile = profile
+        signature = self._current_speaker_signature()
+        if signature != self._speaker_signature:
+            self._speaker = create_speaker(self.config, self.locale())
+            self._speaker_signature = signature
         return self._speaker
 
     @property

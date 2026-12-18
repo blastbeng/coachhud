@@ -83,9 +83,10 @@ rate = 1.3       # 0.5-2.0, vince su delivery.tts_rate per questo profilo
 ```
 
 La pagina *Voce* mostra le righe con una casella: spuntane una per sovrascriverla, togli la spunta
-per ereditare di nuovo il valore globale; ogni controllo è raggiungibile da tastiera. Cambiare
-profilo ricarica le righe e ricostruisce il lettore alla frase successiva, così un cambio di voce
-non resta in coda dietro a quella vecchia. Impostane una dal terminale con il percorso completo:
+per ereditare di nuovo il valore globale; ogni controllo è raggiungibile da tastiera. Ogni modifica
+— o un cambio di profilo — ricarica le righe e ricostruisce il lettore alla frase successiva, così
+un cambio di voce, ritmo, volume o backend non resta in coda dietro a quello vecchio. Impostane una
+dal terminale con il percorso completo:
 
 ```sh
 coachhud --set profiles.arpg.tts.voice=nova

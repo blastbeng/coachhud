@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Editing the voice, speech rate, volume, backend or TTS model in the *Voice* page now rebuilds the
+  speaker for the next utterance instead of waiting for a language or profile switch or a restart.
+  The channel compares the resolved voice, rate, volume, backend and model on every utterance, and
+  a regression test asserts each edit reaches the next one.
+
 ## [1.43.0] - 2026-12-18
 
 ### Added

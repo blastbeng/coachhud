@@ -322,6 +322,27 @@ def test_the_channel_rebuilds_the_speaker_when_the_profile_changes() -> None:
     assert second.rate == 1.4
 
 
+def test_editing_the_rate_or_voice_on_the_same_profile_reaches_the_next_utterance() -> None:
+    """A *Voice* page edit must not wait for a restart or a profile switch."""
+    config = _config(delivery__tts_backend="system", delivery__tts_voices={"en": "male1"})
+    channel = TtsChannel(config)
+    first = channel.speaker
+    assert channel.speaker is first
+
+    config.set("delivery.tts_rate", 1.6)
+    second = channel.speaker
+    config.set("profiles.default.tts.voice", "female2")
+    third = channel.speaker
+    config.set("delivery.tts_volume", 0.4)
+    fourth = channel.speaker
+    channel.close()
+
+    assert isinstance(first, SystemSpeaker) and first.rate == 1.0
+    assert isinstance(second, SystemSpeaker) and second.rate == 1.6
+    assert isinstance(third, SystemSpeaker) and third.voice == "female2"
+    assert isinstance(fourth, SystemSpeaker) and fourth.volume == 0.4
+
+
 def test_the_map_is_a_table_of_strings_the_schema_accepts() -> None:
     config = _config()
     assert config.get("delivery.tts_voices") == {}

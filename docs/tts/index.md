@@ -80,9 +80,10 @@ rate = 1.3       # 0.5-2.0, wins over delivery.tts_rate for this profile
 ```
 
 The *Voice* page shows the rows with a checkbox: tick one to override it, untick it to inherit the
-global value again, and every control is reachable from the keyboard. Switching profile reloads
-the rows and rebuilds the speaker on the next utterance, so a voice change is never queued behind
-the old one. Set one from the terminal with the full key path:
+global value again, and every control is reachable from the keyboard. Any edit — or a profile
+switch — reloads the rows and rebuilds the speaker for the next utterance, so a voice, rate, volume
+or backend change is never queued behind the old one. Set one from the terminal with the full key
+path:
 
 ```sh
 coachhud --set profiles.arpg.tts.voice=nova
