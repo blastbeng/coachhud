@@ -145,7 +145,9 @@ LAUNCHER_RULES = [
 #:   * ``nvidia-smi``, read-only GPU enumeration, run with a fixed argument list;
 #:   * the clipboard helper (``xclip``/``wl-copy``/``clip``) on request only;
 #:   * the speech engine (``spd-say``/SAPI) and the audio player when TTS is enabled;
-#:   * a stale ``llama-server`` left by a crash, reaped by pid.
+#:   * a stale ``llama-server`` left by a crash, reaped by pid;
+#:   * a user-configured stdio MCP server, whose command is checked at runtime against
+#:     the commands parsed from ``[[mcp.servers]]``.
 #: A spawn call in any other module under ``coachhud/`` is a defect, not a style.
 SPAWN_ALLOWED_PATHS = {"coachhud/security/spawn.py"}
 

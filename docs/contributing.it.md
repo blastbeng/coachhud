@@ -58,9 +58,11 @@ test equivalente esistente invece di aggiungerne uno quasi duplicato.
 - Un processo figlio si avvia solo tramite `coachhud/security/spawn.py`. Nessun altro modulo sotto
   `coachhud/` importa `subprocess`, l'allowlist in quel file è la lista completa degli helper che
   l'app può eseguire — il `llama-server` gestito, `nvidia-smi`, l'helper degli appunti, il motore
-  vocale, il lettore audio e il reaper di un server rimasto orfano — e un nuovo chiamante aggiunge
-  lì una funzione o non avvia nulla. `tests/test_spawn.py` fallisce se un modulo aggira il
-  chokepoint e `scripts/check-hygiene.py` fallisce su una chiamata di spawn altrove.
+  vocale, il lettore audio, il reaper di un server rimasto orfano e un server MCP stdio configurato
+  dall'utente, il cui comando è verificato a runtime contro la tabella `[[mcp.servers]]` — e un
+  nuovo chiamante aggiunge lì una funzione o non avvia nulla. `tests/test_spawn.py` fallisce se un
+  modulo aggira il chokepoint e `scripts/check-hygiene.py` fallisce su una chiamata di spawn
+  altrove.
 - Il contenuto pubblico passa `scripts/check-hygiene.py`: niente IP privati, hostname, percorsi
   utente, chiavi, simboli di sintesi input o manomissione di processi, nessuna richiesta di
   elevazione — e nessun peso di modello committato (`*.gguf`, `*.part`), nessun binario di

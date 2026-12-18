@@ -66,6 +66,16 @@ enabled = false
 HTTP/SSE one needs an `http(s)://` URL. `startup = "manual"` means the app never starts it on
 demand: you do it from the MCP tab or with `coachhud --mcp test <id>`.
 
+A stdio server is started through CoachHUD's single process chokepoint, and only a command that
+appears in the validated `[[mcp.servers]]` table can be launched; no other code path starts a
+child process.
+
+`headers` is also how HTTP/SSE authentication works: write the header your server expects
+(`Authorization = "Bearer ${MCP_TOKEN}"`, or an API-key header) and `${NAME}` is expanded from
+the environment when the session starts, so the secret itself never lands in the config file.
+There is no separate `auth` key; a missing environment variable leaves the `${NAME}` placeholder
+literal, so the server's own error names what is missing.
+
 ## The tool matrix
 
 Every discovered tool is listed with its description, whether it looks read-only or mutating,

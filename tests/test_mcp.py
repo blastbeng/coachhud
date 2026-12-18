@@ -42,10 +42,16 @@ from coachhud.mcpclient import (
 from coachhud.mcpclient.session import DiscoveredTool, ToolOutput
 from coachhud.pipeline import Pipeline, RequestLog
 from coachhud.providers import Completion, ToolCall, Usage
-from coachhud.security import policy
+from coachhud.security import policy, spawn
 
 FIXTURE = Path(__file__).parent / "fixtures" / "fake_mcp_server.py"
 SECRET = "sk-" + "z" * 24
+
+
+@pytest.fixture(autouse=True)
+def _configured_mcp_command() -> None:
+    """The fixture server is the user-configured stdio command for this module's tests."""
+    spawn.allow_mcp_commands([sys.executable])
 
 
 def server_table(**overrides: object) -> dict:

@@ -33,6 +33,7 @@ from coachhud.mcpclient.session import (
 )
 from coachhud.mcpclient.spec import MCPConfigError, ServerSpec, load_servers
 from coachhud.providers import ToolSpec
+from coachhud.security import spawn
 from coachhud.security.policy import denied_reason
 
 Approver = Callable[["ToolBinding", Mapping[str, Any]], bool]
@@ -152,6 +153,9 @@ class MCPManager:
 
     def _default_session(self, spec: ServerSpec) -> ServerSession:
         """Build a session whose server diagnostics land in the logs folder."""
+        spawn.allow_mcp_commands(
+            other.command for other in self.specs if other.transport == "stdio"
+        )
         return ServerSession(
             spec,
             client_name="coachhud",

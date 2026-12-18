@@ -16,14 +16,16 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import contextlib
+import os
 import threading
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TextIO
 
 from coachhud.mcpclient.spec import ServerSpec
+from coachhud.security import spawn
 from coachhud.security.policy import denied_reason
 
 
@@ -83,6 +85,160 @@ REQUEST_TIMEOUT_CODE = -32001
 # may need seconds to import and boot before it answers ``initialize``. One-off calls
 # still pass the configured timeout explicitly, so this only relaxes discovery.
 HANDSHAKE_FLOOR_S = 15.0
+
+#: What a stdio server inherits from the app's environment; everything else it needs
+#: comes from its own ``env`` table in the configuration. Matches the safe subset the
+#: official SDK passes to a stdio server.
+_INHERITED_ENV = ("HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER")
+
+_EOF = object()
+
+
+def _default_environment() -> dict[str, str]:
+    """Return the safe environment subset a stdio MCP server inherits."""
+    env: dict[str, str] = {}
+    for key in _INHERITED_ENV:
+        value = os.environ.get(key)
+        if value is None or value.startswith("()"):
+            continue
+        env[key] = value
+    return env
+
+
+class _StdioReadStream:
+    """A minimal ReadStream over the child's stdout pipe, one JSON-RPC line at a time.
+
+    The pipe is blocking, so a daemon thread reads it and hands each parsed message to
+    the asyncio loop through a queue; the protocol client sees the same stream contract
+    the SDK's own transport provides, while the child was started by the spawn chokepoint.
+    """
+
+    def __init__(self, process: spawn.Process, loop: asyncio.AbstractEventLoop) -> None:
+        self._process = process
+        self._loop = loop
+        self._queue: asyncio.Queue[Any] = asyncio.Queue()
+        self._closed = False
+        self._thread = threading.Thread(
+            target=self._read_lines, name="coachhud-mcp-stdout", daemon=True
+        )
+        self._thread.start()
+
+    def _read_lines(self) -> None:
+        from mcp import types
+        from mcp.shared.message import SessionMessage
+
+        stdout = self._process.stdout
+        try:
+            if stdout is not None:
+                for raw in iter(stdout.readline, b""):
+                    line = raw.decode("utf-8", "replace").strip()
+                    if not line:
+                        continue
+                    try:
+                        message = types.jsonrpc_message_adapter.validate_json(line, by_name=False)
+                        item: Any = SessionMessage(message)
+                    except Exception as exc:  # parse errors are values the session surfaces
+                        item = exc
+                    self._deliver(item)
+        except (OSError, ValueError):
+            pass
+        finally:
+            self._deliver(_EOF)
+
+    def _deliver(self, item: Any) -> None:
+        with contextlib.suppress(RuntimeError):
+            self._loop.call_soon_threadsafe(self._queue.put_nowait, item)
+
+    def close(self) -> None:
+        self._closed = True
+        self._deliver(_EOF)
+
+    async def receive(self) -> Any:
+        item = await self._queue.get()
+        if item is _EOF:
+            self._closed = True
+            raise StopAsyncIteration
+        return item
+
+    def __aiter__(self) -> _StdioReadStream:
+        return self
+
+    async def __anext__(self) -> Any:
+        return await self.receive()
+
+    async def aclose(self) -> None:
+        self.close()
+
+    async def __aenter__(self) -> _StdioReadStream:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        self.close()
+
+
+class _StdioWriteStream:
+    """A minimal WriteStream that writes one JSON-RPC line to the child's stdin pipe."""
+
+    def __init__(self, process: spawn.Process) -> None:
+        self._process = process
+        self._closed = False
+        self._lock = threading.Lock()
+
+    async def send(self, item: Any, /) -> None:
+        from anyio import BrokenResourceError, ClosedResourceError
+
+        if self._closed:
+            raise ClosedResourceError()
+        text = item.message.model_dump_json(by_alias=True, exclude_unset=True)
+        data = (text + "\n").encode("utf-8")
+        try:
+            await asyncio.to_thread(self._write, data)
+        except (OSError, ValueError) as exc:
+            self._closed = True
+            raise BrokenResourceError() from exc
+
+    def _write(self, data: bytes) -> None:
+        with self._lock:
+            stdin = self._process.stdin
+            if stdin is None:
+                raise BrokenPipeError("the MCP server has no stdin")
+            stdin.write(data)
+            stdin.flush()
+
+    async def aclose(self) -> None:
+        self._closed = True
+        with contextlib.suppress(OSError, ValueError):
+            if self._process.stdin is not None:
+                self._process.stdin.close()
+
+    async def __aenter__(self) -> _StdioWriteStream:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        await self.aclose()
+
+
+@contextlib.asynccontextmanager
+async def _stdio_transport(
+    spec: ServerSpec, *, stderr: TextIO | None
+) -> AsyncIterator[tuple[Any, Any]]:
+    """Start the configured stdio server through the chokepoint and yield its streams."""
+    env = _default_environment() | (spec.resolved_env() or {})
+    process = spawn.start_mcp_server(
+        [spec.command, *spec.args],
+        env=env,
+        cwd=spec.resolved_cwd(),
+        stderr=stderr,
+    )
+    read = _StdioReadStream(process, asyncio.get_running_loop())
+    write = _StdioWriteStream(process)
+    try:
+        yield read, write
+    finally:
+        await write.aclose()
+        await read.aclose()
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(spawn.stop_process, process)
 
 
 def _is_timeout(exc: BaseException) -> bool:
@@ -312,18 +468,8 @@ class ServerSession:
     async def _open(self, stack: AsyncExitStack) -> tuple[Any, Any]:
         """Enter the configured transport and return its read/write streams."""
         if self.spec.transport == "stdio":
-            from mcp import StdioServerParameters
-            from mcp.client.stdio import stdio_client
-
-            parameters = StdioServerParameters(
-                command=self.spec.command,
-                args=list(self.spec.args),
-                env=self.spec.resolved_env() or None,
-                cwd=self.spec.resolved_cwd(),
-            )
-            return await stack.enter_async_context(
-                stdio_client(parameters, errlog=self._errlog(stack))
-            )
+            errlog = self._errlog(stack)
+            return await stack.enter_async_context(_stdio_transport(self.spec, stderr=errlog))
 
         headers = self.spec.resolved_headers()
         if self.spec.transport == "sse":
@@ -343,17 +489,15 @@ class ServerSession:
         )
         return streams[0], streams[1]
 
-    def _errlog(self, stack: AsyncExitStack) -> TextIO:
+    def _errlog(self, stack: AsyncExitStack) -> TextIO | None:
         """Return the stream the server's stderr goes to, and close it with the session."""
-        import sys
-
         if self.stderr_path is None:
-            return sys.stderr
+            return None
         try:
             self.stderr_path.parent.mkdir(parents=True, exist_ok=True)
             handle = self.stderr_path.open("a", encoding="utf-8", errors="replace")
         except OSError:
-            return sys.stderr
+            return None
         stack.callback(handle.close)
         return handle
 

@@ -10,6 +10,7 @@ here needs a display, a network or a GPU.
 from __future__ import annotations
 
 import ast
+import os
 import sys
 from pathlib import Path
 
@@ -19,6 +20,14 @@ from coachhud.security import spawn
 
 PACKAGE = Path(__file__).resolve().parents[1] / "coachhud"
 CHOKEPOINT = PACKAGE / "security" / "spawn.py"
+
+
+@pytest.fixture(autouse=True)
+def _allow_the_test_interpreter(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tests use the running interpreter as a harmless child; the app allowlist stays narrow."""
+    monkeypatch.setitem(
+        spawn.HELPER_PROGRAMS, "test", frozenset({os.path.basename(sys.executable).lower()})
+    )
 
 
 def _modules_importing_subprocess() -> list[str]:
@@ -45,6 +54,39 @@ def test_the_allowlist_is_the_documented_one() -> None:
     assert "clipboard helper" in spawn.ALLOWED_CHILDREN
     assert "speech engine" in spawn.ALLOWED_CHILDREN
     assert "audio player" in spawn.ALLOWED_CHILDREN
+    assert "mcp server" in spawn.ALLOWED_CHILDREN
+
+
+def test_run_refuses_a_program_outside_the_allowlist() -> None:
+    with pytest.raises(spawn.SpawnDenied):
+        spawn.run(["definitely-not-an-allowed-helper", "--version"], timeout=5)
+
+
+def test_start_server_refuses_a_program_that_is_not_llama_server() -> None:
+    with pytest.raises(spawn.SpawnDenied):
+        spawn.start_server([sys.executable, "-c", "print('no')"])
+
+
+def test_start_speaker_and_player_enforce_their_own_allowlist() -> None:
+    with pytest.raises(spawn.SpawnDenied):
+        spawn.start_speaker([sys.executable, "-c", "print('no')"], None)
+    with pytest.raises(spawn.SpawnDenied):
+        spawn.start_player([sys.executable, "-c", "print('no')"])
+
+
+def test_an_mcp_command_must_come_from_the_users_configuration() -> None:
+    spawn.allow_mcp_commands([])
+    with pytest.raises(spawn.SpawnDenied):
+        spawn.start_mcp_server([sys.executable, "-c", "print('no')"])
+
+    spawn.allow_mcp_commands([sys.executable])
+    process = spawn.start_mcp_server([sys.executable, "-c", "print('ready')"])
+    try:
+        assert process.stdout is not None
+        assert process.stdout.readline().decode("utf-8").strip() == "ready"
+    finally:
+        spawn.stop_process(process)
+    assert process.poll() is not None
 
 
 def test_run_returns_the_output_of_the_helper() -> None:

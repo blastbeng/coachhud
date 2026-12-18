@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP stdio servers are now launched by the `coachhud/security/spawn.py` chokepoint instead of the
+  MCP SDK's own subprocess helper, and every spawn helper validates its program against a runtime
+  allowlist: fixed helpers match their executable basename, and a stdio MCP command must be one of
+  the commands parsed from the user's validated `[[mcp.servers]]` table. The MCP client keeps using
+  the SDK for the protocol over the pipes.
+- MCP HTTP/SSE authentication is documented explicitly: `headers` with `${NAME}` expansion from the
+  environment is the supported auth mechanism, with no separate `auth` key.
+
 ## [1.44.3] - 2026-12-18
 
 ### Fixed

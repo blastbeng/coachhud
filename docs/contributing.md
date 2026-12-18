@@ -57,9 +57,10 @@ equivalent test instead of adding a near-duplicate.
 - A child process is started only through `coachhud/security/spawn.py`. No other module under
   `coachhud/` imports `subprocess`, the allowlist in that file is the complete list of helpers the
   app may run — the managed `llama-server`, `nvidia-smi`, the clipboard helper, the speech engine,
-  the audio player and the reaper for a stale server — and a new caller adds a function there or it
-  does not spawn. `tests/test_spawn.py` fails when a module bypasses the chokepoint and
-  `scripts/check-hygiene.py` fails on a spawn call anywhere else.
+  the audio player, the reaper for a stale server and a user-configured stdio MCP server, whose
+  command is checked at runtime against the `[[mcp.servers]]` table — and a new caller adds a
+  function there or it does not spawn. `tests/test_spawn.py` fails when a module bypasses the
+  chokepoint and `scripts/check-hygiene.py` fails on a spawn call anywhere else.
 - Public content passes `scripts/check-hygiene.py`: no private IPs, hostnames, user paths, keys,
   input-synthesis or process-tampering symbols, no elevation request — and no committed model
   weight (`*.gguf`, `*.part`), no llama.cpp binary, no build or gate artefact (`artifacts/`,
