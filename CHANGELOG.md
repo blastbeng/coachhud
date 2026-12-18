@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.3] - 2026-12-18
+
 ### Fixed
 
 - The QA walkthrough reads the clipboard right after a synthesized Copy click, so the Wayland
@@ -3659,7 +3661,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.3...HEAD
+[1.44.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.3
 [1.44.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.2
 [1.44.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.1
 [1.44.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.0
