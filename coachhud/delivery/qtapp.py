@@ -27,6 +27,9 @@ FALLBACK_FAMILIES: tuple[str, ...] = (
     "Meiryo",
     "Malgun Gothic",
     "Microsoft YaHei UI",
+    "Microsoft YaHei",
+    "SimSun",
+    "MS Gothic",
     "Leelawadee UI",
     "Segoe UI Symbol",
     "Hiragino Sans",
@@ -38,7 +41,7 @@ FALLBACK_FAMILIES: tuple[str, ...] = (
 
 def install_font_fallbacks(application: Any) -> list[str]:
     """Append the CJK, Thai and symbol faces to the application font's family chain."""
-    from PySide6.QtGui import QFontInfo
+    from PySide6.QtGui import QFontDatabase, QFontInfo
 
     font = application.font()
     # The platform default may be a generic alias (``Sans Serif`` on Linux): leading the
@@ -49,6 +52,32 @@ def install_font_fallbacks(application: Any) -> list[str]:
     for family in FALLBACK_FAMILIES:
         if family not in families:
             families.append(family)
+    # Server and minimal Windows images ship their CJK faces under different names than a
+    # desktop SKU (MS Gothic, SimSun, ...). Add the installed faces that cover a shipped
+    # script no installed named face covers yet, so the chain reaches every script the
+    # platform can draw without growing a long list on machines that already ship Noto.
+    scripts = {
+        QFontDatabase.WritingSystem.Japanese,
+        QFontDatabase.WritingSystem.SimplifiedChinese,
+        QFontDatabase.WritingSystem.TraditionalChinese,
+        QFontDatabase.WritingSystem.Korean,
+        QFontDatabase.WritingSystem.Thai,
+    }
+    installed = set(QFontDatabase.families())
+    covered: set[Any] = set()
+    for family in families:
+        if family in installed:
+            covered |= scripts.intersection(QFontDatabase.writingSystems(family))
+    if covered != scripts:
+        for family in sorted(installed):
+            if family in families:
+                continue
+            supports = scripts.intersection(QFontDatabase.writingSystems(family))
+            if supports - covered:
+                families.append(family)
+                covered |= supports
+                if covered == scripts:
+                    break
     font.setFamilies(families)
     application.setFont(font)
     return families

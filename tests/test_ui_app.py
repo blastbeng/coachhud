@@ -191,6 +191,8 @@ def test_the_application_font_falls_back_to_the_cjk_and_thai_faces(app) -> None:
     even though a CJK font is installed. Naming the system faces in the application font's
     family chain makes every glyph of the shipped catalogues resolve.
     """
+    from PySide6.QtGui import QFontDatabase
+
     from coachhud.delivery.qtapp import FALLBACK_FAMILIES, ensure_app, install_font_fallbacks
 
     application, reason = ensure_app()
@@ -199,6 +201,25 @@ def test_the_application_font_falls_back_to_the_cjk_and_thai_faces(app) -> None:
     assert families, "the application font has no family at all"
     for family in FALLBACK_FAMILIES:
         assert families.count(family) == 1, family
+    # Every shipped script the platform can draw is reached by the chain, whatever name the
+    # platform gives its face (Windows Server ships MS Gothic and SimSun rather than Yu
+    # Gothic), without turning the chain into a list of every installed font.
+    shipped = {
+        QFontDatabase.WritingSystem.Japanese,
+        QFontDatabase.WritingSystem.SimplifiedChinese,
+        QFontDatabase.WritingSystem.TraditionalChinese,
+        QFontDatabase.WritingSystem.Korean,
+        QFontDatabase.WritingSystem.Thai,
+    }
+    installed = set(QFontDatabase.families())
+    available: set[object] = set()
+    covered: set[object] = set()
+    for family in installed:
+        scripts = shipped.intersection(QFontDatabase.writingSystems(family))
+        available |= scripts
+        if family in families:
+            covered |= scripts
+    assert available <= covered, available - covered
     # A second start must not grow the chain or reorder the primary family.
     assert install_font_fallbacks(application) == families
     assert families[0] not in FALLBACK_FAMILIES
