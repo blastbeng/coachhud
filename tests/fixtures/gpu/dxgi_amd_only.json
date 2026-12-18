@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Radeon RX 7800 XT",
+    "vendor_id": 4098,
+    "device_id": 29772,
+    "total_mb": 16384,
+    "luid": "00000000:0000ef01"
+  }
+]

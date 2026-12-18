@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cancelling an ask now stops an in-flight MCP tool call promptly: the tool loop checks the cancel
   token before and after every call and cancels the pending request inside the session, recording
   the call as `cancelled` and the ask outcome as cancelled.
+- GPU enumeration tests now read saved fixtures under `tests/fixtures/gpu/` (nvidia-smi text, DXGI
+  JSON and Linux sysfs trees) covering no device, one device and two devices instead of inline
+  constants.
 
 ## [1.44.3] - 2026-12-18
 

@@ -1,0 +1,2 @@
+Unable to determine the device handle for GPU0000:01:00.0: Unknown Error
+0, NVIDIA GeForce RTX 3060, 12288, 9000

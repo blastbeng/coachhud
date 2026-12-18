@@ -1,0 +1,16 @@
+[
+  {
+    "name": "NVIDIA GeForce RTX 4070",
+    "vendor_id": 4318,
+    "device_id": 10118,
+    "total_mb": 12282,
+    "luid": "00000000:0000abcd"
+  },
+  {
+    "name": "AMD Radeon(TM) Graphics",
+    "vendor_id": 4098,
+    "device_id": 5710,
+    "total_mb": 512,
+    "luid": "00000000:0000ef01"
+  }
+]

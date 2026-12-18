@@ -1,0 +1,2 @@
+DRIVER=nouveau
+PCI_ID=10DE:2504

@@ -6,6 +6,7 @@ here, so the policy is proved without a GPU: the CI runner has none.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -24,19 +25,22 @@ from coachhud.llamacpp.device import (
     split_weights,
 )
 
-NVIDIA_TWO = """0, NVIDIA GeForce RTX 4090, 24564, 23456
-1, NVIDIA GeForce RTX 3060, 12288, 11000
-"""
+#: Saved samples live in ``tests/fixtures/gpu/`` (nvidia-smi text, DXGI JSON, sysfs trees),
+#: covering no device, one device and two devices, so the policy is proved without a GPU.
+FIXTURES = Path(__file__).parent / "fixtures" / "gpu"
+SYSFS = FIXTURES / "sysfs"
 
-NVIDIA_ONE = "0, NVIDIA GeForce RTX 3060, 12288, 9000\n"
 
-NVIDIA_WARNING = """Unable to determine the device handle for GPU0000:01:00.0: Unknown Error
-0, NVIDIA GeForce RTX 3060, 12288, 9000
-"""
+def _smi(name: str) -> str:
+    return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+def _dxgi(name: str) -> tuple[dict[str, object], ...]:
+    return tuple(json.loads((FIXTURES / name).read_text(encoding="utf-8")))
 
 
 def test_nvidia_smi_output_becomes_devices() -> None:
-    devices = parse_nvidia_smi(NVIDIA_TWO)
+    devices = parse_nvidia_smi(_smi("nvidia_smi_two.txt"))
     assert [device.index for device in devices] == [0, 1]
     assert devices[0].total_mb == 24564
     assert devices[0].free_mb == 23456
@@ -45,45 +49,13 @@ def test_nvidia_smi_output_becomes_devices() -> None:
 
 
 def test_a_warning_line_is_not_a_device() -> None:
-    devices = parse_nvidia_smi(NVIDIA_WARNING)
+    devices = parse_nvidia_smi(_smi("nvidia_smi_warning.txt"))
     assert len(devices) == 1
     assert devices[0].index == 0
 
 
-#: The PCI IDs the drivers really report, so a fixture cannot claim an AMD card on an
-#: Intel driver — the mismatch that let the vendor table look like it worked.
-PCI_IDS = {"amdgpu": "1002:73BF", "i915": "8086:56A0", "nvidia": "10DE:2504"}
-
-
-def _write_card(
-    root: Path,
-    name: str,
-    *,
-    total: int | None,
-    used: int = 0,
-    driver: str = "amdgpu",
-    pci_id: str | None = None,
-):
-    device = root / name / "device"
-    device.mkdir(parents=True)
-    if total is not None:
-        (device / "mem_info_vram_total").write_text(str(total), encoding="utf-8")
-        (device / "mem_info_vram_used").write_text(str(used), encoding="utf-8")
-    uevent = f"DRIVER={driver}\n"
-    vendor_pci = PCI_IDS.get(driver) if pci_id is None else pci_id
-    if vendor_pci != "":
-        uevent += f"PCI_ID={vendor_pci}\n"
-    (device / "uevent").write_text(uevent, encoding="utf-8")
-
-
-def test_sysfs_reads_the_free_vram_and_skips_connectors(tmp_path: Path) -> None:
-    root = tmp_path / "drm"
-    _write_card(root, "card0", total=16 * 1024**3, used=4 * 1024**3)
-    _write_card(root, "card1", total=None, driver="i915")
-    (root / "card0-DP-1" / "device").mkdir(parents=True)
-    (root / "card1-HDMI-A-1" / "device").mkdir(parents=True)
-
-    devices = parse_sysfs_drm(root)
+def test_sysfs_reads_the_free_vram_and_skips_connectors() -> None:
+    devices = parse_sysfs_drm(SYSFS / "two_devices")
     assert [device.index for device in devices] == [0, 1]
     assert devices[0].total_mb == 16 * 1024
     assert devices[0].free_mb == 12 * 1024
@@ -97,6 +69,10 @@ def test_a_missing_directory_is_an_empty_report() -> None:
     assert parse_sysfs_drm(Path("/definitely/not/here")) == ()
 
 
+def test_sysfs_with_no_card_is_an_empty_report() -> None:
+    assert parse_sysfs_drm(SYSFS / "no_device") == ()
+
+
 def test_no_device_still_works_on_the_cpu() -> None:
     choice = choose_device(DevicesReport(notes=("no GPU detected",)))
     assert choice.cpu_only is True
@@ -104,8 +80,14 @@ def test_no_device_still_works_on_the_cpu() -> None:
     assert "CPU" in choice.describe()
 
 
+def test_one_sysfs_card_is_listed_on_its_own() -> None:
+    devices = parse_sysfs_drm(SYSFS / "one_device")
+    assert [device.index for device in devices] == [0]
+    assert (devices[0].total_mb, devices[0].free_mb) == (16 * 1024, 12 * 1024)
+
+
 def test_auto_prefers_the_free_gpu_with_the_most_vram() -> None:
-    devices = parse_nvidia_smi(NVIDIA_TWO)
+    devices = parse_nvidia_smi(_smi("nvidia_smi_two.txt"))
     choice = choose_device(devices, "auto")
     # card 1 is not the primary display; it is chosen even though card 0 has more VRAM.
     assert choice.indices == (1,)
@@ -114,37 +96,37 @@ def test_auto_prefers_the_free_gpu_with_the_most_vram() -> None:
 
 
 def test_a_single_gpu_is_allowed_and_says_what_it_costs() -> None:
-    choice = choose_device(parse_nvidia_smi(NVIDIA_ONE), "auto")
+    choice = choose_device(parse_nvidia_smi(_smi("nvidia_smi_one.txt")), "auto")
     assert choice.indices == (0,)
     assert choice.coexistence is True
     assert "coexistence" in choice.reason
 
 
 def test_manual_picks_the_index_it_was_given() -> None:
-    choice = choose_device(parse_nvidia_smi(NVIDIA_TWO), "manual", index=0)
+    choice = choose_device(parse_nvidia_smi(_smi("nvidia_smi_two.txt")), "manual", index=0)
     assert choice.indices == (0,)
     assert "manually" in choice.reason
 
 
 def test_manual_with_a_missing_index_names_what_exists() -> None:
     with pytest.raises(DeviceError) as error:
-        choose_device(parse_nvidia_smi(NVIDIA_TWO), "manual", index=7)
+        choose_device(parse_nvidia_smi(_smi("nvidia_smi_two.txt")), "manual", index=7)
     assert "does not exist" in str(error.value)
     assert "0, 1" in str(error.value)
 
 
 def test_split_needs_two_devices_and_weights() -> None:
-    devices = parse_nvidia_smi(NVIDIA_TWO)
+    devices = parse_nvidia_smi(_smi("nvidia_smi_two.txt"))
     choice = choose_device(devices, "split", tensor_split=[0.7, 0.3])
     assert choice.indices == (0, 1)
     assert choice.tensor_split == (0.7, 0.3)
     with pytest.raises(DeviceError):
-        choose_device(parse_nvidia_smi(NVIDIA_ONE), "split", tensor_split=[1.0])
+        choose_device(parse_nvidia_smi(_smi("nvidia_smi_one.txt")), "split", tensor_split=[1.0])
 
 
 def test_an_unknown_policy_is_refused() -> None:
     with pytest.raises(DeviceError):
-        choose_device(parse_nvidia_smi(NVIDIA_TWO), "whatever")
+        choose_device(parse_nvidia_smi(_smi("nvidia_smi_two.txt")), "whatever")
 
 
 def test_the_headroom_is_subtracted_from_free_vram() -> None:
@@ -157,18 +139,18 @@ def test_the_headroom_is_subtracted_from_free_vram() -> None:
 
 
 def test_the_split_weights_follow_the_free_vram() -> None:
-    weights = split_weights(parse_nvidia_smi(NVIDIA_TWO))
+    weights = split_weights(parse_nvidia_smi(_smi("nvidia_smi_two.txt")))
     assert sum(weights) == pytest.approx(1.0, abs=0.01)
     assert weights[0] > weights[1]
 
 
 def test_enumeration_takes_an_injected_source() -> None:
-    report = DevicesReport(devices=parse_nvidia_smi(NVIDIA_TWO))
+    report = DevicesReport(devices=parse_nvidia_smi(_smi("nvidia_smi_two.txt")))
     assert enumerate_devices(lambda: report) is report
 
 
 def test_a_choice_with_one_device_has_no_split_flag() -> None:
-    choice: Choice = choose_device(parse_nvidia_smi(NVIDIA_ONE))
+    choice: Choice = choose_device(parse_nvidia_smi(_smi("nvidia_smi_one.txt")))
     assert choice.indices == (0,)
     assert choice.tensor_split == ()
 
@@ -202,22 +184,15 @@ def test_a_build_the_platform_does_not_publish_falls_through() -> None:
     assert recommended_backend(nvidia, system="darwin") == "metal"
 
 
-def test_the_vendor_comes_from_the_pci_id_before_the_driver(tmp_path: Path) -> None:
+def test_the_vendor_comes_from_the_pci_id_before_the_driver() -> None:
     """A card is what its PCI ID says: the driver is the software loaded on top of it."""
-    root = tmp_path / "drm"
-    _write_card(root, "card0", total=12 * 1024**3, driver="nouveau", pci_id="10DE:2504")
-    _write_card(root, "card1", total=None, driver="amdgpu", pci_id="8086:56A0")
-
-    devices = parse_sysfs_drm(root)
+    devices = parse_sysfs_drm(SYSFS / "mixed_vendors")
     assert [device.backend for device in devices] == ["nvidia", "intel"]
 
 
-def test_a_platform_gpu_with_no_pci_id_falls_back_to_its_driver(tmp_path: Path) -> None:
+def test_a_platform_gpu_with_no_pci_id_falls_back_to_its_driver() -> None:
     """``v3d``/``vc4`` are platform devices: no ``PCI_ID``, but the driver still names them."""
-    root = tmp_path / "drm"
-    _write_card(root, "card0", total=None, driver="v3d", pci_id="")
-
-    devices = parse_sysfs_drm(root)
+    devices = parse_sysfs_drm(SYSFS / "platform_device")
     assert devices[0].backend == ""
 
 
@@ -277,28 +252,12 @@ def test_the_preset_never_shortens_a_name_the_entry_asked_for_itself() -> None:
 
 
 # ------------------------------------------- Windows: DXGI next to nvidia-smi
-DXGI_NVIDIA_AND_AMD = (
-    {
-        "name": "NVIDIA GeForce RTX 4070",
-        "vendor_id": 0x10DE,
-        "device_id": 0x2786,
-        "total_mb": 12282,
-        "luid": "00000000:0000abcd",
-    },
-    {
-        "name": "AMD Radeon(TM) Graphics",
-        "vendor_id": 0x1002,
-        "device_id": 0x164E,
-        "total_mb": 512,
-        "luid": "00000000:0000ef01",
-    },
-)
 
 
 def test_a_dxgi_row_becomes_an_adapter_whose_vendor_is_its_pci_id() -> None:
     from coachhud.llamacpp.device import parse_dxgi
 
-    adapters = parse_dxgi(DXGI_NVIDIA_AND_AMD)
+    adapters = parse_dxgi(_dxgi("dxgi_nvidia_and_amd.json"))
     assert [adapter.vendor for adapter in adapters] == ["nvidia", "amd"]
     assert adapters[0].name == "NVIDIA GeForce RTX 4070"
     assert (adapters[0].total_mb, adapters[0].luid) == (12282, "00000000:0000abcd")
@@ -321,7 +280,7 @@ def test_the_nvidia_card_takes_its_free_vram_from_nvidia_smi() -> None:
     from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi
 
     report = merge_windows_devices(
-        parse_dxgi(DXGI_NVIDIA_AND_AMD), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
+        parse_dxgi(_dxgi("dxgi_nvidia_and_amd.json")), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
     )
     nvidia = report.devices[0]
     assert (nvidia.free_mb, nvidia.free_known, nvidia.usable_mb) == (11900, True, 11900)
@@ -331,7 +290,7 @@ def test_a_card_whose_free_vram_nobody_knows_is_shown_with_its_capacity_and_says
     from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi
 
     report = merge_windows_devices(
-        parse_dxgi(DXGI_NVIDIA_AND_AMD), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
+        parse_dxgi(_dxgi("dxgi_nvidia_and_amd.json")), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
     )
     amd = report.devices[1]
     assert amd.free_known is False
@@ -374,7 +333,7 @@ def test_a_mixed_windows_machine_recommends_cuda_and_lists_both_cards() -> None:
     from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi, recommended_backend
 
     report = merge_windows_devices(
-        parse_dxgi(DXGI_NVIDIA_AND_AMD), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
+        parse_dxgi(_dxgi("dxgi_nvidia_and_amd.json")), "0, NVIDIA GeForce RTX 4070, 12282, 11900\n"
     )
     assert len(report.devices) == 2
     assert recommended_backend(report, system="win32") == "cuda"
@@ -383,7 +342,7 @@ def test_a_mixed_windows_machine_recommends_cuda_and_lists_both_cards() -> None:
 def test_an_amd_only_windows_machine_recommends_vulkan() -> None:
     from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi, recommended_backend
 
-    adapters = parse_dxgi([{"name": "Radeon RX 7800 XT", "vendor_id": 0x1002, "total_mb": 16384}])
+    adapters = parse_dxgi(_dxgi("dxgi_amd_only.json"))
     assert recommended_backend(merge_windows_devices(adapters), system="win32") == "vulkan"
 
 
@@ -396,7 +355,7 @@ def test_windows_without_dxgi_still_reads_nvidia_smi_and_says_which_answered(
     monkeypatch.setattr(
         device_module,
         "_nvidia_smi_devices",
-        lambda: DevicesReport(devices=parse_nvidia_smi(NVIDIA_ONE)),
+        lambda: DevicesReport(devices=parse_nvidia_smi(_smi("nvidia_smi_one.txt"))),
     )
     report = device_module.enumerate_devices(platform="win32")
     assert [device.name for device in report.devices] == ["NVIDIA GeForce RTX 3060"]
@@ -420,9 +379,9 @@ def test_a_windows_machine_with_no_source_at_all_still_works_on_the_cpu(
 
 
 def test_dxgi_saying_nothing_is_a_note_not_a_crash() -> None:
-    from coachhud.llamacpp.device import merge_windows_devices
+    from coachhud.llamacpp.device import merge_windows_devices, parse_dxgi
 
-    report = merge_windows_devices(())
+    report = merge_windows_devices(parse_dxgi(_dxgi("dxgi_none.json")))
     assert report.devices == ()
     assert "DXGI reported no display adapter" in report.describe()
 
