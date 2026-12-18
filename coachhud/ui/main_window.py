@@ -235,9 +235,6 @@ class MainWindow(QWidget):
         # The coaching policy reads one frame per tick. Production points this at the real
         # pipeline; a test injects a scripted frame so the loop is driven without a display.
         self._coach_probe = coach_probe
-        # A player who pressed Stop must not be talked over again: the auto-arm on
-        # attach only fires while this is False.
-        self._coach_stopped = False
         # The bundled server has exactly one owner: the page that starts it, the ask that
         # uses it and the idle timer that stops it must all see the same manager.
         self._local: Any = None
@@ -2442,10 +2439,11 @@ class MainWindow(QWidget):
                 self._log.info("coach resumed by the player")
         else:
             result = trigger.continuous.start(self.question.text().strip())
-            self._coach_stopped = not result.accepted
             if result.accepted:
                 self._remember_pause(False)
             else:
+                # A refused start (no window attached yet, safe mode) is a state, not a
+                # stop the player made: attaching a window must still arm the coach.
                 self._log.info("coach refused: %s", result.reason)
         self.refresh_triggers()
         return self.trigger_continuous_state.text()
@@ -2463,7 +2461,7 @@ class MainWindow(QWidget):
         guards take over.
         """
         trigger = self.trigger
-        if trigger is None or not attached or self._coach_stopped:
+        if trigger is None or not attached:
             return
         if self.config.active_profile in self._paused_profiles():
             return

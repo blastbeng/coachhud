@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Clicking the first-screen coach switch before attaching a window no longer remembers the refusal
+  as a stop: attaching a window from the picker still arms continuous coaching on its own.
+
 ## [1.44.1] - 2026-12-18
 
 ### Fixed

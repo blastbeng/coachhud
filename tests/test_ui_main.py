@@ -910,7 +910,14 @@ def attached_config(tmp_path, **values) -> Config:
 
 
 def trigger_window(
-    tmp_path, config=None, *, asker=None, backend=None, clock=None, stop_backend=None
+    tmp_path,
+    config=None,
+    *,
+    asker=None,
+    backend=None,
+    clock=None,
+    stop_backend=None,
+    window_state=None,
 ) -> MainWindow:
     """Build the window with recording backends and a hand-advanced clock."""
     asked: list[str] = []
@@ -925,7 +932,7 @@ def trigger_window(
     window = MainWindow(
         config if config is not None else attached_config(tmp_path),
         asker=asker or recording,
-        window_state=lambda: GAME,
+        window_state=window_state if window_state is not None else (lambda: GAME),
         path=tmp_path / "config.toml",
         hotkey_backend=backend if backend is not None else RecordingHotkey(),
         stop_hotkey_backend=stop_backend if stop_backend is not None else RecordingHotkey(),
@@ -1158,6 +1165,33 @@ def test_an_online_profile_coaches_and_shows_the_risk_warning(app, tmp_path) -> 
     QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
     assert window.trigger.continuous.state == PAUSED
     assert window.coach_button.text() == "Start the coach"
+
+
+def test_a_refused_start_before_attaching_does_not_cancel_the_auto_arm(app, tmp_path) -> None:
+    """A refused Start is not a stop: attaching the window still arms the coach."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    config = load(tmp_path / "config.toml")
+    window = trigger_window(tmp_path, config, window_state=lambda: None)
+    assert window.trigger.continuous.state == "off"
+    assert window.coach_state.text() == window.translator.text("home.coach_waiting")
+
+    # The player clicks the first-screen switch before picking a window: the request is
+    # refused with the reason, and it must not be remembered as a deliberate stop.
+    QTest.mouseClick(window.coach_button, Qt.MouseButton.LeftButton)
+    assert window.trigger.continuous.state == "off"
+    assert window.coach_state.text() == window.translator.text("home.coach_waiting")
+
+    # Attaching the window from the picker is the consent: the coach arms on its own.
+    config.set("capture.target_process", GAME.process)
+    config.set("capture.target_class", GAME.window_class)
+    config.set("capture.target_hwnd", 4242)
+    config.set("capture.target_handle", GAME.handle)
+    window.refresh_state()
+    assert window.trigger.continuous.state == RUNNING
+    assert window.coach_button.text() == window.translator.text("coach.stop")
+    window.trigger.close()
 
 
 def test_a_configuration_with_the_coach_off_does_not_start_it(app, tmp_path) -> None:
