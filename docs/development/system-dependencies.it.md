@@ -19,9 +19,10 @@ modo supportato per installarle.
   ed **esce sempre con 0**: un gate non deve mai fallire per un pacchetto di cui l'app può
   fare a meno.
 - Su Windows non si installa nulla di tutto questo: lì l'ambiente virtuale basta. Il runner
-  CI Windows installa i font supplementari delle Features on Demand (giapponese, cinese
-  semplificato, coreano, thai) così il gate visivo per locale verifica i glifi di ogni
-  catalogo spedito anche lì; un desktop Windows ha le stesse famiglie.
+  CI Windows scarica i font Noto CJK giapponese e cinese semplificato (coreano e thai sono
+  già nell'immagine) dalla revisione fissata nella cartella dei font di sistema, così il
+  gate visivo per locale verifica i glifi di ogni catalogo spedito anche lì; un desktop
+  Windows ha le stesse famiglie e nessun file di font viene mai committato.
 
 ```console
 $ scripts/system-deps.sh --check

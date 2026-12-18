@@ -79,11 +79,16 @@ def test_ci_covers_the_x11_backend_and_the_system_package_manifest() -> None:
 
 def test_windows_runner_installs_the_script_fonts_the_tofu_gate_checks() -> None:
     text = _text(CI)
-    # A GitHub Windows Server image carries no Japanese, Chinese or Thai supplementary
-    # fonts by default, and the visual gate must verify every shipped locale there too.
-    assert r"^Language\.Fonts\.(Japanese|Chinese\.Simplified|Korean|Thai)~" in text
-    assert "Add-WindowsCapability -Online" in text
-    assert text.index("Add-WindowsCapability -Online") < text.index("pytest (headless)")
+    # A GitHub Windows Server image carries no Japanese or Simplified Chinese faces by
+    # default, and the visual gate must verify every shipped locale there too. Windows
+    # Features on Demand hung on Windows Update, so the runner fetches the pinned Noto
+    # CJK OTF faces into the system font folder the offscreen font database reads.
+    assert "raw.githubusercontent.com/notofonts/noto-cjk/$commit" in text
+    assert "f8d157532fbfaeda587e826d4cd5b21a49186f7c" in text
+    assert "NotoSansCJKjp-Regular.otf" in text
+    assert "NotoSansCJKsc-Regular.otf" in text
+    assert "Join-Path $env:WINDIR 'Fonts'" in text
+    assert text.index("NotoSansCJKsc-Regular.otf") < text.index("pytest (headless)")
 
 
 def test_ci_runs_the_suite_on_every_supported_interpreter() -> None:

@@ -14,7 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Microsoft YaHei`/`SimSun`, Korean `Malgun Gothic`), so the prolonged sound mark (U+30FC)
   resolves to a real glyph on Windows and Japanese, Chinese and Korean text each land in a face
   that carries their glyphs instead of the missing-glyph box; the offscreen visual gate verifies
-  every catalog character against that fallback chain.
+  every catalog character against that fallback chain, and the Windows CI runner fetches the
+  pinned Noto CJK Japanese and Simplified Chinese faces into its system font folder so that
+  gate can prove those locales there too (Windows Features on Demand hung on Windows Update).
 
 ### Added
 

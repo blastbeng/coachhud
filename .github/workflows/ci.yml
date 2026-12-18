@@ -87,24 +87,30 @@ jobs:
       - name: Install the Linux system packages from the manifest
         if: runner.os == 'Linux'
         run: sh scripts/system-deps.sh --install
-      - name: Install the CJK and Thai supplemental fonts the locale visual gate checks
+      - name: Install the CJK fonts the locale visual gate checks
         if: runner.os == 'Windows'
         shell: pwsh
         timeout-minutes: 10
         run: |
           $ErrorActionPreference = 'Stop'
-          $wanted = '^Language\.Fonts\.(Japanese|Chinese\.Simplified|Korean|Thai)~'
-          $missing = Get-WindowsCapability -Online |
-            Where-Object { $_.Name -match $wanted -and $_.State -ne 'Installed' }
-          foreach ($capability in $missing) {
-            Write-Host "Installing $($capability.Name)"
-            Add-WindowsCapability -Online -Name $capability.Name | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          $commit = 'f8d157532fbfaeda587e826d4cd5b21a49186f7c'
+          $fonts = Join-Path $env:WINDIR 'Fonts'
+          $downloads = @{
+            'NotoSansCJKjp-Regular.otf' = "https://raw.githubusercontent.com/notofonts/noto-cjk/$commit/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf"
+            'NotoSansCJKsc-Regular.otf' = "https://raw.githubusercontent.com/notofonts/noto-cjk/$commit/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf"
           }
-          $absent = Get-WindowsCapability -Online |
-            Where-Object { $_.Name -match $wanted -and $_.State -ne 'Installed' }
-          if ($absent) {
-            throw "Font capabilities still missing: $($absent.Name -join ', ')"
+          foreach ($name in $downloads.Keys) {
+            $target = Join-Path $fonts $name
+            if ((Test-Path $target) -and ((Get-Item $target).Length -gt 1MB)) {
+              continue
+            }
+            Invoke-WebRequest -Uri $downloads[$name] -OutFile $target
+            if ((Get-Item $target).Length -le 1MB) {
+              throw "Font download too small: $target"
+            }
           }
+          Get-ChildItem $fonts -Filter 'NotoSansCJK*.otf' | Select-Object Name, Length
       - name: pytest (headless)
         shell: bash
         run: |
