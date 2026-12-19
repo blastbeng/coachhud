@@ -395,6 +395,10 @@ class LocalModelPage(QWidget):
         self.entry_model.setProperty("role", "muted")
         self.entry_model.setWordWrap(True)
         self.entry_form = QFormLayout()
+        # A translated caption plus a long priority label cannot share one line at the
+        # settings dialog's minimum width: wrap the field under its caption there instead
+        # of giving the page a horizontal floor it would scroll sideways over.
+        self.entry_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.entry_quant = QLineEdit(card)
         self.entry_mmproj = QLineEdit(card)
         self.entry_context = QSpinBox(card)
