@@ -183,7 +183,6 @@
   "field.app.reduced_motion.label": "Movimiento reducido",
   "field.app.safe_mode.label": "Modo seguro",
   "field.capture.backend.label": "Backend",
-  "field.capture.client_area_only.label": "Solo área cliente",
   "field.capture.jpeg_quality.label": "Calidad JPEG",
   "field.capture.max_width.label": "Ancho máximo",
   "field.capture.portal_timeout.label": "Espera del portal",

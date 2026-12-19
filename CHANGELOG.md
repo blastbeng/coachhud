@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The dead client-area-only capture toggle is gone: capture always reads the client area of the
+  attached window, as the capture, window-targeting and limitations pages already promise, so the
+  setting that was stored, shown in the window and read by nothing can no longer mislead. A
+  configuration written by an older release is migrated and still loads (schema version 8).
+
 ## [1.45.2] - 2026-12-19
 
 ### Added

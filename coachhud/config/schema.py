@@ -14,7 +14,7 @@ from typing import Any
 from coachhud.i18n import PSEUDO_LOCALE as _PSEUDO_LOCALE
 from coachhud.i18n import available_languages
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 TOP_LEVEL_KEYS = ("schema_version", "active_profile")
 
@@ -288,7 +288,6 @@ SECTIONS: tuple[Section, ...] = (
                 "[fast-capture] extra is importable, so the preview and a fast tick get live "
                 "frames; without it the portal hands one screenshot per request.",
             ),
-            Field("client_area_only", "bool", True, "Never capture window borders and title bar."),
             Field(
                 "max_width",
                 "int",

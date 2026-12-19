@@ -469,14 +469,33 @@ def test_version_7_moves_the_coaching_keys_and_nests_what_was_learned() -> None:
     assert Config(migrated).get("coach.learning.game_fact_cap") == 40
 
 
-def test_a_version_7_file_is_never_rewritten_again() -> None:
+def test_a_current_version_file_is_never_rewritten_again() -> None:
     """Migration is a rewrite of old shapes, not a normalisation of the current one."""
     data = {
-        "schema_version": 7,
+        "schema_version": SCHEMA_VERSION,
         "coach": {"enabled": False, "session_persist": True, "learning": {"enabled": True}},
     }
     before = copy.deepcopy(data)
     assert migrate(data) == before
+
+
+def test_a_configuration_with_the_removed_client_area_setting_still_loads(tmp_path) -> None:
+    """The client-area-only toggle was stored and read by nothing, and v8 drops it.
+
+    Client area capture is the documented behaviour of every backend, so the setting
+    could never be honoured; a file written by 1.45 still carries the key and the
+    loader refuses unknown settings, which is what the migration keeps usable.
+    """
+    assert "capture.client_area_only" not in all_paths()
+    path = tmp_path / "config.toml"
+    path.write_text(
+        "schema_version = 7\n\n[capture]\nclient_area_only = false\nmax_width = 1280\n",
+        encoding="utf-8",
+    )
+    loaded = load(path)
+    loaded.require_valid()
+    assert loaded.get("capture.max_width") == 1280
+    assert "client_area_only" not in loaded.data["capture"]
 
 
 def test_an_upgraded_version_6_file_on_disk_keeps_the_sitting_switch(tmp_path) -> None:

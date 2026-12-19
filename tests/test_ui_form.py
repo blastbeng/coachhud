@@ -149,7 +149,7 @@ def test_values_round_trip_through_the_widgets(app, tmp_path) -> None:
         tmp_path,
         capture__max_width=1280,
         capture__jpeg_quality=70,
-        capture__client_area_only=False,
+        capture__stream=False,
         coach__ask_hotkey="ctrl+alt+k",
         coach__ask_min_interval_s=2.5,
         app__language="it",
@@ -157,7 +157,7 @@ def test_values_round_trip_through_the_widgets(app, tmp_path) -> None:
     form = SettingsForm(config, section="capture")
     assert form.widgets["max_width"].value() == 1280
     assert form.widgets["jpeg_quality"].value() == 70
-    assert form.widgets["client_area_only"].isChecked() is False
+    assert form.widgets["stream"].isChecked() is False
 
     typed = SettingsForm(config, section="coach")
     assert typed.widgets["ask_hotkey"].text() == "ctrl+alt+k"

@@ -783,10 +783,6 @@
         <translation>Бэкенд</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>Только клиентская область</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>Качество JPEG</translation>
     </message>

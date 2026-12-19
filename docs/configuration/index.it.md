@@ -47,7 +47,7 @@ riceve la stessa risposta, con il nome della chiave che intendevi.
 ## Struttura
 
 ```toml
-schema_version = 7
+schema_version = 8
 active_profile = "default"
 
 [app]

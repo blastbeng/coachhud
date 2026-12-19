@@ -199,6 +199,22 @@ def _v6_to_v7(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+def _v7_to_v8(raw: dict[str, Any]) -> dict[str, Any]:
+    """Version 8 = no ``capture.client_area_only``.
+
+    Capture reads the client area of the attached window by design — it is what every
+    capture page, the limitations page and the fair-play boundary promise — so the
+    setting could never be honoured: it was stored, shown in the window and read by
+    nothing. Removing the key is the honest fix, and dropping it here keeps a
+    configuration written by an older release loading instead of failing as "unknown
+    setting".
+    """
+    capture = raw.get("capture")
+    if isinstance(capture, dict):
+        capture.pop("client_area_only", None)
+    return raw
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     0: _v0_to_v1,
     1: _v1_to_v2,
@@ -207,6 +223,7 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     4: _v4_to_v5,
     5: _v5_to_v6,
     6: _v6_to_v7,
+    7: _v7_to_v8,
 }
 
 

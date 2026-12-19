@@ -743,10 +743,6 @@ Araç durumu: {notes}</translation>
         <translation>Arka uç</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>Yalnızca istemci alanı</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>JPEG kalitesi</translation>
     </message>

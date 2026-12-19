@@ -183,7 +183,6 @@
   "field.app.reduced_motion.label": "모션 줄이기",
   "field.app.safe_mode.label": "안전 모드",
   "field.capture.backend.label": "백엔드",
-  "field.capture.client_area_only.label": "클라이언트 영역만",
   "field.capture.jpeg_quality.label": "JPEG 품질",
   "field.capture.max_width.label": "최대 너비",
   "field.capture.portal_timeout.label": "포털 시간 제한",

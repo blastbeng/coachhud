@@ -783,10 +783,6 @@ Stan narzędzi: {notes}</translation>
         <translation>Backend</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>Tylko obszar klienta</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>Jakość JPEG</translation>
     </message>

@@ -183,7 +183,6 @@
   "field.app.reduced_motion.label": "ลดการเคลื่อนไหว",
   "field.app.safe_mode.label": "โหมดปลอดภัย",
   "field.capture.backend.label": "แบ็กเอนด์",
-  "field.capture.client_area_only.label": "เฉพาะพื้นที่ไคลเอนต์",
   "field.capture.jpeg_quality.label": "คุณภาพ JPEG",
   "field.capture.max_width.label": "ความกว้างสูงสุด",
   "field.capture.portal_timeout.label": "เวลาหมดของพอร์ทัล",

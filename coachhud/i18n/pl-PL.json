@@ -193,7 +193,6 @@
   "field.app.reduced_motion.label": "Ograniczony ruch",
   "field.app.safe_mode.label": "Tryb bezpieczny",
   "field.capture.backend.label": "Backend",
-  "field.capture.client_area_only.label": "Tylko obszar klienta",
   "field.capture.jpeg_quality.label": "Jakość JPEG",
   "field.capture.max_width.label": "Maks. szerokość",
   "field.capture.portal_timeout.label": "Limit czasu portalu",

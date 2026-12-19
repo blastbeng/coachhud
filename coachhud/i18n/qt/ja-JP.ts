@@ -743,10 +743,6 @@
         <translation>バックエンド</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>クライアント領域のみ</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>JPEG 品質</translation>
     </message>

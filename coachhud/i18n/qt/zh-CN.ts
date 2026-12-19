@@ -743,10 +743,6 @@
         <translation>后端</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>仅客户区</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>JPEG 质量</translation>
     </message>

@@ -743,10 +743,6 @@
         <translation>แบ็กเอนด์</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>เฉพาะพื้นที่ไคลเอนต์</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>คุณภาพ JPEG</translation>
     </message>

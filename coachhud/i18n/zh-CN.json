@@ -183,7 +183,6 @@
   "field.app.reduced_motion.label": "减少动效",
   "field.app.safe_mode.label": "安全模式",
   "field.capture.backend.label": "后端",
-  "field.capture.client_area_only.label": "仅客户区",
   "field.capture.jpeg_quality.label": "JPEG 质量",
   "field.capture.max_width.label": "最大宽度",
   "field.capture.portal_timeout.label": "Portal 超时",

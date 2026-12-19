@@ -183,7 +183,6 @@
   "field.app.reduced_motion.label": "モーション軽減",
   "field.app.safe_mode.label": "セーフモード",
   "field.capture.backend.label": "バックエンド",
-  "field.capture.client_area_only.label": "クライアント領域のみ",
   "field.capture.jpeg_quality.label": "JPEG 品質",
   "field.capture.max_width.label": "最大幅",
   "field.capture.portal_timeout.label": "ポータルタイムアウト",

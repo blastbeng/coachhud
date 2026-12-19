@@ -183,7 +183,6 @@
   "field.app.reduced_motion.label": "Hareketi azalt",
   "field.app.safe_mode.label": "Güvenli mod",
   "field.capture.backend.label": "Arka uç",
-  "field.capture.client_area_only.label": "Yalnızca istemci alanı",
   "field.capture.jpeg_quality.label": "JPEG kalitesi",
   "field.capture.max_width.label": "Maks. genişlik",
   "field.capture.portal_timeout.label": "Portal zaman aşımı",

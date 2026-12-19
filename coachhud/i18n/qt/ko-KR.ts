@@ -743,10 +743,6 @@
         <translation>백엔드</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>클라이언트 영역만</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>JPEG 품질</translation>
     </message>

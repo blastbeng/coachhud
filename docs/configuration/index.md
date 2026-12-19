@@ -46,7 +46,7 @@ answered the same way, with the name of the key you meant.
 ## Shape of the file
 
 ```toml
-schema_version = 7
+schema_version = 8
 active_profile = "default"
 
 [app]

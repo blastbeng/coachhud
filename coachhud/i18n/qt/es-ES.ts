@@ -743,10 +743,6 @@ Estado de las herramientas: {notes}</translation>
         <translation>Backend</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>Solo área cliente</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>Calidad JPEG</translation>
     </message>

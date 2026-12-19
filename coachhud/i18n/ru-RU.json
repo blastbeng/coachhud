@@ -193,7 +193,6 @@
   "field.app.reduced_motion.label": "Меньше анимации",
   "field.app.safe_mode.label": "Безопасный режим",
   "field.capture.backend.label": "Бэкенд",
-  "field.capture.client_area_only.label": "Только клиентская область",
   "field.capture.jpeg_quality.label": "Качество JPEG",
   "field.capture.max_width.label": "Макс. ширина",
   "field.capture.portal_timeout.label": "Таймаут портала",

@@ -743,10 +743,6 @@ Werkzeugstatus: {notes}</translation>
         <translation>Backend</translation>
     </message>
     <message>
-        <source>field.capture.client_area_only.label</source>
-        <translation>Nur Clientbereich</translation>
-    </message>
-    <message>
         <source>field.capture.jpeg_quality.label</source>
         <translation>JPEG-Qualität</translation>
     </message>
