@@ -814,6 +814,30 @@ def test_the_server_flags_carry_every_launch_parameter() -> None:
     ]
 
 
+def test_the_chat_template_jinja_and_priority_reach_the_server_argv() -> None:
+    """The pinned build takes --jinja before --chat-template, and --prio by number."""
+    entry = ModelEntry(
+        id="templated",
+        chat_template="{{ messages }}",
+        jinja=True,
+        priority="high",
+    )
+
+    argv = entry.server_args()
+
+    assert argv.index("--jinja") < argv.index("--chat-template")
+    assert argv[argv.index("--chat-template") + 1] == "{{ messages }}"
+    assert argv[argv.index("--prio") + 1] == "2"
+    # The default priority is what llama-server already uses: no flag, no surprise.
+    plain = ModelEntry(id="plain").server_args()
+    assert "--prio" not in plain
+    assert "--jinja" not in plain
+    assert "--chat-template" not in plain
+    low = ModelEntry(id="low", priority="low").server_args()
+    assert low[low.index("--prio") + 1] == "-1"
+    assert ModelEntry(id="rt", priority="realtime").server_args()[-1] == "3"
+
+
 def test_an_entry_round_trips_through_its_table() -> None:
     entry = ModelEntry(id="rt", repo="owner/repo", context=2048, flash_attn=True)
 
@@ -822,6 +846,30 @@ def test_an_entry_round_trips_through_its_table() -> None:
     from_url = ModelEntry(id="u", url="https://example.invalid/model.gguf", license="mit")
 
     assert ModelEntry.from_table(from_url.to_table()) == from_url
+
+
+def test_chat_template_jinja_and_priority_round_trip_and_validate() -> None:
+    entry = ModelEntry(
+        id="templated",
+        repo="owner/repo",
+        chat_template="{{ messages }}",
+        jinja=True,
+        priority="low",
+    )
+
+    assert ModelEntry.from_table(entry.to_table()) == entry
+    assert "priority" not in ModelEntry(id="default").to_table()
+
+    problems = validate_models(
+        [
+            {"id": "bad-priority", "repo": "owner/repo", "priority": "urgent"},
+            {"id": "bad-jinja", "repo": "owner/repo", "jinja": "yes"},
+            {"id": "bad-template", "repo": "owner/repo", "chat_template": 3},
+        ]
+    )
+    assert any("priority must be one of" in problem for problem in problems)
+    assert any("jinja must be a boolean" in problem for problem in problems)
+    assert any("chat_template must be a string" in problem for problem in problems)
 
 
 def test_zero_sampling_values_survive_the_table_round_trip() -> None:

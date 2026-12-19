@@ -1136,11 +1136,14 @@ def test_per_model_settings_edit_the_selected_entry_and_save(app, tmp_path) -> N
 
     page.entry_quant.setText("Q5_K_M")
     page.entry_mmproj.setText("mmproj-f16.gguf")
+    page.entry_chat_template.setText("{{ messages }}")
     page.entry_context.setValue(16384)
     page.entry_gpu_layers.setValue(20)
     page.entry_threads.setValue(8)
     page.entry_batch.setValue(1024)
     QTest.mouseClick(page.entry_flash, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(page.entry_jinja, Qt.MouseButton.LeftButton)
+    page.entry_priority.setCurrentIndex(page.entry_priority.findData("high"))
     page.entry_temp.setValue(0.0)
     page.entry_top_p.setValue(0.9)
     page.entry_top_k.setValue(0)
@@ -1158,6 +1161,9 @@ def test_per_model_settings_edit_the_selected_entry_and_save(app, tmp_path) -> N
     assert saved.threads == 8
     assert saved.batch == 1024
     assert saved.flash_attn is True
+    assert saved.chat_template == "{{ messages }}"
+    assert saved.jinja is True
+    assert saved.priority == "high"
     assert saved.temp == 0.0
     assert saved.top_p == 0.9
     assert saved.top_k == 0

@@ -91,10 +91,15 @@ sta accanto viene legato come proiettore. Un URL diretto o un file locale senza 
 esattamente come per un repository senza `mmproj`.
 
 **Impostazioni per modello.** Selezionare una riga dell'elenco Models riempie l'editor sotto —
-preferenza di quantizzazione, legame del proiettore, dimensione del contesto, layer GPU, thread
-CPU, batch, flash attention, temperatura, top-p, top-k, min-p, scaricamento dopo inattività e
-argomenti extra del server — e *Salva le impostazioni di questo modello* scrive la voce in
-`llamacpp.models` subito, con la stessa validazione del gate di configurazione. Uno zero resta
+preferenza di quantizzazione, legame del proiettore, chat template, motore di template Jinja,
+dimensione del contesto, layer GPU, thread CPU, batch, flash attention, priorità del processo,
+temperatura, top-p, top-k, min-p, scaricamento dopo inattività e argomenti extra del server — e
+*Salva le impostazioni di questo modello* scrive la voce in
+`llamacpp.models` subito, con la stessa validazione del gate di configurazione. Il chat template
+arriva a `llama-server` come `--chat-template` dopo `--jinja` quando il motore Jinja è attivo,
+perché la build pinnata accetta un template Jinja personalizzato solo con Jinja abilitato. La
+priorità del processo corrisponde a `--prio` (`low` -1, `normal` 0, `medium` 1, `high` 2,
+`realtime` 3), e il default `normal` non emette alcun flag. Uno zero resta
 zero: temperatura `0` è campionamento greedy e `top-k 0` lo disattiva, quindi nessuno dei due
 viene sostituito dal default quando il file viene riletto e passato a `llama-server`. La
 preferenza di quantizzazione viene rispettata quando la voce è installata, aggiornata o controllata:

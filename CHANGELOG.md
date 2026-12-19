@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Per-model chat template, Jinja template engine and process priority are now editable from the
+  Local model page and saved in `llamacpp.models`: `chat_template` is passed as `--chat-template`
+  after `--jinja` (the pinned build only accepts a custom Jinja template once Jinja is on) and
+  `priority` maps to `--prio` (`low` -1, `normal` 0, `medium` 1, `high` 2, `realtime` 3), with the
+  `normal` default emitting no flag. Invalid values are rejected by the same `validate_models` gate
+  as the rest of the entry.
+
 - Per-model settings are editable from the Local model page: selecting a row opens context size,
   GPU layers, threads, batch, flash attention, sampling values, idle unload, projector binding,
   quantisation preference and extra server arguments, and saving writes the entry into

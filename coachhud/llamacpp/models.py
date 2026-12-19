@@ -902,6 +902,17 @@ def _finish(
 
 
 # ------------------------------------------------------------------------ entry
+#: The process priorities the pinned llama.cpp build accepts for ``--prio``, in the
+#: order the picker shows them: low(-1), normal(0), medium(1), high(2), realtime(3).
+PRIORITY_VALUES: dict[str, int] = {
+    "low": -1,
+    "normal": 0,
+    "medium": 1,
+    "high": 2,
+    "realtime": 3,
+}
+
+
 @dataclass(frozen=True)
 class ModelEntry:
     """One launchable model, with every parameter that matters visible here."""
@@ -917,6 +928,9 @@ class ModelEntry:
     threads: int = 0
     batch: int = 512
     flash_attn: bool = False
+    chat_template: str = ""
+    jinja: bool = False
+    priority: str = "normal"
     temp: float = 0.7
     top_p: float = 0.95
     top_k: int = 40
@@ -933,7 +947,9 @@ class ModelEntry:
         """Return the ``llama-server`` flags that describe this entry.
 
         ``-fa on`` is spelled with its value because the pinned builds take one
-        (``on``/``off``/``auto``) instead of a bare switch.
+        (``on``/``off``/``auto``) instead of a bare switch. ``--jinja`` comes before
+        ``--chat-template`` because the build only accepts a custom Jinja template once
+        the Jinja engine is enabled, and the default priority emits no flag at all.
         """
         argv = ["-c", str(int(self.context))]
         if self.gpu_layers >= 0:
@@ -944,6 +960,10 @@ class ModelEntry:
             argv += ["-b", str(int(self.batch))]
         if self.flash_attn:
             argv += ["-fa", "on"]
+        if self.jinja:
+            argv += ["--jinja"]
+        if self.chat_template:
+            argv += ["--chat-template", self.chat_template]
         argv += ["--temp", f"{self.temp:g}", "--top-p", f"{self.top_p:g}"]
         if self.top_k > 0:
             argv += ["--top-k", str(int(self.top_k))]
@@ -951,6 +971,9 @@ class ModelEntry:
             argv += ["--min-p", f"{self.min_p:g}"]
         if projector:
             argv += ["--mmproj", projector]
+        priority = PRIORITY_VALUES.get(self.priority)
+        if priority is not None and priority != PRIORITY_VALUES["normal"]:
+            argv += ["--prio", str(priority)]
         argv += [str(arg) for arg in self.extra_args]
         return argv
 
@@ -966,6 +989,7 @@ class ModelEntry:
             "gpu_layers",
             "threads",
             "batch",
+            "chat_template",
             "temp",
             "top_p",
             "top_k",
@@ -989,6 +1013,10 @@ class ModelEntry:
                 payload[name] = value
         if self.flash_attn:
             payload["flash_attn"] = True
+        if self.jinja:
+            payload["jinja"] = True
+        if self.priority != "normal":
+            payload["priority"] = self.priority
         if self.extra_args:
             payload["extra_args"] = list(self.extra_args)
         return payload
@@ -1013,6 +1041,9 @@ class ModelEntry:
             threads=int(table.get("threads", 0) if table.get("threads") is not None else 0),
             batch=int(table.get("batch", 512) if table.get("batch") is not None else 512),
             flash_attn=bool(table.get("flash_attn", False)),
+            chat_template=str(table.get("chat_template", "") or ""),
+            jinja=bool(table.get("jinja", False)),
+            priority=str(table.get("priority", "normal") or "normal").strip().lower(),
             temp=float(table.get("temp", 0.7) if table.get("temp") is not None else 0.7),
             top_p=float(table.get("top_p", 0.95) if table.get("top_p") is not None else 0.95),
             top_k=int(table.get("top_k", 40) if table.get("top_k") is not None else 40),
@@ -1094,6 +1125,15 @@ def validate_models(entries: Sequence[Mapping[str, Any]]) -> list[str]:
                 continue
             if not 0.0 <= value <= 2.0:
                 problems.append(f"{path}: {name} must be between 0 and 2")
+        if "chat_template" in table and not isinstance(table["chat_template"], str):
+            problems.append(f"{path}: chat_template must be a string")
+        if "jinja" in table and not isinstance(table["jinja"], bool):
+            problems.append(f"{path}: jinja must be a boolean")
+        if "priority" in table:
+            priority = table["priority"]
+            if not isinstance(priority, str) or priority.strip().lower() not in PRIORITY_VALUES:
+                allowed = ", ".join(PRIORITY_VALUES)
+                problems.append(f"{path}: priority must be one of {allowed}")
         extra = table.get("extra_args")
         if extra is not None and (
             not isinstance(extra, list) or any(not isinstance(item, str) for item in extra)

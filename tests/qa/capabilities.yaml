@@ -1052,6 +1052,8 @@
   state: works
   tests:
     - tests/test_llamacpp_models.py::test_zero_sampling_values_survive_the_table_round_trip
+    - tests/test_llamacpp_models.py::test_the_chat_template_jinja_and_priority_reach_the_server_argv
+    - tests/test_llamacpp_models.py::test_chat_template_jinja_and_priority_round_trip_and_validate
     - tests/test_llamacpp_models.py::test_save_entry_persists_into_the_config_and_replaces_the_same_id
     - tests/test_llamacpp_models.py::test_a_quantisation_preference_picks_that_file_and_follows_an_update
     - tests/test_llamacpp_models.py::test_a_quantisation_preference_wins_over_a_plan_made_without_it

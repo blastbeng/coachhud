@@ -29,6 +29,7 @@ from coachhud.llamacpp.device import (
 from coachhud.llamacpp.models import (
     DEFAULT_CONTEXT,
     DEFAULT_MODEL_REPO,
+    PRIORITY_VALUES,
     HuggingFaceClient,
     ModelEntry,
     ModelError,
@@ -408,6 +409,12 @@ class LocalModelPage(QWidget):
         self.entry_batch.setSingleStep(64)
         self.entry_flash = QCheckBox(self.translator.text("local.entry_flash"), card)
         self.entry_flash.setAccessibleName(self.translator.text("local.entry_flash"))
+        self.entry_chat_template = QLineEdit(card)
+        self.entry_jinja = QCheckBox(self.translator.text("local.entry_jinja"), card)
+        self.entry_jinja.setAccessibleName(self.translator.text("local.entry_jinja"))
+        self.entry_priority = QComboBox(card)
+        for name in PRIORITY_VALUES:
+            self.entry_priority.addItem(self.translator.text(f"local.entry_priority.{name}"), name)
         self.entry_temp = QDoubleSpinBox(card)
         self.entry_temp.setRange(0.0, 2.0)
         self.entry_temp.setDecimals(2)
@@ -426,13 +433,18 @@ class LocalModelPage(QWidget):
         self.entry_idle.setRange(0, 86_400)
         self.entry_idle.setSingleStep(30)
         self.entry_extra = QLineEdit(card)
-        for key, widget in (
-            ("local.entry_quant", self.entry_quant),
-            ("local.entry_mmproj", self.entry_mmproj),
+        for key, placeholder_key, widget in (
+            ("local.entry_quant", "local.entry_quant_placeholder", self.entry_quant),
+            ("local.entry_mmproj", "local.entry_mmproj_placeholder", self.entry_mmproj),
+            (
+                "local.entry_chat_template",
+                "local.entry_chat_template_placeholder",
+                self.entry_chat_template,
+            ),
         ):
             label = self.translator.text(key)
             widget.setAccessibleName(label)
-            widget.setPlaceholderText(self.translator.text(f"{key}_placeholder"))
+            widget.setPlaceholderText(self.translator.text(placeholder_key))
             widget.setClearButtonEnabled(True)
             self.entry_form.addRow(label, widget)
         for key, widget in (
@@ -445,7 +457,9 @@ class LocalModelPage(QWidget):
             widget.setAccessibleName(label)
             self.entry_form.addRow(label, widget)
         self.entry_form.addRow("", self.entry_flash)
+        self.entry_form.addRow("", self.entry_jinja)
         for key, widget in (
+            ("local.entry_priority", self.entry_priority),
             ("local.entry_temp", self.entry_temp),
             ("local.entry_top_p", self.entry_top_p),
             ("local.entry_top_k", self.entry_top_k),
@@ -462,6 +476,7 @@ class LocalModelPage(QWidget):
         # Any edit clears the last "saved" sentence, so a stale confirmation never sits
         # under a form that has already changed.
         self.entry_flash.toggled.connect(self._on_entry_edited)
+        self.entry_jinja.toggled.connect(self._on_entry_edited)
         for spinner in (
             self.entry_context,
             self.entry_gpu_layers,
@@ -473,8 +488,14 @@ class LocalModelPage(QWidget):
             spinner.valueChanged.connect(self._on_entry_edited)
         for decimal in (self.entry_temp, self.entry_top_p, self.entry_min_p):
             decimal.valueChanged.connect(self._on_entry_edited)
-        for line in (self.entry_quant, self.entry_mmproj, self.entry_extra):
+        for line in (
+            self.entry_quant,
+            self.entry_mmproj,
+            self.entry_chat_template,
+            self.entry_extra,
+        ):
             line.textChanged.connect(self._on_entry_edited)
+        self.entry_priority.currentIndexChanged.connect(self._on_entry_edited)
         self.entry_status = QLabel(card)
         self.entry_status.setProperty("role", "muted")
         self.entry_status.setWordWrap(True)
@@ -1379,11 +1400,14 @@ class LocalModelPage(QWidget):
         return (
             self.entry_quant,
             self.entry_mmproj,
+            self.entry_chat_template,
             self.entry_context,
             self.entry_gpu_layers,
             self.entry_threads,
             self.entry_batch,
             self.entry_flash,
+            self.entry_jinja,
+            self.entry_priority,
             self.entry_temp,
             self.entry_top_p,
             self.entry_top_k,
@@ -1409,11 +1433,15 @@ class LocalModelPage(QWidget):
             return
         self.entry_quant.setText(entry.filename)
         self.entry_mmproj.setText(entry.mmproj)
+        self.entry_chat_template.setText(entry.chat_template)
         self.entry_context.setValue(entry.context)
         self.entry_gpu_layers.setValue(entry.gpu_layers)
         self.entry_threads.setValue(entry.threads)
         self.entry_batch.setValue(entry.batch)
         self.entry_flash.setChecked(entry.flash_attn)
+        self.entry_jinja.setChecked(entry.jinja)
+        priority = self.entry_priority.findData(entry.priority)
+        self.entry_priority.setCurrentIndex(priority if priority >= 0 else 0)
         self.entry_temp.setValue(entry.temp)
         self.entry_top_p.setValue(entry.top_p)
         self.entry_top_k.setValue(entry.top_k)
@@ -1456,6 +1484,9 @@ class LocalModelPage(QWidget):
                 threads=self.entry_threads.value(),
                 batch=self.entry_batch.value(),
                 flash_attn=self.entry_flash.isChecked(),
+                chat_template=self.entry_chat_template.text().strip(),
+                jinja=self.entry_jinja.isChecked(),
+                priority=str(self.entry_priority.currentData() or "normal"),
                 temp=self.entry_temp.value(),
                 top_p=self.entry_top_p.value(),
                 top_k=self.entry_top_k.value(),

@@ -88,10 +88,15 @@ sitting beside it is bound as the projector. A direct URL or a local file with n
 as for a repository without an `mmproj`.
 
 **Per-model settings.** Selecting a row in the Models list fills the editor under it —
-quantisation preference, projector binding, context size, GPU layers, CPU threads, batch,
-flash attention, temperature, top-p, top-k, min-p, idle unload and extra server arguments —
+quantisation preference, projector binding, chat template, Jinja template engine, context size,
+GPU layers, CPU threads, batch, flash attention, process priority, temperature, top-p, top-k,
+min-p, idle unload and extra server arguments —
 and *Save this model's settings* writes the entry into `llamacpp.models` immediately, with the
-same validation the configuration gate applies. A zero stays a zero: temperature `0` is greedy
+same validation the configuration gate applies. The chat template reaches
+`llama-server` as `--chat-template` after `--jinja` when the Jinja engine is enabled, because
+the pinned build only accepts a custom Jinja template once Jinja is on. The process priority
+maps to `--prio` (`low` -1, `normal` 0, `medium` 1, `high` 2, `realtime` 3), and the `normal`
+default emits no flag at all. A zero stays a zero: temperature `0` is greedy
 sampling and `top-k 0` disables it, so neither is replaced by a default when the file is read
 back and passed to `llama-server`. The quantisation preference is honoured when the entry is
 installed, updated or checked: `Q5_K_M` plans the `Q5_K_M` file and stays on it across updates, and
