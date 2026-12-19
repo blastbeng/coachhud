@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.5] - 2026-12-19
+
+### Fixed
+
+- The pipeline and prompt pages no longer promise a text-only fallback that drops the frame: vision is
+  a typed refusal before any request is made, and an ask with no window attached runs without a
+  screenshot and says so. `scripts/docs-check.py` now fails any page that describes a dropped frame or
+  a text-only path, so the stale wording cannot return.
+
 ## [1.45.4] - 2026-12-19
 
 ### Fixed
@@ -3805,7 +3814,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.4...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.5...HEAD
+[1.45.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.5
 [1.45.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.4
 [1.45.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.3
 [1.45.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.2
