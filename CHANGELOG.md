@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.3] - 2026-12-19
+
 ### Removed
 
 - The dead client-area-only capture toggle is gone: capture always reads the client area of the
@@ -3785,7 +3787,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.3...HEAD
+[1.45.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.3
 [1.45.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.2
 [1.45.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.1
 [1.45.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.0

@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.45.3](https://github.com/blastbeng/coachhud/releases/tag/v1.45.3) | Configurazione cattura | Rimossa l'opzione senza effetto solo-area-cliente; le configurazioni vecchie vengono migrate |
 | [1.45.2](https://github.com/blastbeng/coachhud/releases/tag/v1.45.2) | Consegna | I toast hanno un'opacità del fondo propria, documentata accanto alle impostazioni del carattere |
 | [1.45.1](https://github.com/blastbeng/coachhud/releases/tag/v1.45.1) | Consegna | I toast hanno famiglia e dimensione del carattere proprie, che ripiegano sul pannello se vuote o 0 |
 | [1.45.0](https://github.com/blastbeng/coachhud/releases/tag/v1.45.0) | Coaching | Cambi di tick con debounce e rilevamento dei cambi di testo visibile sotto la soglia di pixel (#110, #111) |
