@@ -533,6 +533,38 @@ def test_generated_pages_are_current(docs_check) -> None:
     assert docs_check.check_generated() == []
 
 
+def test_a_page_promising_a_text_only_vision_fallback_is_reported(
+    docs_check, tree, monkeypatch
+) -> None:
+    """A page claiming ``vision = "no"`` has its frame dropped describes a product that cannot exist."""
+    page = tree / "docs" / "pipeline.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# Pipeline",
+                "## Text-only requests",
+                'When the selected model declares `vision = "no"`, the frame is dropped before',
+                "the request instead of being rejected by the provider.",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    italian = tree / "docs" / "pipeline.it.md"
+    italian.write_text(
+        'Quando il modello dichiara `vision = "no"`, il frame viene scartato prima dell\'invio.\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [page, italian])
+    problems = docs_check.check_vision_claims()
+    assert {problem.path for problem in problems} == {"docs/pipeline.md", "docs/pipeline.it.md"}
+    assert all("typed refusal" in problem.reason for problem in problems)
+
+
+def test_the_pages_do_not_promise_a_text_only_mode_in_this_repository(docs_check) -> None:
+    assert docs_check.check_vision_claims() == []
+    assert "vision" in docs_check.CHECKS
+
+
 def test_exit_code_for_an_empty_tree_is_nothing_to_check(docs_check, tree, monkeypatch) -> None:
     monkeypatch.setattr(docs_check, "_tracked_markdown", lambda: [])
     assert docs_check.main([]) == docs_check.EXIT_NOTHING

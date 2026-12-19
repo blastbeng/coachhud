@@ -1,8 +1,9 @@
 # Una richiesta, dall'inizio alla fine
 
-Una *richiesta* è una sola cosa: i pixel della finestra allegata, una domanda, una risposta, la
-consegna sui canali scelti e una riga nel registro locale. Questa pagina descrive esattamente
-cosa succede, così nulla del prodotto va preso sulla fiducia.
+Una *richiesta* è una sola cosa: i pixel della finestra allegata, il prompt, una risposta, la
+consegna sui canali scelti e una riga nel registro locale. Una domanda e un tick di coaching
+passano dallo stesso pipeline e registrano il proprio `mode` (`ask` o `coach`). Questa pagina
+descrive esattamente cosa succede, così nulla del prodotto va preso sulla fiducia.
 
 ```
 cattura (solo l'area client)
@@ -88,21 +89,29 @@ vuoto.
 
 ## Il registro delle richieste
 
-Ogni richiesta aggiunge una riga a `requests.jsonl` nella cartella dati
-(`~/.local/share/coachhud/logs` su Linux, `%LOCALAPPDATA%\coachhud\logs` su Windows), salvo
-`pipeline.log_requests` disattivato. Una riga contiene:
+Ogni richiesta — una domanda o un tick di coaching — aggiunge una riga a `requests.jsonl` nella
+cartella dati (`~/.local/share/coachhud/logs` su Linux, `%LOCALAPPDATA%\coachhud\logs` su
+Windows), salvo `pipeline.log_requests` disattivato. Una riga contiene:
 
 | Campo | Significato |
 | --- | --- |
 | `time`, `version` | quando è partita la richiesta e con quale build |
 | `profile`, `game` | quale profilo era attivo |
+| `mode` | `ask` per una domanda scritta, `coach` per un tick spinto dal loop |
+| `advice_id` | il fingerprint del consiglio, usato anche dal prompt e dalla cronologia |
 | `provider`, `model` | chi ha risposto |
 | `question` | la tua domanda, dopo la rimozione dei dati sensibili |
 | `answer_chars`, `prompt_chars` | dimensioni, mai il testo completo |
 | `frame` | `1280x720` se è stato inviato uno screenshot, `none` per una richiesta senza fotogramma |
 | `tokens`, `latency_ms`, `elapsed_ms` | quanto è costata la richiesta |
 | `channels` | il rapporto di consegna |
-| `notes` | note di cattura, appunti e consegna di quella richiesta |
+| `searches` | le query che il modello ha eseguito con la ricerca web |
+| `mcp` | le chiamate ai tool MCP, con il conteggio |
+| `memory` | ricordi iniettati per collezione e voci scritte |
+| `learning` | i fatti imparati portati nel prompt, per chiave |
+| `notes` | note di cattura, appunti, tool e consegna di quella richiesta |
+
+Una richiesta annullata scrive una riga con `"state": "cancelled"`, senza risposta né prompt.
 
 Prima di scrivere la riga, ogni valore passa dalla redazione a runtime: chiavi dei provider,
 token bearer, indirizzi privati, hostname interni, indirizzi e-mail e percorsi utente assoluti
@@ -132,12 +141,16 @@ non una scelta di visualizzazione.
 Risolvere la disponibilità non ha effetti collaterali — legge la configurazione, mai la rete,
 mai un file — quindi la barra in alto può farlo a ogni ridisegno senza avviare nulla.
 
-## Richieste solo testo
+## La visione è obbligatoria
 
-Senza finestra allegata la richiesta funziona lo stesso: domanda e blocchi recintati vanno al
-provider senza screenshot e la risposta dice come è stata prodotta. Quando il modello scelto
-dichiara `vision = "no"`, il frame viene scartato prima dell'invio invece di essere rifiutato
-dal provider, e la richiesta registra una nota che lo spiega.
+Non esiste una modalità solo testo né un ripiego con visione degradata: un modello che non vede
+lo schermo non ha nulla su cui basare un consiglio. Un modello la cui voce nel catalogo o il cui
+esito memorizzato del probe dice che non accetta immagini viene rifiutato con un errore tipizzato
+prima di qualsiasi richiesta; il frame non viene mai rimosso in silenzio per trasformare la
+domanda o il tick di coaching in una richiesta testuale. Senza finestra allegata (per esempio
+`--ask` da terminale senza un bersaglio) la domanda funziona ancora senza screenshot, registra
+la nota `no window attached: the question has no screen behind it` e la risposta è onestamente
+più stretta.
 
 ## Limiti e garanzie
 

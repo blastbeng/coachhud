@@ -56,9 +56,9 @@ nome della variabile sconosciuta nel messaggio.
 | `{{language}}` | la lingua in cui scrivere la risposta |
 | `{{tools}}` | output dei tool MCP usati per questa richiesta, recintato |
 
-Il rendering avviene una volta per richiesta, con i valori reali di quella richiesta. Una
-variabile che non usi non costa nulla; una variabile usata dal template deve esistere, altrimenti
-la richiesta si ferma prima di inviare qualsiasi cosa.
+Il rendering avviene una volta per richiesta — una domanda o un tick di coaching — con i valori
+reali di quella richiesta. Una variabile che non usi non costa nulla; una variabile usata dal
+template deve esistere, altrimenti la richiesta si ferma prima di inviare qualsiasi cosa.
 
 Un template può anche ramificare su un interruttore booleano integrato, riempito dalle
 impostazioni del profilo invece che dalla richiesta: `correction_prompts` è vero finché

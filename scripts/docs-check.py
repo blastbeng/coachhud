@@ -25,6 +25,9 @@ What it verifies:
   comparison table, in both units, read against the catalog instead of typed by hand;
 * **built-in defaults** — a page cannot call web search or memory "opt-in" while the
   schema turns it on by default;
+* **vision** — a page cannot promise a text-only mode or claim that a model declaring
+  ``vision = "no"`` has its frame dropped: vision is required and a model that cannot see is
+  a typed refusal;
 * **versions** — ``pyproject``, ``coachhud.__version__``, the newest ``CHANGELOG``
   section and the newest row of the release history all agree;
 * **settings screens** — the getting-started walk tells the reader how many settings
@@ -775,6 +778,37 @@ def check_builtin_default_claims() -> list[Problem]:
     return problems
 
 
+#: Claims that describe a text-only or frame-dropping fallback the contract forbids. Vision is
+#: required in every entry point; ``vision = "no"`` is a typed refusal before the request.
+TEXT_ONLY_CLAIMS = (
+    re.compile(r"^#{1,6}\s+Text-only requests\s*$", re.IGNORECASE | re.MULTILINE),
+    re.compile(r"^#{1,6}\s+Richieste solo testo\s*$", re.IGNORECASE | re.MULTILINE),
+    re.compile(r"frame is dropped|drops the frame", re.IGNORECASE),
+    re.compile(r"frame viene scartato|scarta il frame", re.IGNORECASE),
+)
+
+
+def check_vision_claims() -> list[Problem]:
+    """No page may promise a text-only path or a frame drop for a model that cannot see."""
+    problems: list[Problem] = []
+    for page in _tracked_markdown():
+        if page.name == "CHANGELOG.md":
+            continue  # the archive quotes the wording of its own release
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for pattern in TEXT_ONLY_CLAIMS:
+            for match in pattern.finditer(text):
+                line = text[: match.start()].count("\n") + 1
+                problems.append(
+                    Problem(
+                        _relative(page),
+                        line,
+                        f"says {match.group(0).strip()!r}; vision is required and a model that "
+                        "cannot see is a typed refusal, never a text-only fallback",
+                    )
+                )
+    return problems
+
+
 def _readme_statements() -> list[Problem]:
     """The README claims that drift silently: counts, table, defaults and assets."""
     problems: list[Problem] = []
@@ -1107,6 +1141,7 @@ CHECKS = {
     "flags": check_cli_flags,
     "home": check_home_counts,
     "defaults": check_builtin_default_claims,
+    "vision": check_vision_claims,
     "readme": _readme_statements,
     "versions": check_versions,
     "notes": check_release_notes,

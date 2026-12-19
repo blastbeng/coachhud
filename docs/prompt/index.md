@@ -53,9 +53,9 @@ the unknown variable in the message.
 | `{{language}}` | the language the answer must be written in |
 | `{{tools}}` | output of the MCP tools used for this request, fenced |
 
-Rendering happens once per ask, with the real values for that request. A variable you do not
-use costs nothing; a variable the template uses must exist, or the ask stops before any request
-is sent.
+Rendering happens once per request — an ask or a coaching tick — with the real values for that
+request. A variable you do not use costs nothing; a variable the template uses must exist, or
+the request stops before anything is sent.
 
 A template may also branch on one built-in boolean switch, filled from the profile's settings
 rather than from the request: `correction_prompts` is true while `coach.learning.enabled` and

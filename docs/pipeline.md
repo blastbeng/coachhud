@@ -1,8 +1,9 @@
-# One ask, end to end
+# One request, end to end
 
-An *ask* is one request: the pixels of the attached window, a question, an answer, the delivery
-on the channels you chose and one line in the local request log. This page describes exactly
-what happens, so nothing about the product has to be taken on trust.
+An *ask* or a coaching tick is one request: the pixels of the attached window, the prompt, an
+answer, the delivery on the channels you chose and one line in the local request log. Both
+entry points run through this same pipeline and record their `mode` (`ask` or `coach`). This
+page describes exactly what happens, so nothing about the product has to be taken on trust.
 
 ```
 capture (client area only)
@@ -86,21 +87,29 @@ helper is missing the ask says so instead of sending an empty block.
 
 ## The request log
 
-Every ask appends one line to `requests.jsonl` in the data folder
-(`~/.local/share/coachhud/logs` on Linux, `%LOCALAPPDATA%\coachhud\logs` on Windows), unless
-`pipeline.log_requests` is off. A line holds:
+Every request — an ask or a coaching tick — appends one line to `requests.jsonl` in the data
+folder (`~/.local/share/coachhud/logs` on Linux, `%LOCALAPPDATA%\coachhud\logs` on Windows),
+unless `pipeline.log_requests` is off. A line holds:
 
 | Field | Meaning |
 | --- | --- |
-| `time`, `version` | when the ask ran, and the build that ran it |
+| `time`, `version` | when the request ran, and the build that ran it |
 | `profile`, `game` | which profile was active |
+| `mode` | `ask` for a question you typed, `coach` for a tick the loop pushed |
+| `advice_id` | the advisory fingerprint, also the id the prompt and the history use |
 | `provider`, `model` | who answered |
 | `question` | your question, after redaction |
 | `answer_chars`, `prompt_chars` | sizes, never the full text |
-| `frame` | `1280x720` when a screenshot was sent, `none` for an ask with no frame |
+| `frame` | `1280x720` when a screenshot was sent, `none` for a request with no frame |
 | `tokens`, `latency_ms`, `elapsed_ms` | what the request cost |
 | `channels` | the delivery report |
-| `notes` | capture, clipboard and delivery notes for that ask |
+| `searches` | the queries the model ran through web search |
+| `mcp` | the MCP tool calls made, and their count |
+| `memory` | memories injected per collection and entries written |
+| `learning` | the learned facts carried into the prompt, by key |
+| `notes` | capture, clipboard, tool and delivery notes for that request |
+
+A cancelled request writes a line with `"state": "cancelled"` and no answer or prompt text.
 
 Before the line is written, every value passes through the runtime redaction: provider keys,
 bearer tokens, private addresses, internal hostnames, e-mail addresses and absolute user paths
@@ -129,12 +138,15 @@ badge that said `on` while the answer said `needs setup` was a defect, not a dis
 Resolving availability is free of side effects — it reads the configuration, never the
 network, never a file — so the top bar can do it on every repaint without starting anything.
 
-## Text-only requests
+## Vision is required
 
-With no window attached the ask still works: the question and the fenced blocks go to the
-provider without a screenshot and the answer says how it was produced. When the selected model
-declares `vision = "no"`, the frame is dropped before the request instead of being rejected by
-the provider, and the ask records a note saying so.
+There is no text-only mode and no degraded-vision fallback: a model that cannot see the screen
+has nothing to coach from. A model whose catalog entry or remembered probe says it cannot accept
+images is refused with a typed error before any request is made; the frame is never silently
+removed to turn the ask or the coaching tick into a text request. When no window is attached
+(for example `--ask` from the terminal without a target), the ask still runs without a
+screenshot, records the note `no window attached: the question has no screen behind it`, and
+the answer is honestly narrower.
 
 ## Limits and guarantees
 
