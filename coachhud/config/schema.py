@@ -550,8 +550,8 @@ SECTIONS: tuple[Section, ...] = (
                 "toast_font_size",
                 "int",
                 0,
-                "Toast font size in points; 0 follows the panel font size. Qt scales it with "
-                "the monitor DPI.",
+                "Toast font size in points; 0 follows the panel font size, and values under 8 "
+                "render at 8. Qt scales it with the monitor DPI.",
                 minimum=0,
                 maximum=48,
             ),

@@ -144,5 +144,6 @@ with half a palette.
   the Voice page.
 - `app.reduced_motion` turns off fade-ins everywhere, the overlay and the toasts included.
 - The overlay has its own opacity, border and shadow (`delivery.panel_opacity`,
-  `delivery.panel_border`, `delivery.panel_shadow`) so it stays legible over a moving image; that
-  is a separate control from the theme, and the theme still supplies the colours.
+  `delivery.panel_border`, `delivery.panel_shadow`), and the toasts have their own background
+  opacity (`delivery.toast_opacity`), so each stays legible over a moving image; that is a
+  separate control from the theme, and the theme still supplies the colours.

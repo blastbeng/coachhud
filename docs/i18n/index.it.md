@@ -169,8 +169,9 @@ Altri due controlli appartengono allo stesso gate:
 
 **Nessun file di font è distribuito.** L'interfaccia usa il font di UI della piattaforma — il
 foglio di stile della finestra non ne nomina alcuno, le superfici monospaziate chiedono
-`Consolas` → `DejaVu Sans Mono` → `monospace`, e l'overlay prende `delivery.panel_font_family`
-(vuoto segue il font di UI della piattaforma) — e Qt risolve il resto con la catena di ripiego.
+`Consolas` → `DejaVu Sans Mono` → `monospace`, l'overlay prende `delivery.panel_font_family`
+(vuoto segue il font di UI della piattaforma) e i toast prendono `delivery.toast_font_family`
+(vuoto segue la famiglia del pannello) — e Qt risolve il resto con la catena di ripiego.
 Il font dell'applicazione elenca dopo il font di UI della piattaforma le famiglie di sistema
 CJK, thai e simboli (`Noto Sans CJK JP`/`KR`/`SC`, `Noto Sans Thai`, `Yu Gothic UI`,
 `Malgun Gothic`, `Microsoft YaHei UI`, `Leelawadee UI` e le equivalenti macOS), così un
