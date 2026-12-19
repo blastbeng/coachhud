@@ -681,6 +681,33 @@ def test_the_windows_stdio_environment_keeps_the_system_root() -> None:
     assert "HOME" not in session_mod._WINDOWS_INHERITED_ENV
 
 
+def test_the_windows_stdio_environment_resolves_commands_like_the_sdk() -> None:
+    from coachhud.mcpclient import session as session_mod
+
+    # Since mcp 2.4 the SDK also passes the keys Windows needs to resolve npm/git/.cmd shims.
+    expected = (
+        "APPDATA",
+        "COMSPEC",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "LOCALAPPDATA",
+        "PATH",
+        "PATHEXT",
+        "PROCESSOR_ARCHITECTURE",
+        "PROGRAMDATA",
+        "PROGRAMFILES",
+        "PROGRAMFILES(X86)",
+        "PROGRAMW6432",
+        "SYSTEMDRIVE",
+        "SYSTEMROOT",
+        "TEMP",
+        "USERNAME",
+        "USERPROFILE",
+        "WINDIR",
+    )
+    assert expected == session_mod._WINDOWS_INHERITED_ENV
+
+
 def test_a_grouped_transport_failure_names_its_real_cause() -> None:
     from coachhud.mcpclient import session as session_mod
 

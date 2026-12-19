@@ -98,21 +98,28 @@ HANDSHAKE_FLOOR_S = 15.0
 #: What a stdio server inherits from the app's environment; everything else it needs
 #: comes from its own ``env`` table in the configuration. Matches the platform-specific
 #: safe subset the official SDK passes to a stdio server: Windows needs ``SYSTEMROOT``
-#: and ``USERPROFILE`` for the interpreter to start at all, POSIX needs ``HOME`` and
-#: ``PATH``.
+#: and ``USERPROFILE`` for the interpreter to start at all, ``COMSPEC``/``PATHEXT``/
+#: ``PROGRAMFILES`` to resolve ``npm``, ``git`` and ``.cmd`` shims, POSIX needs ``HOME``
+#: and ``PATH``.
 _WINDOWS_INHERITED_ENV = (
     "APPDATA",
+    "COMSPEC",
     "HOMEDRIVE",
     "HOMEPATH",
     "LOCALAPPDATA",
     "PATH",
     "PATHEXT",
     "PROCESSOR_ARCHITECTURE",
+    "PROGRAMDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PROGRAMW6432",
     "SYSTEMDRIVE",
     "SYSTEMROOT",
     "TEMP",
     "USERNAME",
     "USERPROFILE",
+    "WINDIR",
 )
 _POSIX_INHERITED_ENV = ("HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER")
 

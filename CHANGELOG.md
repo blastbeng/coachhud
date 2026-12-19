@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Configuration hot reload now reaches the GUI: each state tick calls `Config.reload_if_changed()`,
+  pushes an external edit into every page and re-applies the saved theme, triggers and tool
+  availability, while an edit that fails validation is logged once per mtime and leaves the running
+  configuration untouched — matching what `docs/configuration` already promised.
+- Stdio MCP servers on Windows now inherit the full environment allowlist of `mcp` 2.4:
+  `COMSPEC`, `PROGRAMDATA`, `PROGRAMFILES`, `PROGRAMFILES(X86)`, `PROGRAMW6432` and `WINDIR` join
+  the list, so servers that shell out to `cmd.exe`, `npm`, `git` or `.cmd`/`.bat` shims resolve
+  them on Windows while the safe subset stays identical to the SDK's.
+
 ## [1.44.6] - 2026-12-19
 
 ### Fixed

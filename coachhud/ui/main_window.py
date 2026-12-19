@@ -233,6 +233,9 @@ class MainWindow(QWidget):
         self._trigger_threaded = trigger_threaded
         self._trigger_clock = trigger_clock or time.monotonic
         self._trigger_toggles: dict[str, bool] = {}
+        # The last file mtime that failed to load, so one broken edit on disk is
+        # reported once instead of on every state tick.
+        self._reload_failed_mtime: int | None = None
         # The coaching policy reads one frame per tick. Production points this at the real
         # pipeline; a test injects a scripted frame so the loop is driven without a display.
         self._coach_probe = coach_probe
@@ -1770,8 +1773,41 @@ class MainWindow(QWidget):
         )
         return f"{label}"
 
+    def _reload_external_config(self) -> bool:
+        """Pick up edits made to the configuration file while the window is open.
+
+        The state tick is the clock: ``Config.reload_if_changed`` compares the file mtime
+        with the one this object last read or wrote, so a Save from the window itself
+        never triggers a reload. An edit that does not validate is not applied half-way:
+        the window keeps the configuration it has, and the error is logged once per mtime.
+        """
+        source = self.config.source_path
+        if source is None:
+            return False
+        try:
+            changed = self.config.reload_if_changed()
+        except ConfigError as exc:
+            try:
+                mtime = source.stat().st_mtime_ns
+            except OSError:
+                mtime = None
+            if mtime != self._reload_failed_mtime:
+                self._reload_failed_mtime = mtime
+                self._log.error("configuration on disk was not applied: %s", exc)
+            return False
+        self._reload_failed_mtime = None
+        if not changed:
+            return False
+        self._log.info("configuration reloaded from %s", source)
+        self._reload_widgets()
+        self._after_config_saved()
+        return True
+
     def refresh_state(self) -> str:
         """Update the attached-window line and the preview; return the line shown."""
+        if self._reload_external_config():
+            # ``_after_config_saved`` has already refreshed every surface from the file.
+            return self.state.text()
         target = self._window_state() if self._window_state is not None else None
         if target is None:
             identity = Identity.from_config(self.config)

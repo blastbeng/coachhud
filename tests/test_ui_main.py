@@ -9,6 +9,7 @@ rendered.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 
@@ -1703,4 +1704,59 @@ def test_switching_profile_reloads_the_profile_voice_overrides(app, tmp_path) ->
     window.switch_profile("default")
     assert not window.profile_voice_form.boxes["voice"].isChecked()
     assert window.profile_voice_form.widgets["voice"].text() == "alloy"
+    window.close()
+
+
+def _edit_file_on_disk(path, key: str, value: object) -> None:
+    """Change one key through a second Config object and move the mtime forward.
+
+    A save in the same instant as the window's own read can land on the same filesystem
+    timestamp (a coarse clock on Windows); bumping the mtime by two seconds makes the
+    edit unambiguous, the same way a user saving minutes later would.
+    """
+    fresh = load(path)
+    fresh.set(key, value)
+    fresh.save(path)
+    stat = path.stat()
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+
+
+def test_an_edit_on_disk_is_reloaded_on_the_next_state_tick(app, tmp_path) -> None:
+    """The GUI reloads the file when it changes on disk, as the configuration page says."""
+    path = tmp_path / "config.toml"
+    load(path).save()
+    window = make_window(tmp_path)
+    assert window.search_settings.enabled.isChecked()
+    assert window.toggle_search.isChecked()
+
+    _edit_file_on_disk(path, "search.enabled", False)
+    window.refresh_state()
+
+    assert window.config.get("search.enabled") is False
+    assert not window.search_settings.enabled.isChecked()
+    assert not window.toggle_search.isChecked()
+    window.close()
+
+
+def test_a_broken_edit_on_disk_is_logged_once_and_keeps_the_running_configuration(
+    app, tmp_path, caplog
+) -> None:
+    """A file that does not validate is not applied half-way and does not crash the tick."""
+    path = tmp_path / "config.toml"
+    load(path).save()
+    window = make_window(tmp_path)
+    assert window.search_settings.enabled.isChecked()
+    path.write_text('[search]\nenabled = "not a boolean"\n', encoding="utf-8")
+    stat = path.stat()
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
+
+    with caplog.at_level(logging.ERROR, logger="coachhud.ui.main_window"):
+        window.refresh_state()
+        window.refresh_state()
+
+    assert window.config.get("search.enabled") is True
+    assert window.search_settings.enabled.isChecked()
+    problems = [line for line in caplog.messages if "not applied" in line]
+    assert len(problems) == 1
+    assert "search.enabled" in problems[0]
     window.close()
