@@ -1011,6 +1011,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Monitor</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>Deckkraft</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>Ton</translation>
     </message>

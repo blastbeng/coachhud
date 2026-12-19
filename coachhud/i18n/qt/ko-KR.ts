@@ -1011,6 +1011,10 @@
         <translation>모니터</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>불투명도</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>소리</translation>
     </message>

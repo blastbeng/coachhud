@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Toast background opacity is now its own setting (`delivery.toast_opacity`, `0.2`–`1.0`, default
+  `0.95`) instead of a value hardcoded in the painter, so every surface has a configurable opacity
+  as the configuration contract requires; documented in EN + IT and asserted on the rendered pixels.
+
 ## [1.45.1] - 2026-12-19
 
 ### Fixed

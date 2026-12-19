@@ -1011,6 +1011,10 @@
         <translation>จอภาพ</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>ความทึบ</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>เสียง</translation>
     </message>

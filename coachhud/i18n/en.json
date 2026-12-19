@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "Max lines",
   "field.delivery.toast_max_queue.label": "Max queue",
   "field.delivery.toast_monitor.label": "Monitor",
+  "field.delivery.toast_opacity.label": "Opacity",
   "field.delivery.toast_sound.label": "Sound",
   "field.delivery.toast_stack.label": "Stack",
   "field.delivery.toast_template.label": "Template",

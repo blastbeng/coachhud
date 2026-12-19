@@ -1011,6 +1011,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Monitor</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>Opacità</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>Suono</translation>
     </message>

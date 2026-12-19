@@ -1011,6 +1011,10 @@
         <translation>Écran</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>Opacité</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>Son</translation>
     </message>

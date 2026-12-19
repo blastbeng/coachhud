@@ -124,8 +124,10 @@ the default and the doctor reports why.
 Toasts grow from `toast_corner` on `toast_monitor` (the same zero-based numbering as
 `panel_monitor`, and an index that no longer exists falls back to the first screen), stack with a
 small gap (or replace the previous one with `toast_stack = false`), keep at most `toast_max_queue`
-on screen and disappear after `toast_duration_ms`. `toast_sound` adds a short system sound. When
-the monitor has no room left, a toast is dropped instead of being drawn over the screen edge.
+on screen and disappear after `toast_duration_ms`. `toast_opacity` sets the popup's background
+opacity (`0.2`–`1.0`, `0.95` by default) just as the panel has its own; `toast_sound` adds a short
+system sound. When the monitor has no room left, a toast is dropped instead of being drawn over the
+screen edge.
 
 ## Voice
 

@@ -260,6 +260,7 @@
   "field.delivery.toast_max_lines.label": "Макс. строк",
   "field.delivery.toast_max_queue.label": "Макс. очередь",
   "field.delivery.toast_monitor.label": "Монитор",
+  "field.delivery.toast_opacity.label": "Непрозрачность",
   "field.delivery.toast_sound.label": "Звук",
   "field.delivery.toast_stack.label": "Стопка",
   "field.delivery.toast_template.label": "Шаблон",

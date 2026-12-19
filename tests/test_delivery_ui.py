@@ -347,6 +347,27 @@ def test_the_toast_takes_its_own_font_and_falls_back_to_the_panel(app) -> None:
         own.close()
 
 
+def test_the_toast_paints_its_own_opacity(app) -> None:
+    """Opacity is per surface too: the toast background follows delivery.toast_opacity."""
+    from coachhud.theme import resolve_theme
+
+    theme, _ = resolve_theme("")
+    toast = Toast(make_config(delivery__toast_opacity=0.5), theme)
+    try:
+        toast.show_text("Push mid, then rotate")
+        image = rendered(toast)
+        pixel = image.pixelColor(image.width() // 2, image.height() - 4)
+        assert abs(pixel.alpha() - round(0.5 * 255)) <= 6
+        elevated = theme.color("elevated")
+        expected = (int(elevated[1:3], 16), int(elevated[3:5], 16), int(elevated[5:7], 16))
+        for channel, target in zip(
+            (pixel.red(), pixel.green(), pixel.blue()), expected, strict=True
+        ):
+            assert abs(channel - target) <= 3
+    finally:
+        toast.close()
+
+
 def test_toasts_respect_the_queue_and_stack_from_the_corner(app) -> None:
     config = make_config(
         delivery__toast_corner="bottom-right",

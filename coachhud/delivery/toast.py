@@ -124,7 +124,14 @@ class Toast(QWidget):
 
     def paintEvent(self, event: Any) -> None:
         del event
-        paint_surface(self, self.theme.color("elevated"), self.theme.color("border"), RADIUS)
+        opacity = float(self.config.get("delivery.toast_opacity", 0.95))
+        paint_surface(
+            self,
+            self.theme.color("elevated"),
+            self.theme.color("border"),
+            RADIUS,
+            opacity=max(0.2, min(1.0, opacity)),
+        )
 
     def closeEvent(self, event: Any) -> None:
         self._timer.stop()

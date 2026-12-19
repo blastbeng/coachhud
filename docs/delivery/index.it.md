@@ -125,7 +125,9 @@ predefinito e il doctor dice perché.
 I toast crescono dall'angolo `toast_corner` sul monitor `toast_monitor` (stessa numerazione
 zero-based di `panel_monitor`; un indice che non esiste più ricade sul primo schermo), si impilano
 con un piccolo spazio (o sostituiscono il precedente con `toast_stack = false`), restano al massimo
-`toast_max_queue` sullo schermo e spariscono dopo `toast_duration_ms`. `toast_sound` aggiunge un breve suono di sistema. Quando sul
+`toast_max_queue` sullo schermo e spariscono dopo `toast_duration_ms`. `toast_opacity` regola
+l'opacità del fondo del messaggio (`0.2`–`1.0`, `0.95` per default) come il pannello ha la sua;
+`toast_sound` aggiunge un breve suono di sistema. Quando sul
 monitor non c'è più spazio un toast viene scartato, non disegnato oltre il bordo.
 
 ## Voce

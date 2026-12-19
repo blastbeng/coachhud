@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "Max. Zeilen",
   "field.delivery.toast_max_queue.label": "Max. Warteschlange",
   "field.delivery.toast_monitor.label": "Monitor",
+  "field.delivery.toast_opacity.label": "Deckkraft",
   "field.delivery.toast_sound.label": "Ton",
   "field.delivery.toast_stack.label": "Stapelung",
   "field.delivery.toast_template.label": "Vorlage",

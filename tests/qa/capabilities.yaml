@@ -297,6 +297,13 @@
   tests:
     - tests/test_delivery_ui.py::test_the_toast_takes_its_own_font_and_falls_back_to_the_panel
 
+- id: theme.per_surface_opacity
+  name: Background opacity is per surface — the toasts follow delivery.toast_opacity instead of a hardcoded value
+  milestone: M6
+  state: works
+  tests:
+    - tests/test_delivery_ui.py::test_the_toast_paints_its_own_opacity
+
 - id: theme.contrast
   name: Body and status text keep their contrast in every shipped theme
   milestone: M13

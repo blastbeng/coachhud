@@ -1051,6 +1051,10 @@ Stan narzędzi: {notes}</translation>
         <translation>Monitor</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>Krycie</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>Dźwięk</translation>
     </message>

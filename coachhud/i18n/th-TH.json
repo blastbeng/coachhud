@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "บรรทัดสูงสุด",
   "field.delivery.toast_max_queue.label": "คิวสูงสุด",
   "field.delivery.toast_monitor.label": "จอภาพ",
+  "field.delivery.toast_opacity.label": "ความทึบ",
   "field.delivery.toast_sound.label": "เสียง",
   "field.delivery.toast_stack.label": "การซ้อน",
   "field.delivery.toast_template.label": "เทมเพลต",

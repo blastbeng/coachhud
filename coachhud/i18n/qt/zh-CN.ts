@@ -1011,6 +1011,10 @@
         <translation>显示器</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>不透明度</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>声音</translation>
     </message>

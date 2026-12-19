@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "최대 줄 수",
   "field.delivery.toast_max_queue.label": "최대 대기열",
   "field.delivery.toast_monitor.label": "모니터",
+  "field.delivery.toast_opacity.label": "불투명도",
   "field.delivery.toast_sound.label": "소리",
   "field.delivery.toast_stack.label": "스택",
   "field.delivery.toast_template.label": "템플릿",

@@ -1011,6 +1011,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Monitor</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>Opacidade</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>Som</translation>
     </message>

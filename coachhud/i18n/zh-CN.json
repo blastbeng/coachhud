@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "最大行数",
   "field.delivery.toast_max_queue.label": "最大队列",
   "field.delivery.toast_monitor.label": "显示器",
+  "field.delivery.toast_opacity.label": "不透明度",
   "field.delivery.toast_sound.label": "声音",
   "field.delivery.toast_stack.label": "堆叠",
   "field.delivery.toast_template.label": "模板",

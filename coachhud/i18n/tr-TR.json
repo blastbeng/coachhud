@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "Maksimum satır",
   "field.delivery.toast_max_queue.label": "Maksimum kuyruk",
   "field.delivery.toast_monitor.label": "Monitör",
+  "field.delivery.toast_opacity.label": "Opaklık",
   "field.delivery.toast_sound.label": "Ses",
   "field.delivery.toast_stack.label": "Yığın",
   "field.delivery.toast_template.label": "Şablon",

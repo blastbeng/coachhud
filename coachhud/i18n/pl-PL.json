@@ -260,6 +260,7 @@
   "field.delivery.toast_max_lines.label": "Maks. wierszy",
   "field.delivery.toast_max_queue.label": "Maks. kolejka",
   "field.delivery.toast_monitor.label": "Monitor",
+  "field.delivery.toast_opacity.label": "Krycie",
   "field.delivery.toast_sound.label": "Dźwięk",
   "field.delivery.toast_stack.label": "Stos",
   "field.delivery.toast_template.label": "Szablon",

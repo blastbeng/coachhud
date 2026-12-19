@@ -250,6 +250,7 @@
   "field.delivery.toast_max_lines.label": "最大行数",
   "field.delivery.toast_max_queue.label": "最大キュー",
   "field.delivery.toast_monitor.label": "モニター",
+  "field.delivery.toast_opacity.label": "不透明度",
   "field.delivery.toast_sound.label": "サウンド",
   "field.delivery.toast_stack.label": "スタック",
   "field.delivery.toast_template.label": "テンプレート",

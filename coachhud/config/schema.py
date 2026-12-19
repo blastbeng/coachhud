@@ -532,6 +532,14 @@ SECTIONS: tuple[Section, ...] = (
             # belongs to the panel, which is why the toast default is not the panel's six.
             Field("toast_max_lines", "int", 2, "Line cap for one toast.", minimum=1, maximum=20),
             Field(
+                "toast_opacity",
+                "float",
+                0.95,
+                "Toast background opacity, kept readable over gameplay.",
+                minimum=0.2,
+                maximum=1.0,
+            ),
+            Field(
                 "toast_font_family",
                 "str",
                 "",

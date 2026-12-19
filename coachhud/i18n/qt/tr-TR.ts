@@ -1011,6 +1011,10 @@ Araç durumu: {notes}</translation>
         <translation>Monitör</translation>
     </message>
     <message>
+        <source>field.delivery.toast_opacity.label</source>
+        <translation>Opaklık</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_sound.label</source>
         <translation>Ses</translation>
     </message>
