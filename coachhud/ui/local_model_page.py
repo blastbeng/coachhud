@@ -37,6 +37,7 @@ from coachhud.llamacpp.models import (
     ModelUpdate,
     RepoPlan,
     human_size,
+    quant_group,
     slug_of,
     vision_suggestions,
 )
@@ -1258,8 +1259,8 @@ class LocalModelPage(QWidget):
         self._refresh_fit(candidate)
         self.quant.blockSignals(True)
         self.quant.clear()
-        for item in plan.shards:
-            self.quant.addItem(item.path)
+        for path in dict.fromkeys(quant_group(item.path) for item in plan.shards):
+            self.quant.addItem(path)
         self.quant.blockSignals(False)
         self.license.setChecked(False)
         self._refresh_download_button()

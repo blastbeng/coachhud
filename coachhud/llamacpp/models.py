@@ -582,6 +582,16 @@ class HuggingFaceClient:
         return RepoPlan(repo=repo, shards=tuple(shards), projector=projector, origin=origin)
 
 
+def quant_group(path: str) -> str:
+    """Return the group a GGUF path belongs to, with any shard suffix dropped.
+
+    Multi-part quants publish ``Q5_K_M/model-00001-of-00002.gguf`` and its siblings;
+    the group name ``Q5_K_M/model`` is what identifies the quantisation whether the
+    user typed ``Q5_K_M``, picked a shard path or configured a full file name.
+    """
+    return _SHARD.sub("", path.strip().replace("\\", "/"))
+
+
 def choose_shards(files: Sequence[HfFile], *, prefer: str = "") -> tuple[HfFile, ...]:
     """Pick one model from a repository listing: one file, or the shards of one file.
 
@@ -594,9 +604,9 @@ def choose_shards(files: Sequence[HfFile], *, prefer: str = "") -> tuple[HfFile,
         return ()
     groups: dict[str, list[HfFile]] = {}
     for item in models:
-        base = _SHARD.sub("", item.path)
+        base = quant_group(item.path)
         groups.setdefault(base, []).append(item)
-    wanted = prefer.strip().casefold()
+    wanted = quant_group(prefer).casefold()
 
     def score(base: str) -> tuple[int, int]:
         name = base.casefold()
@@ -1269,8 +1279,11 @@ class ModelManager:
 
     @staticmethod
     def _plan_matches_prefer(plan: RepoPlan, prefer: str) -> bool:
-        wanted = prefer.strip().casefold()
-        return not wanted or any(wanted in shard.path.casefold() for shard in plan.shards)
+        wanted = quant_group(prefer).casefold()
+        return not wanted or any(
+            wanted in shard.path.casefold() or wanted in quant_group(shard.path).casefold()
+            for shard in plan.shards
+        )
 
     def save_entry(self, entry: ModelEntry) -> None:
         """Persist one entry in ``llamacpp.models``: replace the same id, else append.
@@ -1619,7 +1632,7 @@ class ModelManager:
                 revision=target.revision,
                 projector=target.projector.path if target.projector else "",
                 context=record.context,
-                quant=_quant_from_name(target.shards[0].name) if target.shards else "",
+                quant=_quant_from_name(quant_group(target.shards[0].path)) if target.shards else "",
                 installed_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
             )
             current_dir = self.root / identifier
@@ -1708,7 +1721,7 @@ class ModelManager:
             revision=target.revision,
             projector=target.projector.path if target.projector else "",
             context=entry.context,
-            quant=_quant_from_name(target.shards[0].name) if target.shards else "",
+            quant=_quant_from_name(quant_group(target.shards[0].path)) if target.shards else "",
             installed_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
         )
         self._remember(record)
@@ -1944,6 +1957,7 @@ __all__ = [
     "local_plan",
     "parse_gguf",
     "parse_source",
+    "quant_group",
     "repo_from_url",
     "repo_key",
     "sibling_projector",

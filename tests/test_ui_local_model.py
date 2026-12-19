@@ -125,6 +125,7 @@ class FakeModels:
         self.previous: set[str] = set()
         self.discarded: list[str] = []
         self.saved: list[ModelEntry] = []
+        self.shards: tuple[HfFile, ...] = ()
 
     def entries(self):
         return (ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B"),)
@@ -163,9 +164,10 @@ class FakeModels:
     def plan(self, repo: str, *, prefer: str = ""):
         self.plans.append(repo)
         weights = 18 * 1024 if repo in self.huge else 4 * 1024
+        shards = self.shards or (HfFile(path="w-Q4_K_M.gguf", size=weights * 1024 * 1024),)
         return RepoPlan(
             repo=repo,
-            shards=(HfFile(path="w-Q4_K_M.gguf", size=weights * 1024 * 1024),),
+            shards=shards,
             projector=None
             if repo in self.text_only
             else HfFile(path="mmproj-f16.gguf", size=600 * 1024 * 1024),
@@ -1207,3 +1209,21 @@ def test_the_chosen_quantisation_reaches_the_entry_being_downloaded(app, tmp_pat
     wait(page.download())
 
     assert models.installed and models.installed[-1].filename == "Q5_K_M"
+
+
+def test_a_multi_shard_quantisation_is_offered_as_one_choice(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    models.shards = (
+        HfFile(path="Q5_K_M/model-00001-of-00002.gguf", size=3 * 1024 * 1024 * 1024),
+        HfFile(path="Q5_K_M/model-00002-of-00002.gguf", size=2 * 1024 * 1024 * 1024),
+    )
+    page.query.setText("qwen3 vl")
+    search_and_inspect(page)
+
+    assert page.quant.count() == 1
+    assert page.quant.currentText() == "Q5_K_M/model"
+
+    page.license.setChecked(True)
+    wait(page.download())
+
+    assert models.installed and models.installed[-1].filename == "Q5_K_M/model"

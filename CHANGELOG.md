@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Choosing a quantisation from the Local model page now works for multi-shard GGUFs as well:
+  a shard path such as `Q5_K_M/model-00001-of-00002.gguf` is matched by its group name,
+  so the download follows the chosen quant instead of silently falling back to `Q4_K_M`, and
+  the quantisation picker lists one entry per group instead of one per shard.
+
 ## [1.48.1] - 2026-12-19
 
 ### Fixed

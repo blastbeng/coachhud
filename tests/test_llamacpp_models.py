@@ -226,6 +226,23 @@ def test_choose_shards_keeps_the_shards_of_one_file_together() -> None:
     assert len(chosen) == 1 and chosen[0].path == "small-Q4_K_M.gguf"
 
 
+def test_choose_shards_honours_a_shard_path_as_quant_preference() -> None:
+    files = _files(
+        HfFile("Q4_K_M/model-00001-of-00002.gguf", 500),
+        HfFile("Q4_K_M/model-00002-of-00002.gguf", 500),
+        HfFile("Q5_K_M/model-00001-of-00002.gguf", 600),
+        HfFile("Q5_K_M/model-00002-of-00002.gguf", 600),
+        HfFile("mmproj-f16.gguf", 50),
+    )
+
+    chosen = choose_shards(files, prefer="Q5_K_M/model-00002-of-00002.gguf")
+
+    assert [item.path for item in chosen] == [
+        "Q5_K_M/model-00001-of-00002.gguf",
+        "Q5_K_M/model-00002-of-00002.gguf",
+    ]
+
+
 def test_hf_search_asks_for_gguf_sorted_by_downloads() -> None:
     asked: list[str] = []
 
@@ -656,6 +673,37 @@ def test_a_quantisation_preference_wins_over_a_plan_made_without_it(tmp_path: Pa
     )
 
     assert [path for path, _ in record.files] == ["model-Q5_K_M.gguf"]
+
+
+def test_a_shard_path_preference_wins_over_a_plan_made_without_it(tmp_path: Path) -> None:
+    manager = _manager(
+        tmp_path,
+        files={
+            "Q4_K_M/model-00001-of-00002.gguf": b"m" * 100,
+            "Q4_K_M/model-00002-of-00002.gguf": b"m" * 100,
+            "Q5_K_M/model-00001-of-00002.gguf": b"q" * 120,
+            "Q5_K_M/model-00002-of-00002.gguf": b"q" * 120,
+            "mmproj-f16.gguf": b"p" * 20,
+        },
+    )
+    plan = manager.plan("owner/repo")
+    assert [item.path for item in plan.shards] == [
+        "Q4_K_M/model-00001-of-00002.gguf",
+        "Q4_K_M/model-00002-of-00002.gguf",
+    ]
+
+    record = manager.install(
+        ModelEntry(id="test", repo="owner/repo", filename="Q5_K_M/model-00002-of-00002.gguf"),
+        accept_license=True,
+        plan=plan,
+    )
+
+    assert [path for path, _ in record.files] == [
+        "Q5_K_M/model-00001-of-00002.gguf",
+        "Q5_K_M/model-00002-of-00002.gguf",
+        "mmproj-f16.gguf",
+    ]
+    assert record.quant == "Q5_K_M"
 
 
 def test_install_records_the_files_and_the_projector(tmp_path: Path) -> None:
