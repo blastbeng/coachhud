@@ -658,7 +658,13 @@ class ModelSource:
 
 def url_filename(url: str) -> str:
     """Return the file name a direct URL points at, without its query string."""
-    return unquote(urlsplit(url.strip()).path).rsplit("/", 1)[-1]
+    text = url.strip()
+    if text.casefold().startswith("file://"):
+        # A ``file://`` URL names a file on disk; on Windows it reads ``file://C:\dir\a.gguf``
+        # and ``urlsplit`` would put the whole drive path in the netloc, leaving no path.
+        tail = unquote(text[len("file://") :]).split("?", 1)[0].split("#", 1)[0]
+        return tail.replace("\\", "/").rsplit("/", 1)[-1]
+    return unquote(urlsplit(text).path).rsplit("/", 1)[-1]
 
 
 def repo_from_url(url: str) -> str:

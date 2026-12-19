@@ -34,6 +34,7 @@ from coachhud.llamacpp import (
     parse_source,
     repo_from_url,
     slug_of,
+    url_filename,
     url_plan,
     vision_suggestions,
 )
@@ -494,6 +495,12 @@ def test_url_plan_names_the_file_and_carries_the_url() -> None:
     assert plan.url == "https://example.com/files/model%20Q4.gguf?download=1"
     assert plan.shards[0].name == "model Q4.gguf"
     assert not plan.vision
+
+
+def test_url_filename_reads_a_file_url_on_any_platform() -> None:
+    assert url_filename(r"file://C:\Users\operator\models\model-Q8_0.gguf") == "model-Q8_0.gguf"
+    assert url_filename("file:///home/user/models/model-Q8_0.gguf?download=1") == "model-Q8_0.gguf"
+    assert url_plan(r"file://C:\models\model-Q8_0.gguf").shards[0].name == "model-Q8_0.gguf"
 
 
 def test_plan_source_handles_a_local_file_without_a_repository(tmp_path: Path) -> None:
