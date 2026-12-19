@@ -7,6 +7,7 @@ crashing.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 _APPLICATION: Any = None
@@ -88,6 +89,30 @@ def _script_order(locale: str | None) -> list[str]:
     return order
 
 
+@lru_cache(maxsize=1)
+def _installed_supports() -> dict[str, frozenset[str]]:
+    """Return which shipped scripts each installed font family draws, scanned once.
+
+    Reading a family's writing systems makes Qt open the font it belongs to; on a Windows
+    image with hundreds of installed faces that scan is slow enough to dominate window
+    construction when repeated for every launch, and a running process never changes the
+    fonts installed on the machine.
+    """
+    from PySide6.QtGui import QFontDatabase
+
+    writing_systems = {key: getattr(QFontDatabase.WritingSystem, key) for key in SCRIPT_FAMILIES}
+    supports: dict[str, frozenset[str]] = {}
+    for family in set(QFontDatabase.families()):
+        drawn = frozenset(
+            key
+            for key, system in writing_systems.items()
+            if system in QFontDatabase.writingSystems(family)
+        )
+        if drawn:
+            supports[family] = drawn
+    return supports
+
+
 def install_font_fallbacks(application: Any, locale: str | None = None) -> list[str]:
     """Install the CJK, Thai and symbol faces in the application font's family chain.
 
@@ -98,7 +123,7 @@ def install_font_fallbacks(application: Any, locale: str | None = None) -> list[
     image reaches every script it can draw without the chain becoming a list of every
     installed font.
     """
-    from PySide6.QtGui import QFontDatabase, QFontInfo
+    from PySide6.QtGui import QFontInfo
 
     font = application.font()
     # The platform default may be a generic alias (``Sans Serif`` on Linux): leading the
@@ -106,17 +131,7 @@ def install_font_fallbacks(application: Any, locale: str | None = None) -> list[
     # and bitmap it had before, while the named faces still back the missing glyphs.
     primary = QFontInfo(font).family() or font.family()
     families: list[str] = [primary] if primary else []
-    installed = set(QFontDatabase.families())
-    writing_systems = {key: getattr(QFontDatabase.WritingSystem, key) for key in SCRIPT_FAMILIES}
-    seen_supports: dict[str, set[Any]] = {}
-    for family in installed:
-        supports = {
-            key
-            for key, system in writing_systems.items()
-            if system in QFontDatabase.writingSystems(family)
-        }
-        if supports:
-            seen_supports[family] = supports
+    seen_supports = _installed_supports()
     covered: set[str] = set()
 
     def add(family: str) -> None:

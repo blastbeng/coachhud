@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The installed-font script scan behind the CJK and Thai fallback chain is cached for the process, so
+  launching a window no longer enumerates every installed font three times; on Windows runners the
+  repeated scan dominated the UI launch tests and pushed the Python 3.12 job past its CI timeout.
 - A direct-URL model download now probes the announced size before the first byte, refuses when it
   does not fit on disk, verifies the streamed bytes against that size and records the SHA256 of the
   installed file in the manifest (local-file installs record their digest too).

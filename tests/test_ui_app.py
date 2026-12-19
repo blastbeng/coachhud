@@ -295,3 +295,12 @@ def test_the_application_font_falls_back_to_the_cjk_and_thai_faces(app) -> None:
     assert japanese[1] == "Noto Sans CJK JP"
     assert chinese[1] == "Noto Sans CJK SC"
     assert install_font_fallbacks(application) == families
+
+
+def test_the_installed_font_scan_is_cached_for_the_process(app) -> None:
+    """The per-family writing-system scan is slow on a Windows font folder: it runs once."""
+    from coachhud.delivery import qtapp
+
+    qtapp._installed_supports.cache_clear()
+    first = qtapp._installed_supports()
+    assert qtapp._installed_supports() is first
