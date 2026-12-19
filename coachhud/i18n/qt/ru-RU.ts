@@ -2591,6 +2591,14 @@
         <translation>Два встроенных инструмента включены по умолчанию, и оба можно отключить здесь или позже. Веб-поиск отправляет слова вашего вопроса провайдеру поиска, которого вы настроите, а результаты возвращаются как недоверенный текст; если провайдер не настроен, инструмент сообщает, что требует настройки, и совет создаётся без него. Память остаётся в локальной базе на этой машине. Инструменты MCP выполняют сторонний код, поэтому они выключены, пока вы не добавите сервер.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>Добавить сервер MCP</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Добавьте сервер сейчас и проверьте рукопожатие или настройте его позже в Настройки → Инструменты.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>Настроить SearXNG</translation>
     </message>
@@ -2601,6 +2609,42 @@
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>Инструменты MCP — сторонний код, выключены до настройки</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Добавить сервер</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Сервер {id} сохранён.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Включить этот сервер</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, напр. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>Не удалось сохранить сервер: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>Включено — требуется настройка: {reason}. Каждый запрос сообщает «needs setup», пока сервер не включён.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Выключено — модель работает без инструментов MCP.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>Включено — включены: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Проверить соединение</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

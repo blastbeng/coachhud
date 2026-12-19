@@ -2535,6 +2535,14 @@ Araç durumu: {notes}</translation>
         <translation>İki yerleşik araç varsayılan olarak açıktır ve ikisi de burada ya da daha sonra kapatılabilir. Web araması, sorunuzun sözcüklerini yapılandırdığınız arama sağlayıcısına gönderir ve sonuçları güvenilmeyen metin olarak geri döner; yapılandırılmış bir sağlayıcı yoksa araç kurulum gerektiğini bildirir ve öneri o olmadan üretilir. Bellek bu makinede yerel bir veritabanında kalır. MCP araçları üçüncü taraf kodu çalıştırır, bu yüzden bir sunucu ekleyene kadar kapalı kalır.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>Bir MCP sunucusu ekle</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Şimdi bir sunucu ekleyip el sıkışmayı test edin ya da daha sonra Ayarlar → Araçlar bölümünde yapılandırın.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>SearXNG'yi yapılandır</translation>
     </message>
@@ -2545,6 +2553,42 @@ Araç durumu: {notes}</translation>
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP araçları — üçüncü taraf kodu, yapılandırılana kadar kapalı</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Sunucu ekle</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Sunucu {id} kaydedildi.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Bu sunucuyu etkinleştir</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, ör. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>Sunucu kaydedilemedi: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>Açık — kurulum gerekli: {reason}. Bir sunucu etkinleştirilene kadar her istek “needs setup” olarak raporlanır.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Kapalı — model MCP araçları olmadan çalışır.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>Açık — etkin: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Bağlantıyı test et</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

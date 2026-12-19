@@ -2535,6 +2535,14 @@
         <translation>两个内置工具默认开启，可在此处或之后关闭。网页搜索会把你的问题文字发送给你配置的搜索服务商，返回的结果会作为不可信文本处理；未配置服务商时，该工具会提示需要设置，建议将在没有搜索的情况下生成。记忆保存在本机的本地数据库中。MCP 工具会运行第三方代码，因此在添加服务器之前保持关闭。</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>添加 MCP 服务器</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>立即添加服务器并测试握手，或稍后在 设置 → 工具 中配置。</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>配置 SearXNG</translation>
     </message>
@@ -2545,6 +2553,42 @@
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP 工具 — 第三方代码，配置前保持关闭</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>添加服务器</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>服务器 {id} 已保存。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>启用此服务器</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id，例如 my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>无法保存服务器：{detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>开 — 需要设置：{reason}。在启用服务器之前，每个请求都会报告“needs setup”。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>关 — 模型在没有 MCP 工具的情况下运行。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>开 — 已启用：{servers}。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>测试连接</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

@@ -2535,6 +2535,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Zwei eingebaute Werkzeuge sind standardmäßig an, und beide lassen sich hier oder später abschalten. Die Websuche sendet die Wörter deiner Frage an den Suchanbieter, den du konfigurierst, und ihre Ergebnisse kommen als nicht vertrauenswürdiger Text zurück; ohne konfigurierten Anbieter meldet das Werkzeug, dass es eingerichtet werden muss, und der Ratschlag entsteht ohne es. Das Gedächtnis bleibt in einer lokalen Datenbank auf dieser Maschine. MCP-Werkzeuge führen fremden Code aus, deshalb bleiben sie aus, bis du einen Server hinzufügst.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>MCP-Server hinzufügen</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Füge jetzt einen Server hinzu und teste den Handshake, oder richte ihn später unter Einstellungen → Werkzeuge ein.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>SearXNG einrichten</translation>
     </message>
@@ -2545,6 +2553,42 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP-Werkzeuge – fremder Code, aus, bis sie eingerichtet sind</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Server hinzufügen</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Server {id} gespeichert.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Diesen Server aktivieren</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, z. B. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>Der Server kann nicht gespeichert werden: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>An – braucht Einrichtung: {reason}. Jede Anfrage meldet „needs setup“, bis ein Server aktiviert ist.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Aus – das Modell arbeitet ohne MCP-Werkzeuge.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>An – aktiviert: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Verbindung testen</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

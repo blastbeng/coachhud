@@ -606,6 +606,9 @@ class Walk:
             key_store=lambda provider_id, key: None,
             # The chain itself is the process boundary: a fake answer keeps the walk offline.
             search_tester=lambda: "search: searxng: 2 hits (offline fake)",
+            # A real MCP handshake is a subprocess of the boundary too: the walk's fake
+            # proves the form, the status line and the stored table without starting one.
+            mcp_tester=lambda config, server_id: f"{server_id}: stdio handshake ok, 2 tool(s)",
             # The model card asks the plan for its size on entering the step; a fixed plan
             # keeps that request off HuggingFace even if the walk ever reaches the local page.
             planner=lambda config, entry: ModelPlan(
@@ -748,6 +751,46 @@ class Walk:
             wizard,
         )
 
+        # The optional MCP setup: the switch opens the server form, the form validates,
+        # saves, tests the handshake and turns the state line into ready.
+        self.click_checkbox(wizard.mcp)
+        if not wizard.mcp.isChecked():
+            raise WalkError("clicking the MCP switch did not enable it")
+        if not wizard.mcp_state.text().startswith("On — needs setup:"):
+            raise WalkError(f"enabling MCP without a server said {wizard.mcp_state.text()!r}")
+        if wizard.configure_mcp.isHidden():
+            raise WalkError("Add an MCP server is hidden while the MCP switch is on")
+        self.click(wizard.configure_mcp)
+        if wizard.mcp_setup.isHidden():
+            raise WalkError("Add an MCP server did not reveal the server form")
+        self.type_text(wizard.mcp_id, "walkthrough-tools")
+        self.type_text(wizard.mcp_command, "walkthrough-command")
+        self.type_text(wizard.mcp_args, "--stdio, --demo")
+        self.click_checkbox(wizard.mcp_enable)
+        self.click(wizard.mcp_add)
+        if wizard.mcp_status.text() != "Server walkthrough-tools saved.":
+            raise WalkError(f"adding the server reported {wizard.mcp_status.text()!r}")
+        if wizard.mcp_state.text() != "On — enabled: walkthrough-tools.":
+            raise WalkError(f"an enabled server left the state at {wizard.mcp_state.text()!r}")
+        self.click(wizard.mcp_test)
+        if "handshake" not in wizard.mcp_status.text():
+            raise WalkError(f"the MCP test reported {wizard.mcp_status.text()!r}")
+        self.record(
+            "onboarding.mcp_setup",
+            "mouse",
+            "the MCP form adds a server, turns the state ready and tests the handshake",
+            wizard,
+        )
+        # Put the shipped posture back: the added server is disabled and MCP off again,
+        # while the table the form saved stays in the configuration.
+        self.click_checkbox(wizard.mcp_enable)
+        self.click(wizard.mcp_add)
+        if not wizard.mcp_state.text().startswith("On — needs setup:"):
+            raise WalkError("a disabled server did not turn the state back to needs setup")
+        self.click_checkbox(wizard.mcp)
+        if wizard.mcp.isChecked():
+            raise WalkError("the second click did not switch MCP off")
+
         # "On" is not "working": the first run gives search a backend in place, and the walk
         # takes that path instead of leaving the player with a tool that reports needs setup.
         self.click(wizard.configure_search)
@@ -801,6 +844,11 @@ class Walk:
             raise WalkError("the walkthrough did not record that it ran")
         if config.get("search.searxng_url") != "https://<searxng-url>":
             raise WalkError("the SearXNG address typed on the tools step was not stored")
+        servers = config.get("mcp.servers") or []
+        if [str(server.get("id", "")) for server in servers] != ["walkthrough-tools"]:
+            raise WalkError(f"the MCP server typed on the tools step was not stored: {servers!r}")
+        if config.get("mcp.enabled"):
+            raise WalkError("MCP was left switched on although the walk switched it off")
         self.record(
             "onboarding.finish",
             "mouse",

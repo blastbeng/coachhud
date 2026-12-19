@@ -2535,6 +2535,14 @@ Tool state: {notes}</translation>
         <translation>Two built-in tools are on by default and both can be switched off here or later. Web search sends the words of your question to the search provider you configure, and its results come back as untrusted text; with no provider configured the tool reports that it needs setup and the advice is produced without it. Memory stays in a local database on this machine. MCP tools run third-party code, so they stay off until you add a server.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>Add an MCP server</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Add a server now and test its handshake, or configure it later in Settings → Tools.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>Configure SearXNG</translation>
     </message>
@@ -2545,6 +2553,42 @@ Tool state: {notes}</translation>
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP tools — third-party code, off until configured</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Add server</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Server {id} saved.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Enable this server</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, e.g. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>Cannot save the server: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>On — needs setup: {reason}. Every request reports “needs setup” until a server is enabled.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Off — the model runs without MCP tools.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>On — enabled: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Test connection</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

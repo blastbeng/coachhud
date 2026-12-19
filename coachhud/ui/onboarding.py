@@ -18,6 +18,8 @@ the model installer — so the whole flow runs headless, offline and without a d
 
 from __future__ import annotations
 
+import copy
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -27,9 +29,16 @@ from coachhud.catalog import ProviderSpec, specs
 from coachhud.config import Config, ConfigError
 from coachhud.i18n import LANGUAGE_LABELS, Translator, available_languages
 from coachhud.i18n import translator as make_translator
-from coachhud.mcpclient import mcp_enabled
+from coachhud.mcpclient import (
+    MCPConfigError,
+    MCPError,
+    MCPManager,
+    load_servers,
+    mcp_enabled,
+    validate_servers,
+)
 from coachhud.memory import memory_enabled
-from coachhud.pipeline.availability import search_state
+from coachhud.pipeline.availability import mcp_state, search_state
 from coachhud.providers.keys import store_api_key
 from coachhud.search import build_providers, search_enabled
 from coachhud.ui.form import ChannelList, key_bounds, show_from_start
@@ -40,6 +49,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QCheckBox,
         QComboBox,
         QDialog,
+        QFormLayout,
         QFrame,
         QGridLayout,
         QHBoxLayout,
@@ -60,6 +70,7 @@ except ImportError as exc:  # pragma: no cover
 
 Enumerator = Callable[[], Sequence[Target]]
 Tester = Callable[[str, str], str]
+MCPTester = Callable[[Config, str], str]
 KeyStore = Callable[[str, str], None]
 Progress = Callable[[int, int], None]
 #: Asked between chunks by the downloader: True means stop and remove the ``.part``.
@@ -189,6 +200,11 @@ def install_model(
     return manager.install(entry, accept_license=True, progress=progress, cancel=cancel)  # type: ignore[arg-type]
 
 
+def test_mcp_server(config: Config, server_id: str) -> str:
+    """Start one server, complete the handshake, read its tools and stop it."""
+    return MCPManager(config).test(server_id)
+
+
 class _OptionCard(QFrame):
     """One big choice: a title, an explanation, and the card itself is the control."""
 
@@ -302,6 +318,7 @@ class OnboardingWizard(QDialog):
         planner: Callable[[Config, object], ModelPlan] | None = None,
         clock: Clock | None = None,
         search_tester: Callable[[], str] | None = None,
+        mcp_tester: MCPTester | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -315,6 +332,11 @@ class OnboardingWizard(QDialog):
         self._planner = planner or plan_model
         self._clock = clock or time.monotonic
         self._search_tester = search_tester
+        self._mcp_tester = mcp_tester
+        existing_servers = self.config.get("mcp.servers", []) or []
+        self._mcp_servers: list[dict[str, object]] = [
+            copy.deepcopy(table) for table in existing_servers if isinstance(table, dict)
+        ]
         self._cached_targets: list[Target] = []
         self._keep_message = ""
         self._install_thread: _InstallThread | None = None
@@ -720,15 +742,98 @@ class OnboardingWizard(QDialog):
         setup_body.addLayout(setup_row)
         setup_body.addWidget(self.search_status)
 
+        # MCP is the third switch and the only one that ships off. A server is third-party
+        # code, so the step says what the switch means right now and offers the one form a
+        # first run needs: add a server and test its handshake, or leave it for later.
+        self.mcp_state = QLabel(page)
+        self.mcp_state.setObjectName("onboardingMcpState")
+        self.mcp_state.setWordWrap(True)
+        self.mcp_state.setProperty("role", "muted")
+
+        self.configure_mcp = QPushButton(text("onboarding.optional.configure_mcp"), page)
+        self.configure_mcp.setObjectName("onboardingConfigureMcp")
+        self.configure_mcp.setToolTip(text("onboarding.optional.configure_mcp_hint"))
+        self.configure_mcp.clicked.connect(self.reveal_mcp_setup)
+
+        self.mcp_setup = QFrame(page)
+        self.mcp_setup.setObjectName("onboardingMcpSetup")
+        self.mcp_setup.setVisible(False)
+        self.mcp_id = QLineEdit(self.mcp_setup)
+        self.mcp_id.setObjectName("onboardingMcpId")
+        self.mcp_id.setPlaceholderText(text("onboarding.optional.mcp_id_hint"))
+        self.mcp_id.setAccessibleName(text("mcp.field_id"))
+        self.mcp_transport = QComboBox(self.mcp_setup)
+        self.mcp_transport.setObjectName("onboardingMcpTransport")
+        self.mcp_transport.addItems(("stdio", "http", "sse"))
+        self.mcp_transport.setAccessibleName(text("mcp.field_transport"))
+        self.mcp_command = QLineEdit(self.mcp_setup)
+        self.mcp_command.setObjectName("onboardingMcpCommand")
+        self.mcp_command.setPlaceholderText(text("mcp.command_hint"))
+        self.mcp_command.setAccessibleName(text("mcp.field_command"))
+        self.mcp_args = QLineEdit(self.mcp_setup)
+        self.mcp_args.setObjectName("onboardingMcpArgs")
+        self.mcp_args.setPlaceholderText(text("mcp.args_hint"))
+        self.mcp_args.setAccessibleName(text("mcp.field_args"))
+        self.mcp_url = QLineEdit(self.mcp_setup)
+        self.mcp_url.setObjectName("onboardingMcpUrl")
+        self.mcp_url.setPlaceholderText(text("mcp.url_placeholder"))
+        self.mcp_url.setAccessibleName(text("mcp.field_url"))
+        self.mcp_enable = QCheckBox(text("onboarding.optional.mcp_enable"), self.mcp_setup)
+        self.mcp_enable.setObjectName("onboardingMcpEnable")
+        self.mcp_add = QPushButton(text("onboarding.optional.mcp_add"), self.mcp_setup)
+        self.mcp_add.setObjectName("onboardingMcpAdd")
+        self.mcp_add.clicked.connect(self.add_mcp_server)
+        self.mcp_test = QPushButton(text("onboarding.optional.mcp_test"), self.mcp_setup)
+        self.mcp_test.setObjectName("onboardingMcpTest")
+        self.mcp_test.clicked.connect(self.test_mcp_server)
+        self.mcp_status = QLabel(self.mcp_setup)
+        self.mcp_status.setObjectName("onboardingMcpStatus")
+        self.mcp_status.setWordWrap(True)
+
+        mcp_form = QFormLayout()
+        mcp_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        mcp_form.setContentsMargins(0, 0, 0, 0)
+        mcp_form.setSpacing(8)
+        for label_key, field in (
+            ("mcp.field_id", self.mcp_id),
+            ("mcp.field_transport", self.mcp_transport),
+            ("mcp.field_command", self.mcp_command),
+            ("mcp.field_args", self.mcp_args),
+            ("mcp.field_url", self.mcp_url),
+        ):
+            caption = QLabel(text(label_key), self.mcp_setup)
+            caption.setWordWrap(True)
+            caption.setBuddy(field)
+            mcp_form.addRow(caption, field)
+        mcp_form.addRow(self.mcp_enable)
+        mcp_buttons = QHBoxLayout()
+        mcp_buttons.setSpacing(8)
+        mcp_buttons.addWidget(self.mcp_add)
+        mcp_buttons.addWidget(self.mcp_test)
+        mcp_buttons.addStretch(1)
+        mcp_body = QVBoxLayout(self.mcp_setup)
+        mcp_body.setContentsMargins(12, 10, 12, 10)
+        mcp_body.setSpacing(6)
+        mcp_body.addLayout(mcp_form)
+        mcp_body.addLayout(mcp_buttons)
+        mcp_body.addWidget(self.mcp_status)
+
         layout.addWidget(self.search)
         layout.addWidget(self.search_state)
         layout.addWidget(self.configure_search)
         layout.addWidget(self.search_setup)
         layout.addWidget(self.memory)
         layout.addWidget(self.mcp)
+        layout.addWidget(self.mcp_state)
+        layout.addWidget(self.configure_mcp)
+        layout.addWidget(self.mcp_setup)
         layout.addStretch(1)
         self.search.toggled.connect(lambda _checked: self.refresh_search_state())
+        self.mcp.toggled.connect(lambda _checked: self.refresh_mcp_state())
+        self.mcp_transport.currentTextChanged.connect(self._sync_mcp_transport)
         self.refresh_search_state()
+        self._sync_mcp_transport(self.mcp_transport.currentText())
+        self.refresh_mcp_state()
         return page
 
     def reveal_search_setup(self) -> bool:
@@ -797,6 +902,155 @@ class OnboardingWizard(QDialog):
             notes = "; ".join(bundle.notes) or self.translator.text("search.check_chain")
             return self.translator.text("search.no_hit", notes=notes)
         return self.translator.text("search.test_ok", detail=bundle.describe())
+
+    def reveal_mcp_setup(self) -> bool:
+        """Show the MCP server form; return whether it is visible now."""
+        self.mcp_setup.setVisible(True)
+        self.mcp_id.setFocus()
+        return True
+
+    def _sync_mcp_transport(self, transport: str) -> None:
+        """Enable the fields the chosen transport uses and disable the other pair."""
+        stdio = transport == "stdio"
+        self.mcp_command.setEnabled(stdio)
+        self.mcp_args.setEnabled(stdio)
+        self.mcp_url.setEnabled(not stdio)
+
+    def _mcp_probe_servers(self, extra: dict[str, object] | None = None) -> list[dict[str, object]]:
+        """Return the saved servers plus the form's candidate, replacing its same id."""
+        servers = [copy.deepcopy(server) for server in self._mcp_servers]
+        if extra is not None:
+            for index, server in enumerate(servers):
+                if server.get("id") == extra.get("id"):
+                    servers[index] = copy.deepcopy(extra)
+                    break
+            else:
+                servers.append(copy.deepcopy(extra))
+        return servers
+
+    def mcp_probe_config(self) -> Config:
+        """Return the configuration the MCP block describes right now, without writing it."""
+        probe = Config(self.config.to_dict())
+        probe.section("mcp")["servers"] = self._mcp_probe_servers()
+        probe.section("mcp")["enabled"] = self.mcp.isChecked()
+        return probe.effective()
+
+    def refresh_mcp_state(self) -> str:
+        """Say what the MCP switch means right now: off, needs setup, or ready with which."""
+        text = self.translator.text
+        config = self.mcp_probe_config()
+        state = mcp_state(config)
+        if not self.mcp.isChecked():
+            message = text("onboarding.optional.mcp_off")
+        elif state.needs_setup:
+            message = text("onboarding.optional.mcp_needs_setup", reason=state.reason)
+        else:
+            try:
+                specs = load_servers(config.get("mcp.servers", []))
+            except MCPConfigError:
+                specs = []
+            enabled = ", ".join(spec.id for spec in specs if spec.enabled)
+            message = text("onboarding.optional.mcp_ready", servers=enabled)
+        self.mcp_state.setText(message)
+        self.configure_mcp.setVisible(self.mcp.isChecked())
+        if not self.mcp.isChecked():
+            self.mcp_setup.setVisible(False)
+        return message
+
+    def _fresh_mcp_id(self) -> str:
+        taken = {str(server.get("id", "")) for server in self._mcp_servers}
+        candidate = "server"
+        index = 1
+        while candidate in taken:
+            index += 1
+            candidate = f"server-{index}"
+        return candidate
+
+    def mcp_candidate(self) -> tuple[dict[str, object], list[str]]:
+        """Return the server the form describes and every problem validation found."""
+        typed_id = self.mcp_id.text().strip().lower()
+        transport = self.mcp_transport.currentText()
+        command = self.mcp_command.text().strip()
+        if not typed_id and command:
+            typed_id = command.split()[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+        server_id = re.sub(r"[^a-z0-9_-]+", "-", typed_id).strip("-_")[:64]
+        if not server_id:
+            server_id = self._fresh_mcp_id()
+        elif not server_id[0].isalnum():
+            server_id = f"s-{server_id}"[:64]
+        args = [item.strip() for item in self.mcp_args.text().split(",") if item.strip()]
+        server: dict[str, object] = {
+            "id": server_id,
+            "label": "",
+            "transport": transport,
+            "command": command if transport == "stdio" else "",
+            "args": args if transport == "stdio" else [],
+            "env": {},
+            "cwd": "",
+            "url": self.mcp_url.text().strip() if transport != "stdio" else "",
+            "headers": {},
+            "enabled": self.mcp_enable.isChecked(),
+            "startup": "on_demand",
+            "timeout_s": 30.0,
+            "allowlist_mode": False,
+            "exclude": [],
+            "max_output_chars": 4000,
+            "note": "",
+            "tools": {},
+        }
+        existing = next(
+            (copy.deepcopy(item) for item in self._mcp_servers if item.get("id") == server_id), None
+        )
+        if existing is not None:
+            existing.update(server)
+            server = existing
+        problems = validate_servers([server])
+        return server, problems
+
+    def add_mcp_server(self) -> str:
+        """Validate the form and store the server in the list; return the status line."""
+        text = self.translator.text
+        server, problems = self.mcp_candidate()
+        if problems:
+            message = text("onboarding.optional.mcp_invalid", detail="; ".join(problems[:3]))
+            self.mcp_status.setText(message)
+            return message
+        server_id = str(server["id"])
+        for index, existing in enumerate(self._mcp_servers):
+            if existing.get("id") == server_id:
+                self._mcp_servers[index] = server
+                break
+        else:
+            self._mcp_servers.append(server)
+        message = text("onboarding.optional.mcp_added", id=server_id)
+        self.mcp_status.setText(message)
+        self.refresh_mcp_state()
+        return message
+
+    def test_mcp_server(self) -> str:
+        """Test the server the form describes, without saving it; return the status line."""
+        text = self.translator.text
+        server, problems = self.mcp_candidate()
+        if problems:
+            message = text("onboarding.optional.mcp_invalid", detail="; ".join(problems[:3]))
+            self.mcp_status.setText(message)
+            return message
+        probe = Config(self.config.to_dict())
+        probe.section("mcp")["servers"] = self._mcp_probe_servers(server)
+        probe.section("mcp")["enabled"] = True
+        probe = probe.effective()
+        server_id = str(server["id"])
+        try:
+            if self._mcp_tester is not None:
+                message = self._mcp_tester(probe, server_id)
+            else:
+                message = test_mcp_server(probe, server_id)
+        except (MCPConfigError, MCPError) as exc:
+            message = text("mcp.failed", detail=str(exc))
+        except Exception as exc:  # a failing test must never close the wizard
+            message = text("mcp.failed", detail=f"{type(exc).__name__}: {exc}")
+        self.mcp_status.setText(message)
+        return message
 
     # ------------------------------------------------------------- navigation
     @property
@@ -1172,6 +1426,8 @@ class OnboardingWizard(QDialog):
                 target.set("search.searxng_url", typed_url)
             target.set("memory.enabled", self.memory.isChecked())
             target.set("mcp.enabled", self.mcp.isChecked())
+            if self._mcp_servers:
+                target.section("mcp")["servers"] = copy.deepcopy(self._mcp_servers)
 
         target.set("app.fair_play_ack", True)
         target.set("app.onboarded", True)
@@ -1220,4 +1476,5 @@ __all__ = [
     "OnboardingWizard",
     "install_model",
     "probe_provider",
+    "test_mcp_server",
 ]

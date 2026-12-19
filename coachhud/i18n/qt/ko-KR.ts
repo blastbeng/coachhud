@@ -2535,6 +2535,14 @@
         <translation>기본 제공 도구 두 가지가 기본으로 켜져 있으며, 여기서 또는 나중에 끌 수 있습니다. 웹 검색은 질문의 단어를 설정한 검색 제공자에게 보내고, 결과는 신뢰할 수 없는 텍스트로 돌아옵니다. 제공자가 설정되지 않으면 도구는 설정이 필요하다고 알리고 조언은 검색 없이 생성됩니다. 메모리는 이 컴퓨터의 로컬 데이터베이스에 보관됩니다. MCP 도구는 제3자 코드를 실행하므로 서버를 추가할 때까지 꺼져 있습니다.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>MCP 서버 추가</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>지금 서버를 추가해 핸드셰이크를 테스트하거나 나중에 설정 → 도구에서 구성하세요.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>SearXNG 설정</translation>
     </message>
@@ -2545,6 +2553,42 @@
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCP 도구 — 제3자 코드, 설정할 때까지 꺼짐</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>서버 추가</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>서버 {id}이(가) 저장되었습니다.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>이 서버 사용</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, 예: my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>서버를 저장할 수 없습니다: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>켜짐 — 설정 필요: {reason}. 서버를 사용 설정할 때까지 모든 요청에서 “needs setup”으로 보고됩니다.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>꺼짐 — 모델이 MCP 도구 없이 동작합니다.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>켜짐 — 사용 설정됨: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>연결 테스트</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

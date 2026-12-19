@@ -2535,6 +2535,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Due strumenti integrati sono attivi per impostazione predefinita e si possono spegnere qui o più tardi. La ricerca web invia le parole della tua domanda al provider di ricerca che configuri, e i risultati tornano come testo non fidato; senza un provider configurato lo strumento segnala che richiede una configurazione e il consiglio viene prodotto senza di esso. La memoria resta in un database locale su questa macchina. Gli strumenti MCP eseguono codice di terze parti, quindi restano spenti finché non aggiungi un server.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>Aggiungi un server MCP</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Aggiungi subito un server e provane l'handshake, oppure configuralo dopo in Impostazioni → Strumenti.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>Configura SearXNG</translation>
     </message>
@@ -2545,6 +2553,42 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>Strumenti MCP — codice di terze parti, spenti finché non li configuri</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Aggiungi server</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Server {id} salvato.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Abilita questo server</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, es. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>Impossibile salvare il server: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>Attivo — richiede configurazione: {reason}. Ogni richiesta segnala «needs setup» finché un server non viene abilitato.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Spento — il modello funziona senza strumenti MCP.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>Attivo — abilitati: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Prova connessione</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

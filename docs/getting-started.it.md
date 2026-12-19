@@ -38,7 +38,12 @@ concludi:
    coach tace comunque finché lo schermo non cambia.
 7. **Strumenti integrati** — ricerca web e memoria, entrambe **attive** per default, con quello che
    fanno e cosa esce dalla macchina, e un clic per spegnere l'una o l'altra; gli strumenti MCP
-   restano spenti finché non aggiungi un server, perché eseguono codice di terzi.
+   restano spenti finché non aggiungi un server, perché eseguono codice di terzi. La riga sotto
+   l'interruttore dice cosa significa adesso: attivando l'interruttore MCP si apre **Aggiungi un
+   server MCP** — id, trasporto (`stdio`, `http`, `sse`), comando e argomenti oppure URL, la spunta
+   **Abilita questo server** e il pulsante **Prova connessione**. Un server nuovo viene salvato
+   disabilitato e la riga resta su «richiede configurazione» finché non ne abiliti uno; la
+   schermata completa è sempre in Impostazioni → Strumenti.
 
 La finestra si apre sulla superficie di tutti i giorni: una barra in alto con cosa è agganciato e
 chi risponde, la finestra agganciata con anteprima dal vivo e stato, l'ultima risposta con il

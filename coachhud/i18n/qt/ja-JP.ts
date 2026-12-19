@@ -2535,6 +2535,14 @@
         <translation>2つの組み込みツールは既定でオンになっており、ここでも後からでもオフにできます。Web検索は質問の言葉を設定した検索プロバイダーに送信し、その結果は信頼できないテキストとして返されます。プロバイダーが未設定の場合、ツールはセットアップが必要と報告し、アドバイスは検索なしで生成されます。メモリはこのマシンのローカルデータベースに保存されます。MCPツールはサードパーティのコードを実行するため、サーバーを追加するまでオフのままです。</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>MCPサーバーを追加</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>今すぐサーバーを追加してハンドシェイクをテストするか、後で設定 → ツールから構成してください。</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>SearXNGを設定</translation>
     </message>
@@ -2545,6 +2553,42 @@
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>MCPツール — サードパーティのコード、設定するまでオフ</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>サーバーを追加</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>サーバー {id} を保存しました。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>このサーバーを有効にする</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id（例: my-tools）</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>サーバーを保存できません: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>オン — セットアップが必要です: {reason}。サーバーを有効にするまで、すべてのリクエストで「セットアップが必要」と報告されます。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>オフ — モデルはMCPツールなしで動作します。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>オン — 有効: {servers}。</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>接続をテスト</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

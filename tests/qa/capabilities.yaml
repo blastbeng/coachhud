@@ -51,6 +51,23 @@
     - scripts/qa-walk.py#onboarding.search_setup
     - scripts/qa-walk.py#onboarding.search_ready
 
+- id: onboarding.mcp_setup
+  name: The first run offers to add and test an MCP server without enabling third-party code by default
+  milestone: M12
+  state: works
+  tests:
+    - tests/test_ui_onboarding.py::test_the_tools_step_says_mcp_is_off_until_a_server_exists
+    - tests/test_ui_onboarding.py::test_enabling_mcp_without_a_server_says_it_needs_setup
+    - tests/test_ui_onboarding.py::test_adding_a_disabled_mcp_server_in_the_first_run_stays_needs_setup
+    - tests/test_ui_onboarding.py::test_enabling_a_server_makes_the_mcp_state_ready_and_writes_it
+    - tests/test_ui_onboarding.py::test_the_mcp_test_button_reports_the_handshake_through_the_injected_tester
+    - tests/test_ui_onboarding.py::test_a_failing_mcp_test_is_a_sentence_not_a_crash
+    - tests/test_ui_onboarding.py::test_an_invalid_mcp_server_is_reported_with_the_reason
+    - tests/test_ui_onboarding.py::test_the_mcp_transport_switch_disables_the_fields_of_the_other_transport
+    - tests/test_ui_onboarding.py::test_switching_mcp_off_hides_the_setup_form_and_says_off
+    - tests/test_ui_onboarding.py::test_a_configured_mcp_server_is_kept_and_shown_on_a_second_run
+    - scripts/qa-walk.py#onboarding.mcp_setup
+
 - id: onboarding.language
   name: Interface language chosen during the walkthrough and stored
   milestone: M14

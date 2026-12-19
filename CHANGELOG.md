@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The onboarding tools step can now add and test an MCP server without leaving the first run: ticking
+  the MCP switch opens a small form (id, `stdio`/`http`/`sse` transport, command and arguments or URL,
+  enable toggle, "Test connection" through the real handshake) and the state line says whether MCP is
+  off, `needs setup` or ready with the enabled servers. A new server is saved disabled, as before.
+
 ## [1.45.5] - 2026-12-19
 
 ### Fixed

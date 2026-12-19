@@ -2535,6 +2535,14 @@
         <translation>เครื่องมือในตัวสองอย่างเปิดใช้งานเป็นค่าเริ่มต้น และทั้งคู่สามารถปิดได้ที่นี่หรือภายหลัง การค้นหาเว็บจะส่งคำในคำถามของคุณไปยังผู้ให้บริการค้นหาที่คุณตั้งค่า และผลลัพธ์จะกลับมาเป็นข้อความที่ไม่น่าเชื่อถือ หากยังไม่ได้ตั้งค่าผู้ให้บริการ เครื่องมือจะรายงานว่าต้องตั้งค่าก่อน และคำแนะนำจะถูกสร้างขึ้นโดยไม่ใช้เครื่องมือนั้น หน่วยความจำเก็บอยู่ในฐานข้อมูลท้องถิ่นบนเครื่องนี้ เครื่องมือ MCP รันโค้ดของบุคคลที่สาม จึงปิดไว้จนกว่าคุณจะเพิ่มเซิร์ฟเวอร์</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>เพิ่มเซิร์ฟเวอร์ MCP</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>เพิ่มเซิร์ฟเวอร์ตอนนี้และทดสอบแฮนด์เชก หรือตั้งค่าในภายหลังที่ การตั้งค่า → เครื่องมือ</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>ตั้งค่า SearXNG</translation>
     </message>
@@ -2545,6 +2553,42 @@
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>เครื่องมือ MCP — โค้ดของบุคคลที่สาม ปิดไว้จนกว่าจะตั้งค่า</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>เพิ่มเซิร์ฟเวอร์</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>บันทึกเซิร์ฟเวอร์ {id} แล้ว</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>เปิดใช้เซิร์ฟเวอร์นี้</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id เช่น my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>บันทึกเซิร์ฟเวอร์ไม่ได้: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>เปิด — ต้องตั้งค่า: {reason} ทุกคำขอจะรายงาน “needs setup” จนกว่าจะเปิดใช้เซิร์ฟเวอร์</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>ปิด — โมเดลทำงานโดยไม่มีเครื่องมือ MCP</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>เปิด — เปิดใช้แล้ว: {servers}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>ทดสอบการเชื่อมต่อ</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

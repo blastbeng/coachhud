@@ -38,7 +38,11 @@ The first start is a short walkthrough on big cards, and it writes nothing until
    what leaves the machine, one click to switch either off; MCP tools stay off until you add a
    server, because they run third-party code. The step also says what *on* means right now: a fresh
    install has no search backend and reads `needs setup`, and **Configure SearXNG** opens one URL
-   field plus a **Test** button in place, so the first ask can already search.
+   field plus a **Test** button in place, so the first ask can already search. Ticking the MCP
+   switch opens **Add an MCP server**: id, transport (`stdio`, `http`, `sse`), command and
+   arguments or URL, an **Enable this server** tick and its **Test connection** button. A new
+   server is saved disabled and the line under the switch says `needs setup` until you enable
+   one; the full screen is still in Settings → Tools.
 
 The window opens on the daily surface: a top bar with what is attached and what answers, the
 attached window with its live preview and state, the last answer with **Copy**, one question box

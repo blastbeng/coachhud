@@ -2535,6 +2535,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Dos herramientas integradas vienen activadas por defecto y ambas se pueden desactivar aquí o más tarde. La búsqueda web envía las palabras de tu pregunta al proveedor de búsqueda que configures, y sus resultados vuelven como texto no confiable; sin proveedor configurado, la herramienta indica que necesita configuración y el consejo se produce sin ella. La memoria se queda en una base de datos local en esta máquina. Las herramientas MCP ejecutan código de terceros, así que permanecen desactivadas hasta que añadas un servidor.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>Añadir un servidor MCP</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Añade ahora un servidor y prueba el saludo, o configúralo más tarde en Ajustes → Herramientas.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>Configurar SearXNG</translation>
     </message>
@@ -2545,6 +2553,42 @@ Estado de las herramientas: {notes}</translation>
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>Herramientas MCP: código de terceros, desactivadas hasta configurarlas</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Añadir servidor</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Servidor {id} guardado.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Activar este servidor</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, p. ej. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>No se puede guardar el servidor: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>Activado — requiere configuración: {reason}. Cada solicitud informa de «needs setup» hasta que se active un servidor.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Desactivado — el modelo funciona sin herramientas MCP.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>Activado — habilitados: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Probar conexión</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>

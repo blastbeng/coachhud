@@ -763,3 +763,190 @@ def test_a_configured_searxng_url_is_read_from_its_start(app, tmp_path) -> None:
     wizard, _config = make_wizard(tmp_path)
     assert wizard.search_url.text() == url
     assert wizard.search_url.cursorPosition() == 0
+
+
+def test_the_tools_step_says_mcp_is_off_until_a_server_exists(app, tmp_path) -> None:
+    """MCP ships off, and the step says that instead of only offering a tick box."""
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+
+    assert wizard.mcp_state.text() == "Off — the model runs without MCP tools."
+    assert wizard.configure_mcp.isHidden()
+    assert wizard.mcp_setup.isHidden()
+
+
+def test_enabling_mcp_without_a_server_says_it_needs_setup(app, tmp_path) -> None:
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+
+    wizard.mcp.setChecked(True)
+    message = wizard.mcp_state.text()
+    assert message.startswith("On — needs setup:")
+    assert "no [[mcp.servers]] table is configured" in message
+    assert not wizard.configure_mcp.isHidden()
+    assert wizard.mcp_setup.isHidden()
+
+
+def test_adding_a_disabled_mcp_server_in_the_first_run_stays_needs_setup(app, tmp_path) -> None:
+    """A server is added disabled by default, so the state names the missing enable step."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+
+    wizard.mcp.setChecked(True)
+    QTest.mouseClick(wizard.configure_mcp, Qt.MouseButton.LeftButton)
+    assert not wizard.mcp_setup.isHidden()
+    QTest.keyClicks(wizard.mcp_command, "my-tools")
+    QTest.keyClicks(wizard.mcp_args, "--stdio, --demo")
+    QTest.mouseClick(wizard.mcp_add, Qt.MouseButton.LeftButton)
+
+    assert wizard.mcp_status.text() == "Server my-tools saved."
+    assert wizard.mcp_state.text().startswith("On — needs setup:")
+    assert "none enabled" in wizard.mcp_state.text()
+
+    assert wizard.finish() is True
+    servers = config.get("mcp.servers")
+    assert isinstance(servers, list) and len(servers) == 1
+    assert servers[0]["id"] == "my-tools"
+    assert servers[0]["command"] == "my-tools"
+    assert servers[0]["args"] == ["--stdio", "--demo"]
+    assert servers[0]["enabled"] is False
+    assert config.get("mcp.enabled") is True
+
+
+def test_enabling_a_server_makes_the_mcp_state_ready_and_writes_it(app, tmp_path) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+
+    wizard.mcp.setChecked(True)
+    QTest.mouseClick(wizard.configure_mcp, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(wizard.mcp_id, "my-tools")
+    QTest.keyClicks(wizard.mcp_command, "my-tools")
+    wizard.mcp_enable.setChecked(True)
+    QTest.mouseClick(wizard.mcp_add, Qt.MouseButton.LeftButton)
+
+    assert wizard.mcp_state.text() == "On — enabled: my-tools."
+    assert wizard.finish() is True
+    servers = config.get("mcp.servers")
+    assert servers[0]["enabled"] is True
+    assert config.get("mcp.enabled") is True
+
+
+def test_the_mcp_test_button_reports_the_handshake_through_the_injected_tester(
+    app, tmp_path
+) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    seen: list[tuple[str, str]] = []
+
+    def tester(config, server_id: str) -> str:
+        seen.append((str(config.get("mcp.enabled")), server_id))
+        return f"{server_id}: stdio handshake ok, 2 tool(s)"
+
+    wizard, _ = make_wizard(tmp_path, mcp_tester=tester)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+    wizard.mcp.setChecked(True)
+    QTest.mouseClick(wizard.configure_mcp, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(wizard.mcp_command, "my-tools")
+    QTest.mouseClick(wizard.mcp_test, Qt.MouseButton.LeftButton)
+
+    assert wizard.mcp_status.text() == "my-tools: stdio handshake ok, 2 tool(s)"
+    assert seen == [("True", "my-tools")]
+
+
+def test_a_failing_mcp_test_is_a_sentence_not_a_crash(app, tmp_path) -> None:
+    def broken(config, server_id: str) -> str:
+        raise RuntimeError("the server refused")
+
+    wizard, _ = make_wizard(tmp_path, mcp_tester=broken)
+    walk_to(wizard, TOOLS)
+    wizard.mcp.setChecked(True)
+    wizard.reveal_mcp_setup()
+    wizard.mcp_command.setText("my-tools")
+
+    detail = wizard.test_mcp_server()
+    assert detail.startswith("failed:")
+    assert "the server refused" in wizard.mcp_status.text()
+
+
+def test_an_invalid_mcp_server_is_reported_with_the_reason(app, tmp_path) -> None:
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    wizard.mcp.setChecked(True)
+    wizard.reveal_mcp_setup()
+
+    message = wizard.add_mcp_server()
+    assert message.startswith("Cannot save the server:")
+    assert "required for the stdio transport" in message
+    assert wizard.mcp_state.text().startswith("On — needs setup:")
+
+
+def test_the_mcp_transport_switch_disables_the_fields_of_the_other_transport(app, tmp_path) -> None:
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+    wizard.mcp.setChecked(True)
+    wizard.reveal_mcp_setup()
+
+    assert wizard.mcp_command.isEnabled()
+    assert not wizard.mcp_url.isEnabled()
+    wizard.mcp_transport.setCurrentText("http")
+    assert not wizard.mcp_command.isEnabled()
+    assert wizard.mcp_url.isEnabled()
+
+    wizard.mcp_url.setText("ftp://not-http")
+    assert "http(s) only" in wizard.add_mcp_server()
+
+    wizard.mcp_url.setText("https://<mcp-gateway-url>")
+    wizard.mcp_enable.setChecked(True)
+    assert wizard.add_mcp_server() == "Server server saved."
+    assert wizard.finish() is True
+    server = config.get("mcp.servers")[0]
+    assert server["transport"] == "http"
+    assert server["url"] == "https://<mcp-gateway-url>"
+    assert server["command"] == ""
+    assert server["args"] == []
+
+
+def test_switching_mcp_off_hides_the_setup_form_and_says_off(app, tmp_path) -> None:
+    wizard, _ = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+    wizard.mcp.setChecked(True)
+    wizard.reveal_mcp_setup()
+    assert not wizard.mcp_setup.isHidden()
+
+    wizard.mcp.setChecked(False)
+    assert wizard.mcp_state.text() == "Off — the model runs without MCP tools."
+    assert wizard.configure_mcp.isHidden()
+    assert wizard.mcp_setup.isHidden()
+
+
+def test_a_configured_mcp_server_is_kept_and_shown_on_a_second_run(app, tmp_path) -> None:
+    from coachhud.config import SCHEMA_VERSION
+
+    (tmp_path / "config.toml").write_text(
+        f"schema_version = {SCHEMA_VERSION}\n"
+        "[mcp]\nenabled = true\n"
+        '[[mcp.servers]]\nid = "existing"\ntransport = "stdio"\n'
+        'command = "existing-cmd"\nenabled = true\n',
+        encoding="utf-8",
+    )
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+
+    assert wizard.mcp.isChecked()
+    assert wizard.mcp_state.text() == "On — enabled: existing."
+    assert wizard.finish() is True
+    servers = config.get("mcp.servers")
+    assert [server["id"] for server in servers] == ["existing"]
+    assert servers[0]["command"] == "existing-cmd"

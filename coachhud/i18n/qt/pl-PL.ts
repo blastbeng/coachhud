@@ -2591,6 +2591,14 @@ Stan narzędzi: {notes}</translation>
         <translation>Dwa wbudowane narzędzia są włączone domyślnie i można je wyłączyć tutaj lub później. Wyszukiwanie internetowe wysyła słowa Twojego pytania do konfigurowanego dostawcy wyszukiwania, a jego wyniki wracają jako niezaufany tekst; bez skonfigurowanego dostawcy narzędzie zgłasza, że wymaga ustawienia, a rada jest generowana bez niego. Pamięć przechowywana jest w lokalnej bazie danych na tym komputerze. Narzędzia MCP uruchamiają kod zewnętrzny, więc pozostają wyłączone, dopóki nie dodasz serwera.</translation>
     </message>
     <message>
+        <source>onboarding.optional.configure_mcp</source>
+        <translation>Dodaj serwer MCP</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.configure_mcp_hint</source>
+        <translation>Dodaj serwer teraz i przetestuj uzgadnianie albo skonfiguruj go później w Ustawienia → Narzędzia.</translation>
+    </message>
+    <message>
         <source>onboarding.optional.configure_search</source>
         <translation>Skonfiguruj SearXNG</translation>
     </message>
@@ -2601,6 +2609,42 @@ Stan narzędzi: {notes}</translation>
     <message>
         <source>onboarding.optional.mcp</source>
         <translation>Narzędzia MCP — kod zewnętrzny, wyłączone do skonfigurowania</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_add</source>
+        <translation>Dodaj serwer</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_added</source>
+        <translation>Zapisano serwer {id}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_enable</source>
+        <translation>Włącz ten serwer</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_id_hint</source>
+        <translation>id, np. my-tools</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_invalid</source>
+        <translation>Nie można zapisać serwera: {detail}</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_needs_setup</source>
+        <translation>Włączone — wymaga konfiguracji: {reason}. Każde zapytanie zgłasza „wymaga ustawienia”, dopóki serwer nie zostanie włączony.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_off</source>
+        <translation>Wyłączone — model działa bez narzędzi MCP.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_ready</source>
+        <translation>Włączone — włączone: {servers}.</translation>
+    </message>
+    <message>
+        <source>onboarding.optional.mcp_test</source>
+        <translation>Testuj połączenie</translation>
     </message>
     <message>
         <source>onboarding.optional.memory</source>
