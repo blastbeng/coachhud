@@ -1028,6 +1028,35 @@
     - tests/test_cli.py::test_llamacpp_search_offers_only_models_that_see_and_fit
     - tests/test_llamacpp_policy.py::test_a_repository_the_manager_refuses_gets_an_honest_no_gguf_verdict
 
+- id: local.model_sources
+  name: A model can be named by a manual repository id, a Hugging Face link, a direct GGUF URL or a local .gguf path
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_llamacpp_models.py::test_a_source_is_classified_as_a_repository_a_url_or_a_local_file
+    - tests/test_llamacpp_models.py::test_repo_from_url_ignores_other_hosts_and_short_paths
+    - tests/test_llamacpp_models.py::test_local_plan_finds_the_projector_next_to_the_file
+    - tests/test_llamacpp_models.py::test_local_plan_without_a_projector_says_it_is_text_only
+    - tests/test_llamacpp_models.py::test_url_plan_names_the_file_and_carries_the_url
+    - tests/test_llamacpp_models.py::test_an_entry_from_a_local_path_binds_and_copies_its_projector
+    - tests/test_llamacpp_models.py::test_an_entry_from_a_direct_url_downloads_and_records_the_file
+    - tests/test_ui_local_model.py::test_a_repository_typed_by_hand_is_planned_and_installed
+    - tests/test_ui_local_model.py::test_a_local_gguf_file_binds_the_projector_beside_it
+    - tests/test_ui_local_model.py::test_a_local_file_without_a_projector_stays_read_only
+    - tests/test_ui_local_model.py::test_a_direct_url_is_inspected_and_a_text_only_url_cannot_be_downloaded
+    - tests/test_ui_local_model.py::test_a_source_that_is_not_a_repository_url_or_path_says_so
+
+- id: local.per_model_settings
+  name: Every per-model launch parameter is edited on the Local model page and saved into llamacpp.models
+  milestone: M4
+  state: works
+  tests:
+    - tests/test_llamacpp_models.py::test_zero_sampling_values_survive_the_table_round_trip
+    - tests/test_llamacpp_models.py::test_save_entry_persists_into_the_config_and_replaces_the_same_id
+    - tests/test_ui_local_model.py::test_per_model_settings_edit_the_selected_entry_and_save
+    - tests/test_ui_local_model.py::test_the_entry_editor_is_disarmed_when_no_model_is_selected
+    - tests/test_ui_local_model.py::test_the_models_table_travels_with_a_save
+
 - id: local.single_gpu_coexistence
   name: One GPU applies the coexistence preset's real values, and a switch turns it off
   milestone: M4
