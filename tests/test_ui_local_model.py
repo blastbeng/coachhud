@@ -1165,6 +1165,9 @@ def test_per_model_settings_edit_the_selected_entry_and_save(app, tmp_path) -> N
     assert saved.idle_unload_s == 300
     assert saved.extra_args == ("--no-mmap", "--cache-type-k", "q8_0")
     assert "ornith-1.5-9b settings saved" in page.entry_status.text()
+    # Editing the form after a save clears the stale confirmation.
+    QTest.mouseClick(page.entry_flash, Qt.MouseButton.LeftButton)
+    assert page.entry_status.text() == ""
 
 
 def test_the_entry_editor_is_disarmed_when_no_model_is_selected(app, tmp_path) -> None:

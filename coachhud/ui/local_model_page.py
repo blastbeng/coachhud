@@ -459,6 +459,22 @@ class LocalModelPage(QWidget):
         self.entry_extra.setPlaceholderText(self.translator.text("local.entry_extra_placeholder"))
         self.save_entry_button = QPushButton(self.translator.text("local.entry_save"), card)
         self.save_entry_button.clicked.connect(self.save_entry)
+        # Any edit clears the last "saved" sentence, so a stale confirmation never sits
+        # under a form that has already changed.
+        self.entry_flash.toggled.connect(self._on_entry_edited)
+        for spinner in (
+            self.entry_context,
+            self.entry_gpu_layers,
+            self.entry_threads,
+            self.entry_batch,
+            self.entry_top_k,
+            self.entry_idle,
+        ):
+            spinner.valueChanged.connect(self._on_entry_edited)
+        for decimal in (self.entry_temp, self.entry_top_p, self.entry_min_p):
+            decimal.valueChanged.connect(self._on_entry_edited)
+        for line in (self.entry_quant, self.entry_mmproj, self.entry_extra):
+            line.textChanged.connect(self._on_entry_edited)
         self.entry_status = QLabel(card)
         self.entry_status.setProperty("role", "muted")
         self.entry_status.setWordWrap(True)
@@ -1404,6 +1420,11 @@ class LocalModelPage(QWidget):
         self.entry_min_p.setValue(entry.min_p)
         self.entry_idle.setValue(entry.idle_unload_s)
         self.entry_extra.setText(" ".join(entry.extra_args))
+
+    def _on_entry_edited(self, *_args: object) -> None:
+        """Clear the last save sentence once the form no longer matches it."""
+        if self.entry_status.text():
+            self.entry_status.clear()
 
     def _entry_extra_args(self) -> tuple[str, ...]:
         """Split the extra-arguments line into the argv items llama-server receives."""
