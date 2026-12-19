@@ -987,6 +987,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Durata (ms)</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>Famiglia del font</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>Dimensione del font</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>Margine</translation>
     </message>

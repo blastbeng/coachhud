@@ -137,8 +137,13 @@ partire con mezza tavolozza.
 
 ## Caratteri, movimento e overlay
 
-- Famiglia e dimensione del carattere sono per superficie: `delivery.panel_font_family`,
-  `delivery.panel_font_size`, `delivery.toast_*`, `delivery.tts_*`.
+- Famiglia e dimensione del carattere sono per superficie: `delivery.panel_font_family` e
+  `delivery.panel_font_size` disegnano il pannello dell'overlay, mentre
+  `delivery.toast_font_family` e `delivery.toast_font_size` disegnano i messaggi. Una
+  famiglia vuota nei toast segue quella del pannello e una dimensione `0` segue quella del
+  pannello, così le due superfici possono condividere un solo carattere o divergere senza
+  riavvio. Il TTS non ha una superficie visiva: voce, velocità e volume stanno nella pagina
+  Voce.
 - `app.reduced_motion` spegne le dissolvenze ovunque, overlay e messaggi compresi.
 - L'overlay ha opacità, cornice e ombra proprie (`delivery.panel_opacity`,
   `delivery.panel_border`, `delivery.panel_shadow`) per restare leggibile sopra un'immagine in

@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "Breite",
   "field.delivery.toast_corner.label": "Ecke",
   "field.delivery.toast_duration_ms.label": "Dauer (ms)",
+  "field.delivery.toast_font_family.label": "Schriftfamilie",
+  "field.delivery.toast_font_size.label": "Schriftgröße",
   "field.delivery.toast_margin.label": "Abstand",
   "field.delivery.toast_max_lines.label": "Max. Zeilen",
   "field.delivery.toast_max_queue.label": "Max. Warteschlange",

@@ -1027,6 +1027,14 @@ Stan narzędzi: {notes}</translation>
         <translation>Czas trwania ms</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>Rodzina czcionek</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>Rozmiar czcionki</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>Margines</translation>
     </message>

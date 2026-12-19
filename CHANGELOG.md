@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Toast font family and size are now their own settings (`delivery.toast_font_family`,
+  `delivery.toast_font_size`), falling back to the panel's family and size when empty or `0`,
+  so the font really is per surface as the theming page already promised; the nonexistent
+  `delivery.tts_*` font keys it named are gone and the page says what the voice surface owns.
 - README and both home pages now state the real 14 shipped interface catalogues instead of the
   stale "Eight interface catalogues", and `scripts/docs-check.py` compares every
   "N interface catalogues" / "N cataloghi d'interfaccia" claim with `available_languages()` so the

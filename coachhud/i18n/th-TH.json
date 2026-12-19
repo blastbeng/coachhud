@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "ความกว้าง",
   "field.delivery.toast_corner.label": "มุม",
   "field.delivery.toast_duration_ms.label": "ระยะเวลา ms",
+  "field.delivery.toast_font_family.label": "ตระกูลฟอนต์",
+  "field.delivery.toast_font_size.label": "ขนาดฟอนต์",
   "field.delivery.toast_margin.label": "ระยะขอบ",
   "field.delivery.toast_max_lines.label": "บรรทัดสูงสุด",
   "field.delivery.toast_max_queue.label": "คิวสูงสุด",

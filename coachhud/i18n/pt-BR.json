@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "Largura",
   "field.delivery.toast_corner.label": "Canto",
   "field.delivery.toast_duration_ms.label": "Duração (ms)",
+  "field.delivery.toast_font_family.label": "Família da fonte",
+  "field.delivery.toast_font_size.label": "Tamanho da fonte",
   "field.delivery.toast_margin.label": "Margem",
   "field.delivery.toast_max_lines.label": "Linhas máximas",
   "field.delivery.toast_max_queue.label": "Fila máxima",

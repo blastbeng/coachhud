@@ -311,6 +311,42 @@ def test_the_toast_never_takes_focus_or_a_click(app) -> None:
         toast.close()
 
 
+def test_the_toast_takes_its_own_font_and_falls_back_to_the_panel(app) -> None:
+    """Font family and size are per surface: the toast has its own, or follows the panel."""
+    from coachhud.theme import resolve_theme
+
+    theme, _ = resolve_theme("")
+    panel = AnswerPanel(
+        make_config(delivery__panel_font_family="DejaVu Sans", delivery__panel_font_size=18)
+    )
+    inherited = Toast(
+        make_config(delivery__panel_font_family="DejaVu Sans", delivery__panel_font_size=18),
+        theme,
+    )
+    own = Toast(
+        make_config(
+            delivery__panel_font_family="DejaVu Sans",
+            delivery__panel_font_size=18,
+            delivery__toast_font_family="DejaVu Serif",
+            delivery__toast_font_size=11,
+        ),
+        theme,
+    )
+    try:
+        assert panel.label.font().family() == "DejaVu Sans"
+        assert panel.label.font().pointSize() == 18
+        inherited_font = inherited.label.font()
+        assert inherited_font.family() == "DejaVu Sans"
+        assert inherited_font.pointSize() == 18
+        own_font = own.label.font()
+        assert own_font.family() == "DejaVu Serif"
+        assert own_font.pointSize() == 11
+    finally:
+        panel.close()
+        inherited.close()
+        own.close()
+
+
 def test_toasts_respect_the_queue_and_stack_from_the_corner(app) -> None:
     config = make_config(
         delivery__toast_corner="bottom-right",

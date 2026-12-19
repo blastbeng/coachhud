@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "Width",
   "field.delivery.toast_corner.label": "Corner",
   "field.delivery.toast_duration_ms.label": "Duration ms",
+  "field.delivery.toast_font_family.label": "Font family",
+  "field.delivery.toast_font_size.label": "Font size",
   "field.delivery.toast_margin.label": "Margin",
   "field.delivery.toast_max_lines.label": "Max lines",
   "field.delivery.toast_max_queue.label": "Max queue",

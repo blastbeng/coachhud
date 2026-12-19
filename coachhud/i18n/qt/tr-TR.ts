@@ -987,6 +987,14 @@ Araç durumu: {notes}</translation>
         <translation>Süre ms</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>Yazı tipi ailesi</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>Yazı tipi boyutu</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>Kenar boşluğu</translation>
     </message>

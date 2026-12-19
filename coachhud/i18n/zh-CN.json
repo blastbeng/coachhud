@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "宽度",
   "field.delivery.toast_corner.label": "角落",
   "field.delivery.toast_duration_ms.label": "持续毫秒",
+  "field.delivery.toast_font_family.label": "字体",
+  "field.delivery.toast_font_size.label": "字号",
   "field.delivery.toast_margin.label": "边距",
   "field.delivery.toast_max_lines.label": "最大行数",
   "field.delivery.toast_max_queue.label": "最大队列",

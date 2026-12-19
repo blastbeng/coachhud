@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "幅",
   "field.delivery.toast_corner.label": "コーナー",
   "field.delivery.toast_duration_ms.label": "表示時間ms",
+  "field.delivery.toast_font_family.label": "フォントファミリー",
+  "field.delivery.toast_font_size.label": "フォントサイズ",
   "field.delivery.toast_margin.label": "マージン",
   "field.delivery.toast_max_lines.label": "最大行数",
   "field.delivery.toast_max_queue.label": "最大キュー",

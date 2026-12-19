@@ -987,6 +987,14 @@
         <translation>표시 시간 ms</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>글꼴</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>글꼴 크기</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>여백</translation>
     </message>

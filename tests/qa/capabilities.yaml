@@ -290,6 +290,13 @@
     - tests/test_doctor.py::test_the_delivery_line_resolves_the_surface_themes
     - scripts/qa-walk.py#shell.overlay_theme
 
+- id: theme.per_surface_fonts
+  name: Font family and size are per surface — the panel uses its own and the toasts have theirs or follow the panel
+  milestone: M13
+  state: works
+  tests:
+    - tests/test_delivery_ui.py::test_the_toast_takes_its_own_font_and_falls_back_to_the_panel
+
 - id: theme.contrast
   name: Body and status text keep their contrast in every shipped theme
   milestone: M13

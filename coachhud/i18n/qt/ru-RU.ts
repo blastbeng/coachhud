@@ -1027,6 +1027,14 @@
         <translation>Длительность (мс)</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>Семейство шрифтов</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>Размер шрифта</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>Отступ</translation>
     </message>

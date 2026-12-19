@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "Genişlik",
   "field.delivery.toast_corner.label": "Köşe",
   "field.delivery.toast_duration_ms.label": "Süre ms",
+  "field.delivery.toast_font_family.label": "Yazı tipi ailesi",
+  "field.delivery.toast_font_size.label": "Yazı tipi boyutu",
   "field.delivery.toast_margin.label": "Kenar boşluğu",
   "field.delivery.toast_max_lines.label": "Maksimum satır",
   "field.delivery.toast_max_queue.label": "Maksimum kuyruk",

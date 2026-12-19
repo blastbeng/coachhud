@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "Largeur",
   "field.delivery.toast_corner.label": "Coin",
   "field.delivery.toast_duration_ms.label": "Durée (ms)",
+  "field.delivery.toast_font_family.label": "Famille de police",
+  "field.delivery.toast_font_size.label": "Taille de police",
   "field.delivery.toast_margin.label": "Marge",
   "field.delivery.toast_max_lines.label": "Lignes maximales",
   "field.delivery.toast_max_queue.label": "File maximale",

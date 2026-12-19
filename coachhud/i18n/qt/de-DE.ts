@@ -987,6 +987,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Dauer (ms)</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>Schriftfamilie</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>Schriftgröße</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>Abstand</translation>
     </message>

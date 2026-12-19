@@ -254,6 +254,8 @@
   "field.delivery.panel_width.label": "Szerokość",
   "field.delivery.toast_corner.label": "Róg",
   "field.delivery.toast_duration_ms.label": "Czas trwania ms",
+  "field.delivery.toast_font_family.label": "Rodzina czcionek",
+  "field.delivery.toast_font_size.label": "Rozmiar czcionki",
   "field.delivery.toast_margin.label": "Margines",
   "field.delivery.toast_max_lines.label": "Maks. wierszy",
   "field.delivery.toast_max_queue.label": "Maks. kolejka",

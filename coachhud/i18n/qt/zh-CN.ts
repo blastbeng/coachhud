@@ -987,6 +987,14 @@
         <translation>持续毫秒</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>字体</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>字号</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>边距</translation>
     </message>

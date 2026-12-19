@@ -136,8 +136,12 @@ with half a palette.
 
 ## Fonts, motion and the overlay
 
-- The font family and size are per surface: `delivery.panel_font_family`,
-  `delivery.panel_font_size`, `delivery.toast_*`, `delivery.tts_*`.
+- The font family and size are per surface: `delivery.panel_font_family` and
+  `delivery.panel_font_size` draw the overlay panel, and `delivery.toast_font_family` and
+  `delivery.toast_font_size` draw the toasts. An empty toast family follows the panel family
+  and a `0` toast size follows the panel size, so the two surfaces can share one font or
+  diverge without a restart. TTS has no visual surface: its voice, rate and volume live on
+  the Voice page.
 - `app.reduced_motion` turns off fade-ins everywhere, the overlay and the toasts included.
 - The overlay has its own opacity, border and shadow (`delivery.panel_opacity`,
   `delivery.panel_border`, `delivery.panel_shadow`) so it stays legible over a moving image; that

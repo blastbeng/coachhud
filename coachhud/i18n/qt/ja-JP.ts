@@ -987,6 +987,14 @@
         <translation>表示時間ms</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>フォントファミリー</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>フォントサイズ</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>マージン</translation>
     </message>

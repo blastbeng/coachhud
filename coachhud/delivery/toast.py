@@ -78,8 +78,14 @@ class Toast(QWidget):
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
-        font = QFont()
-        font.setPointSize(int(config.get("delivery.panel_font_size", 14)))
+        family = str(config.get("delivery.toast_font_family", "") or "") or str(
+            config.get("delivery.panel_font_family", "") or ""
+        )
+        size = int(config.get("delivery.toast_font_size", 0) or 0)
+        if size <= 0:
+            size = int(config.get("delivery.panel_font_size", 14))
+        font = QFont(family) if family else QFont()
+        font.setPointSize(max(8, size))
         self.label.setFont(font)
         self.setStyleSheet(self._stylesheet())
         self.resize(self._width(), 1)

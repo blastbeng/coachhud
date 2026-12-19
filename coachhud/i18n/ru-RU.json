@@ -254,6 +254,8 @@
   "field.delivery.panel_width.label": "Ширина",
   "field.delivery.toast_corner.label": "Угол",
   "field.delivery.toast_duration_ms.label": "Длительность (мс)",
+  "field.delivery.toast_font_family.label": "Семейство шрифтов",
+  "field.delivery.toast_font_size.label": "Размер шрифта",
   "field.delivery.toast_margin.label": "Отступ",
   "field.delivery.toast_max_lines.label": "Макс. строк",
   "field.delivery.toast_max_queue.label": "Макс. очередь",

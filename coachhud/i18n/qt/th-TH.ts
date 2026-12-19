@@ -987,6 +987,14 @@
         <translation>ระยะเวลา ms</translation>
     </message>
     <message>
+        <source>field.delivery.toast_font_family.label</source>
+        <translation>ตระกูลฟอนต์</translation>
+    </message>
+    <message>
+        <source>field.delivery.toast_font_size.label</source>
+        <translation>ขนาดฟอนต์</translation>
+    </message>
+    <message>
         <source>field.delivery.toast_margin.label</source>
         <translation>ระยะขอบ</translation>
     </message>

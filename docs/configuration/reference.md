@@ -119,6 +119,8 @@ How an answer reaches the player, and how loud it is.
 | `delivery.toast_max_queue` | integer — min 1, max 10 | `3` | Toasts kept on screen at once; the oldest leaves first. |
 | `delivery.toast_stack` | boolean | `true` | Stack queued toasts instead of replacing them. |
 | `delivery.toast_max_lines` | integer — min 1, max 20 | `2` | Line cap for one toast. |
+| `delivery.toast_font_family` | string | `""` | Toast font family; empty follows the panel font family and then the platform UI font. |
+| `delivery.toast_font_size` | integer — min 0, max 48 | `0` | Toast font size in points; 0 follows the panel font size. Qt scales it with the monitor DPI. |
 | `delivery.toast_margin` | integer — min 0, max 200 | `24` | Distance kept from the monitor edges. |
 | `delivery.toast_width` | integer — min 200, max 1200 | `360` | Toast width in logical pixels. |
 | `delivery.toast_theme` | theme id | `""` | Theme id for the popups; empty follows app.theme, independently of the overlay. |

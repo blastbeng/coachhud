@@ -244,6 +244,8 @@
   "field.delivery.panel_width.label": "Larghezza",
   "field.delivery.toast_corner.label": "Angolo",
   "field.delivery.toast_duration_ms.label": "Durata (ms)",
+  "field.delivery.toast_font_family.label": "Famiglia del font",
+  "field.delivery.toast_font_size.label": "Dimensione del font",
   "field.delivery.toast_margin.label": "Margine",
   "field.delivery.toast_max_lines.label": "Righe massime",
   "field.delivery.toast_max_queue.label": "Coda massima",
