@@ -60,8 +60,9 @@ mouse; nothing here takes focus.*
   so consecutive answers build on one another instead of echoing the last one. It arms itself when
   a window is attached and on `online` profiles too (with a one-time warning); one button pauses
   it, the pause is remembered per profile, and the hotkey stays optional with *Ask now* always
-  there. Guardrails in code: a warm-up before the first advice, a change threshold, a 45 s cooldown,
-  per-minute and per-hour caps, a fingerprint that suppresses a repeated advice, one request in
+  there. Guardrails in code: a warm-up before the first advice, a change threshold, a debounce that
+  ignores a one-frame flicker, a visible-text change signal under the pixel threshold, a 45 s
+  cooldown, per-minute and per-hour caps, a fingerprint that suppresses a repeated advice, one request in
   flight (a tick that fires meanwhile is dropped, not queued), and typed pauses with a visible
   reason — target lost, exclusive fullscreen, provider unreachable (with backoff), budget
   exhausted, safe-mode, model unloaded, needs setup.
@@ -90,9 +91,10 @@ mouse; nothing here takes focus.*
 - **A theme system that is real.** Seventeen colour tokens, `coachhud-dark` (the dark Visual
   Studio blue set) by default and `high-contrast` alongside, a token editor with live preview, and
   an overlay that can be themed apart from the window.
-- **Eight interface catalogues**, all complete: English, Italian, German, French, Spanish
-  (Spain and a Latin American layer), Portuguese (Brazil) and Russian. The answer language is
-  chosen independently, so a German interface can answer in Italian.
+- **14 interface catalogues**, all complete: English, Italian, German, French, Spanish (Spain
+  and a Latin American layer), Portuguese (Brazil), Russian, Japanese, Korean, Thai, Chinese,
+  Polish and Turkish. The answer language is chosen independently, so a German interface can
+  answer in Italian.
 - **Offline-first gates.** The whole surface is tested headless: fake capture backend, fake search
   fixtures, deterministic embeddings, an in-repo fake MCP server, and `--doctor --live` as the only
   network check.

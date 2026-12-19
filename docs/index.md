@@ -76,8 +76,9 @@ mouse.*
 - **A theme system that is real.** Seventeen colour tokens, `coachhud-dark` by default and
   `high-contrast` alongside, a token editor with live preview, and an overlay that can be themed
   apart from the window.
-- **Eight interface catalogues** — English, Italian, German, French, Spanish (Spain and a Latin
-  American layer), Portuguese (Brazil) and Russian — with the answer language chosen independently.
+- **14 interface catalogues** — English, Italian, German, French, Spanish (Spain and a Latin
+  American layer), Portuguese (Brazil), Russian, Japanese, Korean, Thai, Chinese, Polish and
+  Turkish — with the answer language chosen independently.
 - **Offline-first gates.** The whole surface is tested headless: fake capture backend, fake search
   fixtures, deterministic embeddings, an in-repo fake MCP server, and `--doctor --live` as the only
   network check.

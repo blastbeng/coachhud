@@ -77,6 +77,60 @@ SCRIPT_PATH_RE = re.compile(r"\bscripts/[A-Za-z0-9_.\-/]+\.(?:py|sh|ps1|txt)\b")
 FLAG_RE = re.compile(r"^--[a-z][a-z0-9-]+$")
 LOCALE_ROW_RE = re.compile(r"^\|\s*`([a-z]{2}(?:-[A-Za-z0-9]+)?)`\s*\|", re.MULTILINE)
 
+#: Number words the prose may use for the interface-catalogue count, in English and Italian.
+#: The stale claim that prompted the check was spelled "Eight interface catalogues".
+NUMBER_WORDS: dict[str, int] = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "uno": 1,
+    "due": 2,
+    "tre": 3,
+    "quattro": 4,
+    "cinque": 5,
+    "sei": 6,
+    "sette": 7,
+    "otto": 8,
+    "nove": 9,
+    "dieci": 10,
+    "undici": 11,
+    "dodici": 12,
+    "tredici": 13,
+    "quattordici": 14,
+    "quindici": 15,
+    "sedici": 16,
+    "diciassette": 17,
+    "diciotto": 18,
+    "diciannove": 19,
+    "venti": 20,
+}
+
+
+def _claim_number(token: str) -> int | None:
+    """Return the integer a count claim spells, or None for an unknown word."""
+    lowered = token.lower()
+    if lowered.isdigit():
+        return int(lowered)
+    return NUMBER_WORDS.get(lowered)
+
+
 #: A backticked token ending with one of these names a file, never a config key.
 FILE_SUFFIXES = (
     ".db",
@@ -611,6 +665,34 @@ def check_home_counts() -> list[Problem]:
                     name,
                     number,
                     f"claims {match.group(1)} providers, catalog has {catalog_size}",
+                )
+            )
+    # The interface catalogue count drifted the same way: README and both home pages still
+    # said "Eight interface catalogues" after the CJK, Thai, Polish and Turkish catalogues
+    # shipped. Read it from the package, never from a list in the gate.
+    from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+    shipped = len([code for code in available_languages() if code != PSEUDO_LOCALE])
+    words = "|".join(NUMBER_WORDS)
+    for name, pattern in (
+        ("README.md", rf"\b(\d+|{words})\s+interface\s+catalogues\b"),
+        ("docs/index.md", rf"\b(\d+|{words})\s+interface\s+catalogues\b"),
+        ("docs/index.it.md", rf"\b(\d+|{words})\s+cataloghi\s+d'interfaccia\b"),
+    ):
+        page = ROOT / name
+        if not page.exists():
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+            claimed = _claim_number(match.group(1))
+            if claimed is None or claimed == shipped:
+                continue
+            number = text[: match.start()].count("\n") + 1
+            problems.append(
+                Problem(
+                    name,
+                    number,
+                    f"claims {match.group(1)} interface catalogues, {shipped} ship",
                 )
             )
     # Getting started spells the same count in the other unit ("44 catalog entries" /

@@ -274,6 +274,32 @@ def test_the_home_pages_agree_with_the_catalog_in_this_repository(docs_check) ->
     assert docs_check.check_home_counts() == []
 
 
+def test_a_stale_interface_catalogue_count_is_reported(docs_check, monkeypatch, tree) -> None:
+    """README and both home pages said "Eight interface catalogues" over fourteen shipped."""
+    from coachhud.i18n import PSEUDO_LOCALE, available_languages
+
+    shipped = len([code for code in available_languages() if code != PSEUDO_LOCALE])
+    assert shipped != 8
+    (tree / "README.md").write_text(
+        "# CoachHUD\n\n- **Eight interface catalogues**, all complete.\n", encoding="utf-8"
+    )
+    (tree / "docs" / "index.md").write_text(
+        "# CoachHUD\n\n- **Eight interface catalogues** — all languages.\n", encoding="utf-8"
+    )
+    (tree / "docs" / "index.it.md").write_text(
+        "# CoachHUD\n\n- **Otto cataloghi d'interfaccia** — tutte le lingue.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(docs_check, "ROOT", tree)
+    problems = docs_check.check_home_counts()
+    assert {problem.path for problem in problems} == {
+        "README.md",
+        "docs/index.md",
+        "docs/index.it.md",
+    }
+    assert all("interface catalogues" in problem.reason for problem in problems)
+
+
 def test_a_getting_started_page_counting_the_catalogue_wrong_is_reported(
     docs_check, monkeypatch, tree
 ) -> None:

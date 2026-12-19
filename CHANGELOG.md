@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- README and both home pages now state the real 14 shipped interface catalogues instead of the
+  stale "Eight interface catalogues", and `scripts/docs-check.py` compares every
+  "N interface catalogues" / "N cataloghi d'interfaccia" claim with `available_languages()` so the
+  count can no longer drift silently.
 - A change in the visible text or scene label read by the local OCR pass now counts as a change
   even when the pixel ratio is under `coach.change_threshold`, and follows the same debounce
   rule, so a HUD counter or quest-log update no longer stays silent. A blinking cursor with

@@ -79,9 +79,9 @@ tastiera e mouse.*
 - **Un sistema di temi che è reale.** Diciassette token di colore, `coachhud-dark` come
   predefinito e `high-contrast` accanto, un editor dei token con anteprima dal vivo e un overlay
   tematizzabile separatamente dalla finestra.
-- **Otto cataloghi d'interfaccia** — inglese, italiano, tedesco, francese, spagnolo (Spagna e un
-  livello latinoamericano), portoghese (Brasile) e russo — con la lingua della risposta scelta in
-  modo indipendente.
+- **14 cataloghi d'interfaccia** — inglese, italiano, tedesco, francese, spagnolo (Spagna e un
+  livello latinoamericano), portoghese (Brasile), russo, giapponese, coreano, thailandese, cinese,
+  polacco e turco — con la lingua della risposta scelta in modo indipendente.
 - **Gate offline-first.** Tutta la superficie è testata headless: backend di cattura finto,
   fixture di ricerca finte, embeddings deterministici, un server MCP finto nel repository e
   `--doctor --live` come unico controllo di rete.
