@@ -979,6 +979,14 @@ class OnboardingWizard(QDialog):
         elif not server_id[0].isalnum():
             server_id = f"s-{server_id}"[:64]
         args = [item.strip() for item in self.mcp_args.text().split(",") if item.strip()]
+        fields: dict[str, object] = {
+            "id": server_id,
+            "transport": transport,
+            "command": command if transport == "stdio" else "",
+            "args": args if transport == "stdio" else [],
+            "url": self.mcp_url.text().strip() if transport != "stdio" else "",
+            "enabled": self.mcp_enable.isChecked(),
+        }
         server: dict[str, object] = {
             "id": server_id,
             "label": "",
@@ -1002,7 +1010,9 @@ class OnboardingWizard(QDialog):
             (copy.deepcopy(item) for item in self._mcp_servers if item.get("id") == server_id), None
         )
         if existing is not None:
-            existing.update(server)
+            # The form edits the transport, the endpoint and the enable flag only: keep the
+            # headers, environment, tools and policies the server already carries.
+            existing.update(fields)
             server = existing
         problems = validate_servers([server])
         return server, problems

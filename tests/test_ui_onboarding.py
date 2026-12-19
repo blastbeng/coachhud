@@ -950,3 +950,41 @@ def test_a_configured_mcp_server_is_kept_and_shown_on_a_second_run(app, tmp_path
     servers = config.get("mcp.servers")
     assert [server["id"] for server in servers] == ["existing"]
     assert servers[0]["command"] == "existing-cmd"
+
+
+def test_re_adding_a_configured_mcp_server_keeps_its_headers_env_and_tools(app, tmp_path) -> None:
+    from coachhud.config import SCHEMA_VERSION
+
+    (tmp_path / "config.toml").write_text(
+        f"schema_version = {SCHEMA_VERSION}\n"
+        "[mcp]\nenabled = true\n"
+        '[[mcp.servers]]\nid = "existing"\ntransport = "http"\n'
+        'url = "https://<mcp-gateway-url>"\nenabled = true\n'
+        'headers = { Authorization = "Bearer demo" }\n'
+        'startup = "manual"\ntimeout_s = 12.0\nnote = "keep me"\n'
+        '[mcp.servers.env]\nDEMO = "1"\n'
+        '[mcp.servers.tools.echo]\npolicy = "deny"\n',
+        encoding="utf-8",
+    )
+    wizard, config = make_wizard(tmp_path)
+    walk_to(wizard, TOOLS)
+    show_for_interaction(wizard)
+
+    wizard.mcp.setChecked(True)
+    QTest.mouseClick(wizard.configure_mcp, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(wizard.mcp_id, "existing")
+    wizard.mcp_transport.setCurrentText("http")
+    QTest.keyClicks(wizard.mcp_url, "https://<mcp-gateway-url>")
+    wizard.mcp_enable.setChecked(True)
+    QTest.mouseClick(wizard.mcp_add, Qt.MouseButton.LeftButton)
+
+    assert wizard.finish() is True
+    servers = config.get("mcp.servers")
+    assert [server["id"] for server in servers] == ["existing"]
+    server = servers[0]
+    assert server["headers"] == {"Authorization": "Bearer demo"}
+    assert server["env"] == {"DEMO": "1"}
+    assert server["tools"] == {"echo": {"policy": "deny"}}
+    assert server["startup"] == "manual"
+    assert server["timeout_s"] == 12.0
+    assert server["note"] == "keep me"
