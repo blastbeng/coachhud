@@ -1284,8 +1284,9 @@ SECTIONS: tuple[Section, ...] = (
                 "models",
                 "table_list",
                 [],
-                "Local models, one [[llamacpp.models]] table each (id, repo, context, "
-                "gpu_layers, sampling, projector); empty means the shipped default entry.",
+                "Local models, one [[llamacpp.models]] table each (id, repo or url or "
+                "path, mmproj, context, gpu_layers, sampling, projector); empty means the "
+                "shipped default entry.",
             ),
             Field("extra_args", "list_str", [], "Extra llama-server arguments, append only."),
         ),

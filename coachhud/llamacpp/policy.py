@@ -179,7 +179,12 @@ def judge(
         )
     if not plan.vision:
         verdict = TEXT_ONLY
-        detail = "no mmproj in the repository, so it cannot see the screen"
+        if plan.url:
+            detail = "no mmproj bound, so it cannot see the screen"
+        elif plan.local_path:
+            detail = "no mmproj next to the file, so it cannot see the screen"
+        else:
+            detail = "no mmproj in the repository, so it cannot see the screen"
     elif budget > 0 and cost.total_mb > budget:
         verdict = OVERSIZED
         where = "RAM" if cpu_only else "VRAM"

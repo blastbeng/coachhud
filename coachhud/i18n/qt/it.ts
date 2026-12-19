@@ -1703,6 +1703,18 @@ Stato degli strumenti: {notes}</translation>
         <translation>Mostra i modelli che non entrano</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Prima incolla un repository, un URL o un percorso .gguf</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Sorgente del modello</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, un link di Hugging Face, un URL .gguf o un percorso locale .gguf</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Divisione dei pesi</translation>
     </message>

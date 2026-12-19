@@ -400,6 +400,21 @@ class LocalModelPage(QWidget):
         row.addWidget(self.query, 1)
         row.addWidget(self.search_button)
 
+        # The three other ways to name a model the brief asks for: a repository id
+        # typed by hand, a link pasted from the browser (Hugging Face links resolve
+        # to their repository, other links are a direct GGUF download) or a .gguf
+        # file already on disk.
+        self.source = QLineEdit(card)
+        self.source.setPlaceholderText(self.translator.text("local.source_placeholder"))
+        self.source.setAccessibleName(self.translator.text("local.source_label"))
+        self.source.setClearButtonEnabled(True)
+        self.source.returnPressed.connect(self.inspect_source)
+        self.source_button = QPushButton(self.translator.text("local.inspect"), card)
+        self.source_button.clicked.connect(self.inspect_source)
+        source_row = QHBoxLayout()
+        source_row.addWidget(self.source, 1)
+        source_row.addWidget(self.source_button)
+
         self.results = QTableWidget(card)
         self.results.setColumnCount(4)
         self.results.setHorizontalHeaderLabels(
@@ -448,6 +463,10 @@ class LocalModelPage(QWidget):
         self.verdict_detail = QLabel(self.verdict)
         self.verdict_detail.setWordWrap(True)
         self.verdict_detail.setProperty("role", "muted")
+        self.verdict_reason = QLabel(self.verdict)
+        self.verdict_reason.setWordWrap(True)
+        self.verdict_reason.setProperty("role", "muted")
+        self.verdict_reason.setVisible(False)
         self.verdict_fit = QLabel(self.verdict)
         self.verdict_fit.setWordWrap(True)
         self.verdict_fit.setProperty("role", "muted")
@@ -464,6 +483,7 @@ class LocalModelPage(QWidget):
         verdict_layout.addWidget(self.verdict_title)
         verdict_layout.addWidget(self.verdict_state, 0, Qt.AlignmentFlag.AlignLeft)
         verdict_layout.addWidget(self.verdict_detail)
+        verdict_layout.addWidget(self.verdict_reason)
         verdict_layout.addWidget(self.verdict_fit)
         verdict_layout.addWidget(self.quant)
         verdict_layout.addWidget(self.license)
@@ -480,6 +500,7 @@ class LocalModelPage(QWidget):
         self.search_hint.setVisible(False)
 
         layout.addLayout(row)
+        layout.addLayout(source_row)
         layout.addWidget(self.results)
         layout.addLayout(hatches)
         layout.addWidget(self.inspect_button, 0, Qt.AlignmentFlag.AlignLeft)
@@ -985,6 +1006,13 @@ class LocalModelPage(QWidget):
             return unavailable(repo, str(exc))
         return judge(plan, devices=devices, headroom_mb=headroom, ram_mb=ram)
 
+    def judge_source(
+        self, source: str, devices: tuple[Device, ...], headroom: int, ram: int
+    ) -> Candidate:
+        """Return the verdict for a repository id, URL or local .gguf path typed by hand."""
+        plan = self.models().plan_source(source)
+        return judge(plan, devices=devices, headroom_mb=headroom, ram_mb=ram)
+
     def selection_policy(self) -> SelectionPolicy:
         """Return the policy the table applies: one switch, and nothing else."""
         return SelectionPolicy(show_oversized=self.show_oversized.isChecked())
@@ -1038,6 +1066,21 @@ class LocalModelPage(QWidget):
         self.search_hint.setText(lesson)
         self.search_hint.setVisible(bool(lesson))
 
+    def inspect_source(self) -> Worker | None:
+        """Inspect a repository id, a URL or a local .gguf file path typed by the user."""
+        text = self.source.text().strip()
+        if not text:
+            self.search_status.setText(self.translator.text("local.source_empty"))
+            return None
+        self.search_status.setText(self.translator.text("local.inspecting"))
+        self.verdict.setVisible(False)
+
+        def job(_progress: Callable[[int, int], None]) -> Any:
+            devices, headroom, ram = self.policy_target()
+            return self.judge_source(text, devices, headroom, ram)
+
+        return self._run(job, None, self._on_plan, self.source_button)
+
     def inspect_selected(self) -> Worker | None:
         """Show what installing the selected repository would download and what it costs."""
         repo = self.selected_repo()
@@ -1064,7 +1107,7 @@ class LocalModelPage(QWidget):
         plan = candidate.plan
         self._plan = plan
         self.verdict.setVisible(True)
-        self.verdict_title.setText(str(plan.repo))
+        self.verdict_title.setText(str(plan.local_path or plan.url or plan.repo))
         files = ", ".join(item.name for item in plan.shards)
         oversized = candidate.verdict == OVERSIZED
         pill = (
@@ -1083,10 +1126,12 @@ class LocalModelPage(QWidget):
             self.translator.text(
                 "local.verdict_detail",
                 files=files or "—",
-                size=megabytes(plan.total_bytes / MIB),
+                size=megabytes(plan.total_bytes / MIB) if plan.total_bytes else "—",
                 projector=(plan.projector.name if plan.projector else "—"),
             )
         )
+        self.verdict_reason.setText(candidate.detail)
+        self.verdict_reason.setVisible(bool(candidate.detail))
         self._refresh_fit(candidate)
         self.quant.blockSignals(True)
         self.quant.clear()
@@ -1127,12 +1172,28 @@ class LocalModelPage(QWidget):
         plan = self._plan
         if plan is None or not plan.vision or not self.license.isChecked():
             return None
-        entry = ModelEntry(
-            id=self.models().id_for_repo(plan.repo),
-            repo=plan.repo,
-            context=DEFAULT_CONTEXT,
-            license=self.translator.text("local.license_confirm"),
-        )
+        if plan.local_file:
+            entry = ModelEntry(
+                id=slug_of(plan.repo),
+                path=plan.local_path,
+                mmproj=plan.local_projector,
+                context=DEFAULT_CONTEXT,
+                license=self.translator.text("local.license_confirm"),
+            )
+        elif plan.url:
+            entry = ModelEntry(
+                id=slug_of(plan.repo),
+                url=plan.url,
+                context=DEFAULT_CONTEXT,
+                license=self.translator.text("local.license_confirm"),
+            )
+        else:
+            entry = ModelEntry(
+                id=self.models().id_for_repo(plan.repo),
+                repo=plan.repo,
+                context=DEFAULT_CONTEXT,
+                license=self.translator.text("local.license_confirm"),
+            )
         self.download_progress.setVisible(True)
         self.download_progress.setValue(0)
         self.download_button.setEnabled(False)

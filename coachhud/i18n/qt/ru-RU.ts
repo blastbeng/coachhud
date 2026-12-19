@@ -1743,6 +1743,18 @@
         <translation>Показать модели, которые не помещаются</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Сначала вставьте репозиторий, URL-адрес или путь к .gguf</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Источник модели</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, ссылка Hugging Face, URL-адрес .gguf или локальный путь к .gguf</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Разделение весов</translation>
     </message>

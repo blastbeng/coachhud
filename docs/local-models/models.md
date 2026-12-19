@@ -72,11 +72,20 @@ models: the active entry has no mmproj, so it is text-only. Vision models that s
 you are about to fetch is part of the decision, not a checkbox nobody reads.
 
 Two flags exist for the cases where the words are the awkward part. `--llamacpp add
---llamacpp-repo <owner/name>` names the repository instead of trailing it — the same command as
-`models add <owner/name>`, which is what a script or a message from the search screen can paste.
+--llamacpp-repo <source>` names the source instead of trailing it — the same command as
+`models add <source>`, which is what a script or a message from the search screen can paste.
 `--llamacpp start --llamacpp-model <path.gguf>` loads a file you already own, bound to no entry: the
 server runs it as it is, said plainly in its output, and the per-entry settings of the Models list do
 not apply.
+
+**Three sources, one field.** The search field on the Local model page and the `models add`
+argument accept the same three things: an `owner/name` repository id typed by hand, a Hugging Face
+link (`huggingface.co/...` or `hf.co/...`), or the direct address of a `.gguf` file
+(`https://.../model.gguf`, `file://...`). The fourth is a local `.gguf` path on this machine: the
+file is not copied over the network, it is bound as the weights of the entry, and an `mmproj*.gguf`
+sitting beside it is bound as the projector. A direct URL or a local file with no projector stays
+**text-only** and read-only, with the reason on the verdict card: there is no switch for it, exactly
+as for a repository without an `mmproj`.
 
 **The download** is resumable and verified. The file lands as `<name>.part`, resumes
 with a `Range` request, is hashed while it streams, and is renamed only when the size

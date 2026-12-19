@@ -1703,6 +1703,18 @@ Araç durumu: {notes}</translation>
         <translation>Sığmayan modelleri göster</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Önce bir depo, URL veya .gguf yolu yapıştırın</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Model kaynağı</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, bir Hugging Face bağlantısı, .gguf URL'si veya yerel bir .gguf yolu</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Ağırlıkları böl</translation>
     </message>

@@ -1703,6 +1703,18 @@
         <translation>แสดงโมเดลที่โหลดไม่ลง</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>วางที่เก็บ ลิงก์ หรือเส้นทาง .gguf ก่อน</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>แหล่งที่มาของโมเดล</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name ลิงก์ Hugging Face URL .gguf หรือเส้นทางไฟล์ .gguf ในเครื่อง</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>แบ่งน้ำหนัก</translation>
     </message>

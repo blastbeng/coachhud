@@ -24,7 +24,17 @@ from coachhud.config import Config
 from coachhud.i18n import translator as make_translator
 from coachhud.llamacpp.binary import Update
 from coachhud.llamacpp.device import Device, DevicesReport
-from coachhud.llamacpp.models import HfFile, HfModel, ModelEntry, ModelRecord, ModelUpdate, RepoPlan
+from coachhud.llamacpp.models import (
+    HfFile,
+    HfModel,
+    ModelEntry,
+    ModelRecord,
+    ModelUpdate,
+    RepoPlan,
+    local_plan,
+    parse_source,
+    url_plan,
+)
 from coachhud.llamacpp.server import ServerState
 from coachhud.ui.local_model_page import LocalModelPage, megabytes, slug_of
 
@@ -159,6 +169,14 @@ class FakeModels:
             if repo in self.text_only
             else HfFile(path="mmproj-f16.gguf", size=600 * 1024 * 1024),
         )
+
+    def plan_source(self, source: str, *, prefer: str = ""):
+        parsed = parse_source(source)
+        if parsed.kind == "repo":
+            return self.plan(parsed.value, prefer=prefer)
+        if parsed.kind == "path":
+            return local_plan(parsed.value)
+        return url_plan(parsed.value)
 
     def install(self, entry, *, accept_license=False, progress=None, prefer="", plan=None):
         assert accept_license is True
@@ -465,6 +483,91 @@ def test_a_text_only_repository_cannot_be_downloaded_even_with_the_licence_tick(
     assert page.download_button.isEnabled() is False
     assert page.download() is None
     assert models.installed == []
+
+
+def inspect_source_text(page, text: str) -> None:
+    """Type a source and wait for the worker that judges it."""
+    page.source.setText(text)
+    worker = page.inspect_source()
+    wait(worker)
+    pump(3000, lambda: page._plan is not None)
+
+
+def test_a_repository_typed_by_hand_is_planned_and_installed(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    inspect_source_text(page, "Qwen/Qwen3-VL-8B-Instruct-GGUF")
+    assert models.plans[-1] == "Qwen/Qwen3-VL-8B-Instruct-GGUF"
+    assert "sees the screen" in page.verdict_state.text()
+    page.license.setChecked(True)
+    assert page.download_button.isEnabled() is True
+    wait(page.download())
+    assert [entry.id for entry in models.installed] == ["qwen3-vl-8b-instruct"]
+    assert models.installed[0].repo == "Qwen/Qwen3-VL-8B-Instruct-GGUF"
+
+
+def test_a_hugging_face_link_resolves_to_its_repository(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    inspect_source_text(page, "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/tree/main")
+    assert models.plans[-1] == "Qwen/Qwen3-VL-8B-Instruct-GGUF"
+    assert page.verdict_title.text() == "Qwen/Qwen3-VL-8B-Instruct-GGUF"
+
+
+def test_a_local_gguf_file_binds_the_projector_beside_it(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    folder = tmp_path / "owned"
+    folder.mkdir()
+    weights = folder / "model-Q4_K_M.gguf"
+    projector = folder / "mmproj-f16.gguf"
+    weights.write_bytes(b"w" * (4 * 1024 * 1024))
+    projector.write_bytes(b"p" * (512 * 1024))
+    inspect_source_text(page, str(weights))
+    assert "sees the screen" in page.verdict_state.text()
+    assert projector.name in page.verdict_detail.text()
+    page.license.setChecked(True)
+    wait(page.download())
+    assert models.installed[0].id == "model-q4_k_m"
+    assert models.installed[0].path == str(weights)
+    assert models.installed[0].mmproj == str(projector)
+
+
+def test_a_local_file_without_a_projector_stays_read_only(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    weights = tmp_path / "lonely-Q4_K_M.gguf"
+    weights.write_bytes(b"w" * 1024)
+    inspect_source_text(page, str(weights))
+    assert "text only" in page.verdict_state.text()
+    assert "no mmproj next to the file" in page.verdict_reason.text()
+    page.license.setChecked(True)
+    assert page.download_button.isEnabled() is False
+    assert page.download() is None
+    assert models.installed == []
+
+
+def test_a_direct_url_is_inspected_and_a_text_only_url_cannot_be_downloaded(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    inspect_source_text(page, "https://example.com/models/tiny-Q4_K_M.gguf")
+    assert page.verdict_title.text() == "https://example.com/models/tiny-Q4_K_M.gguf"
+    assert "text only" in page.verdict_state.text()
+    page.license.setChecked(True)
+    assert page.download_button.isEnabled() is False
+    assert page.download() is None
+    assert models.installed == []
+
+
+def test_a_source_that_is_not_a_repository_url_or_path_says_so(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path)
+    page.source.setText("not a source")
+    worker = page.inspect_source()
+    wait(worker)
+    pump(1000, lambda: "owner/name" in page.search_status.text())
+    assert "owner/name" in page.search_status.text()
+
+
+def test_an_empty_source_asks_for_one_before_inspecting(app, tmp_path) -> None:
+    page, _config, _binary, _models, _server = make_page(tmp_path)
+    page.source.setText("")
+    assert page.inspect_source() is None
+    assert page.search_status.text() == "Paste a repository, a URL or a .gguf path first"
 
 
 def test_the_download_button_needs_the_licence_tick(app, tmp_path) -> None:

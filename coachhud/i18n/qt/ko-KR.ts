@@ -1703,6 +1703,18 @@
         <translation>용량 초과 모델 표시</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>먼저 저장소, URL 또는 .gguf 경로를 붙여 넣으세요</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>모델 소스</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, Hugging Face 링크, .gguf URL 또는 로컬 .gguf 경로</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>가중치 분할</translation>
     </message>

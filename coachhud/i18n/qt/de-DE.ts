@@ -1703,6 +1703,18 @@ Werkzeugstatus: {notes}</translation>
         <translation>Modelle anzeigen, die nicht passen</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Füge zuerst ein Repository, eine URL oder einen .gguf-Pfad ein</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Modellquelle</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, ein Hugging-Face-Link, eine .gguf-URL oder ein lokaler .gguf-Pfad</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Gewichte aufteilen</translation>
     </message>

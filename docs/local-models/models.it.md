@@ -75,11 +75,20 @@ models: the active entry has no mmproj, so it is text-only. Vision models that s
 stai per scaricare fa parte della decisione, non è una casella che nessuno legge.
 
 Due flag esistono per i casi in cui la parte scomoda sono le parole. `--llamacpp add
---llamacpp-repo <owner/name>` nomina il repository invece di accodarlo — lo stesso comando di
-`models add <owner/name>`, cioè quello che uno script o un messaggio della schermata di ricerca
+--llamacpp-repo <sorgente>` nomina la sorgente invece di accodarla — lo stesso comando di
+`models add <sorgente>`, cioè quello che uno script o un messaggio della schermata di ricerca
 possono incollare. `--llamacpp start --llamacpp-model <path.gguf>` carica un file che hai già, senza
 legarlo a una voce: il server lo esegue così com'è, lo dice nel suo output, e le impostazioni
 per-voce dell'elenco Models non si applicano.
+
+**Tre sorgenti, un solo campo.** Il campo di ricerca della pagina Local model e l'argomento di
+`models add` accettano le stesse tre cose: un id repository `owner/name` scritto a mano, un link
+Hugging Face (`huggingface.co/...` o `hf.co/...`), o l'indirizzo diretto di un file `.gguf`
+(`https://.../model.gguf`, `file://...`). La quarta è un percorso `.gguf` locale su questa macchina:
+il file non viene copiato dalla rete, viene legato come pesi della voce, e un `mmproj*.gguf` che gli
+sta accanto viene legato come proiettore. Un URL diretto o un file locale senza proiettore resta
+**solo testo** e in sola lettura, con il motivo sulla scheda del verdetto: non c'è nessun interruttore,
+esattamente come per un repository senza `mmproj`.
 
 **Il download** è riprendibile e verificato. Il file arriva come `<nome>.part`, riprende
 con una richiesta `Range`, viene hashato mentre scorre e viene rinominato solo quando la

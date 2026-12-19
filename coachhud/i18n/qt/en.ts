@@ -1703,6 +1703,18 @@ Tool state: {notes}</translation>
         <translation>Show models that do not fit</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Paste a repository, a URL or a .gguf path first</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Model source</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, a Hugging Face link, a .gguf URL or a local .gguf path</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Split weights</translation>
     </message>

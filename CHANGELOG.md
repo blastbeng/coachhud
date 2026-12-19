@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Local models accept a manual repository id, a Hugging Face link, a direct `.gguf` URL or a local
+  `.gguf` path from the same field (and from `--llamacpp models add` / `--llamacpp-repo`): a local
+  file binds a sibling `mmproj*.gguf` as its projector, and an entry without a projector stays
+  read-only with the reason shown on the verdict card.
+
 ## [1.46.0] - 2026-12-19
 
 ### Added

@@ -32,7 +32,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 from coachhud.config import Config
 from coachhud.config.paths import data_dir
@@ -425,6 +425,12 @@ class RepoPlan:
     #: The repository the user asked for, when it is not the one that will be downloaded
     #: (an upstream release of safetensors and its ``-GGUF`` repack).
     origin: str = ""
+    #: Set when the source is a local GGUF file rather than a repository: the file to copy
+    #: and, when one sits beside it, its projector.
+    local_path: str = ""
+    local_projector: str = ""
+    #: Set when the source is a direct GGUF URL rather than a repository: the URL to fetch.
+    url: str = ""
 
     @property
     def files(self) -> tuple[HfFile, ...]:
@@ -437,6 +443,10 @@ class RepoPlan:
     @property
     def vision(self) -> bool:
         return self.projector is not None
+
+    @property
+    def local_file(self) -> bool:
+        return bool(self.local_path)
 
     @property
     def redirected(self) -> bool:
@@ -606,14 +616,12 @@ def slug_of(repo: str) -> str:
     ``ornith-ai/Ornith-1.5-9B-GGUF`` is ``ornith-1.5-9b``, the same id a configured entry
     uses. One convention, so the CLI, the window and the manifest cannot disagree.
     """
-    return (
-        repo.strip()
-        .rstrip("/")
-        .rsplit("/", 1)[-1]
-        .removesuffix("-GGUF")
-        .casefold()
-        .replace(" ", "-")
-    )
+    text = repo.strip().rstrip("/").rsplit("/", 1)[-1].casefold()
+    if text.endswith(".gguf"):
+        text = text[: -len(".gguf")]
+    if text.endswith("-gguf"):
+        text = text[: -len("-gguf")]
+    return text.replace(" ", "-")
 
 
 def repo_key(repo: str) -> str:
@@ -633,6 +641,124 @@ def gguf_sibling(repo: str) -> str:
     if not text or "/" not in text or text.casefold().endswith("-gguf"):
         return ""
     return f"{text}-GGUF"
+
+
+# --------------------------------------------------------------------- sources
+#: Hosts whose repository URLs resolve to a HuggingFace repository id.
+HF_HOSTS = frozenset({"huggingface.co", "www.huggingface.co", "hf.co"})
+
+
+@dataclass(frozen=True)
+class ModelSource:
+    """What the user typed to name a model: a repository, a URL or a local file path."""
+
+    kind: str  # repo | url | path
+    value: str
+
+
+def url_filename(url: str) -> str:
+    """Return the file name a direct URL points at, without its query string."""
+    return unquote(urlsplit(url.strip()).path).rsplit("/", 1)[-1]
+
+
+def repo_from_url(url: str) -> str:
+    """Return the repository id a HuggingFace URL names, or ``""`` when it is not one.
+
+    Both a repository link and a file link resolve to the repository, because the tree API
+    is what knows every file, its published digest and whether an ``mmproj`` ships beside
+    the weights: a paste from the browser goes through the same check as a search hit.
+    """
+    parts = urlsplit(url.strip())
+    if parts.scheme not in ("http", "https"):
+        return ""
+    if (parts.hostname or "").casefold() not in HF_HOSTS:
+        return ""
+    segments = [segment for segment in parts.path.split("/") if segment]
+    if len(segments) < 2:
+        return ""
+    owner = unquote(segments[0]).strip()
+    name = unquote(segments[1]).strip().removesuffix(".git")
+    if not owner or not name:
+        return ""
+    return f"{owner}/{name}"
+
+
+def parse_source(text: str) -> ModelSource:
+    """Classify one user-typed model source: manual repository id, URL or file path.
+
+    The forms are the ones the brief names. A HuggingFace link is reduced to its
+    repository id so the tree API can plan it; any other link is a direct GGUF download;
+    a path that exists, starts like a path or ends in ``.gguf`` is a local file; anything
+    left must look like an ``owner/name`` repository.
+    """
+    raw = text.strip()
+    if not raw:
+        raise ModelError("enter a repository, a URL or a .gguf file path")
+    if raw.startswith("file://"):
+        path = Path(unquote(raw.removeprefix("file://"))).expanduser()
+        return ModelSource("path", str(path))
+    if raw.startswith(("http://", "https://")):
+        repo = repo_from_url(raw)
+        if repo:
+            return ModelSource("repo", repo)
+        if not url_filename(raw).casefold().endswith(".gguf"):
+            raise ModelError("a direct URL must point to a .gguf file")
+        return ModelSource("url", raw)
+    expanded = Path(raw).expanduser()
+    windows_path = len(raw) > 2 and raw[1] == ":" and raw[2] in "\\/"
+    if (
+        raw.startswith(("~", "/", "./", "../"))
+        or windows_path
+        or expanded.exists()
+        or raw.casefold().endswith(".gguf")
+    ):
+        return ModelSource("path", str(expanded))
+    parts = raw.split("/")
+    if len(parts) == 2 and all(part.strip() and " " not in part for part in parts):
+        return ModelSource("repo", raw)
+    raise ModelError(
+        "enter an owner/name repository, an https:// URL to a .gguf file, "
+        "or the path of a .gguf file"
+    )
+
+
+def sibling_projector(model: Path) -> Path | None:
+    """Return an ``mmproj`` GGUF sitting next to a local model file, when there is one."""
+    for candidate in sorted(model.parent.glob("*.gguf")):
+        if candidate.resolve() == model.resolve() or not candidate.is_file():
+            continue
+        if "mmproj" in candidate.name.casefold():
+            return candidate
+    return None
+
+
+def local_plan(path: str) -> RepoPlan:
+    """Plan a local GGUF file: its size and the projector next to it, if any."""
+    source = Path(path).expanduser()
+    if source.is_dir():
+        raise ModelError(f"{source} is a directory: choose a .gguf file, or a repository")
+    if not source.is_file():
+        raise ModelError(f"the model file does not exist: {source}")
+    if not source.name.casefold().endswith(".gguf"):
+        raise ModelError(f"{source.name} is not a .gguf file: llama.cpp loads GGUF only")
+    projector = sibling_projector(source)
+    return RepoPlan(
+        repo=source.name,
+        shards=(HfFile(path=source.name, size=source.stat().st_size),),
+        projector=(
+            HfFile(path=projector.name, size=projector.stat().st_size) if projector else None
+        ),
+        local_path=str(source),
+        local_projector=str(projector) if projector else "",
+    )
+
+
+def url_plan(url: str) -> RepoPlan:
+    """Plan a direct GGUF URL: the filename is known, the size and projector are not."""
+    name = url_filename(url)
+    if not name:
+        raise ModelError("the URL does not name a file")
+    return RepoPlan(repo=name, shards=(HfFile(path=name),), url=url)
 
 
 # --------------------------------------------------------------------- download
@@ -750,6 +876,7 @@ class ModelEntry:
     filename: str = ""
     mmproj: str = ""
     path: str = ""
+    url: str = ""
     context: int = DEFAULT_CONTEXT
     gpu_layers: int = -1
     threads: int = 0
@@ -799,6 +926,7 @@ class ModelEntry:
             "filename",
             "mmproj",
             "path",
+            "url",
             "context",
             "gpu_layers",
             "threads",
@@ -827,6 +955,7 @@ class ModelEntry:
             filename=str(table.get("filename", "") or "").strip(),
             mmproj=str(table.get("mmproj", "") or "").strip(),
             path=str(table.get("path", "") or "").strip(),
+            url=str(table.get("url", "") or "").strip(),
             context=int(table.get("context", DEFAULT_CONTEXT) or DEFAULT_CONTEXT),
             gpu_layers=int(
                 table.get("gpu_layers", -1) if table.get("gpu_layers") is not None else -1
@@ -884,8 +1013,9 @@ def validate_models(entries: Sequence[Mapping[str, Any]]) -> list[str]:
         if (
             not str(table.get("repo", "") or "").strip()
             and not str(table.get("path", "") or "").strip()
+            and not str(table.get("url", "") or "").strip()
         ):
-            problems.append(f"{path}: either repo or path is required")
+            problems.append(f"{path}: either repo, path or url is required")
         for name, low, high in (
             ("context", 512, 1_048_576),
             ("batch", 0, 8192),
@@ -1168,6 +1298,15 @@ class ModelManager:
         """Ask HuggingFace what installing ``repo`` would cost."""
         return self.client().resolve(repo, prefer=prefer)
 
+    def plan_source(self, source: str, *, prefer: str = "") -> RepoPlan:
+        """Plan any user-supplied model source: repository id, HuggingFace link, URL or path."""
+        parsed = parse_source(source)
+        if parsed.kind == "repo":
+            return self.plan(parsed.value, prefer=prefer)
+        if parsed.kind == "path":
+            return local_plan(parsed.value)
+        return url_plan(parsed.value)
+
     def _previous_dir(self, identifier: str) -> Path:
         return self.root / f"{identifier}.previous"
 
@@ -1375,7 +1514,7 @@ class ModelManager:
         """Download, verify and record one entry; refuses to start without consent."""
         if not accept_license:
             raise ModelError(
-                f"installing {entry.id} downloads {entry.repo or entry.path} and is covered by "
+                f"installing {entry.id} downloads {entry.repo or entry.url or entry.path} and is covered by "
                 f"that model's licence ({entry.license or 'see its model card'}): pass "
                 "--llamacpp-accept-license to confirm you read it"
             )
@@ -1384,8 +1523,10 @@ class ModelManager:
             if not source.is_file():
                 raise ModelError(f"the configured model file does not exist: {source}")
             return self._record_local(entry, source)
+        if entry.url:
+            return self._install_url(entry, progress=progress, cancel=cancel)
         if not entry.repo:
-            raise ModelError(f"{entry.id} has neither a repository nor a file path")
+            raise ModelError(f"{entry.id} has neither a repository, a URL nor a file path")
         if cancel is not None and cancel():
             raise DownloadCancelled(f"{entry.id}: the download was cancelled")
 
@@ -1437,15 +1578,65 @@ class ModelManager:
         destination = directory / source.name
         if source.resolve() != destination.resolve():
             shutil.copyfile(source, destination)
+        projector = self._copy_projector(entry, directory)
         record = ModelRecord(
             id=entry.id,
             files=((source.name, destination.stat().st_size),),
+            projector=projector,
             context=entry.context,
             quant=_quant_from_name(source.name),
             installed_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
         )
         self._remember(record)
         return record
+
+    def _install_url(
+        self,
+        entry: ModelEntry,
+        *,
+        progress: Callable[[int, int], None] | None = None,
+        cancel: Cancel | None = None,
+    ) -> ModelRecord:
+        """Download one direct GGUF URL into the entry directory, with any bound projector."""
+        name = url_filename(entry.url)
+        if not name.casefold().endswith(".gguf"):
+            raise ModelError(f"{entry.url} does not point to a .gguf file")
+        if cancel is not None and cancel():
+            raise DownloadCancelled(f"{entry.id}: the download was cancelled")
+        directory = self.root / entry.id
+        directory.mkdir(parents=True, exist_ok=True)
+        destination = directory / name
+        download(
+            entry.url,
+            destination,
+            streamer=self._streamer,
+            progress=progress,
+            cancel=cancel,
+        )
+        projector = self._copy_projector(entry, directory)
+        record = ModelRecord(
+            id=entry.id,
+            files=((name, destination.stat().st_size),),
+            projector=projector,
+            context=entry.context,
+            quant=_quant_from_name(name),
+            installed_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
+        )
+        self._remember(record)
+        return record
+
+    @staticmethod
+    def _copy_projector(entry: ModelEntry, directory: Path) -> str:
+        """Copy a bound local projector beside the weights and return its relative name."""
+        if not entry.mmproj:
+            return ""
+        source = Path(entry.mmproj).expanduser()
+        if not source.is_file():
+            raise ModelError(f"the bound projector file does not exist: {source}")
+        destination = directory / source.name
+        if source.resolve() != destination.resolve():
+            shutil.copyfile(source, destination)
+        return source.name
 
     def _remember(self, record: ModelRecord) -> None:
         payload = _read_json(self.manifest_file)
@@ -1586,6 +1777,7 @@ __all__ = [
     "ModelError",
     "ModelManager",
     "ModelRecord",
+    "ModelSource",
     "ModelUpdate",
     "RepoPlan",
     "choose_shards",
@@ -1594,9 +1786,15 @@ __all__ = [
     "estimate",
     "gguf_sibling",
     "human_size",
+    "local_plan",
     "parse_gguf",
+    "parse_source",
+    "repo_from_url",
     "repo_key",
+    "sibling_projector",
     "slug_of",
+    "url_filename",
+    "url_plan",
     "validate_models",
     "vision_suggestions",
 ]

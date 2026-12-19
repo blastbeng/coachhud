@@ -1703,6 +1703,18 @@
         <translation>Afficher les modèles qui ne tiennent pas</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Collez d'abord un dépôt, une URL ou un chemin .gguf</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Source du modèle</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/nom, un lien Hugging Face, une URL .gguf ou un chemin local vers un .gguf</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Répartition des poids</translation>
     </message>

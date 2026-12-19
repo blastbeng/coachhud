@@ -1743,6 +1743,18 @@ Stan narzędzi: {notes}</translation>
         <translation>Pokaż modele, które się nie mieszczą</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Najpierw wklej repozytorium, adres URL lub ścieżkę .gguf</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Źródło modelu</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name, link Hugging Face, adres URL .gguf lub lokalna ścieżka .gguf</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Podziel wagi</translation>
     </message>

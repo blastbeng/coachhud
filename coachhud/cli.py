@@ -988,6 +988,7 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         choose_device,
         enumerate_devices,
         resolve_build,
+        slug_of,
         vision_suggestions,
     )
 
@@ -1284,25 +1285,39 @@ def _llamacpp_action(config: Config, args: Any) -> int:
         return EXIT_OK
 
     if action == "add":
-        repo = str(args.llamacpp_repo or "").strip()
-        if not repo:
-            print("add: pass --llamacpp-repo <owner/name>", file=sys.stderr)
+        source = str(args.llamacpp_repo or "").strip()
+        if not source:
+            print(
+                "add: pass --llamacpp-repo <owner/name|url|path.gguf>",
+                file=sys.stderr,
+            )
             return EXIT_USAGE
         models = ModelManager(config)
         try:
-            plan = models.plan(repo)
+            plan = models.plan_source(source)
         except Exception as exc:
             print(f"add failed: {exc}", file=sys.stderr)
             return EXIT_GATE_FAILED
         print(plan.describe())
         # The id follows the repository that is actually downloaded, so a safetensors
-        # release and its -GGUF repack end up under the same entry.
-        identifier = str(args.llamacpp_id or "").strip() or models.id_for_repo(plan.repo)
-        entry = ModelEntry(
-            id=identifier,
-            repo=plan.repo,
-            license="",  # the refusal text says "see its model card"
-        )
+        # release and its -GGUF repack end up under the same entry. A local file or a
+        # direct URL takes the file name as its id.
+        identifier = str(args.llamacpp_id or "").strip()
+        if not identifier:
+            identifier = (
+                slug_of(plan.repo) if plan.local_file or plan.url else models.id_for_repo(plan.repo)
+            )
+        if plan.local_file:
+            entry = ModelEntry(
+                id=identifier,
+                path=plan.local_path,
+                mmproj=plan.local_projector,
+                license="",
+            )
+        elif plan.url:
+            entry = ModelEntry(id=identifier, url=plan.url, license="")
+        else:
+            entry = ModelEntry(id=identifier, repo=plan.repo, license="")
         last = [0]
 
         def report(done: int, total: int) -> None:

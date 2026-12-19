@@ -275,7 +275,7 @@ The managed llama-server: download, device, lifecycle. Weights are never shipped
 | `llamacpp.idle_unload_s` | integer — min 0 | `0` | Stop the server after this many idle seconds; 0 keeps it resident. |
 | `llamacpp.reasoning` | enum (`off`, `auto`, `on`) | `"off"` | Thinking mode of the local model: off answers directly, auto lets the chat template decide, on thinks the request through before answering. |
 | `llamacpp.models_dir` | string | `""` | Where the weights live; empty means <data>/models. Never inside the repository. |
-| `llamacpp.models` | list of tables | `[]` | Local models, one [[llamacpp.models]] table each (id, repo, context, gpu_layers, sampling, projector); empty means the shipped default entry. |
+| `llamacpp.models` | list of tables | `[]` | Local models, one [[llamacpp.models]] table each (id, repo or url or path, mmproj, context, gpu_layers, sampling, projector); empty means the shipped default entry. |
 | `llamacpp.extra_args` | list of strings | `[]` | Extra llama-server arguments, append only. |
 
 ## `prompt` — Prompt

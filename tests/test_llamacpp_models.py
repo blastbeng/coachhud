@@ -28,9 +28,13 @@ from coachhud.llamacpp import (
     default_entry,
     download,
     estimate,
+    local_plan,
     managed_spec,
     parse_gguf,
+    parse_source,
+    repo_from_url,
     slug_of,
+    url_plan,
     vision_suggestions,
 )
 from coachhud.llamacpp.device import Device
@@ -417,6 +421,134 @@ def test_install_refuses_to_download_without_accepting_the_licence(tmp_path: Pat
         manager.install(entry)
 
 
+def test_a_source_is_classified_as_a_repository_a_url_or_a_local_file(tmp_path: Path) -> None:
+    local = tmp_path / "model-Q4_K_M.gguf"
+    local.write_bytes(b"w" * 16)
+
+    assert parse_source("owner/name") == parse_source(" owner/name ")
+    assert parse_source("owner/name").kind == "repo"
+    assert parse_source("https://huggingface.co/owner/name").value == "owner/name"
+    assert parse_source("https://huggingface.co/owner/name/tree/main").value == "owner/name"
+    assert parse_source("https://huggingface.co/owner/name/blob/main/file.gguf").kind == "repo"
+    assert parse_source("https://hf.co/owner/name").value == "owner/name"
+    assert parse_source(str(local)) == parse_source(str(local))
+    assert parse_source(str(local)).kind == "path"
+    assert parse_source(f"file://{local}").value == str(local)
+    assert parse_source("https://example.com/files/model.gguf").kind == "url"
+
+    with pytest.raises(ModelError, match=r"\.gguf"):
+        parse_source("https://example.com/files/model.bin")
+    with pytest.raises(ModelError, match="owner/name"):
+        parse_source("not a source")
+    with pytest.raises(ModelError, match="enter a repository"):
+        parse_source("")
+
+
+def test_repo_from_url_ignores_other_hosts_and_short_paths() -> None:
+    assert repo_from_url("https://example.com/owner/name") == ""
+    assert repo_from_url("https://huggingface.co/owner") == ""
+    assert repo_from_url("https://huggingface.co/owner/name.git") == "owner/name"
+
+
+def test_local_plan_finds_the_projector_next_to_the_file(tmp_path: Path) -> None:
+    weights = tmp_path / "model-Q4_K_M.gguf"
+    projector = tmp_path / "mmproj-f16.gguf"
+    other = tmp_path / "unrelated-Q4_K_S.gguf"
+    weights.write_bytes(b"w" * (64 * MiB))
+    projector.write_bytes(b"p" * (8 * MiB))
+    other.write_bytes(b"o" * 32)
+
+    plan = local_plan(str(weights))
+
+    assert plan.local_file and plan.vision
+    assert plan.shards[0].name == "model-Q4_K_M.gguf"
+    assert plan.projector is not None and plan.projector.name == "mmproj-f16.gguf"
+    assert plan.local_projector == str(projector)
+    assert plan.total_bytes == weights.stat().st_size + projector.stat().st_size
+
+
+def test_local_plan_without_a_projector_says_it_is_text_only(tmp_path: Path) -> None:
+    weights = tmp_path / "model-Q4_K_M.gguf"
+    weights.write_bytes(b"w" * 32)
+
+    plan = local_plan(str(weights))
+
+    assert plan.local_file and not plan.vision
+    assert plan.local_projector == ""
+
+
+def test_local_plan_refuses_missing_files_directories_and_non_gguf(tmp_path: Path) -> None:
+    with pytest.raises(ModelError, match="does not exist"):
+        local_plan(str(tmp_path / "absent.gguf"))
+    with pytest.raises(ModelError, match="directory"):
+        local_plan(str(tmp_path))
+    other = tmp_path / "notes.txt"
+    other.write_text("plain")
+    with pytest.raises(ModelError, match=r"\.gguf"):
+        local_plan(str(other))
+
+
+def test_url_plan_names_the_file_and_carries_the_url() -> None:
+    plan = url_plan("https://example.com/files/model%20Q4.gguf?download=1")
+
+    assert plan.url == "https://example.com/files/model%20Q4.gguf?download=1"
+    assert plan.shards[0].name == "model Q4.gguf"
+    assert not plan.vision
+
+
+def test_plan_source_handles_a_local_file_without_a_repository(tmp_path: Path) -> None:
+    weights = tmp_path / "model-Q4_K_M.gguf"
+    weights.write_bytes(b"w" * 32)
+    manager = ModelManager(Config.defaults(), root=tmp_path / "models")
+
+    plan = manager.plan_source(str(weights))
+
+    assert plan.local_file
+    assert plan.shards[0].size == 32
+    url = manager.plan_source("https://example.com/model-Q4_K_M.gguf")
+    assert url.url == "https://example.com/model-Q4_K_M.gguf"
+    assert url.repo == "model-Q4_K_M.gguf"
+
+
+def test_an_entry_from_a_local_path_binds_and_copies_its_projector(tmp_path: Path) -> None:
+    source = tmp_path / "owned-Q4_K_M.gguf"
+    projector = tmp_path / "mmproj-f16.gguf"
+    source.write_bytes(b"w" * 32)
+    projector.write_bytes(b"p" * 16)
+    config = Config.defaults()
+    config.set("llamacpp.models_dir", str(tmp_path / "models"))
+    manager = ModelManager(config)
+
+    record = manager.install(
+        ModelEntry(id="owned", path=str(source), mmproj=str(projector)), accept_license=True
+    )
+
+    assert record.projector == "mmproj-f16.gguf"
+    assert (manager.root / "owned" / "mmproj-f16.gguf").is_file()
+    entry = ModelEntry(id="owned", path=str(source), mmproj=str(projector))
+    assert manager.vision(entry) is True
+
+
+def test_an_entry_from_a_direct_url_downloads_and_records_the_file(tmp_path: Path) -> None:
+    folder = tmp_path / "server"
+    folder.mkdir()
+    remote = folder / "remote-Q8_0.gguf"
+    remote.write_bytes(b"u" * 48)
+    config = Config.defaults()
+    config.set("llamacpp.models_dir", str(tmp_path / "models"))
+    manager = ModelManager(config)
+    entry = ModelEntry(id="remote", url=f"file://{remote}")
+
+    record = manager.install(entry, accept_license=True)
+
+    assert record.quant == "Q8_0"
+    assert record.repo == ""
+    installed = manager.model_path(ModelEntry(id="remote", url=f"file://{remote}"))
+    assert installed == manager.root / "remote" / "remote-Q8_0.gguf"
+    assert installed.read_bytes() == b"u" * 48
+    assert manager.vision(entry) is False
+
+
 def test_install_records_the_files_and_the_projector(tmp_path: Path) -> None:
     manager = _manager(
         tmp_path,
@@ -578,6 +710,10 @@ def test_an_entry_round_trips_through_its_table() -> None:
 
     assert ModelEntry.from_table(entry.to_table()) == entry
 
+    from_url = ModelEntry(id="u", url="https://example.invalid/model.gguf", license="mit")
+
+    assert ModelEntry.from_table(from_url.to_table()) == from_url
+
 
 def test_validate_models_rejects_duplicates_and_missing_sources() -> None:
     problems = validate_models(
@@ -590,7 +726,7 @@ def test_validate_models_rejects_duplicates_and_missing_sources() -> None:
     )
 
     assert any("duplicate id" in problem for problem in problems)
-    assert any("either repo or path" in problem for problem in problems)
+    assert any("either repo, path or url" in problem for problem in problems)
     assert any("context must be between" in problem for problem in problems)
 
 

@@ -1703,6 +1703,18 @@ Estado de las herramientas: {notes}</translation>
         <translation>Mostrar los modelos que no caben</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>Pega primero un repositorio, una URL o una ruta .gguf</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>Origen del modelo</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>propietario/nombre, un enlace de Hugging Face, una URL .gguf o una ruta local a un .gguf</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>Reparto de pesos</translation>
     </message>

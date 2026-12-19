@@ -1703,6 +1703,18 @@
         <translation>显示无法容纳的模型</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>请先粘贴仓库、网址或 .gguf 路径</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>模型来源</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name、Hugging Face 链接、.gguf 网址或本地 .gguf 路径</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>拆分权重</translation>
     </message>

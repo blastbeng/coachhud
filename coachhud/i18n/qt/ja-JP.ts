@@ -1703,6 +1703,18 @@
         <translation>収まらないモデルを表示</translation>
     </message>
     <message>
+        <source>local.source_empty</source>
+        <translation>先にリポジトリ、URL、または .gguf パスを貼り付けてください</translation>
+    </message>
+    <message>
+        <source>local.source_label</source>
+        <translation>モデルの取得元</translation>
+    </message>
+    <message>
+        <source>local.source_placeholder</source>
+        <translation>owner/name、Hugging Face のリンク、.gguf の URL、またはローカルの .gguf パス</translation>
+    </message>
+    <message>
         <source>local.split</source>
         <translation>重みを分割</translation>
     </message>
