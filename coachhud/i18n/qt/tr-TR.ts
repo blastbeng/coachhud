@@ -1539,6 +1539,86 @@ Araç durumu: {notes}</translation>
         <translation>İndirilenler</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>Toplu iş boyutu (0 = varsayılan)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>Bağlam boyutu</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>Ek sunucu bağımsız değişkenleri</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>örneğin --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>GPU katmanları (-1 = varsayılan)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>Boşta kalınca boşalt (sn, 0 = genel)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>Yansıtıcı (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>depodaki dosya adı veya diskteki yol</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>{model} ayarları</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>Ayarlarını düzenlemek için yukarıdan bir model seçin</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>Niceleme tercihi</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>dosya adı parçası, boş = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>Bu modelin ayarlarını kaydet</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>{model} ayarları kaydedildi</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Sıcaklık</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>CPU iş parçacıkları (0 = otomatik)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = kapalı)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>İşlem başarısız oldu</translation>
     </message>

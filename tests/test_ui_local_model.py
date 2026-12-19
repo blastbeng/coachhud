@@ -124,6 +124,7 @@ class FakeModels:
         self.upgraded: list[str] = []
         self.previous: set[str] = set()
         self.discarded: list[str] = []
+        self.saved: list[ModelEntry] = []
 
     def entries(self):
         return (ModelEntry(id="ornith-1.5-9b", repo="ornith-ai/Ornith-1.5-9B"),)
@@ -241,6 +242,9 @@ class FakeModels:
             return 0
         self.previous.remove(identifier)
         return 5
+
+    def save_entry(self, entry: ModelEntry) -> None:
+        self.saved.append(entry)
 
 
 class FakeServer:
@@ -1122,3 +1126,64 @@ def test_a_reloaded_configuration_shows_the_runtime_rows(app, tmp_path) -> None:
 
     assert page.runtime_form.widgets["port"].value() == 8787
     assert page.binary_form.widgets["binary_mode"].currentData() == "external"
+
+
+def test_per_model_settings_edit_the_selected_entry_and_save(app, tmp_path) -> None:
+    """Every launch parameter of ModelEntry is reachable from the Local model page."""
+    page, _config, _binary, models, _server = make_page(tmp_path, records=(record(),))
+    assert page.entry_model.text() == "Settings for ornith-1.5-9b"
+    assert page.save_entry_button.isEnabled() is True
+
+    page.entry_quant.setText("Q5_K_M")
+    page.entry_mmproj.setText("mmproj-f16.gguf")
+    page.entry_context.setValue(16384)
+    page.entry_gpu_layers.setValue(20)
+    page.entry_threads.setValue(8)
+    page.entry_batch.setValue(1024)
+    QTest.mouseClick(page.entry_flash, Qt.MouseButton.LeftButton)
+    page.entry_temp.setValue(0.0)
+    page.entry_top_p.setValue(0.9)
+    page.entry_top_k.setValue(0)
+    page.entry_min_p.setValue(0.1)
+    page.entry_idle.setValue(300)
+    page.entry_extra.setText("--no-mmap --cache-type-k q8_0")
+    QTest.mouseClick(page.save_entry_button, Qt.MouseButton.LeftButton)
+
+    assert models.saved and models.saved[-1].id == "ornith-1.5-9b"
+    saved = models.saved[-1]
+    assert saved.filename == "Q5_K_M"
+    assert saved.mmproj == "mmproj-f16.gguf"
+    assert saved.context == 16384
+    assert saved.gpu_layers == 20
+    assert saved.threads == 8
+    assert saved.batch == 1024
+    assert saved.flash_attn is True
+    assert saved.temp == 0.0
+    assert saved.top_p == 0.9
+    assert saved.top_k == 0
+    assert saved.min_p == 0.1
+    assert saved.idle_unload_s == 300
+    assert saved.extra_args == ("--no-mmap", "--cache-type-k", "q8_0")
+    assert "ornith-1.5-9b settings saved" in page.entry_status.text()
+
+
+def test_the_entry_editor_is_disarmed_when_no_model_is_selected(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path, records=(record(),))
+    page.models_table.clearSelection()
+
+    assert page.save_entry_button.isEnabled() is False
+    assert page.entry_context.isEnabled() is False
+    assert page.save_entry() is False
+    assert models.saved == []
+
+
+def test_the_models_table_travels_with_a_save(app, tmp_path) -> None:
+    page, config, _binary, _models, _server = make_page(tmp_path)
+    config.section("llamacpp")["models"] = [
+        ModelEntry(id="mine", repo="owner/repo", context=4096).to_table()
+    ]
+
+    target = Config.defaults()
+    page.apply_to_config(target)
+
+    assert target.get("llamacpp.models")[0]["context"] == 4096

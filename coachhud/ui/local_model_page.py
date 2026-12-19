@@ -11,6 +11,7 @@ whether it fits, the licence is an explicit tick, and nothing is downloaded befo
 
 from __future__ import annotations
 
+import shlex
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -59,6 +60,7 @@ try:  # pragma: no cover - import guard for the headless gates
         QAbstractItemView,
         QCheckBox,
         QComboBox,
+        QDoubleSpinBox,
         QFormLayout,
         QFrame,
         QHBoxLayout,
@@ -384,6 +386,86 @@ class LocalModelPage(QWidget):
         layout.addWidget(self.vision_note)
         layout.addWidget(self.suggestions)
         self.models_table.itemSelectionChanged.connect(self._on_model_selection_changed)
+
+        # Per-entry configuration: the values ModelEntry.server_args passes to
+        # llama-server when this model starts. The selected row decides which entry the
+        # form edits; Save writes it through ModelManager.save_entry.
+        self.entry_model = QLabel(card)
+        self.entry_model.setProperty("role", "muted")
+        self.entry_model.setWordWrap(True)
+        self.entry_form = QFormLayout()
+        self.entry_quant = QLineEdit(card)
+        self.entry_mmproj = QLineEdit(card)
+        self.entry_context = QSpinBox(card)
+        self.entry_context.setRange(512, 1_048_576)
+        self.entry_context.setSingleStep(512)
+        self.entry_gpu_layers = QSpinBox(card)
+        self.entry_gpu_layers.setRange(-1, 512)
+        self.entry_threads = QSpinBox(card)
+        self.entry_threads.setRange(0, 512)
+        self.entry_batch = QSpinBox(card)
+        self.entry_batch.setRange(0, 8192)
+        self.entry_batch.setSingleStep(64)
+        self.entry_flash = QCheckBox(self.translator.text("local.entry_flash"), card)
+        self.entry_flash.setAccessibleName(self.translator.text("local.entry_flash"))
+        self.entry_temp = QDoubleSpinBox(card)
+        self.entry_temp.setRange(0.0, 2.0)
+        self.entry_temp.setDecimals(2)
+        self.entry_temp.setSingleStep(0.05)
+        self.entry_top_p = QDoubleSpinBox(card)
+        self.entry_top_p.setRange(0.0, 2.0)
+        self.entry_top_p.setDecimals(2)
+        self.entry_top_p.setSingleStep(0.05)
+        self.entry_top_k = QSpinBox(card)
+        self.entry_top_k.setRange(0, 10_000)
+        self.entry_min_p = QDoubleSpinBox(card)
+        self.entry_min_p.setRange(0.0, 2.0)
+        self.entry_min_p.setDecimals(3)
+        self.entry_min_p.setSingleStep(0.01)
+        self.entry_idle = QSpinBox(card)
+        self.entry_idle.setRange(0, 86_400)
+        self.entry_idle.setSingleStep(30)
+        self.entry_extra = QLineEdit(card)
+        for key, widget in (
+            ("local.entry_quant", self.entry_quant),
+            ("local.entry_mmproj", self.entry_mmproj),
+        ):
+            label = self.translator.text(key)
+            widget.setAccessibleName(label)
+            widget.setPlaceholderText(self.translator.text(f"{key}_placeholder"))
+            widget.setClearButtonEnabled(True)
+            self.entry_form.addRow(label, widget)
+        for key, widget in (
+            ("local.entry_context", self.entry_context),
+            ("local.entry_gpu_layers", self.entry_gpu_layers),
+            ("local.entry_threads", self.entry_threads),
+            ("local.entry_batch", self.entry_batch),
+        ):
+            label = self.translator.text(key)
+            widget.setAccessibleName(label)
+            self.entry_form.addRow(label, widget)
+        self.entry_form.addRow("", self.entry_flash)
+        for key, widget in (
+            ("local.entry_temp", self.entry_temp),
+            ("local.entry_top_p", self.entry_top_p),
+            ("local.entry_top_k", self.entry_top_k),
+            ("local.entry_min_p", self.entry_min_p),
+            ("local.entry_idle", self.entry_idle),
+            ("local.entry_extra", self.entry_extra),
+        ):
+            label = self.translator.text(key)
+            widget.setAccessibleName(label)
+            self.entry_form.addRow(label, widget)
+        self.entry_extra.setPlaceholderText(self.translator.text("local.entry_extra_placeholder"))
+        self.save_entry_button = QPushButton(self.translator.text("local.entry_save"), card)
+        self.save_entry_button.clicked.connect(self.save_entry)
+        self.entry_status = QLabel(card)
+        self.entry_status.setProperty("role", "muted")
+        self.entry_status.setWordWrap(True)
+        layout.addWidget(self.entry_model)
+        layout.addLayout(self.entry_form)
+        layout.addWidget(self.save_entry_button)
+        layout.addWidget(self.entry_status)
         return card
 
     def _build_search_card(self) -> QWidget:
@@ -1272,7 +1354,101 @@ class LocalModelPage(QWidget):
         self.remove_previous_button.setEnabled(
             bool(identifier) and installed and self.models().has_previous(identifier)
         )
+        self._load_entry_controls(identifier)
         self._render_model_update_note()
+
+    def _entry_widgets(self) -> tuple[QWidget, ...]:
+        """Every widget of the per-model settings form, in display order."""
+        return (
+            self.entry_quant,
+            self.entry_mmproj,
+            self.entry_context,
+            self.entry_gpu_layers,
+            self.entry_threads,
+            self.entry_batch,
+            self.entry_flash,
+            self.entry_temp,
+            self.entry_top_p,
+            self.entry_top_k,
+            self.entry_min_p,
+            self.entry_idle,
+            self.entry_extra,
+        )
+
+    def _load_entry_controls(self, identifier: str) -> None:
+        """Show the selected model's settings, or disarm the editor when none is picked."""
+        has_model = bool(identifier)
+        for widget in (*self._entry_widgets(), self.save_entry_button):
+            widget.setEnabled(has_model)
+        if not has_model:
+            self.entry_model.setText(self.translator.text("local.entry_none"))
+            return
+        try:
+            entry = self.models().entry(identifier)
+        except (ModelError, LocalError):
+            entry = None
+        self.entry_model.setText(self.translator.text("local.entry_model", model=identifier))
+        if entry is None:  # pragma: no cover - a selected row always names a known entry
+            return
+        self.entry_quant.setText(entry.filename)
+        self.entry_mmproj.setText(entry.mmproj)
+        self.entry_context.setValue(entry.context)
+        self.entry_gpu_layers.setValue(entry.gpu_layers)
+        self.entry_threads.setValue(entry.threads)
+        self.entry_batch.setValue(entry.batch)
+        self.entry_flash.setChecked(entry.flash_attn)
+        self.entry_temp.setValue(entry.temp)
+        self.entry_top_p.setValue(entry.top_p)
+        self.entry_top_k.setValue(entry.top_k)
+        self.entry_min_p.setValue(entry.min_p)
+        self.entry_idle.setValue(entry.idle_unload_s)
+        self.entry_extra.setText(" ".join(entry.extra_args))
+
+    def _entry_extra_args(self) -> tuple[str, ...]:
+        """Split the extra-arguments line into the argv items llama-server receives."""
+        text = self.entry_extra.text().strip()
+        if not text:
+            return ()
+        try:
+            return tuple(shlex.split(text))
+        except ValueError:
+            return tuple(text.split())
+
+    def save_entry(self) -> bool:
+        """Persist the per-model settings of the selected row into the configuration."""
+        identifier = self.selected_model()
+        if not identifier:
+            self.entry_status.setText(self.translator.text("local.entry_none"))
+            return False
+        try:
+            current = self.models().entry(identifier)
+            entry = ModelEntry(
+                id=current.id,
+                repo=current.repo,
+                filename=self.entry_quant.text().strip(),
+                mmproj=self.entry_mmproj.text().strip(),
+                path=current.path,
+                url=current.url,
+                context=self.entry_context.value(),
+                gpu_layers=self.entry_gpu_layers.value(),
+                threads=self.entry_threads.value(),
+                batch=self.entry_batch.value(),
+                flash_attn=self.entry_flash.isChecked(),
+                temp=self.entry_temp.value(),
+                top_p=self.entry_top_p.value(),
+                top_k=self.entry_top_k.value(),
+                min_p=self.entry_min_p.value(),
+                idle_unload_s=self.entry_idle.value(),
+                license=current.license,
+                extra_args=self._entry_extra_args(),
+            )
+            self.models().save_entry(entry)
+        except ModelError as exc:
+            self.entry_status.setText(str(exc))
+            return False
+        self.entry_status.setText(self.translator.text("local.entry_saved", model=identifier))
+        self.changed.emit()
+        return True
 
     def _render_model_update_note(self) -> None:
         """Show the last model update check in one full sentence."""
@@ -1547,6 +1723,11 @@ class LocalModelPage(QWidget):
                 value = self.config.get(key, None)
                 if value is not None:
                     target.set(key, value)
+            models = self.config.get("llamacpp.models") or []
+            if models:
+                target.section("llamacpp")["models"] = [
+                    dict(table) for table in models if isinstance(table, dict)
+                ]
         return target
 
     def load_from_config(self) -> None:

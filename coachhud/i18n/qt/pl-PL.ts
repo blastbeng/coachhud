@@ -1579,6 +1579,86 @@ Stan narzędzi: {notes}</translation>
         <translation>Pobrane</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>Rozmiar partii (0 = domyślnie)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>Rozmiar kontekstu</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>Dodatkowe argumenty serwera</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>na przykład --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>Warstwy GPU (-1 = domyślnie)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>Zwolnij po bezczynności (s, 0 = globalnie)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>Projektor (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>nazwa pliku w repozytorium lub ścieżka na dysku</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>Ustawienia modelu {model}</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>Wybierz model powyżej, aby edytować jego ustawienia</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>Preferencja kwantyzacji</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>część nazwy pliku, puste = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>Zapisz ustawienia tego modelu</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>Zapisano ustawienia modelu {model}</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Temperatura</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>Wątki CPU (0 = automatycznie)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = wyłączone)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>Operacja nie powiodła się</translation>
     </message>

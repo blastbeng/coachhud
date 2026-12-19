@@ -87,6 +87,14 @@ sitting beside it is bound as the projector. A direct URL or a local file with n
 **text-only** and read-only, with the reason on the verdict card: there is no switch for it, exactly
 as for a repository without an `mmproj`.
 
+**Per-model settings.** Selecting a row in the Models list fills the editor under it —
+quantisation preference, projector binding, context size, GPU layers, CPU threads, batch,
+flash attention, temperature, top-p, top-k, min-p, idle unload and extra server arguments —
+and *Save this model's settings* writes the entry into `llamacpp.models` immediately, with the
+same validation the configuration gate applies. A zero stays a zero: temperature `0` is greedy
+sampling and `top-k 0` disables it, so neither is replaced by a default when the file is read
+back and passed to `llama-server`.
+
 **The download** is resumable and verified. The file lands as `<name>.part`, resumes
 with a `Range` request, is hashed while it streams, and is renamed only when the size
 and — when HuggingFace publishes one — the SHA256 match; a mismatch deletes the partial

@@ -1539,6 +1539,86 @@
         <translation>ダウンロード</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>バッチサイズ (0 = 既定)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>コンテキストサイズ</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>追加のサーバー引数</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>例: --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>GPU レイヤー (-1 = 既定)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>アイドル後にアンロード (秒, 0 = グローバル)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>プロジェクター (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>リポジトリ内のファイル名またはディスク上のパス</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>{model} の設定</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>設定を編集するモデルを上で選択してください</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>量子化の優先</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>ファイル名の一部、空欄 = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>このモデルの設定を保存</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>{model} の設定を保存しました</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Temperature</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>CPU スレッド (0 = 自動)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = オフ)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>操作に失敗しました</translation>
     </message>

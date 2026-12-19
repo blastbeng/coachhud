@@ -939,7 +939,18 @@ class ModelEntry:
             "license",
         ):
             value = getattr(self, name)
-            if value not in ("", 0) or name in {"context", "gpu_layers", "batch"}:
+            # The sampling defaults are written even when they are zero: a temperature of
+            # zero is a choice (greedy), not an empty field, and omitting it would read
+            # back as the default 0.7 on the next launch.
+            if value not in ("", 0) or name in {
+                "context",
+                "gpu_layers",
+                "batch",
+                "temp",
+                "top_p",
+                "top_k",
+                "min_p",
+            }:
                 payload[name] = value
         if self.flash_attn:
             payload["flash_attn"] = True
@@ -956,18 +967,24 @@ class ModelEntry:
             mmproj=str(table.get("mmproj", "") or "").strip(),
             path=str(table.get("path", "") or "").strip(),
             url=str(table.get("url", "") or "").strip(),
-            context=int(table.get("context", DEFAULT_CONTEXT) or DEFAULT_CONTEXT),
+            context=int(
+                table.get("context", DEFAULT_CONTEXT)
+                if table.get("context") is not None
+                else DEFAULT_CONTEXT
+            ),
             gpu_layers=int(
                 table.get("gpu_layers", -1) if table.get("gpu_layers") is not None else -1
             ),
-            threads=int(table.get("threads", 0) or 0),
-            batch=int(table.get("batch", 512) or 512),
+            threads=int(table.get("threads", 0) if table.get("threads") is not None else 0),
+            batch=int(table.get("batch", 512) if table.get("batch") is not None else 512),
             flash_attn=bool(table.get("flash_attn", False)),
-            temp=float(table.get("temp", 0.7) or 0.7),
-            top_p=float(table.get("top_p", 0.95) or 0.95),
-            top_k=int(table.get("top_k", 40) or 0),
-            min_p=float(table.get("min_p", 0.05) or 0.0),
-            idle_unload_s=int(table.get("idle_unload_s", 0) or 0),
+            temp=float(table.get("temp", 0.7) if table.get("temp") is not None else 0.7),
+            top_p=float(table.get("top_p", 0.95) if table.get("top_p") is not None else 0.95),
+            top_k=int(table.get("top_k", 40) if table.get("top_k") is not None else 40),
+            min_p=float(table.get("min_p", 0.05) if table.get("min_p") is not None else 0.05),
+            idle_unload_s=int(
+                table.get("idle_unload_s", 0) if table.get("idle_unload_s") is not None else 0
+            ),
             license=str(table.get("license", "") or ""),
             extra_args=tuple(str(arg) for arg in (table.get("extra_args") or [])),
         )
@@ -1159,6 +1176,32 @@ class ModelManager:
         if entries:
             return entries
         return (default_entry(),)
+
+    def save_entry(self, entry: ModelEntry) -> None:
+        """Persist one entry in ``llamacpp.models``: replace the same id, else append.
+
+        This is the write path behind the per-model settings in the Local model page: a
+        user changes the context or the sampling values of a row and the table is written
+        into the configuration immediately, validated the same way the config gate
+        validates it. The entries table is a ``table_list`` in the schema, so ``Config.set``
+        refuses it by design and the manager owns the write.
+        """
+        tables = [
+            dict(table)
+            for table in (self.config.get("llamacpp.models") or [])
+            if isinstance(table, dict)
+        ]
+        payload = entry.to_table()
+        for index, table in enumerate(tables):
+            if str(table.get("id", "")).strip() == entry.id:
+                tables[index] = payload
+                break
+        else:
+            tables.append(payload)
+        problems = validate_models(tables)
+        if problems:
+            raise ModelError("; ".join(problems))
+        self.config.section("llamacpp")["models"] = tables
 
     def id_for_repo(self, repo: str) -> str:
         """Return the entry id a repository installs as.

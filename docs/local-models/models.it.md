@@ -90,6 +90,14 @@ sta accanto viene legato come proiettore. Un URL diretto o un file locale senza 
 **solo testo** e in sola lettura, con il motivo sulla scheda del verdetto: non c'è nessun interruttore,
 esattamente come per un repository senza `mmproj`.
 
+**Impostazioni per modello.** Selezionare una riga dell'elenco Models riempie l'editor sotto —
+preferenza di quantizzazione, legame del proiettore, dimensione del contesto, layer GPU, thread
+CPU, batch, flash attention, temperatura, top-p, top-k, min-p, scaricamento dopo inattività e
+argomenti extra del server — e *Salva le impostazioni di questo modello* scrive la voce in
+`llamacpp.models` subito, con la stessa validazione del gate di configurazione. Uno zero resta
+zero: temperatura `0` è campionamento greedy e `top-k 0` lo disattiva, quindi nessuno dei due
+viene sostituito dal default quando il file viene riletto e passato a `llama-server`.
+
 **Il download** è riprendibile e verificato. Il file arriva come `<nome>.part`, riprende
 con una richiesta `Range`, viene hashato mentre scorre e viene rinominato solo quando la
 dimensione e — se HuggingFace la pubblica — la SHA256 coincidono; una discrepanza

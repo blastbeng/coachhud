@@ -715,6 +715,44 @@ def test_an_entry_round_trips_through_its_table() -> None:
     assert ModelEntry.from_table(from_url.to_table()) == from_url
 
 
+def test_zero_sampling_values_survive_the_table_round_trip() -> None:
+    """Zero is a choice (greedy, no top-k), not an empty field to replace with a default."""
+    entry = ModelEntry(
+        id="zero", repo="owner/repo", temp=0.0, top_p=0.0, top_k=0, min_p=0.0, batch=0
+    )
+
+    assert ModelEntry.from_table(entry.to_table()) == entry
+
+
+def test_save_entry_persists_into_the_config_and_replaces_the_same_id(tmp_path: Path) -> None:
+    config = Config.defaults()
+    manager = ModelManager(config, root=tmp_path / "m")
+
+    manager.save_entry(
+        ModelEntry(
+            id="mine",
+            repo="owner/repo",
+            context=16384,
+            temp=0.0,
+            top_k=0,
+            extra_args=("--no-mmap",),
+        )
+    )
+    entries = manager.entries()
+
+    assert [item.id for item in entries] == ["mine"]
+    assert entries[0].context == 16384
+    assert entries[0].temp == 0.0
+    assert entries[0].top_k == 0
+    assert entries[0].extra_args == ("--no-mmap",)
+    assert config.validate() == []
+
+    manager.save_entry(ModelEntry(id="mine", repo="owner/repo", context=8192))
+
+    assert len(manager.entries()) == 1
+    assert manager.entries()[0].context == 8192
+
+
 def test_validate_models_rejects_duplicates_and_missing_sources() -> None:
     problems = validate_models(
         [

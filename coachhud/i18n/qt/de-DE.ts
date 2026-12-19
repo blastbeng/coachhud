@@ -1539,6 +1539,86 @@ Werkzeugstatus: {notes}</translation>
         <translation>Downloads</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>Batch-Größe (0 = Standard)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>Kontextgröße</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>Zusätzliche Serverargumente</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>zum Beispiel --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash Attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>GPU-Layer (-1 = Standard)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>Nach Leerlauf entladen (s, 0 = global)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>Projektor (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>Dateiname im Repository oder Pfad auf der Festplatte</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>Einstellungen für {model}</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>Wähle oben ein Modell aus, um seine Einstellungen zu bearbeiten</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>Quantisierungspräferenz</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>Teil des Dateinamens, leer = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>Einstellungen dieses Modells speichern</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>Einstellungen von {model} gespeichert</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Temperatur</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>CPU-Threads (0 = automatisch)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = aus)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>Der Vorgang ist fehlgeschlagen</translation>
     </message>

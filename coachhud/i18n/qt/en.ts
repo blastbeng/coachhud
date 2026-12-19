@@ -1539,6 +1539,86 @@ Tool state: {notes}</translation>
         <translation>Downloads</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>Batch size (0 = default)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>Context size</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>Extra server arguments</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>for example --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>GPU layers (-1 = default)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>Unload after idle (s, 0 = global)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>Projector (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>file name in the repository or path on disk</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>Settings for {model}</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>Select a model above to edit its settings</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>Quantisation preference</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>file name part, empty means Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>Save this model's settings</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>{model} settings saved</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Temperature</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>CPU threads (0 = automatic)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = off)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>The operation failed</translation>
     </message>

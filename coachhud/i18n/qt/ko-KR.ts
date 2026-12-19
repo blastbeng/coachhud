@@ -1539,6 +1539,86 @@
         <translation>다운로드</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>배치 크기 (0 = 기본값)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>컨텍스트 크기</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>추가 서버 인수</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>예: --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>GPU 레이어 (-1 = 기본값)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>유휴 후 언로드 (초, 0 = 전역)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>프로젝터 (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>리포지토리의 파일 이름 또는 디스크 경로</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>{model} 설정</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>위에서 설정을 편집할 모델을 선택하세요</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>양자화 선호</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>파일 이름 일부, 비워 두면 Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>이 모델의 설정 저장</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>{model} 설정이 저장되었습니다</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Temperature</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>CPU 스레드 (0 = 자동)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = 끄기)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>작업에 실패했습니다</translation>
     </message>

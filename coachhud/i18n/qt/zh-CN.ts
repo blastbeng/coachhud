@@ -1539,6 +1539,86 @@
         <translation>下载</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>批大小 (0 = 默认)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>上下文大小</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>额外的服务器参数</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>例如 --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>GPU 层数 (-1 = 默认)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>空闲后卸载 (秒, 0 = 全局)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>投影器 (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>仓库中的文件名或磁盘路径</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>{model} 的设置</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>请在上方选择一个模型来编辑其设置</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>量化偏好</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>文件名的一部分，留空 = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>保存此模型的设置</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>{model} 的设置已保存</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>温度</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>CPU 线程数 (0 = 自动)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = 关闭)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>操作失败</translation>
     </message>

@@ -1539,6 +1539,86 @@
         <translation>ดาวน์โหลด</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>ขนาดแบทช์ (0 = ค่าเริ่มต้น)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>ขนาดคอนเท็กซ์</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>อาร์กิวเมนต์เซิร์ฟเวอร์เพิ่มเติม</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>เช่น --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>เลเยอร์ GPU (-1 = ค่าเริ่มต้น)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>ถอนหลังไม่ได้ใช้งาน (วินาที, 0 = ทั่วไป)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>ตัวฉาย (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>ชื่อไฟล์ในรีโปหรือพาธบนดิสก์</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>การตั้งค่าของ {model}</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>เลือกโมเดลด้านบนเพื่อแก้ไขการตั้งค่า</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>การตั้งค่าความละเอียด quantization</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>ส่วนหนึ่งของชื่อไฟล์ ว่าง = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>บันทึกการตั้งค่าของโมเดลนี้</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>บันทึกการตั้งค่าของ {model} แล้ว</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>อุณหภูมิ</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>เธรด CPU (0 = อัตโนมัติ)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = ปิด)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>การดำเนินการล้มเหลว</translation>
     </message>

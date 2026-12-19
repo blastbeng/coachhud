@@ -1579,6 +1579,86 @@
         <translation>Загрузки</translation>
     </message>
     <message>
+        <source>local.entry_batch</source>
+        <translation>Размер пакета (0 = по умолчанию)</translation>
+    </message>
+    <message>
+        <source>local.entry_context</source>
+        <translation>Размер контекста</translation>
+    </message>
+    <message>
+        <source>local.entry_extra</source>
+        <translation>Дополнительные аргументы сервера</translation>
+    </message>
+    <message>
+        <source>local.entry_extra_placeholder</source>
+        <translation>например --no-mmap --cache-type-k q8_0</translation>
+    </message>
+    <message>
+        <source>local.entry_flash</source>
+        <translation>Flash attention</translation>
+    </message>
+    <message>
+        <source>local.entry_gpu_layers</source>
+        <translation>Слои GPU (-1 = по умолчанию)</translation>
+    </message>
+    <message>
+        <source>local.entry_idle</source>
+        <translation>Выгрузить после простоя (с, 0 = глобально)</translation>
+    </message>
+    <message>
+        <source>local.entry_min_p</source>
+        <translation>Min-p</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj</source>
+        <translation>Проектор (mmproj)</translation>
+    </message>
+    <message>
+        <source>local.entry_mmproj_placeholder</source>
+        <translation>имя файла в репозитории или путь на диске</translation>
+    </message>
+    <message>
+        <source>local.entry_model</source>
+        <translation>Настройки {model}</translation>
+    </message>
+    <message>
+        <source>local.entry_none</source>
+        <translation>Выберите модель выше, чтобы изменить её настройки</translation>
+    </message>
+    <message>
+        <source>local.entry_quant</source>
+        <translation>Предпочтение квантования</translation>
+    </message>
+    <message>
+        <source>local.entry_quant_placeholder</source>
+        <translation>часть имени файла, пусто = Q4_K_M</translation>
+    </message>
+    <message>
+        <source>local.entry_save</source>
+        <translation>Сохранить настройки этой модели</translation>
+    </message>
+    <message>
+        <source>local.entry_saved</source>
+        <translation>Настройки {model} сохранены</translation>
+    </message>
+    <message>
+        <source>local.entry_temp</source>
+        <translation>Температура</translation>
+    </message>
+    <message>
+        <source>local.entry_threads</source>
+        <translation>Потоки CPU (0 = автоматически)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_k</source>
+        <translation>Top-k (0 = выкл.)</translation>
+    </message>
+    <message>
+        <source>local.entry_top_p</source>
+        <translation>Top-p</translation>
+    </message>
+    <message>
         <source>local.failed_generic</source>
         <translation>Операция не удалась</translation>
     </message>
