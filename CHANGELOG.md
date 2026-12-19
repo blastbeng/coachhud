@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.44.7] - 2026-12-19
+
 ### Fixed
 
 - Configuration hot reload now reaches the GUI: each state tick calls `Config.reload_if_changed()`,
@@ -3734,7 +3736,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.6...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.44.7...HEAD
+[1.44.7]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.7
 [1.44.6]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.6
 [1.44.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.5
 [1.44.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.4
