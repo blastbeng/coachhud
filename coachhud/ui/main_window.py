@@ -1083,7 +1083,7 @@ class MainWindow(QWidget):
         self.capture_form = SettingsForm(
             self.config,
             section="capture",
-            only=("backend", "client_area_only", "max_width", "jpeg_quality"),
+            only=("backend", "max_width", "jpeg_quality"),
             translator=self.translator,
             parent=self,
         )

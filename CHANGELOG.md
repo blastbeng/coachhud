@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A settings form whose field list names a key the schema no longer declares now fails loudly
+  instead of silently dropping it, so a removed option cannot leave a stale reference in the
+  window.
+
 ## [1.45.3] - 2026-12-19
 
 ### Removed

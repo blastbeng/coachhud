@@ -128,6 +128,13 @@ def fields_for(
     if not known:
         raise KeyError(f"unknown configuration section {section!r}")
     wanted = set(only) if only is not None else None
+    if wanted is not None:
+        known_names = {field.name for field in known}
+        unknown = sorted(name for name in wanted if name not in known_names)
+        if unknown:
+            raise KeyError(
+                f"unknown configuration key(s) for section {section!r}: {', '.join(unknown)}"
+            )
     avoided = set(skip)
     unrenderable = {"table_list", "map_str", "table"}
     return tuple(

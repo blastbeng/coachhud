@@ -136,6 +136,17 @@ def test_each_kind_gets_its_own_widget(app) -> None:
             assert isinstance(form.widgets[name], kind), (section, name)
 
 
+def test_a_form_only_list_naming_a_removed_key_fails_loudly(app) -> None:
+    """A screen that asks for a key the schema no longer declares is a bug, not a no-op.
+
+    ``capture.client_area_only`` was removed in schema 8; a form still naming it would
+    silently render nothing and leave the window quietly missing a control.
+    """
+    with pytest.raises(KeyError) as error:
+        SettingsForm(Config.defaults(), section="capture", only=("backend", "client_area_only"))
+    assert "client_area_only" in str(error.value)
+
+
 def test_every_widget_has_a_label_and_a_tooltip(app) -> None:
     form = SettingsForm(Config.defaults(), section="capture")
     for field in form.fields:
