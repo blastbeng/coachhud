@@ -543,10 +543,76 @@ def test_an_entry_from_a_direct_url_downloads_and_records_the_file(tmp_path: Pat
 
     assert record.quant == "Q8_0"
     assert record.repo == ""
+    assert record.digest("remote-Q8_0.gguf") == hashlib.sha256(b"u" * 48).hexdigest()
     installed = manager.model_path(ModelEntry(id="remote", url=f"file://{remote}"))
     assert installed == manager.root / "remote" / "remote-Q8_0.gguf"
     assert installed.read_bytes() == b"u" * 48
     assert manager.vision(entry) is False
+
+
+def test_a_direct_url_download_refuses_when_the_announced_size_does_not_fit(tmp_path: Path) -> None:
+    def streamer(url: str, start: int):
+        raise AssertionError("asked the network")
+        yield b""
+
+    manager = ModelManager(
+        Config.defaults(),
+        root=tmp_path / "models",
+        streamer=streamer,
+        probe=lambda url: 10**15,
+    )
+    entry = ModelEntry(id="huge", url="https://example.invalid/huge-Q4_K_M.gguf")
+
+    with pytest.raises(ModelError, match="nothing was downloaded"):
+        manager.install(entry, accept_license=True)
+
+    assert not (manager.root / "huge").exists()
+
+
+def test_a_direct_url_download_verifies_the_announced_size_and_records_the_digest(
+    tmp_path: Path,
+) -> None:
+    payload = b"q" * 64
+    seen: list[int] = []
+
+    def streamer(url: str, start: int):
+        seen.append(start)
+        yield payload
+
+    manager = ModelManager(
+        Config.defaults(),
+        root=tmp_path / "models",
+        streamer=streamer,
+        probe=lambda url: len(payload),
+    )
+    entry = ModelEntry(id="remote", url="https://example.invalid/model-Q8_0.gguf")
+
+    record = manager.install(entry, accept_license=True)
+
+    assert seen == [0]
+    assert record.files == (("model-Q8_0.gguf", len(payload)),)
+    assert record.digest("model-Q8_0.gguf") == hashlib.sha256(payload).hexdigest()
+
+
+def test_a_direct_url_download_whose_size_differs_from_the_announcement_is_removed(
+    tmp_path: Path,
+) -> None:
+    def streamer(url: str, start: int):
+        yield b"short"
+
+    manager = ModelManager(
+        Config.defaults(),
+        root=tmp_path / "models",
+        streamer=streamer,
+        probe=lambda url: 100,
+    )
+    entry = ModelEntry(id="remote", url="https://example.invalid/model-Q8_0.gguf")
+
+    with pytest.raises(ModelError, match="bytes and the repository says"):
+        manager.install(entry, accept_license=True)
+
+    assert not (manager.root / "remote" / "model-Q8_0.gguf").exists()
+    assert not (manager.root / "remote" / "model-Q8_0.gguf.part").exists()
 
 
 def test_a_quantisation_preference_picks_that_file_and_follows_an_update(tmp_path: Path) -> None:

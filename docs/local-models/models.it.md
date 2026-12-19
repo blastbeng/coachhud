@@ -105,7 +105,10 @@ quantizzazione sulla scheda del verdetto manda la stessa preferenza con il downl
 con una richiesta `Range`, viene hashato mentre scorre e viene rinominato solo quando la
 dimensione e — se HuggingFace la pubblica — la SHA256 coincidono; una discrepanza
 cancella il file parziale e lo dice. Il controllo dello spazio su disco avviene prima del
-primo byte. La ricerca usa l'API pubblica di HuggingFace (`filter=gguf`, ordinata per
+primo byte. Un URL diretto annuncia la propria dimensione con una richiesta HEAD (uno
+`stat` per una sorgente `file://`), e quella dimensione è quella usata dal controllo dello
+spazio e dalla verifica; l'hash calcolato durante il flusso viene registrato nel manifest.
+La ricerca usa l'API pubblica di HuggingFace (`filter=gguf`, ordinata per
 download) e un `HF_TOKEN` dall'ambiente viene usato se presente: viene letto, inviato
 come header e mai scritto né loggato.
 

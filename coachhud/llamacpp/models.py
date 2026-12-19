@@ -765,6 +765,35 @@ def url_plan(url: str) -> RepoPlan:
 Streamer = Callable[[str, int], Iterator[bytes]]
 #: Asked between chunks: True means stop now and leave no ``.part`` behind.
 Cancel = Callable[[], bool]
+#: Returns the byte size a URL announces before the transfer, or 0 when it announces none.
+SizeProbe = Callable[[str], int]
+
+
+def probe_url_size(url: str) -> int:
+    """Return the size a URL announces before the download: a stat or a HEAD request."""
+    if url.startswith("file://"):
+        source = Path(unquote(url.removeprefix("file://")))
+        return source.stat().st_size if source.is_file() else 0
+    import httpx
+
+    try:
+        with httpx.Client(timeout=15, follow_redirects=True) as client:
+            response = client.head(url)
+            response.raise_for_status()
+            return int(response.headers.get("content-length") or 0)
+    except (httpx.HTTPError, ValueError):
+        # A server without HEAD or without Content-Length still serves the file: the size is
+        # unknown, not a reason to refuse the download.
+        return 0
+
+
+def sha256_file(path: Path) -> str:
+    """Return the hex SHA256 of a file on disk, read in blocks."""
+    hasher = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(4 * MIB), b""):
+            hasher.update(block)
+    return hasher.hexdigest()
 
 
 def _httpx_stream(url: str, start: int, *, token: str = "") -> Iterator[bytes]:
@@ -1147,11 +1176,13 @@ class ModelManager:
         *,
         client: HuggingFaceClient | None = None,
         streamer: Streamer | None = None,
+        probe: SizeProbe | None = None,
     ) -> None:
         self.config = config
         self._root = root
         self._client = client
         self._streamer = streamer
+        self._probe = probe
 
     # ------------------------------------------------------------------ layout
     @property
@@ -1167,6 +1198,12 @@ class ModelManager:
 
     def client(self) -> HuggingFaceClient:
         return self._client or HuggingFaceClient()
+
+    def probe_size(self, url: str) -> int:
+        """Return the byte size a direct URL announces, or 0 when the source has none."""
+        if self._probe is not None:
+            return self._probe(url)
+        return probe_url_size(url)
 
     # ----------------------------------------------------------------- entries
     def entries(self) -> tuple[ModelEntry, ...]:
@@ -1641,6 +1678,7 @@ class ModelManager:
         record = ModelRecord(
             id=entry.id,
             files=((source.name, destination.stat().st_size),),
+            digests=((source.name, sha256_file(destination)),),
             projector=projector,
             context=entry.context,
             quant=_quant_from_name(source.name),
@@ -1662,12 +1700,23 @@ class ModelManager:
             raise ModelError(f"{entry.url} does not point to a .gguf file")
         if cancel is not None and cancel():
             raise DownloadCancelled(f"{entry.id}: the download was cancelled")
+        # A direct URL publishes no HuggingFace metadata, so the size comes from the source
+        # itself (a HEAD for HTTP, a stat for file://): the disk check and the size
+        # verification both use it, and an unknown size leaves the transfer unverified.
+        needed = self.probe_size(entry.url)
+        free = shutil.disk_usage(_existing_ancestor(self.root)).free
+        if needed and free < needed * 1.05:
+            raise ModelError(
+                f"{entry.id} needs {needed / MIB:.0f} MB and {free / MIB:.0f} MB are free in "
+                f"{self.root}: nothing was downloaded"
+            )
         directory = self.root / entry.id
         directory.mkdir(parents=True, exist_ok=True)
         destination = directory / name
         download(
             entry.url,
             destination,
+            expected_bytes=needed,
             streamer=self._streamer,
             progress=progress,
             cancel=cancel,
@@ -1676,6 +1725,7 @@ class ModelManager:
         record = ModelRecord(
             id=entry.id,
             files=((name, destination.stat().st_size),),
+            digests=((name, sha256_file(destination)),),
             projector=projector,
             context=entry.context,
             quant=_quant_from_name(name),

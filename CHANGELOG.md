@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file binds a sibling `mmproj*.gguf` as its projector, and an entry without a projector stays
   read-only with the reason shown on the verdict card.
 
+### Fixed
+
+- A direct-URL model download now probes the announced size before the first byte, refuses when it
+  does not fit on disk, verifies the streamed bytes against that size and records the SHA256 of the
+  installed file in the manifest (local-file installs record their digest too).
+- Editing a per-model setting after saving clears the stale "settings saved" sentence, and the flash
+  attention checkbox is wired to that handler so no enabled control is a dead no-op.
+
 ## [1.46.0] - 2026-12-19
 
 ### Added

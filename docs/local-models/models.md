@@ -100,7 +100,10 @@ the quant picker on the verdict card sends the same preference with the download
 **The download** is resumable and verified. The file lands as `<name>.part`, resumes
 with a `Range` request, is hashed while it streams, and is renamed only when the size
 and — when HuggingFace publishes one — the SHA256 match; a mismatch deletes the partial
-file and says so. A disk-space check happens before the first byte. Browsing uses the
+file and says so. A disk-space check happens before the first byte. A direct URL announces
+its size with a HEAD request (a `stat` for a `file://` source), and that announced size is
+what the disk check and the size verification use; the hash computed while streaming is
+recorded in the manifest. Browsing uses the
 public HuggingFace API (`filter=gguf`, sorted by downloads) and an `HF_TOKEN` from the
 environment is used when present: it is read, sent as a header, and never written or
 logged.
