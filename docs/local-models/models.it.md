@@ -96,7 +96,10 @@ CPU, batch, flash attention, temperatura, top-p, top-k, min-p, scaricamento dopo
 argomenti extra del server — e *Salva le impostazioni di questo modello* scrive la voce in
 `llamacpp.models` subito, con la stessa validazione del gate di configurazione. Uno zero resta
 zero: temperatura `0` è campionamento greedy e `top-k 0` lo disattiva, quindi nessuno dei due
-viene sostituito dal default quando il file viene riletto e passato a `llama-server`.
+viene sostituito dal default quando il file viene riletto e passato a `llama-server`. La
+preferenza di quantizzazione viene rispettata quando la voce è installata, aggiornata o controllata:
+`Q5_K_M` pianifica il file `Q5_K_M` e ci resta anche negli aggiornamenti, e il selettore di
+quantizzazione sulla scheda del verdetto manda la stessa preferenza con il download.
 
 **Il download** è riprendibile e verificato. Il file arriva come `<nome>.part`, riprende
 con una richiesta `Range`, viene hashato mentre scorre e viene rinominato solo quando la

@@ -549,6 +549,42 @@ def test_an_entry_from_a_direct_url_downloads_and_records_the_file(tmp_path: Pat
     assert manager.vision(entry) is False
 
 
+def test_a_quantisation_preference_picks_that_file_and_follows_an_update(tmp_path: Path) -> None:
+    manager = _manager(
+        tmp_path,
+        files={
+            "model-Q4_K_M.gguf": b"m" * 100,
+            "model-Q5_K_M.gguf": b"q" * 120,
+            "mmproj-model-f16.gguf": b"p" * 20,
+        },
+    )
+    entry = ModelEntry(id="test", repo="owner/repo", filename="Q5_K_M")
+    manager.save_entry(entry)
+
+    record = manager.install(entry, accept_license=True)
+
+    assert [path for path, _ in record.files] == ["model-Q5_K_M.gguf", "mmproj-model-f16.gguf"]
+    assert record.quant == "Q5_K_M"
+    assert manager.check_update("test").state == "current"
+
+
+def test_a_quantisation_preference_wins_over_a_plan_made_without_it(tmp_path: Path) -> None:
+    manager = _manager(
+        tmp_path,
+        files={"model-Q4_K_M.gguf": b"m" * 100, "model-Q5_K_M.gguf": b"q" * 120},
+    )
+    plan = manager.plan("owner/repo")
+    assert [item.path for item in plan.shards] == ["model-Q4_K_M.gguf"]
+
+    record = manager.install(
+        ModelEntry(id="test", repo="owner/repo", filename="Q5_K_M"),
+        accept_license=True,
+        plan=plan,
+    )
+
+    assert [path for path, _ in record.files] == ["model-Q5_K_M.gguf"]
+
+
 def test_install_records_the_files_and_the_projector(tmp_path: Path) -> None:
     manager = _manager(
         tmp_path,

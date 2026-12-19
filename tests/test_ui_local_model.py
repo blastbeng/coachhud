@@ -1187,3 +1187,14 @@ def test_the_models_table_travels_with_a_save(app, tmp_path) -> None:
     page.apply_to_config(target)
 
     assert target.get("llamacpp.models")[0]["context"] == 4096
+
+
+def test_the_chosen_quantisation_reaches_the_entry_being_downloaded(app, tmp_path) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    page.query.setText("qwen3 vl")
+    search_and_inspect(page)
+    page.quant.setCurrentText("Q5_K_M")
+    page.license.setChecked(True)
+    wait(page.download())
+
+    assert models.installed and models.installed[-1].filename == "Q5_K_M"

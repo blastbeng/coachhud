@@ -1177,6 +1177,18 @@ class ModelManager:
             return entries
         return (default_entry(),)
 
+    def _configured_prefer(self, identifier: str) -> str:
+        """Return the quantisation preference configured for one entry, when it has one."""
+        for entry in self.entries():
+            if entry.id == identifier and entry.filename:
+                return entry.filename.strip()
+        return ""
+
+    @staticmethod
+    def _plan_matches_prefer(plan: RepoPlan, prefer: str) -> bool:
+        wanted = prefer.strip().casefold()
+        return not wanted or any(wanted in shard.path.casefold() for shard in plan.shards)
+
     def save_entry(self, entry: ModelEntry) -> None:
         """Persist one entry in ``llamacpp.models``: replace the same id, else append.
 
@@ -1420,7 +1432,7 @@ class ModelManager:
         if not record.repo:
             return ModelUpdate(id=identifier, state="local", installed=record.revision)
         try:
-            plan = self.plan(record.repo)
+            plan = self.plan(record.repo, prefer=self._configured_prefer(identifier))
         except Exception as exc:  # a feed that cannot be read is reported, never raised
             return ModelUpdate(
                 id=identifier, state="error", installed=record.revision, reason=str(exc)
@@ -1488,7 +1500,7 @@ class ModelManager:
             raise ModelError(
                 f"cannot update {identifier}: {update.reason or update.state or 'check failed'}"
             )
-        target = self.plan(record.repo)
+        target = self.plan(record.repo, prefer=self._configured_prefer(identifier))
         needed = target.total_bytes
         free = shutil.disk_usage(_existing_ancestor(self.root)).free
         if needed and free < needed * 1.05:
@@ -1573,7 +1585,11 @@ class ModelManager:
         if cancel is not None and cancel():
             raise DownloadCancelled(f"{entry.id}: the download was cancelled")
 
-        target = self.plan(entry.repo, prefer=prefer) if plan is None else plan
+        preferred = prefer or entry.filename.strip()
+        target = self.plan(entry.repo, prefer=preferred) if plan is None else plan
+        if plan is not None and not self._plan_matches_prefer(plan, preferred):
+            # The configured or chosen quantisation wins over a plan made without it.
+            target = self.plan(entry.repo, prefer=preferred)
         needed = target.total_bytes
         free = shutil.disk_usage(_existing_ancestor(self.root)).free
         if needed and free < needed * 1.05:

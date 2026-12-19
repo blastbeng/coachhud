@@ -1273,6 +1273,7 @@ class LocalModelPage(QWidget):
             entry = ModelEntry(
                 id=self.models().id_for_repo(plan.repo),
                 repo=plan.repo,
+                filename=self.quant.currentText().strip(),
                 context=DEFAULT_CONTEXT,
                 license=self.translator.text("local.license_confirm"),
             )

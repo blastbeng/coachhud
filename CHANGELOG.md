@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GPU layers, threads, batch, flash attention, sampling values, idle unload, projector binding,
   quantisation preference and extra server arguments, and saving writes the entry into
   `llamacpp.models` validated against the configuration rules. Zero sampling values (greedy
-  temperature, top-k off) are preserved when the table is read back.
+  temperature, top-k off) are preserved when the table is read back. The quantisation preference is
+  honoured when planning an install, an update check and an upgrade, and the quant picker on the
+  verdict card sends the chosen file name with the download.
 
 - Local models accept a manual repository id, a Hugging Face link, a direct `.gguf` URL or a local
   `.gguf` path from the same field (and from `--llamacpp models add` / `--llamacpp-repo`): a local

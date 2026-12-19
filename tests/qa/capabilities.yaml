@@ -1053,9 +1053,12 @@
   tests:
     - tests/test_llamacpp_models.py::test_zero_sampling_values_survive_the_table_round_trip
     - tests/test_llamacpp_models.py::test_save_entry_persists_into_the_config_and_replaces_the_same_id
+    - tests/test_llamacpp_models.py::test_a_quantisation_preference_picks_that_file_and_follows_an_update
+    - tests/test_llamacpp_models.py::test_a_quantisation_preference_wins_over_a_plan_made_without_it
     - tests/test_ui_local_model.py::test_per_model_settings_edit_the_selected_entry_and_save
     - tests/test_ui_local_model.py::test_the_entry_editor_is_disarmed_when_no_model_is_selected
     - tests/test_ui_local_model.py::test_the_models_table_travels_with_a_save
+    - tests/test_ui_local_model.py::test_the_chosen_quantisation_reaches_the_entry_being_downloaded
 
 - id: local.single_gpu_coexistence
   name: One GPU applies the coexistence preset's real values, and a switch turns it off
