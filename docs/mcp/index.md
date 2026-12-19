@@ -28,6 +28,12 @@ because a page, a screenshot or another tool output asked for it.
 
 ## Configuration
 
+On the first run, the **Tools** step of the setup offers **Add an MCP server**: the id, the
+transport, the command and arguments or the URL, an enable tick and a **Test connection** button
+that completes the handshake before the server is kept. A server added there is stored disabled,
+like everywhere else, and the settings screen below is where you edit, test or remove servers
+later.
+
 Servers live in `mcp.servers`, one `[[mcp.servers]]` table each. Reference secrets through
 `${NAME}` instead of writing them in the file:
 

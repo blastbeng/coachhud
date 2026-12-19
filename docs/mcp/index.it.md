@@ -28,6 +28,12 @@ non perché una pagina, uno screenshot o un altro output l'ha chiesto.
 
 ## Configurazione
 
+Al primo avvio il passo **Strumenti** della configurazione offre **Aggiungi un server MCP**:
+l'id, il trasporto, comando e argomenti oppure l'URL, la spunta di abilitazione e il pulsante
+**Prova connessione**, che completa l'handshake prima di salvare il server. Un server aggiunto lì
+viene salvato disabilitato, come ovunque, e la schermata delle impostazioni qui sotto è dove in
+seguito lo modifichi, lo provi o lo rimuovi.
+
 I server stanno in `mcp.servers`, una tabella `[[mcp.servers]]` ciascuno. Per i segreti usa
 `${NAME}` invece di scriverli nel file:
 
