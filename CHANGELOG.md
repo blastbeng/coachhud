@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.47.0] - 2026-12-19
+## [1.48.0] - 2026-12-19
 
 ### Added
 
@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `priority` maps to `--prio` (`low` -1, `normal` 0, `medium` 1, `high` 2, `realtime` 3), with the
   `normal` default emitting no flag. Invalid values are rejected by the same `validate_models` gate
   as the rest of the entry.
+
+### Fixed
+
+- The Local model per-model editor wraps its fields under their captions at the settings dialog's
+  minimum width, so the new priority row no longer makes the page scroll sideways in Portuguese and
+  Russian.
+
+## [1.47.0] - 2026-12-19
+
+### Added
 
 - Per-model settings are editable from the Local model page: selecting a row opens context size,
   GPU layers, threads, batch, flash attention, sampling values, idle unload, projector binding,
@@ -3859,7 +3869,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.47.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.48.0...HEAD
+[1.48.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.0
 [1.47.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.47.0
 [1.46.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.46.0
 [1.45.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.5
