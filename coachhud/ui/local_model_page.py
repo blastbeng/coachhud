@@ -1117,13 +1117,15 @@ class LocalModelPage(QWidget):
         self.verdict_fit.setText(self.translator.text(key, estimate=estimate, budget=budget))
 
     def _refresh_download_button(self) -> None:
-        ready = bool(self._plan) and self.license.isChecked()
+        # A model with no bound projector cannot see the screen: it is listed read-only
+        # with its reason, never installable from here, whatever the licence tick says.
+        ready = bool(self._plan) and self._plan.vision and self.license.isChecked()
         self.download_button.setEnabled(ready)
 
     def download(self) -> Worker | None:
         """Install the inspected repository, with the licence tick as the consent."""
         plan = self._plan
-        if plan is None or not self.license.isChecked():
+        if plan is None or not plan.vision or not self.license.isChecked():
             return None
         entry = ModelEntry(
             id=self.models().id_for_repo(plan.repo),

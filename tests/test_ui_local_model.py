@@ -453,6 +453,20 @@ def test_an_unknown_ram_budget_is_declared_instead_of_guessed(app, tmp_path) -> 
     assert "does not report how much memory" in page.verdict_fit.text()
 
 
+def test_a_text_only_repository_cannot_be_downloaded_even_with_the_licence_tick(
+    app, tmp_path
+) -> None:
+    page, _config, _binary, models, _server = make_page(tmp_path)
+    models.text_only.add("Qwen/Qwen3-VL-8B-Instruct-GGUF")
+    page.query.setText("qwen3 vl")
+    search_and_inspect(page)
+    assert "text only" in page.verdict_state.text()
+    page.license.setChecked(True)
+    assert page.download_button.isEnabled() is False
+    assert page.download() is None
+    assert models.installed == []
+
+
 def test_the_download_button_needs_the_licence_tick(app, tmp_path) -> None:
     page, _config, _binary, models, _server = make_page(tmp_path)
     page.query.setText("qwen")
