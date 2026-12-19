@@ -1543,6 +1543,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Batch-Größe (0 = Standard)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>Chat-Template</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>Template-Name oder Jinja-Quelle, leer nutzt das des Modells</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>Kontextgröße</translation>
     </message>
@@ -1567,6 +1575,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Nach Leerlauf entladen (s, 0 = global)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Jinja-Template-Engine aktivieren</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>local.entry_none</source>
         <translation>Wähle oben ein Modell aus, um seine Einstellungen zu bearbeiten</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>Prozesspriorität</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>Niedrig</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>Echtzeit (nicht empfohlen)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

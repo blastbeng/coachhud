@@ -1543,6 +1543,14 @@
         <translation>批大小 (0 = 默认)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>聊天模板</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>模板名称或 Jinja 模板源码，留空使用模型自带的</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>上下文大小</translation>
     </message>
@@ -1567,6 +1575,10 @@
         <translation>空闲后卸载 (秒, 0 = 全局)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>启用 Jinja 模板引擎</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@
     <message>
         <source>local.entry_none</source>
         <translation>请在上方选择一个模型来编辑其设置</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>进程优先级</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>高</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>低</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>中</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>普通</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>实时（不推荐）</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

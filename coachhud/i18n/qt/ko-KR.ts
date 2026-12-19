@@ -1543,6 +1543,14 @@
         <translation>배치 크기 (0 = 기본값)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>채팅 템플릿</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>템플릿 이름 또는 Jinja 소스, 비우면 모델 자체 템플릿</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>컨텍스트 크기</translation>
     </message>
@@ -1567,6 +1575,10 @@
         <translation>유휴 후 언로드 (초, 0 = 전역)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Jinja 템플릿 엔진 사용</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@
     <message>
         <source>local.entry_none</source>
         <translation>위에서 설정을 편집할 모델을 선택하세요</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>프로세스 우선순위</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>높음</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>낮음</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>중간</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>보통</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>실시간(권장하지 않음)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

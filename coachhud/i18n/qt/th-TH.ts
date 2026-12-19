@@ -1543,6 +1543,14 @@
         <translation>ขนาดแบทช์ (0 = ค่าเริ่มต้น)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>เทมเพลตแชต</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>ชื่อเทมเพลตหรือซอร์ส Jinja เว้นว่างใช้ของโมเดล</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>ขนาดคอนเท็กซ์</translation>
     </message>
@@ -1567,6 +1575,10 @@
         <translation>ถอนหลังไม่ได้ใช้งาน (วินาที, 0 = ทั่วไป)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>เปิดใช้เอนจินเทมเพลต Jinja</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@
     <message>
         <source>local.entry_none</source>
         <translation>เลือกโมเดลด้านบนเพื่อแก้ไขการตั้งค่า</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>ความสำคัญของโปรเซส</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>สูง</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>ต่ำ</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>ปานกลาง</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>ปกติ</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>เรียลไทม์ (ไม่แนะนำ)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

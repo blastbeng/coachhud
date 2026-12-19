@@ -1543,6 +1543,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>Tamanho do lote (0 = padrão)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>Modelo de chat</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>nome do modelo ou fonte Jinja, vazio usa o do modelo</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>Tamanho do contexto</translation>
     </message>
@@ -1567,6 +1575,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Descarregar após ociosidade (s, 0 = global)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Ativar o mecanismo de modelos Jinja</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>local.entry_none</source>
         <translation>Selecione um modelo acima para editar suas configurações</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>Prioridade do processo</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>Alta</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>Baixa</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>Média</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>Tempo real (não recomendado)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

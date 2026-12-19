@@ -1543,6 +1543,14 @@
         <translation>バッチサイズ (0 = 既定)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>チャットテンプレート</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>テンプレート名または Jinja ソース、空ならモデル自身のもの</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>コンテキストサイズ</translation>
     </message>
@@ -1567,6 +1575,10 @@
         <translation>アイドル後にアンロード (秒, 0 = グローバル)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Jinja テンプレートエンジンを有効にする</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@
     <message>
         <source>local.entry_none</source>
         <translation>設定を編集するモデルを上で選択してください</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>プロセスの優先度</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>高</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>低</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>中</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>通常</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>リアルタイム（非推奨）</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

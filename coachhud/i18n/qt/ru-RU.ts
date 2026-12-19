@@ -1583,6 +1583,14 @@
         <translation>Размер пакета (0 = по умолчанию)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>Шаблон чата</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>имя шаблона или исходник Jinja, пусто — шаблон модели</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>Размер контекста</translation>
     </message>
@@ -1607,6 +1615,10 @@
         <translation>Выгрузить после простоя (с, 0 = глобально)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Включить движок шаблонов Jinja</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1625,6 +1637,30 @@
     <message>
         <source>local.entry_none</source>
         <translation>Выберите модель выше, чтобы изменить её настройки</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>Приоритет процесса</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>Высокий</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>Низкий</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>Средний</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>Обычный</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>Реального времени (не рекомендуется)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

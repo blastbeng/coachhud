@@ -1543,6 +1543,14 @@
         <translation>Taille de lot (0 = par défaut)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>Modèle de chat</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>nom du modèle ou source Jinja, vide utilise celui du modèle</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>Taille du contexte</translation>
     </message>
@@ -1567,6 +1575,10 @@
         <translation>Décharger après inactivité (s, 0 = global)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Activer le moteur de modèles Jinja</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@
     <message>
         <source>local.entry_none</source>
         <translation>Sélectionnez un modèle ci-dessus pour modifier ses paramètres</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>Priorité du processus</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>Haute</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>Basse</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>Moyenne</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>Normale</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>Temps réel (déconseillé)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

@@ -1543,6 +1543,14 @@ Araç durumu: {notes}</translation>
         <translation>Toplu iş boyutu (0 = varsayılan)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>Sohbet şablonu</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>şablon adı veya Jinja kaynağı, boşsa modelin kendisininkini kullanır</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>Bağlam boyutu</translation>
     </message>
@@ -1567,6 +1575,10 @@ Araç durumu: {notes}</translation>
         <translation>Boşta kalınca boşalt (sn, 0 = genel)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Jinja şablon motorunu etkinleştir</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@ Araç durumu: {notes}</translation>
     <message>
         <source>local.entry_none</source>
         <translation>Ayarlarını düzenlemek için yukarıdan bir model seçin</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>Süreç önceliği</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>Yüksek</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>Düşük</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>Gerçek zamanlı (önerilmez)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>

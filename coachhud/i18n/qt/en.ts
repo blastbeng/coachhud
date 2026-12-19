@@ -1543,6 +1543,14 @@ Tool state: {notes}</translation>
         <translation>Batch size (0 = default)</translation>
     </message>
     <message>
+        <source>local.entry_chat_template</source>
+        <translation>Chat template</translation>
+    </message>
+    <message>
+        <source>local.entry_chat_template_placeholder</source>
+        <translation>template name or Jinja source, empty uses the model's own</translation>
+    </message>
+    <message>
         <source>local.entry_context</source>
         <translation>Context size</translation>
     </message>
@@ -1567,6 +1575,10 @@ Tool state: {notes}</translation>
         <translation>Unload after idle (s, 0 = global)</translation>
     </message>
     <message>
+        <source>local.entry_jinja</source>
+        <translation>Enable the Jinja template engine</translation>
+    </message>
+    <message>
         <source>local.entry_min_p</source>
         <translation>Min-p</translation>
     </message>
@@ -1585,6 +1597,30 @@ Tool state: {notes}</translation>
     <message>
         <source>local.entry_none</source>
         <translation>Select a model above to edit its settings</translation>
+    </message>
+    <message>
+        <source>local.entry_priority</source>
+        <translation>Process priority</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.high</source>
+        <translation>High</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.low</source>
+        <translation>Low</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.medium</source>
+        <translation>Medium</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>local.entry_priority.realtime</source>
+        <translation>Realtime (not recommended)</translation>
     </message>
     <message>
         <source>local.entry_quant</source>
