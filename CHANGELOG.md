@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.48.1] - 2026-12-19
+
 ### Fixed
 
 - The single-GPU coexistence preset now caps the per-model process priority (`--prio`) to `low`
@@ -3875,7 +3877,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.48.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.48.1...HEAD
+[1.48.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.1
 [1.48.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.0
 [1.47.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.47.0
 [1.46.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.46.0
