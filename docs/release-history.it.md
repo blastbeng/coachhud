@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.45.0](https://github.com/blastbeng/coachhud/releases/tag/v1.45.0) | Coaching | Cambi di tick con debounce e rilevamento dei cambi di testo visibile sotto la soglia di pixel (#110, #111) |
 | [1.44.7](https://github.com/blastbeng/coachhud/releases/tag/v1.44.7) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.44.6](https://github.com/blastbeng/coachhud/releases/tag/v1.44.6) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.44.5](https://github.com/blastbeng/coachhud/releases/tag/v1.44.5) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
