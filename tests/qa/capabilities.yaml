@@ -66,6 +66,7 @@
     - tests/test_ui_onboarding.py::test_the_mcp_transport_switch_disables_the_fields_of_the_other_transport
     - tests/test_ui_onboarding.py::test_switching_mcp_off_hides_the_setup_form_and_says_off
     - tests/test_ui_onboarding.py::test_a_configured_mcp_server_is_kept_and_shown_on_a_second_run
+    - tests/test_ui_onboarding.py::test_re_adding_a_configured_mcp_server_keeps_its_headers_env_and_tools
     - scripts/qa-walk.py#onboarding.mcp_setup
 
 - id: onboarding.language
