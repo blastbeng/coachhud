@@ -492,6 +492,9 @@ def test_one_gpu_start_reduces_layers_and_context(tmp_path: Path) -> None:
     assert argv[argv.index("-ngl") + 1] == str(COEXISTENCE.gpu_layers)
     # One -ngl, not two: the preset entry is the only one that speaks about layers.
     assert argv.count("-ngl") == 1
+    # The per-entry --prio is capped to low alongside the OS-level nicing, so a high
+    # priority chosen in the editor cannot raise the child above the preset.
+    assert argv[argv.index("--prio") + 1] == "-1"
 
 
 def test_two_gpus_get_no_preset_at_all(tmp_path: Path) -> None:

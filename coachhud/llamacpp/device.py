@@ -140,12 +140,17 @@ class Coexistence:
         """Return ``entry`` with the preset's ceilings applied.
 
         The entry is a dataclass of the model manager's, and this module deliberately does
-        not import it: ``replace`` keeps the type and only the three values this preset
-        owns are touched.
+        not import it: ``replace`` keeps the type and only the values this preset owns are
+        touched. The per-entry process priority is a ceiling too: ``--prio low`` is the
+        floor, so anything above it is capped back to ``low`` and the new value replaces
+        the OS-level nicing when llama-server applies its own priority.
         """
         layers = int(getattr(entry, "gpu_layers", -1))
         context = int(getattr(entry, "context", 0) or 0)
         idle = int(getattr(entry, "idle_unload_s", 0) or 0)
+        priority = str(getattr(entry, "priority", "normal") or "normal").strip().lower()
+        if self.low_priority and priority != "low":
+            priority = "low"
         return replace(
             entry,
             gpu_layers=self.gpu_layers if layers < 0 else min(layers, self.gpu_layers),
@@ -153,6 +158,7 @@ class Coexistence:
             # thing here: the preset is exactly the moment to stop trusting it.
             context=min(context, self.context) if context > 0 else self.context,
             idle_unload_s=idle if 0 < idle < self.idle_unload_s else self.idle_unload_s,
+            priority=priority,
         )
 
     def describe(self) -> str:

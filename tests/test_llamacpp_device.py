@@ -229,9 +229,17 @@ def test_the_preset_caps_an_entry_and_keeps_a_value_the_user_lowered() -> None:
     assert greedy.context == COEXISTENCE.context
     assert greedy.gpu_layers == COEXISTENCE.gpu_layers
     assert greedy.idle_unload_s == COEXISTENCE.idle_unload_s
+    # The priority is a ceiling as well: normal and anything above it become low.
+    assert greedy.priority == "low"
 
     modest = COEXISTENCE.apply(ModelEntry(id="m", context=2048, gpu_layers=8, idle_unload_s=60))
     assert (modest.context, modest.gpu_layers, modest.idle_unload_s) == (2048, 8, 60)
+    assert modest.priority == "low"
+
+    high = COEXISTENCE.apply(ModelEntry(id="m", priority="high"))
+    assert high.priority == "low"
+    already_low = COEXISTENCE.apply(ModelEntry(id="m", priority="low"))
+    assert already_low.priority == "low"
 
 
 def test_a_context_of_zero_means_the_binary_default_and_is_capped() -> None:

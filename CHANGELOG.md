@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The single-GPU coexistence preset now caps the per-model process priority (`--prio`) to `low`
+  as well, so a priority chosen in the Local model editor cannot raise `llama-server` above the
+  preset's below-normal priority.
+
 ## [1.48.0] - 2026-12-19
 
 ### Added

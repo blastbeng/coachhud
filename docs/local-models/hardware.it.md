@@ -77,7 +77,8 @@ riportarla, così il costo non si ripete a ogni visita e non diventa irraggiungi
 - un contesto di al massimo **4096 token**, invece di 8192;
 - uno scaricamento dopo **300 s** di inattività;
 - `llama-server` avviato **sotto la priorità normale** (`nice -n 10` su Linux, la classe
-  below-normal su Windows), così il gioco resta avanti allo scheduler.
+  below-normal su Windows), così il gioco resta avanti allo scheduler; anche la priorità
+  del processo per modello (`--prio`, `low` è il minimo) viene limitata a `low`.
 
 Ogni valore è un tetto, non una crescita: una voce che chiede già meno layer, un contesto
 più piccolo o un tempo di inattività più breve tiene il proprio numero. La pagina mostra il

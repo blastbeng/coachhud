@@ -75,7 +75,8 @@ again, so the cost is never repeated on every visit and is never unreachable:
 - a context of at most **4096 tokens**, instead of 8192;
 - an unload after **300 s** of idleness;
 - `llama-server` started **below normal priority** (`nice -n 10` on Linux, the
-  below-normal priority class on Windows), so the game keeps the scheduler's attention.
+  below-normal priority class on Windows), so the game keeps the scheduler's attention;
+  the per-model process priority (`--prio`, `low` is the floor) is capped to `low` too.
 
 Each value is a ceiling, not a raise: an entry that already asks for fewer layers, a
 smaller context or a shorter idle time keeps its own number. The page shows the preset with
