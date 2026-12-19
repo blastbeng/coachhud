@@ -580,6 +580,7 @@ def _check_pipeline() -> str:
         no_frame = pipeline.ask("text only", include_frame=False, deliver=False)
         if no_frame.frame_size is not None or provider.images:
             raise AssertionError("a text-only ask still sent a frame")
+        pipeline.close()
         router.close()
     return "prompt fenced, frame sent, delivery reached, log redacted"
 
@@ -686,6 +687,7 @@ def _check_search() -> str:
             raise AssertionError("the search block did not enter the final system prompt")
         if "search" not in str(outcome.notes):
             raise AssertionError("the notes do not mention the search")
+        pipeline.close()
     return "chain, cache, page text, fenced tool result and prompt block"
 
 
@@ -765,6 +767,7 @@ def _check_memory() -> str:
             raise AssertionError("the pipeline did not recall the memory")
         if "<<<UNTRUSTED source=memory>>>" not in prompt_provider.system_prompt:
             raise AssertionError("the memory block did not reach the system prompt fenced")
+        pipeline.close()
 
         config.set("memory.autocapture", True)
         config.require_valid()
@@ -782,6 +785,7 @@ def _check_memory() -> str:
             raise AssertionError("autocapture did not store the answer")
         if store.forget() == 0:
             raise AssertionError("forget-all removed nothing")
+        pipeline.close()
         store.close()
     return "sqlite store, dedupe, recall, redaction, export, prompt block and autocapture"
 
@@ -918,6 +922,7 @@ def _check_mcp() -> str:
             tool_messages[0]["content"]
         ):
             raise AssertionError("the tool result did not reach the model fenced")
+        pipeline.close()
         manager.close()
     return "denylist, specs, policy, truncation, log and a fenced pipeline round"
 
@@ -1142,7 +1147,12 @@ def run(stream: Callable[[str], None] = print) -> int:
     keys = ("COACHHUD_HOME", "COACHHUD_CONFIG_HOME", "COACHHUD_CONFIG")
     previous = {key: os.environ.get(key) for key in keys}
     failures = 0
-    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+    # The checks close their stores, and the tolerance covers a Windows scanner still
+    # holding a just-closed database for a moment: a cleanup that races must never turn
+    # a passing self-test into a failed build.
+    with tempfile.TemporaryDirectory(
+        prefix="coachhud-selftest-", ignore_cleanup_errors=True
+    ) as tmp:
         root = Path(tmp)
         os.environ["COACHHUD_HOME"] = str(root / "data")
         os.environ["COACHHUD_CONFIG_HOME"] = str(root / "config")

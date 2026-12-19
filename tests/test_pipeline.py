@@ -1280,6 +1280,46 @@ def test_a_coaching_tick_uses_the_frame_it_already_judged(tmp_path) -> None:
     assert provider.calls[-1]["images"], "the frame must have reached the provider"
 
 
+def test_close_releases_the_stores_the_pipeline_opened_for_itself(tmp_path) -> None:
+    """A pipeline owns only the SQLite stores it built; close() releases them.
+
+    ``--self-test`` runs every check in a throwaway directory and deletes it afterwards,
+    and on Windows an open SQLite handle blocks that delete. The stores handed in by the
+    caller still belong to the caller.
+    """
+    import sqlite3
+
+    from coachhud.memory import MemoryStore
+
+    config = make_config(tmp_path)
+    config.set("memory.enabled", True)
+    config.set("memory.db_path", str(tmp_path / "memory.db"))
+    config.set("coach.learning.enabled", True)
+    config.set("coach.learning.db_path", str(tmp_path / "learning.db"))
+    config.require_valid()
+
+    pipeline = Pipeline(config, provider=RecordingProvider(), grabber=FakeGrabber(64, 36))
+    facts = pipeline.facts
+    memory = pipeline.memory
+    pipeline.close()
+    pipeline.close()  # closing twice is harmless
+    assert facts._closed is True
+    with pytest.raises(sqlite3.ProgrammingError):
+        memory.count()
+
+    owned = MemoryStore(config)
+    shared = Pipeline(
+        config,
+        provider=RecordingProvider(),
+        grabber=FakeGrabber(64, 36),
+        memory_store=owned,
+    )
+    assert shared.memory is owned
+    shared.close()
+    assert owned.count() == 0  # the injected store is still open
+    owned.close()
+
+
 def test_the_answer_language_is_named_for_every_shipped_locale() -> None:
     """A German UI asks for German, not for the string "de-DE"."""
     from coachhud.pipeline.prompt import language_name

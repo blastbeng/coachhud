@@ -280,6 +280,10 @@ class Pipeline:
         self._search_service = search_service
         self._memory_store = memory_store
         self._fact_store = fact_store
+        #: A store built lazily by this pipeline is closed by close(); one handed in
+        #: belongs to the caller and is left open.
+        self._owns_memory_store = memory_store is None
+        self._owns_fact_store = fact_store is None
         self._mcp_manager = mcp_manager
         # The window answers this: a tool set to ``ask`` is third-party code, so it runs
         # only after the player said yes to this call. Without an approver every such call
@@ -386,6 +390,19 @@ class Pipeline:
         if self._fact_store is None:
             self._fact_store = FactStore(self.config, clock=time.time)
         return self._fact_store
+
+    def close(self) -> None:
+        """Release the SQLite stores this pipeline opened for itself.
+
+        ``memory`` and ``facts`` are built on first use and hold file handles; closing
+        them is what lets the owner remove the data directory afterwards — on Windows an
+        open handle blocks the delete. Stores handed in by the caller belong to the
+        caller and are left open. Calling it twice is harmless.
+        """
+        if self._owns_fact_store and self._fact_store is not None:
+            self._fact_store.close()
+        if self._owns_memory_store and self._memory_store is not None:
+            self._memory_store.close()
 
     @property
     def mcp(self) -> MCPManager:
