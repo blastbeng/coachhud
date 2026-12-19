@@ -54,7 +54,7 @@ SCROLLBAR_ALLOWANCE = 20
 
 
 class SettingsDialog(QDialog):
-    """The five groups and thirteen pages of the configuration, in one modal."""
+    """The five groups and fifteen pages of the configuration, in one modal."""
 
     sectionChanged = Signal(str)
 

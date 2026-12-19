@@ -3,7 +3,7 @@
 The window is the daily surface and it is deliberately small: one top bar that says what
 is attached and what answers, one card for the window the model reads, one card for the
 answer with the question box under it, and a log viewer that opens from the top bar. The
-thirteen settings screens live behind one button, in :class:`coachhud.ui.settings_dialog`,
+fifteen settings screens live behind one button, in :class:`coachhud.ui.settings_dialog`,
 because a wall of tabs is where a new user gets lost.
 
 The ask runs on a worker thread: the interface never blocks on a network call, and one
