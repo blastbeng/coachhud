@@ -498,7 +498,7 @@ def test_url_plan_names_the_file_and_carries_the_url() -> None:
 
 
 def test_url_filename_reads_a_file_url_on_any_platform() -> None:
-    assert url_filename(r"file://C:\Users\operator\models\model-Q8_0.gguf") == "model-Q8_0.gguf"
+    assert url_filename(r"file://D:\models\model-Q8_0.gguf") == "model-Q8_0.gguf"
     assert url_filename("file:///home/user/models/model-Q8_0.gguf?download=1") == "model-Q8_0.gguf"
     assert url_plan(r"file://C:\models\model-Q8_0.gguf").shards[0].name == "model-Q8_0.gguf"
 
