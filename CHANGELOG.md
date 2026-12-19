@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-19
+
 ### Added
 
 - Per-model settings are editable from the Local model page: selecting a row opens context size,
@@ -3850,7 +3852,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.46.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.47.0...HEAD
+[1.47.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.47.0
 [1.46.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.46.0
 [1.45.5]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.5
 [1.45.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.4

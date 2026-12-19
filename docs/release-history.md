@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.47.0](https://github.com/blastbeng/coachhud/releases/tag/v1.47.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.46.0](https://github.com/blastbeng/coachhud/releases/tag/v1.46.0) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.45.5](https://github.com/blastbeng/coachhud/releases/tag/v1.45.5) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.45.4](https://github.com/blastbeng/coachhud/releases/tag/v1.45.4) | Testing and build | The self-test runs in throwaway directories and closes every store; Windows signing stays best-effort |
