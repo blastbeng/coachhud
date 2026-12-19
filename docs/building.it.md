@@ -126,11 +126,13 @@ il giro resta `PENDING` e lo stesso codice è comunque verificato dal job Window
 `--self-test` è deterministico, headless e offline: default e round-trip dello schema, migrazioni,
 safe mode, la regola dei profili online, il provider echo, il grabber finto, il modello del
 picker, i trigger, i canali di consegna, la redazione, il gate del prompt, la pipeline, ricerca,
-memoria e MCP con i fake, e il doctor offline. È lo stesso controllo che gira dai sorgenti: una
-build che parte è una build che funziona.
+memoria e MCP con i fake, e il doctor offline. Per l'esecuzione si fissa a directory temporanee di
+configurazione e dati, quindi non tocca mai `~/.config/coachhud` né `~/.local/share/coachhud`
+dell'utente. È lo stesso controllo che gira dai sorgenti: una build che parte è una build che
+funziona.
 
 ```sh
-dist/coachhud/coachhud --self-test   # 21/21 checks passed
+dist/coachhud/coachhud --self-test   # 22/22 checks passed
 dist/coachhud/coachhud --doctor
 dist/coachhud/coachhud --visual-check --visual-out /tmp/coachhud-visual
 ```

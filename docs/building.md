@@ -126,11 +126,12 @@ code is still verified by the Windows job in CI.
 `--self-test` is deterministic, headless and offline: schema defaults and round-trip, migrations,
 safe mode, the online-profile guard, the echo provider, the fake grabber, the picker model, the
 triggers, the delivery channels, redaction, the prompt gate, the pipeline, search, memory and MCP
-fakes, and the offline doctor. It is the same check the gate runs from source, so a build that
-starts is a build that works.
+fakes, and the offline doctor. It pins itself to throwaway config and data directories for the run,
+so it never touches the user's `~/.config/coachhud` or `~/.local/share/coachhud`. It is the same
+check the gate runs from source, so a build that starts is a build that works.
 
 ```sh
-dist/coachhud/coachhud --self-test   # 21/21 checks passed
+dist/coachhud/coachhud --self-test   # 22/22 checks passed
 dist/coachhud/coachhud --doctor
 dist/coachhud/coachhud --visual-check --visual-out /tmp/coachhud-visual
 ```

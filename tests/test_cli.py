@@ -228,6 +228,38 @@ def test_self_test_runs(capsys: pytest.CaptureFixture[str]) -> None:
     assert "checks passed" in capsys.readouterr().out
 
 
+def test_self_test_never_touches_the_users_config_or_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The contract forbids `--self-test` from touching the real app directories.
+
+    The checks build real history, memory and learned-fact stores, so they used to write
+    into whatever ``COACHHUD_HOME`` / ``COACHHUD_CONFIG_HOME`` named — the user's own
+    folders outside the gate chain. The run now pins itself to a throwaway directory and
+    restores the environment afterwards.
+    """
+    from coachhud.config.paths import config_dir, data_dir
+
+    data = tmp_path / "real-data"
+    config = tmp_path / "real-config"
+    data.mkdir()
+    config.mkdir()
+    marker = config / "config.toml"
+    marker.write_text("malformed [[[", encoding="utf-8")
+    monkeypatch.setenv("COACHHUD_HOME", str(data))
+    monkeypatch.setenv("COACHHUD_CONFIG_HOME", str(config))
+    monkeypatch.delenv("COACHHUD_CONFIG", raising=False)
+
+    assert main(["--self-test"]) == EXIT_OK
+
+    assert "checks passed" in capsys.readouterr().out
+    assert list(data.iterdir()) == []
+    assert [entry.name for entry in config.iterdir()] == ["config.toml"]
+    assert marker.read_text(encoding="utf-8") == "malformed [[["
+    assert data_dir() == data
+    assert config_dir() == config
+
+
 def test_live_without_doctor_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--live"]) == EXIT_USAGE
     assert "--doctor" in capsys.readouterr().err

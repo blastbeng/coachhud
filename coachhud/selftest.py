@@ -7,6 +7,7 @@ network, never open a window and always produce the same output.
 
 from __future__ import annotations
 
+import os
 import tempfile
 import zipfile
 from collections.abc import Callable
@@ -1131,16 +1132,36 @@ CHECKS: tuple[tuple[str, Check], ...] = (
 
 
 def run(stream: Callable[[str], None] = print) -> int:
-    """Run every check and return 0 only when all of them pass."""
+    """Run every check against fresh temporary directories and return 0 on success.
+
+    The checks build real stores (history, memory, learned facts), so they must
+    never run against the user's ``~/.config/coachhud`` and ``~/.local/share/coachhud``:
+    the whole run is pinned to a throwaway directory and the caller's environment is
+    restored afterwards, whether a check passed or not.
+    """
+    keys = ("COACHHUD_HOME", "COACHHUD_CONFIG_HOME", "COACHHUD_CONFIG")
+    previous = {key: os.environ.get(key) for key in keys}
     failures = 0
-    for name, check in CHECKS:
+    with tempfile.TemporaryDirectory(prefix="coachhud-selftest-") as tmp:
+        root = Path(tmp)
+        os.environ["COACHHUD_HOME"] = str(root / "data")
+        os.environ["COACHHUD_CONFIG_HOME"] = str(root / "config")
+        os.environ.pop("COACHHUD_CONFIG", None)
         try:
-            detail = check()
-        except Exception as exc:
-            failures += 1
-            stream(f"FAIL {name}: {exc}")
-        else:
-            stream(f"ok   {name}: {detail}")
+            for name, check in CHECKS:
+                try:
+                    detail = check()
+                except Exception as exc:
+                    failures += 1
+                    stream(f"FAIL {name}: {exc}")
+                else:
+                    stream(f"ok   {name}: {detail}")
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
 
     stream(f"self-test: {len(CHECKS) - failures}/{len(CHECKS)} checks passed")
     return 0 if failures == 0 else 1
