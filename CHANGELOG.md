@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.2] - 2026-12-19
+
 ### Added
 
 - Toast background opacity is now its own setting (`delivery.toast_opacity`, `0.2`–`1.0`, default
   `0.95`) instead of a value hardcoded in the painter, so every surface has a configurable opacity
   as the configuration contract requires; documented in EN + IT and asserted on the rendered pixels.
+
+### Changed
+
+- The theming, i18n and delivery pages now spell out the toast font and opacity fallbacks and the
+  size floor, matching the settings the app actually applies.
 
 ## [1.45.1] - 2026-12-19
 
@@ -3771,7 +3778,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.2...HEAD
+[1.45.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.2
 [1.45.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.1
 [1.45.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.0
 [1.44.7]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.7
