@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.1] - 2026-12-19
+
+### Fixed
+
+- Toast font family and size are now their own settings (`delivery.toast_font_family`,
+  `delivery.toast_font_size`), falling back to the panel's family and size when empty or `0`,
+  so the font really is per surface as the theming page already promised; the nonexistent
+  `delivery.tts_*` font keys it named are gone and the page says what the voice surface owns.
+
 ## [1.45.0] - 2026-12-19
 
 ### Added
@@ -18,10 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Toast font family and size are now their own settings (`delivery.toast_font_family`,
-  `delivery.toast_font_size`), falling back to the panel's family and size when empty or `0`,
-  so the font really is per surface as the theming page already promised; the nonexistent
-  `delivery.tts_*` font keys it named are gone and the page says what the voice surface owns.
 - README and both home pages now state the real 14 shipped interface catalogues instead of the
   stale "Eight interface catalogues", and `scripts/docs-check.py` compares every
   "N interface catalogues" / "N cataloghi d'interfaccia" claim with `available_languages()` so the
@@ -3760,7 +3765,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.1...HEAD
+[1.45.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.1
 [1.45.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.0
 [1.44.7]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.7
 [1.44.6]: https://github.com/blastbeng/coachhud/releases/tag/v1.44.6

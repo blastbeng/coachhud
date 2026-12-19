@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.45.1](https://github.com/blastbeng/coachhud/releases/tag/v1.45.1) | Delivery | Toasts take their own font family and size settings, falling back to the panel when empty or 0 |
 | [1.45.0](https://github.com/blastbeng/coachhud/releases/tag/v1.45.0) | Coaching | Debounced tick changes and a visible-text change gate under the pixel threshold (#110, #111) |
 | [1.44.7](https://github.com/blastbeng/coachhud/releases/tag/v1.44.7) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.44.6](https://github.com/blastbeng/coachhud/releases/tag/v1.44.6) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
