@@ -60,6 +60,12 @@ The same spec, the same gate: the script builds `dist\CoachHUD\CoachHUD.exe`, ru
 `--self-test`, and on a zero exit code packs `dist\coachhud-win64.zip` with its `SHA256SUMS`.
 Extract it anywhere outside `Program Files` and run `CoachHUD.exe`.
 
+Signing is best-effort and never a gate. The Windows job of `build.yml` signs
+`dist\CoachHUD\CoachHUD.exe` with `signtool` when the repository secrets
+`WINDOWS_SIGNING_PFX_BASE64` (a base64 `.pfx`) and `WINDOWS_SIGNING_PFX_PASSWORD` are
+configured; without them, or when `signtool` is missing or fails, the step prints a line and
+the unsigned archive still ships. Local builds stay unsigned.
+
 ## Local and remote builds
 
 `scripts/build-local.sh` builds for the machine you are on: Linux runs `build-linux.sh`, Git Bash

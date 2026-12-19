@@ -109,6 +109,47 @@ jobs:
           $PY -m pip install --quiet -e ".[dev,packaging]"
       - name: Build the onedir tree
         run: ${{ matrix.script }}
+      - name: Sign the Windows binary (best-effort)
+        # Signing is a nicety, never a gate: with no certificate secret configured, or
+        # when signtool is missing or fails, the unsigned tree still ships and the job
+        # stays green. It runs before the smoke test so the verified binary is the one
+        # that gets packed.
+        if: runner.os == 'Windows' && matrix.python == env.PYTHON_VERSION
+        continue-on-error: true
+        shell: pwsh
+        env:
+          SIGNING_PFX: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: |
+          if (-not $env:SIGNING_PFX) {
+            Write-Host "no Windows signing certificate configured — shipping the unsigned binary"
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "coachhud-signing.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_PFX))
+            $signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+            if (-not $signtool) {
+              $kits = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
+              $signtool = Get-ChildItem -Path $kits -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match "\\x64\\" } |
+                Sort-Object FullName -Descending |
+                Select-Object -First 1 -ExpandProperty FullName
+            }
+            if (-not $signtool) {
+              Write-Host "signtool.exe is not on this runner — shipping the unsigned binary"
+              exit 0
+            }
+            & $signtool sign /fd SHA256 /f $pfx /p $env:SIGNING_PFX_PASSWORD `
+              /tr http://timestamp.digicert.com /td SHA256 "dist\CoachHUD\CoachHUD.exe"
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "signtool exited with $LASTEXITCODE — shipping the unsigned binary"
+              exit 0
+            }
+            & $signtool verify /pa "dist\CoachHUD\CoachHUD.exe"
+          } finally {
+            Remove-Item -Force -ErrorAction SilentlyContinue $pfx
+          }
       - name: Smoke test the packaged binary
         shell: bash
         run: |

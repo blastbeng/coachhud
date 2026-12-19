@@ -140,6 +140,28 @@ def test_build_workflow_proves_every_supported_interpreter() -> None:
     assert "pyinstaller-${{ runner.os }}-${{ matrix.python }}-" in text
 
 
+def test_windows_signing_is_best_effort_and_never_a_gate() -> None:
+    text = _text(BUILD)
+    # The contract asks for best-effort signing on Windows, continue-on-error and never a
+    # gate: without a configured certificate, or when signtool fails, the unsigned tree
+    # still ships and the build stays green.
+    title = "Sign the Windows binary (best-effort)"
+    assert title in text
+    step = text.split(title, 1)[1].split("- name:", 1)[0]
+    assert "if: runner.os == 'Windows'" in step
+    assert "continue-on-error: true" in step
+    assert "secrets.WINDOWS_SIGNING_PFX_BASE64" in step
+    assert "secrets.WINDOWS_SIGNING_PFX_PASSWORD" in step
+    assert "shipping the unsigned binary" in step
+    assert "signtool.exe" in step
+    assert "exit 0" in step
+    # The secret never gets echoed, and the temporary key file is always removed.
+    assert "Remove-Item -Force" in step
+    # Signing happens after the build and before the smoke test and the upload.
+    assert text.index("Build the onedir tree") < text.index(title)
+    assert text.index(title) < text.index("Smoke test the packaged binary")
+
+
 def test_build_workflow_is_idempotent_on_an_existing_release() -> None:
     text = _text(BUILD)
     assert 'gh release view "v$VERSION"' in text

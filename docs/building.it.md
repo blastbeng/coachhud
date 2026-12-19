@@ -61,6 +61,12 @@ Lo stesso spec, lo stesso controllo: lo script costruisce `dist\CoachHUD\CoachHU
 con `--self-test` e, con codice di uscita zero, impacchetta `dist\coachhud-win64.zip` con il suo
 `SHA256SUMS`. Si scompatta ovunque fuori da `Program Files` e si avvia `CoachHUD.exe`.
 
+La firma è best-effort e mai un gate. Il job Windows di `build.yml` firma
+`dist\CoachHUD\CoachHUD.exe` con `signtool` quando i secret del repository
+`WINDOWS_SIGNING_PFX_BASE64` (un `.pfx` in base64) e `WINDOWS_SIGNING_PFX_PASSWORD` sono
+configurati; senza di essi, o se `signtool` manca o fallisce, il passo stampa una riga e
+l'archivio non firmato viene pubblicato comunque. Le build locali restano non firmate.
+
 ## Build locale e remota
 
 `scripts/build-local.sh` compila per la macchina su cui sei: su Linux esegue `build-linux.sh`, su
