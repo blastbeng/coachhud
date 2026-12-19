@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.45.4](https://github.com/blastbeng/coachhud/releases/tag/v1.45.4) | Testing and build | The self-test runs in throwaway directories and closes every store; Windows signing stays best-effort |
 | [1.45.3](https://github.com/blastbeng/coachhud/releases/tag/v1.45.3) | Capture config | The no-op client-area-only capture toggle is removed and old configurations migrate cleanly |
 | [1.45.2](https://github.com/blastbeng/coachhud/releases/tag/v1.45.2) | Delivery | Toasts get their own background opacity setting, documented next to their font settings |
 | [1.45.1](https://github.com/blastbeng/coachhud/releases/tag/v1.45.1) | Delivery | Toasts take their own font family and size settings, falling back to the panel when empty or 0 |

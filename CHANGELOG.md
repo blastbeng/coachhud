@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.45.4] - 2026-12-19
+
+### Fixed
+
+- The packaged `--self-test` never touches `~/.config/coachhud` or `~/.local/share/coachhud`: every
+  check runs against throwaway config and data directories, each pipeline closes the SQLite stores
+  it opened so the temporary directory can be removed on Windows too, and the caller's environment
+  is restored afterwards.
+- The Windows build publishes the unsigned binary when no signing certificate is configured and
+  signs best-effort with `signtool` when one is; signing is a non-blocking step before the smoke
+  test, never a gate.
+
 ### Changed
 
 - A settings form whose field list names a key the schema no longer declares now fails loudly
@@ -3793,7 +3805,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.3...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.45.4...HEAD
+[1.45.4]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.4
 [1.45.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.3
 [1.45.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.2
 [1.45.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.45.1
