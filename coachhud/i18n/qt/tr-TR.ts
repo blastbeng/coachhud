@@ -807,6 +807,10 @@ Araç durumu: {notes}</translation>
         <translation>Değişim eşiği</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Debounce tikleri</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Etkin</translation>
     </message>

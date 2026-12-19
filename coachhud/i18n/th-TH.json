@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "ปุ่มลัดถาม",
   "field.coach.ask_min_interval_s.label": "ช่วงเวลาถามขั้นต่ำ (วินาที)",
   "field.coach.change_threshold.label": "เกณฑ์การเปลี่ยนแปลง",
+  "field.coach.debounce_ticks.label": "tick ดีบาวน์",
   "field.coach.enabled.label": "เปิดใช้งาน",
   "field.coach.fingerprint_ttl_s.label": "TTL ของลายนิ้วมือ (วินาที)",
   "field.coach.frames_per_minute.label": "เฟรมต่อนาที",

@@ -209,6 +209,7 @@
   "field.coach.ask_hotkey.label": "Skrót pytania",
   "field.coach.ask_min_interval_s.label": "Min. interwał pytań w s",
   "field.coach.change_threshold.label": "Próg zmiany",
+  "field.coach.debounce_ticks.label": "Takty stabilizacji",
   "field.coach.enabled.label": "Włączone",
   "field.coach.fingerprint_ttl_s.label": "TTL odcisku w s",
   "field.coach.frames_per_minute.label": "Klatki na minutę",

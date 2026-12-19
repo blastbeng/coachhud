@@ -807,6 +807,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Änderungsschwelle</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Entprellungstakte</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Aktiv</translation>
     </message>

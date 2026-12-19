@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "Tastenkürzel für Fragen",
   "field.coach.ask_min_interval_s.label": "Mindestabstand zwischen Fragen (Sekunden)",
   "field.coach.change_threshold.label": "Änderungsschwelle",
+  "field.coach.debounce_ticks.label": "Entprellungstakte",
   "field.coach.enabled.label": "Aktiv",
   "field.coach.fingerprint_ttl_s.label": "Lebensdauer eines Hinweis-Fingerabdrucks (Sekunden)",
   "field.coach.frames_per_minute.label": "Bilder pro Minute",

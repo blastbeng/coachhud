@@ -673,22 +673,25 @@ def test_the_trigger_summary_prints_every_pacing_guard_the_loop_obeys() -> None:
     assert "6/min and 60/h advice caps" in line
     assert "6 frame(s)/min to the model" in line
     assert "stuck after 90s" in line
+    assert "debounce 2 tick(s)" in line
 
     tuned = Config.defaults()
     tuned.set("coach.advice_per_minute", 3)
     tuned.set("coach.advice_per_hour", 20)
     tuned.set("coach.frames_per_minute", 2)
     tuned.set("coach.stuck_after_s", 150)
+    tuned.set("coach.debounce_ticks", 3)
     tuned_line = describe_triggers(tuned)
     assert "3/min and 20/h advice caps" in tuned_line
     assert "2 frame(s)/min to the model" in tuned_line
     assert "stuck after 150s" in tuned_line
+    assert "debounce 3 tick(s)" in tuned_line
 
     # The other surface that answers "what will the loop do" is the --triggers table, and
     # it prints the same fragment: one helper, so the two can never disagree.
     rows = TriggerController(tuned, lambda question: None, attached=lambda: True).status()
     assert rows["guards"] == (
-        "change threshold 0.02, 3/min and 20/h advice caps, "
+        "change threshold 0.02, debounce 3 tick(s), 3/min and 20/h advice caps, "
         "2 frame(s)/min to the model, stuck after 150s"
     )
 

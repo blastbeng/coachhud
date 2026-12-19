@@ -129,6 +129,7 @@ tick_interval_s = 4              # ogni quanto si guarda lo schermo; 1-600
 max_asks = 0                     # 0 significa che il coach non si ferma da solo
 stop_on_error = false            # un provider irraggiungibile mette in pausa e riprova
 change_threshold = 0.02          # quota del frame che deve cambiare per essere una scena nuova
+debounce_ticks = 2               # osservazioni in cui un cambiamento deve persistere
 advice_min_gap_s = 45            # distanza minima fra due consigli
 advice_per_minute = 6
 advice_per_hour = 60
@@ -151,9 +152,12 @@ Un tick è `osserva → decidi → consiglia → cooldown`:
    precedente. Nessuna immagine viene scritta da nessuna parte e il frame viene rilasciato. La
    lettura del frame — una breve etichetta di scena e il testo visibile — arriva con la risposta
    del modello e resta legata a quel frame, così ogni tick confronta «adesso» con «prima».
-2. **Decidi** — il segnale di cambiamento viene confrontato con `change_threshold`; uno schermo
-   fermo significa silenzio. Il cooldown e i tetti per minuto, per ora e per frame al minuto
-   vengono controllati prima di chiedere qualcosa al modello. Il tetto di frame al minuto conta
+2. **Decidi** — il segnale di cambiamento sui pixel viene confrontato con `change_threshold`,
+   e un cambiamento del testo visibile o dell'etichetta di scena letto dal passaggio OCR locale
+   conta anche sotto la soglia dei pixel; uno schermo fermo significa silenzio. Un cambiamento
+   deve poi persistere per `debounce_ticks` osservazioni, così un lampo di un solo frame che
+   torna alla schermata precedente viene ignorato. Il cooldown e i tetti per minuto, per ora e
+   per frame al minuto vengono controllati prima di chiedere qualcosa al modello. Il tetto di frame al minuto conta
    gli **invii**, non le frasi: un consiglio che il fingerprint scarta dopo è già costato una
    richiesta e uno screenshot, quindi contare i consigli lascerebbe che uno schermo che non si
    ferma mai spenda tutto il budget in risposte che nessuno ascolta.
@@ -201,7 +205,8 @@ Le guardie sono nel codice, non nella documentazione:
 | Attiva di default | Il coach si arma appena colleghi una finestra, sui profili `singleplayer` e `online`, con motore cloud o incluso. |
 | Un solo comando | La barra del coach in evidenza nella prima schermata — e *Coach* — ha l'interruttore *Ferma il coach* / *Avvia il coach*: mette subito in pausa o riprende, e la pausa è ricordata per profilo e sopravvive al riavvio. |
 | Riscaldamento | Una schermata di caricamento, una dissolvenza o l'istante in cui la finestra appare non ricevono consigli: i primi frame scaldano solo la finestra. |
-| Cambiamento | Sotto `change_threshold` lo schermo conta come fermo e non si dice nulla. |
+| Cambiamento | Sotto `change_threshold` e senza cambiamenti del testo visibile lo schermo conta come fermo e non si dice nulla. |
+| Debounce | Un cambiamento deve persistere per `debounce_ticks` osservazioni; un lampo che torna alla schermata precedente viene ignorato. |
 | Cooldown | Almeno `advice_min_gap_s` fra due consigli, più i tetti per minuto, per ora e per frame al minuto. Una scena di menu, tutorial, pausa o caricamento abbassa la cadenza: la distanza diventa tre volte il valore configurato, con un minimo di due minuti. |
 | Deduplica | Un consiglio identico a uno dato entro `fingerprint_ttl_s` viene soppresso: non viene mostrato, letto, registrato né memorizzato. |
 | Una alla volta | Un tick mentre una richiesta è in volo viene scartato e contato, mai accodato, così un modello lento non accumula consigli vecchi. |
@@ -246,8 +251,8 @@ frame con un orologio finto, e `coachhud --coach [--ticks N]` guida lo stesso lo
 sintetico. `--ticks N` conta i **consigli**, non i tick dello scheduler: il loop continua a
 scattare finché non ne ha raccolti N, e si ferma prima quando finiscono i fotogrammi o il budget
 della sessione — per questo un'esecuzione con `--ticks 9` può stampare sette consigli e il motivo
-della pausa che l'ha chiusa. `--self-test` verifica riscaldamento, soglia di cambiamento,
-cooldown, deduplica e pausa tipizzata senza display, senza rete e senza tasti veri.
+della pausa che l'ha chiusa. `--self-test` verifica riscaldamento, debounce, soglia di
+cambiamento, cooldown, deduplica e pausa tipizzata senza display, senza rete e senza tasti veri.
 
 ## Ispezionare la configurazione
 
@@ -262,7 +267,7 @@ stop_hotkey  none configured (Stop control only)
 continuous   armed, waits for an attached window (profile singleplayer)
 profile      default (singleplayer)
 interval     4s, no ask cap
-guards       change threshold 0.02, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s
+guards       change threshold 0.02, debounce 2 tick(s), 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s
 ```
 
 La riga `guards` è la clausola sul ritmo in un posto solo: la quota di fotogramma che deve
@@ -294,7 +299,8 @@ residui che restano tuoi secondo i termini di ogni gioco.
 | `coach.max_asks` | Consigli in una esecuzione; `0` significa che il coach non si ferma da solo. |
 | `coach.stop_on_error` | Ferma alla prima richiesta fallita invece di una pausa tipizzata con attesa. |
 | `coach.paused_profiles` | I profili in cui hai messo in pausa il coach, ricordati al riavvio. |
-| `coach.change_threshold` | Quota del frame che deve cambiare per contare come scena nuova. |
+| `coach.change_threshold` | Quota del frame che deve cambiare, o testo visibile che deve differire, per contare come scena nuova. |
+| `coach.debounce_ticks` | Osservazioni in cui un cambiamento deve persistere prima di un consiglio; `1` disattiva il debounce. |
 | `coach.advice_min_gap_s` | Distanza minima fra due consigli. |
 | `coach.fingerprint_ttl_s` | Per quanto un consiglio identico resta soppresso; `0` disattiva la deduplica. |
 | `profiles.<name>.context` | `singleplayer` (default) o `online`; entrambi tengono il coach armato, con avviso su `online`. |

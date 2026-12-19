@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "Scorciatoia per chiedere",
   "field.coach.ask_min_interval_s.label": "Intervallo minimo tra domande (secondi)",
   "field.coach.change_threshold.label": "Soglia di cambiamento",
+  "field.coach.debounce_ticks.label": "Tick di stabilizzazione",
   "field.coach.enabled.label": "Attivo",
   "field.coach.fingerprint_ttl_s.label": "Durata dell'impronta di un consiglio (secondi)",
   "field.coach.frames_per_minute.label": "Fotogrammi al minuto",

@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from coachhud.capture import (
     ReplayError,
@@ -59,16 +59,27 @@ def _write_frames(folder: Path, count: int, *, size: tuple[int, int] = (160, 90)
 
 
 def _write_changing_frames(folder: Path, count: int, *, size: tuple[int, int] = (160, 90)) -> Path:
-    """Write ``count`` frames that really differ, one from the next.
+    """Write ``count`` frames that persist as changes, one after another.
 
-    Alternating black and white clears the change threshold on every consecutive pair, so a
-    run over them is gated by the cooldown alone. Frames that merely drift in hue do not:
-    the detector compares luminance, where a step of twenty in red is a step of six.
+    Alternating black and white clears the change threshold on every pair, but it is the
+    definition of a one-frame flicker: the debounce ignores it, and a cooldown test that used
+    it would be testing silence. Eight vertical bands encode the frame number in brightness,
+    so every frame differs from the one before it and from the first frame by well over the
+    threshold. Frames that merely drift in hue do not work: the detector compares luminance,
+    where a step of twenty in red is a step of six.
     """
     folder.mkdir(parents=True, exist_ok=True)
+    band = max(1, size[0] // 8)
     for index in range(count):
-        colour = (255, 255, 255) if index % 2 else (0, 0, 0)
-        Image.new("RGB", size, colour).save(folder / f"frame{index}.png", format="PNG")
+        image = Image.new("RGB", size, (0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        for bit in range(8):
+            if index & (1 << bit):
+                draw.rectangle(
+                    [(bit * band, 0), ((bit + 1) * band - 1, size[1] - 1)],
+                    fill=(240, 240, 240),
+                )
+        image.save(folder / f"frame{index}.png", format="PNG")
     return folder
 
 
@@ -357,7 +368,9 @@ def test_stretching_the_same_frames_buys_the_run_more_advice(tmp_path) -> None:
     assert len(short.advisories) == 1
     assert len(stretched.advisories) == 2
     assert short.advisories[0].at_s == stretched.advisories[0].at_s == 0.0
-    assert stretched.advisories[1].at_s == 50.0
+    # The change lands on frame 5 at 50 s, persists on frame 6 at 60 s, and that
+    # confirmation is the first observation past the 45 s cooldown.
+    assert stretched.advisories[1].at_s == 60.0
 
 
 def test_the_silent_hint_names_the_lever_that_works() -> None:

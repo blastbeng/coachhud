@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "Ask hotkey",
   "field.coach.ask_min_interval_s.label": "Ask min interval s",
   "field.coach.change_threshold.label": "Change threshold",
+  "field.coach.debounce_ticks.label": "Debounce ticks",
   "field.coach.enabled.label": "Enabled",
   "field.coach.fingerprint_ttl_s.label": "Fingerprint ttl s",
   "field.coach.frames_per_minute.label": "Frames per minute",

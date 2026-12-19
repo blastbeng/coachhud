@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "提问热键",
   "field.coach.ask_min_interval_s.label": "提问最小间隔（秒）",
   "field.coach.change_threshold.label": "变化阈值",
+  "field.coach.debounce_ticks.label": "防抖帧数",
   "field.coach.enabled.label": "已启用",
   "field.coach.fingerprint_ttl_s.label": "指纹 TTL（秒）",
   "field.coach.frames_per_minute.label": "每分钟帧数",

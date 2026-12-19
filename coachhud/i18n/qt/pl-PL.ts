@@ -847,6 +847,10 @@ Stan narzędzi: {notes}</translation>
         <translation>Próg zmiany</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Takty stabilizacji</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Włączone</translation>
     </message>

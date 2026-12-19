@@ -1073,9 +1073,9 @@ def test_the_coach_starts_itself_and_the_button_silences_it(app, tmp_path) -> No
     assert window.coach_button.property("variant") == "primary"
     assert window.coach_button.toolTip() == window.translator.text("coach.toggle_hint")
 
-    # Warm-up is two frames, then one real change: the timer is the capability, so it is
-    # advanced by the injected clock and never by sleeping four seconds.
-    for _ in range(3):
+    # Warm-up is two frames, then one real change that settles across the debounce: the
+    # timer is the capability, so it is advanced by the injected clock and never by sleeping.
+    for _ in range(4):
         clock.advance(4)
         window.trigger.continuous.tick()
         assert window.trigger.coordinator.wait_idle(5)

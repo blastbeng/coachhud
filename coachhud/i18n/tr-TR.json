@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "Sorma kısayolu",
   "field.coach.ask_min_interval_s.label": "Sorma min aralık sn",
   "field.coach.change_threshold.label": "Değişim eşiği",
+  "field.coach.debounce_ticks.label": "Debounce tikleri",
   "field.coach.enabled.label": "Etkin",
   "field.coach.fingerprint_ttl_s.label": "Parmak izi TTL sn",
   "field.coach.frames_per_minute.label": "Dakika başına kare",

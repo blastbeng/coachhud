@@ -807,6 +807,10 @@ Tool state: {notes}</translation>
         <translation>Change threshold</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Debounce ticks</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Enabled</translation>
     </message>

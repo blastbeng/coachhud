@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "Raccourci pour demander",
   "field.coach.ask_min_interval_s.label": "Écart minimal entre questions (secondes)",
   "field.coach.change_threshold.label": "Seuil de changement",
+  "field.coach.debounce_ticks.label": "Tics de stabilisation",
   "field.coach.enabled.label": "Activé",
   "field.coach.fingerprint_ttl_s.label": "Durée de l'empreinte d'un conseil (secondes)",
   "field.coach.frames_per_minute.label": "Images par minute",

@@ -126,6 +126,7 @@ tick_interval_s = 4              # how often the screen is looked at; 1-600
 max_asks = 0                     # 0 means the coach never stops on its own
 stop_on_error = false            # an unreachable provider pauses and retries, it does not stop
 change_threshold = 0.02          # share of the frame that must change to count as a new scene
+debounce_ticks = 2               # observations a change must persist before advice
 advice_min_gap_s = 45            # floor between two pieces of advice
 advice_per_minute = 6
 advice_per_hour = 60
@@ -148,8 +149,11 @@ One tick is `observe → decide → advise → cooldown`:
    the previous one. No image is written anywhere, and the frame is released after the tick.
    The reading of the frame — a short scene label and the visible text — arrives with the
    model's reply and is kept for that frame, so every tick compares "now" with "before".
-2. **Decide** — the change signal is compared with `change_threshold`; a static screen means
-   silence. The cooldown, the per-minute and per-hour ceilings and the frames-per-minute
+2. **Decide** — the pixel change signal is compared with `change_threshold`, and a change in
+   the visible text or scene label read by the local OCR pass counts even under the pixel
+   threshold; a static screen means silence. A change must then persist for
+   `debounce_ticks` observations, so a one-frame flicker that returns to the previous screen
+   is ignored. The cooldown, the per-minute and per-hour ceilings and the frames-per-minute
    ceiling are checked before the model is asked anything. The frames-per-minute ceiling counts
    **sends**, not sentences: an advice the fingerprint rejects afterwards has already cost a
    request and a screenshot, so counting the advice instead would let a screen that never
@@ -199,7 +203,8 @@ The guards are in the code, not in the documentation:
 | On by default | The coach arms itself as soon as a window is attached, on `singleplayer` and `online` profiles alike, cloud or bundled engine. |
 | One control | The prominent coach bar on the first screen — and *Coaching* — has the *Stop the coach* / *Start the coach* switch; it pauses or resumes immediately, and the pause is remembered per profile and survives a restart. |
 | Warm-up | A loading screen, a cutscene fade or the moment the window appears gets no advice: the first frames only warm the window. |
-| Change | Under `change_threshold` the screen counts as static and nothing is said. |
+| Change | Under `change_threshold` with no change in the visible text the screen counts as static and nothing is said. |
+| Debounce | A change must persist for `debounce_ticks` observations; a transient flicker that returns to the previous screen is ignored. |
 | Cooldown | At least `advice_min_gap_s` between two pieces of advice, plus the per-minute, per-hour and frames-per-minute ceilings. A menu, tutorial, pause or loading scene lowers the cadence: the gap becomes three times the configured value, with a two-minute floor. |
 | Dedupe | An advice identical to one given inside `fingerprint_ttl_s` is suppressed: it is not shown, spoken, recorded or remembered. |
 | One at a time | A tick while a request is still in flight is dropped and counted, never queued, so a slow model cannot build a backlog of stale advice. |
@@ -244,8 +249,8 @@ directory with a fake clock, and `coachhud --coach [--ticks N]` drives the same 
 synthetic grabber. `--ticks N` counts **advisories**, not scheduler ticks: the loop keeps
 ticking until it has collected N of them, and stops early when the frames or the session budget
 run out — which is why a run of `--ticks 9` can print seven advisories and the pause reason that
-ended it. `--self-test` checks the warm-up, the change threshold, the cooldown, the dedupe and
-the typed pause without a display, a network or a real key.
+ended it. `--self-test` checks the warm-up, the debounce, the change threshold, the cooldown,
+the dedupe and the typed pause without a display, a network or a real key.
 
 ## Inspect the configuration
 
@@ -260,7 +265,7 @@ stop_hotkey  none configured (Stop control only)
 continuous   armed, waits for an attached window (profile singleplayer)
 profile      default (singleplayer)
 interval     4s, no ask cap
-guards       change threshold 0.02, 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s
+guards       change threshold 0.02, debounce 2 tick(s), 6/min and 60/h advice caps, 6 frame(s)/min to the model, stuck after 90s
 ```
 
 The `guards` row is the pacing clause in one place: the share of the frame that must change,
@@ -292,7 +297,8 @@ residual risks that stay with you under each game's terms.
 | `coach.max_asks` | Advice in one run; `0` means the coach never stops on its own. |
 | `coach.stop_on_error` | Stop on the first failed ask instead of a typed pause with backoff. |
 | `coach.paused_profiles` | The profiles whose coach the player paused, remembered across restarts. |
-| `coach.change_threshold` | Share of the frame that must change to count as a new scene. |
+| `coach.change_threshold` | Share of the frame that must change, or the visible text that must differ, to count as a new scene. |
+| `coach.debounce_ticks` | Observations a change must persist before advice; `1` disables debounce. |
 | `coach.advice_min_gap_s` | Cooldown floor between two pieces of advice. |
 | `coach.fingerprint_ttl_s` | How long an identical advice stays suppressed; `0` switches dedupe off. |
 | `profiles.<name>.context` | `singleplayer` (default) or `online`; both keep the coach armed, with a warning on `online`. |

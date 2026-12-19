@@ -807,6 +807,10 @@ Estado de las herramientas: {notes}</translation>
         <translation>Umbral de cambio</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Tics de estabilización</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Activo</translation>
     </message>

@@ -1091,6 +1091,7 @@ class TriggerController:
             # the other half, and they were printed nowhere before this row existed.
             "guards": (
                 f"change threshold {_coach_value(self.config, 'change_threshold')}, "
+                f"debounce {_coach_value(self.config, 'debounce_ticks')} tick(s), "
                 f"{_pacing_guards(self.config)}"
             ),
         }
@@ -1179,6 +1180,7 @@ def describe_triggers(config: Config, *, attached: Callable[[], bool] | None = N
         f"continuous: {continuous} "
         f"({_coach_value(config, 'tick_interval_s')}s, {cap_text}, "
         f"change threshold {_coach_value(config, 'change_threshold')}, "
+        f"debounce {_coach_value(config, 'debounce_ticks')} tick(s), "
         f"min gap {_coach_value(config, 'advice_min_gap_s')}s, "
         f"{_pacing_guards(config)}, profile {context})"
     )

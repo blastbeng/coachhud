@@ -77,9 +77,11 @@ process.
   without that portal has no system-wide accelerator, the app says which package provides it, and
   a grab on XWayland is never presented as one.
 - **The loop is textual evidence only.** It compares downscaled pixels, the optional local OCR
-  reading and what the model reports; "what changed" is still a change signal on the pixels, not a
-  parsed HUD, so a text-only change under `change_threshold` stays silent. It never plays and never
-  decides an input; `online` profiles keep it armed, with a warning.
+  reading and what the model reports; "what changed" is a change signal on the pixels and on the
+  extracted visible text, not a parsed HUD. A change in the visible text counts even under
+  `change_threshold`, and a transient change must persist for `coach.debounce_ticks` observations,
+  so a single-frame flicker is ignored. It never plays and never decides an input; `online` profiles
+  keep it armed, with a warning.
 
 ## Search, memory and MCP
 

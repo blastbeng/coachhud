@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Coaching changes are now debounced: a new screen must persist for `coach.debounce_ticks`
+  observations (default 2, `1` disables it) before the coach speaks, so a one-frame flicker that
+  returns to the previous screen produces no advice. The setting is overridable per profile,
+  reported in the trigger guards and documented in EN + IT (#111).
+
+### Fixed
+
+- A change in the visible text or scene label read by the local OCR pass now counts as a change
+  even when the pixel ratio is under `coach.change_threshold`, and follows the same debounce
+  rule, so a HUD counter or quest-log update no longer stays silent. A blinking cursor with
+  identical text remains static, and a transient text change that reverts is ignored (#110).
+
 ## [1.44.7] - 2026-12-19
 
 ### Fixed

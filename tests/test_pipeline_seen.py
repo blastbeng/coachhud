@@ -320,6 +320,9 @@ def test_the_loop_carries_what_it_read_into_the_next_prompt(tmp_path) -> None:
     mode.start()
     mode.tick()
     wait_for_the_request(coordinator)
+    # The change must persist across the debounce before the second request is made.
+    clock.advance(4)
+    mode.tick()
     clock.advance(60)
     mode.tick()
     wait_for_the_request(coordinator)

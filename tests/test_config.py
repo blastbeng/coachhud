@@ -102,6 +102,7 @@ def test_defaults_that_the_contract_names_are_the_declared_ones() -> None:
     # Continuous coaching is the product: armed on every profile, both engines.
     assert config.get("coach.enabled") is True
     assert config.get("coach.tick_interval_s") == 4
+    assert config.get("coach.debounce_ticks") == 2
     assert config.get("coach.advice_min_gap_s") == 45
     assert config.get("coach.frames_per_minute") == 6
     # Built-in tools ship enabled and local-first.

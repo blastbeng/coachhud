@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "質問ホットキー",
   "field.coach.ask_min_interval_s.label": "質問最小間隔（秒）",
   "field.coach.change_threshold.label": "変化しきい値",
+  "field.coach.debounce_ticks.label": "デバウンスティック",
   "field.coach.enabled.label": "有効",
   "field.coach.fingerprint_ttl_s.label": "フィンガープリント TTL（秒）",
   "field.coach.frames_per_minute.label": "1分あたりのフレーム数",

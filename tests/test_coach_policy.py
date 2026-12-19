@@ -91,7 +91,7 @@ def test_a_moving_marker_clears_the_threshold_and_a_tiny_change_does_not() -> No
 
 
 def test_a_loading_screen_gets_no_advice_until_the_window_has_settled() -> None:
-    detector, clock = policy(warmup_frames=2)
+    detector, clock = policy(warmup_frames=2, debounce_ticks=1)
     clock.advance(4)
     first = detector.observe(frame(0, marker=0))
     assert first.action == WAIT and "warming up" in first.reason
@@ -115,7 +115,7 @@ def test_a_static_screen_is_silence_even_when_the_cooldown_elapsed() -> None:
 
 
 def test_one_real_change_gives_one_advice_and_the_next_frame_is_quiet() -> None:
-    detector, clock = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=0)
+    detector, clock = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=0, debounce_ticks=1)
     detector.observe(frame(0, marker=0))
     clock.advance(4)
     first = detector.observe(frame(0, marker=1))
@@ -127,7 +127,7 @@ def test_one_real_change_gives_one_advice_and_the_next_frame_is_quiet() -> None:
 
 
 def test_the_minimum_gap_between_two_pieces_of_advice_is_respected() -> None:
-    detector, clock = policy(warmup_frames=0, min_gap_s=45, fingerprint_ttl_s=0)
+    detector, clock = policy(warmup_frames=0, min_gap_s=45, fingerprint_ttl_s=0, debounce_ticks=1)
     detector.observe(frame(0, marker=0))
     clock.advance(4)
     assert detector.observe(frame(0, marker=1)).action == ADVISE
@@ -142,6 +142,33 @@ def test_the_minimum_gap_between_two_pieces_of_advice_is_respected() -> None:
     assert detector.observe(frame(0, marker=3)).action == ADVISE
 
 
+def test_a_transient_flicker_is_ignored_until_the_change_persists() -> None:
+    """A single changed frame must persist for ``debounce_ticks`` before advice is allowed."""
+    detector, clock = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=0)
+    # The first frame settles the anchor and is judged on its own: nothing to return to yet.
+    assert detector.observe(frame(0, marker=0)).action == ADVISE
+    assert detector.allow_advice("watch the lane", clock())
+
+    # A one-frame flicker to another screen and back is not a new scene.
+    clock.advance(4)
+    flicker = detector.observe(frame(0, marker=1))
+    assert flicker.action == WAIT and "debounce" in flicker.reason
+    clock.advance(4)
+    reverted = detector.observe(frame(0, marker=0))
+    assert reverted.action == WAIT and "did not persist" in reverted.reason
+    clock.advance(4)
+    assert detector.observe(frame(0, marker=0)).action == WAIT
+
+    # The same change held for two consecutive observations is confirmed once.
+    clock.advance(4)
+    first = detector.observe(frame(0, marker=1))
+    assert first.action == WAIT and "1 of 2" in first.reason
+    clock.advance(4)
+    second = detector.observe(frame(0, marker=1))
+    assert second.action == ADVISE
+    assert detector.allow_advice("turn at the arch", clock())
+
+
 def test_the_cooldown_counts_from_an_advice_given_at_zero() -> None:
     """``--coach`` and the replay harness start their fake clock at zero.
 
@@ -150,7 +177,9 @@ def test_the_cooldown_counts_from_an_advice_given_at_zero() -> None:
     coach spoke on every accepted tick for the whole run.
     """
     clock = ManualClock(start=0.0)
-    detector, _ = policy(clock=clock, warmup_frames=0, min_gap_s=45, fingerprint_ttl_s=0)
+    detector, _ = policy(
+        clock=clock, warmup_frames=0, min_gap_s=45, fingerprint_ttl_s=0, debounce_ticks=1
+    )
     assert detector.observe(frame(0, marker=0)).action == ADVISE
     assert detector.allow_advice("turn left at the arch", clock())
     assert clock() == 0.0
@@ -179,6 +208,7 @@ def test_the_frames_per_minute_cap_bounds_what_the_model_is_sent() -> None:
         per_minute=60,
         per_hour=60,
         frames_per_minute=6,
+        debounce_ticks=1,
     )
     asked: list[float] = []
     for step in range(31):  # two minutes, one observation every four seconds
@@ -218,7 +248,7 @@ def test_a_menu_or_pause_scene_lowers_the_cadence_without_silencing_it() -> None
     """
     from coachhud.triggers.ocr import Reading
 
-    detector, clock = policy(warmup_frames=0, min_gap_s=30, fingerprint_ttl_s=0)
+    detector, clock = policy(warmup_frames=0, min_gap_s=30, fingerprint_ttl_s=0, debounce_ticks=1)
     detector.observe(frame(0, marker=0))
     clock.advance(4)
     assert detector.observe(frame(0, marker=1)).action == ADVISE
@@ -272,7 +302,9 @@ def test_a_zero_ttl_switches_dedupe_off_deliberately() -> None:
 
 
 def test_the_caps_stop_a_commentator_without_a_pause() -> None:
-    detector, clock = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=0, per_minute=1)
+    detector, clock = policy(
+        warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=0, per_minute=1, debounce_ticks=1
+    )
     detector.observe(frame(0, marker=0))
     clock.advance(4)
     assert detector.observe(frame(0, marker=1)).action == ADVISE
@@ -390,7 +422,7 @@ def test_the_loop_hands_the_probed_frame_to_the_same_pipeline_ask() -> None:
 
         return Frame(image=image, source="fake")
 
-    detector, _ = policy(warmup_frames=2, min_gap_s=0, fingerprint_ttl_s=600)
+    detector, _ = policy(warmup_frames=2, min_gap_s=0, fingerprint_ttl_s=600, debounce_ticks=1)
     mode = ContinuousMode(
         coordinator,
         interval_s=4,
@@ -574,7 +606,7 @@ def test_the_second_tick_hands_the_first_advice_and_the_observations_to_the_prom
         return text
 
     coordinator = AskCoordinator(ask, attached=lambda: True, min_interval_s=0.0, clock=clock)
-    detector, _ = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=600)
+    detector, _ = policy(warmup_frames=0, min_gap_s=0, fingerprint_ttl_s=600, debounce_ticks=1)
     probed = [0]
 
     def probe() -> object:
@@ -609,6 +641,7 @@ def test_the_policy_reads_the_active_profiles_overrides_over_the_global_values()
     config.set("profiles.arpg.coach.tick_interval_s", 2)
     config.set("profiles.arpg.coach.advice_min_gap_s", 10)
     config.set("profiles.arpg.coach.change_threshold", 0.5)
+    config.set("profiles.arpg.coach.debounce_ticks", 3)
     config.set("profiles.arpg.coach.observation_window", 12)
     config.set("profiles.arpg.coach.advice_per_minute", 3)
 
@@ -616,11 +649,13 @@ def test_the_policy_reads_the_active_profiles_overrides_over_the_global_values()
     assert default_policy.tick_interval_s == 4
     assert default_policy.min_gap_s == 45
     assert default_policy.change_threshold == 0.02
+    assert default_policy.debounce_ticks == 2
 
     config.activate_profile("arpg")
     tuned = CoachingPolicy.from_config(config)
     assert tuned.tick_interval_s == 2
     assert tuned.min_gap_s == 10
     assert tuned.change_threshold == 0.5
+    assert tuned.debounce_ticks == 3
     assert tuned.observations.maxlen == 12
     assert tuned.per_minute == 3

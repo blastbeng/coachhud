@@ -197,13 +197,40 @@ def test_the_model_reading_replaces_the_local_one() -> None:
     assert "87" not in current
 
 
-def test_a_text_only_change_under_the_pixel_threshold_stays_silent() -> None:
-    """The change guard is pixel-based: OCR is evidence, never a second trigger."""
-    policy = CoachingPolicy(change_threshold=0.02, warmup_frames=0, min_gap_s=0)
+def test_a_text_only_change_under_the_pixel_threshold_reaches_the_decision() -> None:
+    """Visible text is part of the change signal, and the change must still settle."""
+    policy = CoachingPolicy(change_threshold=0.02, warmup_frames=1, min_gap_s=0)
     policy.observe(frame(0), 0.0, ocr=Reading(text="Health 87"))
-    decision = policy.observe(frame(0), 4.0, ocr=Reading(text="Health 84"))
-    assert not decision.advise
+    # Identical pixels, different readable text: under the pixel threshold but a real change.
+    first = policy.observe(frame(0), 4.0, ocr=Reading(text="Health 84"))
+    assert first.changed is True
+    assert not first.advise and "debounce" in first.reason
+    # The new text persists for the second observation, so the debounce confirms it.
+    confirmed = policy.observe(frame(0), 8.0, ocr=Reading(text="Health 84"))
+    assert confirmed.changed is not False
+    assert confirmed.advise
+
+
+def test_a_blinking_cursor_with_identical_text_is_still_static() -> None:
+    """A sub-threshold pixel flicker with the same readable text is ignored."""
+    policy = CoachingPolicy(change_threshold=0.02, warmup_frames=0, min_gap_s=0, debounce_ticks=1)
+    base = frame(0)
+    blink = base.copy()
+    blink.putpixel((5, 5), (255, 255, 255))
+    policy.observe(base, 0.0, ocr=Reading(text="Health 87"))
+    decision = policy.observe(blink, 4.0, ocr=Reading(text="Health 87"))
     assert decision.changed is False
+    assert not decision.advise
+
+
+def test_a_transient_text_change_that_reverts_is_not_advice() -> None:
+    """A text change must persist across the debounce window like a pixel change."""
+    policy = CoachingPolicy(change_threshold=0.02, warmup_frames=1, min_gap_s=0)
+    policy.observe(frame(0), 0.0, ocr=Reading(text="Health 87"))
+    flicker = policy.observe(frame(0), 4.0, ocr=Reading(text="Health 84"))
+    assert not flicker.advise
+    reverted = policy.observe(frame(0), 8.0, ocr=Reading(text="Health 87"))
+    assert not reverted.advise and "did not persist" in reverted.reason
 
 
 # ------------------------------------------------------------------ the loop

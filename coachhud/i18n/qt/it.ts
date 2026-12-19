@@ -807,6 +807,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Soglia di cambiamento</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Tick di stabilizzazione</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Attivo</translation>
     </message>

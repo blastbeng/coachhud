@@ -807,6 +807,10 @@
         <translation>Seuil de changement</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Tics de stabilisation</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Activé</translation>
     </message>

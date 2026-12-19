@@ -1182,6 +1182,23 @@
     - tests/test_coach_policy.py::test_identical_frames_produce_no_change
     - tests/test_coach_policy.py::test_a_moving_marker_clears_the_threshold_and_a_tiny_change_does_not
 
+- id: coaching.tick_debounce
+  name: A transient flicker must persist for debounce_ticks observations before advice
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_policy.py::test_a_transient_flicker_is_ignored_until_the_change_persists
+    - tests/test_coach_policy.py::test_the_policy_reads_the_active_profiles_overrides_over_the_global_values
+
+- id: coaching.visible_text_change
+  name: Visible text changes under the pixel threshold count as a change and must persist
+  milestone: M7
+  state: works
+  tests:
+    - tests/test_coach_ocr.py::test_a_text_only_change_under_the_pixel_threshold_reaches_the_decision
+    - tests/test_coach_ocr.py::test_a_blinking_cursor_with_identical_text_is_still_static
+    - tests/test_coach_ocr.py::test_a_transient_text_change_that_reverts_is_not_advice
+
 - id: coaching.cooldown_and_caps
   name: A minimum gap between advice and per-minute, per-hour and frames-per-minute ceilings
   milestone: M7

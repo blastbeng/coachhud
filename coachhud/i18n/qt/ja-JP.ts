@@ -807,6 +807,10 @@
         <translation>変化しきい値</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>デバウンスティック</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>有効</translation>
     </message>

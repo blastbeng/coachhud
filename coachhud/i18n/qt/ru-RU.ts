@@ -847,6 +847,10 @@
         <translation>Порог изменений</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Такты подтверждения</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Включено</translation>
     </message>

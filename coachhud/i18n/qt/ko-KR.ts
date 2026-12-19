@@ -807,6 +807,10 @@
         <translation>변화 임계값</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>디바운스 틱</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>사용</translation>
     </message>

@@ -1074,14 +1074,24 @@ def _check_coach_policy() -> str:
     if policy.observe(shot(0)).advise:
         raise AssertionError("the first frame was not treated as warm-up")
     clock.advance(4)
+    if policy.observe(shot(1)).advise:
+        raise AssertionError("a one-frame change was not debounced")
+    clock.advance(4)
     if not policy.observe(shot(1)).advise:
-        raise AssertionError("a real change did not produce a decision to advise")
+        raise AssertionError("a persisting change did not produce a decision to advise")
     if not policy.allow_advice("turn left at the arch"):
         raise AssertionError("the first advice was suppressed")
+    # A new change inside the cooldown floor settles on the debounce, then waits its turn.
     clock.advance(4)
     if policy.observe(shot(2)).advise:
+        raise AssertionError("an unsettled change was advised")
+    clock.advance(4)
+    cooled = policy.observe(shot(2))
+    if cooled.advise or "cooling down" not in cooled.reason:
         raise AssertionError("the cooldown floor did not keep the coach quiet")
     clock.advance(10)
+    policy.observe(shot(3))
+    clock.advance(4)
     if not policy.observe(shot(3)).advise:
         raise AssertionError("the coach stayed quiet after the cooldown elapsed")
     if policy.allow_advice("Turn left at the arch."):
@@ -1091,7 +1101,7 @@ def _check_coach_policy() -> str:
         raise AssertionError("the coach advised while paused")
     if policy.status(clock()).reason != PAUSE_USER:
         raise AssertionError("the pause reason was not visible to the indicator")
-    return "warm-up, change, cooldown, dedupe and the typed pause all hold"
+    return "warm-up, debounce, change, cooldown, dedupe and the typed pause all hold"
 
 
 CHECKS: tuple[tuple[str, Check], ...] = (

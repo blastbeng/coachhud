@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "질문 단축키",
   "field.coach.ask_min_interval_s.label": "질문 최소 간격(초)",
   "field.coach.change_threshold.label": "변화 임계값",
+  "field.coach.debounce_ticks.label": "디바운스 틱",
   "field.coach.enabled.label": "사용",
   "field.coach.fingerprint_ttl_s.label": "지문 TTL(초)",
   "field.coach.frames_per_minute.label": "분당 프레임 수",

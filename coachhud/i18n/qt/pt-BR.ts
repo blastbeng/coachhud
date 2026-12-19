@@ -807,6 +807,10 @@ Estado das ferramentas: {notes}</translation>
         <translation>Limiar de mudança</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>Tiques de estabilização</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>Ativo</translation>
     </message>

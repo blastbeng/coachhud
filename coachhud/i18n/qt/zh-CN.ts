@@ -807,6 +807,10 @@
         <translation>变化阈值</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>防抖帧数</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>已启用</translation>
     </message>

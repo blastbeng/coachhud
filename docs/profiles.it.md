@@ -111,7 +111,7 @@ advice_min_gap_s = 30
 advice_per_minute = 8
 ```
 
-Le chiavi sovrascrivibili sono `tick_interval_s`, `change_threshold`, `advice_min_gap_s`,
+Le chiavi sovrascrivibili sono `tick_interval_s`, `change_threshold`, `debounce_ticks`, `advice_min_gap_s`,
 `advice_per_minute`, `advice_per_hour`, `frames_per_minute`, `fingerprint_ttl_s`, `warmup_frames`,
 `stuck_after_s`, `observation_window`, `ask_min_interval_s`, `max_asks` e `stop_on_error`.
 `coach.enabled`, l'elenco delle pause, le scorciatoie, `coach.session_persist` e `coach.learning`

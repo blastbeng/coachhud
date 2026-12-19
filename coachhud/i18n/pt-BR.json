@@ -199,6 +199,7 @@
   "field.coach.ask_hotkey.label": "Atalho para perguntar",
   "field.coach.ask_min_interval_s.label": "Intervalo mínimo entre perguntas (segundos)",
   "field.coach.change_threshold.label": "Limiar de mudança",
+  "field.coach.debounce_ticks.label": "Tiques de estabilização",
   "field.coach.enabled.label": "Ativo",
   "field.coach.fingerprint_ttl_s.label": "Duração da impressão de um conselho (segundos)",
   "field.coach.frames_per_minute.label": "Quadros por minuto",

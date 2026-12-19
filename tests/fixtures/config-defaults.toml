@@ -104,6 +104,7 @@ tick_interval_s = 4
 max_asks = 0
 stop_on_error = false
 change_threshold = 0.02
+debounce_ticks = 2
 advice_min_gap_s = 45
 advice_per_minute = 6
 advice_per_hour = 60

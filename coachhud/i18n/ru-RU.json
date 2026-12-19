@@ -209,6 +209,7 @@
   "field.coach.ask_hotkey.label": "Клавиша вопроса",
   "field.coach.ask_min_interval_s.label": "Минимальный интервал вопросов (секунды)",
   "field.coach.change_threshold.label": "Порог изменений",
+  "field.coach.debounce_ticks.label": "Такты подтверждения",
   "field.coach.enabled.label": "Включено",
   "field.coach.fingerprint_ttl_s.label": "Срок отпечатка совета (секунды)",
   "field.coach.frames_per_minute.label": "Кадров в минуту",

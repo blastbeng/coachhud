@@ -154,7 +154,8 @@ The continuous coach: armed by default, optional hotkeys, and what it learns.
 | `coach.tick_interval_s` | integer — min 1, max 600 | `4` | Seconds between two looks at the window. The coach only speaks when the screen changed and the advice is worth it. |
 | `coach.max_asks` | integer — min 0, max 1000 | `0` | Stop the coach after this many advisories; 0 means it never stops on its own and only the player (or a typed pause) can end it. |
 | `coach.stop_on_error` | boolean | `false` | Stop the coach after a failed ask instead of pausing, backing off and retrying alone. Off by default: an unreachable provider is a typed pause. |
-| `coach.change_threshold` | number — min 0, max 1 | `0.02` | Share of the downscaled frame that must change before the coach speaks. Under it the screen counts as static and the coach stays quiet. |
+| `coach.change_threshold` | number — min 0, max 1 | `0.02` | Share of the downscaled frame that must change, or the visible text read by the local OCR pass that must differ, before the coach speaks. Under it the screen counts as static and the coach stays quiet. |
+| `coach.debounce_ticks` | integer — min 1, max 60 | `2` | Consecutive observations a change must persist before the coach speaks, so a transient flicker that returns to the previous screen is ignored. 1 disables debounce. |
 | `coach.advice_min_gap_s` | integer — min 0, max 3600 | `45` | Minimum seconds between two pieces of advice: the cooldown floor. |
 | `coach.advice_per_minute` | integer — min 1, max 60 | `6` | Ceiling on advice per minute, whatever the screen does. |
 | `coach.advice_per_hour` | integer — min 1, max 600 | `60` | Ceiling on advice per hour, whatever the screen does. |
@@ -303,7 +304,8 @@ by setting one of its keys: `coachhud --set profiles.work.context=online`.
 | `profiles.<name>.coach.tick_interval_s` | integer — min 1, max 600 | `4` | Seconds between two looks at the window. The coach only speaks when the screen changed and the advice is worth it. |
 | `profiles.<name>.coach.max_asks` | integer — min 0, max 1000 | `0` | Stop the coach after this many advisories; 0 means it never stops on its own and only the player (or a typed pause) can end it. |
 | `profiles.<name>.coach.stop_on_error` | boolean | `false` | Stop the coach after a failed ask instead of pausing, backing off and retrying alone. Off by default: an unreachable provider is a typed pause. |
-| `profiles.<name>.coach.change_threshold` | number — min 0, max 1 | `0.02` | Share of the downscaled frame that must change before the coach speaks. Under it the screen counts as static and the coach stays quiet. |
+| `profiles.<name>.coach.change_threshold` | number — min 0, max 1 | `0.02` | Share of the downscaled frame that must change, or the visible text read by the local OCR pass that must differ, before the coach speaks. Under it the screen counts as static and the coach stays quiet. |
+| `profiles.<name>.coach.debounce_ticks` | integer — min 1, max 60 | `2` | Consecutive observations a change must persist before the coach speaks, so a transient flicker that returns to the previous screen is ignored. 1 disables debounce. |
 | `profiles.<name>.coach.advice_min_gap_s` | integer — min 0, max 3600 | `45` | Minimum seconds between two pieces of advice: the cooldown floor. |
 | `profiles.<name>.coach.advice_per_minute` | integer — min 1, max 60 | `6` | Ceiling on advice per minute, whatever the screen does. |
 | `profiles.<name>.coach.advice_per_hour` | integer — min 1, max 600 | `60` | Ceiling on advice per hour, whatever the screen does. |

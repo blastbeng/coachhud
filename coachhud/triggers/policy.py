@@ -10,9 +10,13 @@ The rules, in the order they are applied:
   moment to coach: the first frames are observed and nothing is said until the screen has
   produced at least one meaningful change.
 * **Change** — a downscaled grayscale thumbnail of the frame is compared with the previous
-  one. Under ``coach.change_threshold`` the screen is considered static and the coach is
-  silent; a static screen for long enough is reported as *stuck*, which is information, not
-  an excuse to talk.
+  one, and the local OCR reading of the visible text is compared with the previous reading.
+  Under ``coach.change_threshold`` with no change in the extracted text the screen is
+  considered static and the coach is silent; a static screen for long enough is reported as
+  *stuck*, which is information, not an excuse to talk.
+* **Debounce** — a change must persist for ``coach.debounce_ticks`` observations before the
+  coach may speak, so a single-frame flicker that returns to the previous screen produces
+  no advice.
 * **Cooldown** — a floor on how often the coach speaks (``coach.advice_min_gap_s``) plus a
   per-minute and per-hour ceiling, so a fast-changing scene cannot turn the coach into a
   commentator.
@@ -234,6 +238,7 @@ class CoachingPolicy:
     # Cadence (seconds). The tick interval is also the policy's clock granularity.
     tick_interval_s: float = 4.0
     change_threshold: float = 0.02
+    debounce_ticks: int = 2
     min_gap_s: float = 45.0
     per_minute: int = 6
     per_hour: int = 60
@@ -253,6 +258,10 @@ class CoachingPolicy:
     observations: deque[Observation] = field(default_factory=lambda: deque(maxlen=60))
     advice: deque[AdviceRecord] = field(default_factory=lambda: deque(maxlen=60))
     _previous: bytes | None = field(default=None, init=False)
+    _previous_reading: tuple[str, str] | None = field(default=None, init=False)
+    _anchor_signature: bytes | None = field(default=None, init=False)
+    _anchor_reading: tuple[str, str] | None = field(default=None, init=False)
+    _pending_ticks: int = field(default=0, init=False)
     _stable_since: float | None = field(default=None, init=False)
     # `None` is "never advised", not `0.0`: the loop is driven by a fake clock that
     # starts at zero in `--coach`, in the replay harness and in every test, and a zero
@@ -292,6 +301,7 @@ class CoachingPolicy:
         policy = cls(
             tick_interval_s=float(value("tick_interval_s", 4)),
             change_threshold=float(value("change_threshold", 0.02)),
+            debounce_ticks=int(value("debounce_ticks", 2)),
             min_gap_s=float(value("advice_min_gap_s", 45)),
             per_minute=int(value("advice_per_minute", 6)),
             per_hour=int(value("advice_per_hour", 60)),
@@ -316,7 +326,10 @@ class CoachingPolicy:
 
         ``ocr`` is the optional local pass's reading of *this* frame. It is stored on the
         observation so ``{{observation}}`` can carry the visible text before the model
-        answers; the change signal stays pixel-only, as the guard table promises.
+        answers, and a change in that visible text or scene label counts as a change even
+        when the pixel ratio is under ``change_threshold``. A change must then persist for
+        ``debounce_ticks`` observations before the coach may speak, so a single-frame
+        flicker that returns to the previous screen produces no advice.
         """
         at = self.clock() if now is None else now
         signature = thumbnail(image)
@@ -324,10 +337,19 @@ class CoachingPolicy:
         scene = " ".join(str(reading.scene or "").split())[:80]
         text = " ".join(str(reading.text or "").split())[:400]
         local = bool(scene or text)
+        has_reading = ocr is not None
+        current_reading = (scene, text) if has_reading else None
         with self._lock:
-            change = change_ratio(self._previous, signature)
+            previous_signature = self._previous
+            previous_reading = self._previous_reading
+            change = change_ratio(previous_signature, signature)
             self._previous = signature
-            changed = change >= self.change_threshold
+            text_changed = bool(
+                has_reading and previous_reading is not None and current_reading != previous_reading
+            )
+            if has_reading:
+                self._previous_reading = current_reading
+            changed = change >= self.change_threshold or text_changed
             self.observations.append(
                 Observation(
                     at,
@@ -346,15 +368,30 @@ class CoachingPolicy:
             self.tracker.update(image, at)
             self._prune(at)
             if self._pause_reason:
+                self._settle(signature, current_reading, has_reading)
                 return Decision(WAIT, self._pause_reason, change, changed)
             if len(self.observations) <= self.warmup_frames:
+                self._settle(signature, current_reading, has_reading)
                 return Decision(
                     WAIT,
                     f"warming up: {len(self.observations)} of {self.warmup_frames} frames",
                     change,
                     changed,
                 )
-            if not changed:
+            if changed or self._pending_ticks:
+                held = self._debounce(
+                    signature,
+                    previous_signature,
+                    previous_reading,
+                    current_reading,
+                    has_reading,
+                    changed,
+                    change,
+                )
+                if held is not None:
+                    return held
+            else:
+                self._settle(signature, current_reading, has_reading)
                 if self._stable_since is None:
                     self._stable_since = at
                 stable_for = at - self._stable_since
@@ -394,7 +431,83 @@ class CoachingPolicy:
             # that never settles spend the whole budget on answers nobody hears.
             if self._sends_inside(at) >= self.frames_per_minute:
                 return Decision(WAIT, "frames-per-minute cap reached", change, changed)
-            return Decision(ADVISE, "", change, changed)
+            return Decision(ADVISE, "", change, True)
+
+    def _settle(
+        self,
+        signature: bytes,
+        current_reading: tuple[str, str] | None,
+        has_reading: bool,
+    ) -> None:
+        """Make the current frame the settled anchor the next flicker is compared with."""
+        self._pending_ticks = 0
+        self._anchor_signature = signature
+        self._anchor_reading = current_reading if has_reading else None
+
+    def _differs_from_anchor(
+        self,
+        signature: bytes,
+        current_reading: tuple[str, str] | None,
+        has_reading: bool,
+    ) -> bool:
+        """Return True when the current frame still differs from the settled anchor."""
+        if (
+            self._anchor_signature is not None
+            and change_ratio(self._anchor_signature, signature) >= self.change_threshold
+        ):
+            return True
+        return bool(
+            has_reading
+            and self._anchor_reading is not None
+            and current_reading != self._anchor_reading
+        )
+
+    def _debounce(
+        self,
+        signature: bytes,
+        previous_signature: bytes | None,
+        previous_reading: tuple[str, str] | None,
+        current_reading: tuple[str, str] | None,
+        has_reading: bool,
+        changed: bool,
+        change: float,
+    ) -> Decision | None:
+        """Hold a change until it persists for ``debounce_ticks`` observations.
+
+        Returns ``None`` when the change is confirmed and the caller may apply the cooldown
+        and cap guards, or the WAIT decision that keeps the coach quiet. The anchor is the
+        frame before the change: a flicker returns to it and cancels, while a screen that
+        stays at the new state (or keeps moving away from it) confirms after N frames.
+        """
+        ticks = max(1, int(self.debounce_ticks))
+        if ticks <= 1 or previous_signature is None:
+            # One changed tick is enough, or there is no earlier frame to return to.
+            self._settle(signature, current_reading, has_reading)
+            return None
+        if self._pending_ticks == 0:
+            self._anchor_signature = previous_signature
+            self._anchor_reading = previous_reading
+            self._pending_ticks = 1
+            return Decision(
+                WAIT,
+                f"waiting for the change to settle (debounce): 1 of {ticks} frames",
+                change,
+                changed,
+            )
+        if not self._differs_from_anchor(signature, current_reading, has_reading):
+            self._pending_ticks = 0
+            return Decision(WAIT, "the change did not persist (debounce)", change, False)
+        self._pending_ticks += 1
+        if self._pending_ticks < ticks:
+            return Decision(
+                WAIT,
+                f"waiting for the change to settle (debounce): "
+                f"{self._pending_ticks} of {ticks} frames",
+                change,
+                changed,
+            )
+        self._settle(signature, current_reading, has_reading)
+        return None
 
     # -- advice ---------------------------------------------------------------
 
@@ -489,6 +602,7 @@ class CoachingPolicy:
             self._pause_reason = ""
             self._resume_at = 0.0
             self._stable_since = None
+            self._pending_ticks = 0
 
     @property
     def paused(self) -> bool:
@@ -658,6 +772,10 @@ class CoachingPolicy:
             self.advice.clear()
             self._sends.clear()
             self._previous = None
+            self._previous_reading = None
+            self._anchor_signature = None
+            self._anchor_reading = None
+            self._pending_ticks = 0
             self._stable_since = None
             self._last_advice_at = None
             self._last_advice_text = ""

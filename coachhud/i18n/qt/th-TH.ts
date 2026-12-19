@@ -807,6 +807,10 @@
         <translation>เกณฑ์การเปลี่ยนแปลง</translation>
     </message>
     <message>
+        <source>field.coach.debounce_ticks.label</source>
+        <translation>tick ดีบาวน์</translation>
+    </message>
+    <message>
         <source>field.coach.enabled.label</source>
         <translation>เปิดใช้งาน</translation>
     </message>

@@ -732,10 +732,21 @@ SECTIONS: tuple[Section, ...] = (
                 "change_threshold",
                 "float",
                 0.02,
-                "Share of the downscaled frame that must change before the coach speaks. "
-                "Under it the screen counts as static and the coach stays quiet.",
+                "Share of the downscaled frame that must change, or the visible text read "
+                "by the local OCR pass that must differ, before the coach speaks. Under "
+                "it the screen counts as static and the coach stays quiet.",
                 minimum=0.0,
                 maximum=1.0,
+            ),
+            Field(
+                "debounce_ticks",
+                "int",
+                2,
+                "Consecutive observations a change must persist before the coach speaks, "
+                "so a transient flicker that returns to the previous screen is ignored. "
+                "1 disables debounce.",
+                minimum=1,
+                maximum=60,
             ),
             Field(
                 "advice_min_gap_s",

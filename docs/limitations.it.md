@@ -81,10 +81,12 @@ mai il processo di un gioco.
   senza quel portale non ha acceleratori globali, l'app dice quale pacchetto lo fornisce, e una
   presa su XWayland non viene mai presentata come tale.
 - La **modalità continua si limita a richiedere di nuovo.** Confronta pixel ridotti, la lettura
-  OCR locale opzionale e ciò che riporta il modello; «cosa è cambiato» resta un segnale sui pixel,
-  non una HUD interpretata, quindi un cambiamento solo testuale sotto `change_threshold` resta
-  silenzioso. Non gioca e non decide un input; è armata per default anche sui profili `online`, che
-  mostrano un avviso una volta sola e sono esclusi da ogni validazione automatica.
+  OCR locale opzionale e ciò che riporta il modello; «cosa è cambiato» è un segnale sui pixel e sul
+  testo visibile estratto, non una HUD interpretata. Un cambiamento del testo visibile conta anche
+  sotto `change_threshold`, e un cambiamento transitorio deve persistere per
+  `coach.debounce_ticks` osservazioni, così un lampo di un solo frame viene ignorato. Non gioca e
+  non decide un input; è armata per default anche sui profili `online`, che mostrano un avviso una
+  volta sola e sono esclusi da ogni validazione automatica.
 
 ## Ricerca, memoria e MCP
 
