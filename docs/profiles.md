@@ -109,7 +109,8 @@ what the model writes without touching the UI language. The prompt's `{{language
 the one-time contradiction question, the TTS voice selection and the spoken sample all read the
 same chain, so the voice and the words stay in the same language. Edit it on the Profiles screen or
 from the terminal; see [Languages](i18n/index.md). While the active profile overrides it, the
-Language screen shows a note naming the profile and the language it answers in.
+Language screen shows a note naming the profile and the language it answers in, and
+`coachhud --doctor` prints the resolved language with the layer that chose it.
 
 ## Per-profile prompt
 

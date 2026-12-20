@@ -149,11 +149,12 @@ PASS coach: Ask now button; hotkey: none configured (Ask now button only); stop 
 WARN ocr: needs setup: the [ocr] extra (pytesseract) is not installed; install it with pip install -e ".[ocr]"; the model still reports what it reads on screen
 PASS delivery: channels: panel; theme: coachhud-dark; panel top-right at 1456,24; panel theme follows the app; toast theme follows the app; overlay: frameless click-through window
 PASS prompt: shipped default (<version>)
+PASS language: English (en) from interface language (app.language); interface: en
 WARN search: needs setup: only keyless engines are configured, and they answer a bot challenge instead of results: set search.searxng_url or a keyed provider; asks continue without search
 PASS memory: backend sqlite at .../memory.db, 0 entries, 0.0 KB, top 5 at >= 0.20, local hashing (256 dimensions); collections global, game; autocapture on; ttl 30 d
 PASS learning: nothing learned yet for default; a correction is stored in .../learning.db; carry at most 12 per request
 SKIP mcp: disabled: MCP is opt-in
-doctor: 11 PASS, 5 WARN, 0 FAIL, 4 SKIP
+doctor: 12 PASS, 5 WARN, 0 FAIL, 4 SKIP
 ```
 
 Leggilo come una promessa: `PASS` è osservato, `WARN` è degradato ma utilizzabile,

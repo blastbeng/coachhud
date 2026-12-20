@@ -109,6 +109,31 @@ def _check_prompt(config: Config) -> Result:
     return Result(PASS, "prompt", state.describe())
 
 
+def _check_language(config: Config) -> Result:
+    """Say which language the answer is written in and which layer chose it.
+
+    The chain is profile override -> app.answer_language -> interface language. A user who
+    gets the wrong language reads the source here instead of working out precedence by hand.
+    """
+    from coachhud.pipeline.prompt import language_name
+
+    code = config.answer_language_code()
+    profile = config.active_profile
+    table = config.profiles().get(profile)
+    profile_code = ""
+    if isinstance(table, dict):
+        profile_code = str(table.get("answer_language", "") or "").strip()
+    if profile_code:
+        source = f"profile {profile} override (profiles.{profile}.answer_language)"
+    elif str(config.get("app.answer_language", "") or "").strip():
+        source = "app.answer_language"
+    else:
+        source = "interface language (app.language)"
+    interface = str(config.get("app.language", "en") or "en")
+    detail = f"{language_name(code)} ({code}) from {source}; interface: {interface}"
+    return Result(PASS, "language", detail)
+
+
 def _check_keyring(config: Config) -> Result:
     storage = str(config.get("provider.api_key_storage", "keyring"))
     if storage == "env":
@@ -1035,6 +1060,7 @@ def run(
         _check_ocr(effective),
         _check_delivery(effective),
         _check_prompt(effective),
+        _check_language(effective),
         _check_search(effective),
         _check_memory(effective),
         _check_learning(effective),

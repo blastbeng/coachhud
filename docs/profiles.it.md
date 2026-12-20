@@ -112,7 +112,8 @@ cosa scrive il modello senza toccare la lingua dell'interfaccia. L'istruzione `{
 prompt, la domanda una-tantum di contraddizione, la scelta della voce TTS e l'esempio parlato
 leggono la stessa catena, così voce e parole restano nella stessa lingua. Modificala dalla
 schermata Profili o dal terminale; vedi [Lingue](i18n/index.md). Quando il profilo attivo la
-sovrascrive, la schermata Lingue mostra una nota con il profilo e la lingua con cui risponde.
+sovrascrive, la schermata Lingue mostra una nota con il profilo e la lingua con cui risponde, e
+`coachhud --doctor` stampa la lingua risolta con lo strato che l'ha scelta.
 
 ## Prompt per profilo
 

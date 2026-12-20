@@ -43,6 +43,27 @@ def test_the_delivery_line_names_the_voice_of_the_answer_language() -> None:
     assert "base language" in delivery
 
 
+def test_the_language_line_names_the_effective_answer_language_and_its_source() -> None:
+    """The chain profile -> app.answer_language -> interface is printed, not left to guesswork."""
+    config = Config.defaults()
+    _, output = _lines(config)
+    language = next(line for line in output if line.startswith("PASS language:"))
+    assert "English (en) from interface language (app.language)" in language
+    assert "interface: en" in language
+
+    config.set("app.answer_language", "it-IT")
+    _, output = _lines(config)
+    language = next(line for line in output if line.startswith("PASS language:"))
+    assert "Italian (it-IT) from app.answer_language" in language
+
+    config.set("profiles.default.answer_language", "ja-JP")
+    _, output = _lines(config)
+    language = next(line for line in output if line.startswith("PASS language:"))
+    assert "Japanese (ja-JP) from profile default override" in language
+    assert "profiles.default.answer_language" in language
+    assert "interface: en" in language
+
+
 def test_the_delivery_line_resolves_the_surface_themes() -> None:
     """The doctor says which theme each delivery surface ends up with, fallback included."""
     config = Config.defaults()
