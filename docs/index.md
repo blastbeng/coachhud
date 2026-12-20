@@ -45,8 +45,8 @@ mouse.*
   and every pause carries a typed reason.
 - **Window capture, nothing else.** An OBS-style picker with live preview and border; only the
   client area of the window you attach is read, through the same user-mode APIs a screen recorder
-  uses — Windows Graphics Capture on Windows, `mss` on X11, and `mss` as the fallback when the
-  capture library is missing. No elevation.
+  uses — Windows Graphics Capture on Windows, `mss` on X11, and the desktop portal on **Wayland**
+  (`ScreenCast`, then one screenshot per request without the optional stream decoder). No elevation.
 - **45 providers, one data file each.** Official APIs, gateways and self-hosted servers, each one
   a TOML file with its capabilities — the generated [capability matrix](providers/index.md) lists
   them all.
@@ -68,6 +68,12 @@ mouse.*
   carries from then on; an advice that contradicts a learned fact is suppressed, *What the coach
   learned* lists, edits and forgets them, and `coachhud --learned` prints the same list. Local
   file, no training.
+- **A managed local model.** `llama-server` downloaded with a verified SHA256, installed
+  atomically with one-command rollback, launched on the device you pick (or the CPU) with an
+  ephemeral key on loopback, and always reaped on exit — with this provider nothing leaves the
+  machine. The Local model page searches Hugging Face for vision models that fit your GPU,
+  downloads the quant with its projector, and starts the server on the device you pick: see
+  [docs/local-models](local-models/index.md).
 - **MCP tools, client side only.** stdio and streamable HTTP, per-tool policy `auto` / `ask` /
   `deny`, allowlists, output caps, iteration and rate guards, and a hard denylist for anything that
   looks like input synthesis or process access.
@@ -158,6 +164,23 @@ Capture uses Windows Graphics Capture on Windows, `mss` on X11 and the desktop p
 Wayland, where the target is the region of the output you crop — see
 [capture](capture/index.md), [window targeting](window-targeting.md) and
 [building the binaries](building.md).
+
+## Local model
+
+With the bundled provider nothing leaves the machine: `llama-server` and the GGUF vision model
+(with its `mmproj` projector) live in your user data directory, never in the repository or the
+virtual environment, and the model is selected on the first run with its size and licence stated.
+
+**Two GPUs are recommended** — the game renders on one and the model runs on the other, so neither
+waits for the other. A single GPU works and the app states the cost once (inference competes with
+rendering for VRAM and compute, so expect frame drops while advice is produced) and offers the
+coexistence preset: fewer GPU layers, a smaller context, aggressive idle unload and low priority. A
+CPU-only machine works end to end and is slow, and the app says so. See
+[hardware](local-models/hardware.md).
+
+**Offline parity**: with the bundled engine the coaching loop is identical — capture, continuity,
+advice, the same pause reasons — with no network at all. A provider error is a typed pause with
+backoff, never a crash, and the app never falls back to a cloud provider by itself.
 
 ## Documentation
 

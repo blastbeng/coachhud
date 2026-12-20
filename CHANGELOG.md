@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The two site home pages now mirror the README again: the capture bullet names the Wayland
+  desktop portal instead of the retired `mss` fallback, and the managed local model — with its
+  two-GPU recommendation, single-GPU coexistence, CPU-only case and offline parity — is listed
+  and documented in English and Italian. `docs-check.py` compares those claims against the
+  README from now on.
+
 ## [1.48.2] - 2026-12-20
 
 ### Fixed

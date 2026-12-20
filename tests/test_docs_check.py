@@ -323,6 +323,41 @@ def test_a_getting_started_page_counting_the_catalogue_wrong_is_reported(
     }
 
 
+def test_a_home_page_with_the_retired_capture_fallback_is_reported(docs_check, tree) -> None:
+    """Both home pages still called `mss` the missing-library fallback after the README moved on."""
+    (tree / "docs" / "index.md").write_text(
+        "# CoachHUD\n\n`mss` as the fallback when the capture library is missing.\n",
+        encoding="utf-8",
+    )
+    (tree / "docs" / "index.it.md").write_text(
+        "# CoachHUD\n\n`mss` come ripiego quando la libreria di cattura manca.\n",
+        encoding="utf-8",
+    )
+    problems = docs_check.check_home_mirror()
+    capture = [problem for problem in problems if "Wayland desktop portal" in problem.reason]
+    assert {problem.path for problem in capture} == {"docs/index.md", "docs/index.it.md"}
+
+
+def test_a_home_page_missing_the_local_model_claims_is_reported(docs_check, tree) -> None:
+    """The bundled provider, GPU policy and offline parity were absent from both home pages."""
+    (tree / "docs" / "index.md").write_text(
+        "# CoachHUD\n\nCapture via the Wayland portal and `llama-server`.\n", encoding="utf-8"
+    )
+    (tree / "docs" / "index.it.md").write_text(
+        "# CoachHUD\n\nCattura dal portale Wayland e `llama-server`.\n", encoding="utf-8"
+    )
+    problems = docs_check.check_home_mirror()
+    missing = [problem for problem in problems if "claim the README makes" in problem.reason]
+    assert {problem.path for problem in missing} == {"docs/index.md", "docs/index.it.md"}
+    assert any("CPU-only" in problem.reason for problem in missing)
+    assert any("Parità offline" in problem.reason for problem in missing)
+
+
+def test_the_home_pages_mirror_the_readme_in_this_repository(docs_check) -> None:
+    assert docs_check.check_home_mirror() == []
+    assert "mirror" in docs_check.CHECKS
+
+
 def test_a_page_calling_an_enabled_tool_opt_in_is_reported(docs_check, tree) -> None:
     """Search and memory are on by default: calling them opt-in is a stale page."""
     (tree / "docs" / "index.md").write_text(

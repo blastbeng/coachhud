@@ -46,8 +46,9 @@ tastiera e mouse.*
   profilo `online` lo esegue con un avviso.
 - **Cattura della finestra, nient'altro.** Selettore in stile OBS con anteprima dal vivo e bordo;
   viene letta solo l'area client della finestra che agganci, tramite le stesse API user-mode che usa
-  un programma di registrazione — Windows Graphics Capture su Windows, `mss` su X11, e `mss` come
-  ripiego quando la libreria di cattura manca. Nessuna elevazione.
+  un programma di registrazione — Windows Graphics Capture su Windows, `mss` su X11 e il portale
+  desktop su **Wayland** (`ScreenCast`, poi uno screenshot per richiesta senza il decoder opzionale
+  dello stream). Nessuna elevazione.
 - **45 provider, un file di dati ciascuno.** API ufficiali, gateway e server self-hosted, ognuno
   un file TOML con le sue capacità — la [matrice delle capacità](providers/index.md) generata li
   elenca tutti.
@@ -70,6 +71,12 @@ tastiera e mouse.*
   `session`) che il prompt porta con sé da quel momento; un consiglio che contraddice un fatto
   appreso viene soppresso, *Cosa ha imparato il coach* li elenca, modifica e dimentica, e
   `coachhud --learned` stampa lo stesso elenco. File locale, nessun addestramento.
+- **Un modello locale gestito.** `llama-server` scaricato con SHA256 verificato, installato in modo
+  atomico con rollback in un comando, avviato sul dispositivo che scegli (o sulla CPU) con una
+  chiave effimera su loopback e sempre terminato all'uscita — con questo provider nulla lascia la
+  macchina. La pagina Modello locale cerca su Hugging Face modelli di visione che stiano nella tua
+  GPU, scarica il quant con il suo proiettore e avvia il server sul dispositivo che scegli: vedi
+  [modelli locali](local-models/index.md).
 - **Strumenti MCP, solo lato client.** stdio e streamable HTTP, policy per strumento `auto` / `ask`
   / `deny`, allowlist, limiti di output, protezioni su iterazioni e frequenza, e una denylist rigida
   per tutto ciò che somiglia a sintesi di input o accesso ai processi.
@@ -166,6 +173,23 @@ La cattura usa Windows Graphics Capture su Windows, `mss` su X11 e il portale de
 Wayland, dove il bersaglio è la regione dell'uscita che ritagli — vedi
 [cattura](capture/index.md), [aggancio della finestra](window-targeting.md) e
 [compilare i binari](building.md).
+
+## Modello locale
+
+Con il provider incluso nulla lascia la macchina: `llama-server` e il modello GGUF di visione (con
+il suo proiettore `mmproj`) vivono nella tua cartella dati utente, mai nel repository o
+nell'ambiente virtuale, e il modello si sceglie al primo avvio con dimensione e licenza dichiarate.
+
+**Due GPU sono consigliate** — il gioco gira su una e il modello sull'altra, così nessuno aspetta
+l'altro. Una sola GPU funziona e l'app dichiara il costo una volta (l'inferenza compete con il
+rendering per VRAM e calcolo, quindi aspettati cali di frame mentre viene prodotto un consiglio) e
+offre il preset di convivenza: meno layer GPU, contesto più piccolo, scaricamento aggressivo in
+inattività e priorità bassa. Una macchina solo CPU funziona dall'inizio alla fine ed è lenta, e
+l'app lo dice. Vedi [hardware](local-models/hardware.md).
+
+**Parità offline**: con il motore incluso il loop di coaching è identico — cattura, continuità,
+consigli, gli stessi motivi di pausa — senza alcuna rete. Un errore del provider è una pausa
+tipizzata con backoff, mai un crash, e l'app non ripiega mai da sola su un provider cloud.
 
 ## Documentazione
 

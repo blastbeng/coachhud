@@ -23,6 +23,10 @@ What it verifies:
   asset names;
 * **home pages** — the catalogue size the site repeats in its prose and in its
   comparison table, in both units, read against the catalog instead of typed by hand;
+* **home mirror** — the two home pages cannot fall behind the README: the capture bullet must
+  name the Wayland desktop portal (not the retired `mss` fallback) and the page must carry the
+  managed local model, its two-GPU recommendation, the CPU-only case and the offline parity
+  guarantee, in both languages;
 * **built-in defaults** — a page cannot call web search or memory "opt-in" while the
   schema turns it on by default;
 * **vision** — a page cannot promise a text-only mode or claim that a model declaring
@@ -727,6 +731,82 @@ def check_home_counts() -> list[Problem]:
     return problems
 
 
+#: Capture claims the home pages used to repeat after the README moved on: `mss` is the X11
+#: backend and the fallback is the Wayland portal, never `mss` as a missing-library fallback.
+STALE_CAPTURE_CLAIMS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("docs/index.md", re.compile(r"`mss`\s+as\s+the\s+fallback", re.IGNORECASE)),
+    ("docs/index.it.md", re.compile(r"`mss`\s+come\s+ripiego", re.IGNORECASE)),
+)
+
+#: What a home page must carry now that the README documents the bundled model: the Wayland
+#: portal capture path, the managed local model, the GPU policy and offline parity.
+HOME_MIRROR_CLAIMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "docs/index.md",
+        (
+            r"Wayland",
+            r"portal",
+            r"llama-(?:server|cpp)",
+            r"Two GPUs are recommended",
+            r"CPU-only",
+            r"Offline parity",
+        ),
+    ),
+    (
+        "docs/index.it.md",
+        (
+            r"Wayland",
+            r"portale",
+            r"llama-(?:server|cpp)",
+            r"Due GPU sono consigliate",
+            r"solo CPU",
+            r"Parità offline",
+        ),
+    ),
+)
+
+
+def check_home_mirror() -> list[Problem]:
+    """The home pages must mirror the README on capture and the bundled local model.
+
+    The capture bullet and the local-model section were updated in ``README.md`` and left
+    stale on both home pages: ``mss`` was still called the missing-library fallback and the
+    bundled provider, the GPU policy and offline parity were absent. Those are product
+    claims, so a gate reads them back instead of trusting the next editor.
+    """
+    problems: list[Problem] = []
+    for name, pattern in STALE_CAPTURE_CLAIMS:
+        page = ROOT / name
+        if not page.exists():
+            problems.append(Problem(name, 1, "the home page is missing"))
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for match in pattern.finditer(text):
+            line = text[: match.start()].count("\n") + 1
+            problems.append(
+                Problem(
+                    name,
+                    line,
+                    f"says {match.group(0)!r}; the capture fallback is the Wayland desktop portal",
+                )
+            )
+    for name, patterns in HOME_MIRROR_CLAIMS:
+        page = ROOT / name
+        if not page.exists():
+            problems.append(Problem(name, 1, "the home page is missing"))
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for pattern in patterns:
+            if re.search(pattern, text, re.IGNORECASE):
+                continue
+            problems.append(
+                Problem(
+                    name, 1, f"the home page does not state the {pattern!r} claim the README makes"
+                )
+            )
+    return problems
+
+
 #: Wording that calls a built-in tool opt-in, which is false while the schema enables it.
 #: The home pages called web search and memory "opt-in" after the factory defaults flipped to on.
 OPT_IN_PHRASES: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -1140,6 +1220,7 @@ CHECKS = {
     "references": check_prose_references,
     "flags": check_cli_flags,
     "home": check_home_counts,
+    "mirror": check_home_mirror,
     "defaults": check_builtin_default_claims,
     "vision": check_vision_claims,
     "readme": _readme_statements,
