@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.50.2] - 2026-12-20
+
 ### Fixed
 
 - The in-app log viewer now shows the two JSONL logs as selectable sources: **Request log**
@@ -3947,7 +3949,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.1...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.2...HEAD
+[1.50.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.2
 [1.50.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.1
 [1.50.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.0
 [1.49.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.49.0
