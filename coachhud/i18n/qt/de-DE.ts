@@ -1359,6 +1359,10 @@ Werkzeugstatus: {notes}</translation>
         <translation>Ein kleines lokales Modell antwortet auf {language} weniger zuverlässig als ein Cloud-Modell. Wenn die Hinweise ungenau werden, probiere ein größeres Modell oder eine Sprache, die du prüfen kannst.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>Das aktive Profil {profile} überschreibt die globale Antwortsprache mit {language}. Ändere sie im Bildschirm Profile.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>

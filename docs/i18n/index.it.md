@@ -9,7 +9,8 @@ Due decisioni sono indipendenti e l'interfaccia non le confonde mai:
   libero: si può tenere l'interfaccia in inglese e ricevere risposte in italiano. Un profilo di
   gioco può sovrascriverla con `profiles.<name>.answer_language`; quando è vuoto vale il campo
   globale, e quando entrambi sono vuoti la lingua dell'interfaccia. Vedi
-  [Profili](../profiles.md).
+  [Profili](../profiles.md). Quando il profilo attivo la sovrascrive, la schermata Lingue lo
+  dice sotto il campo, perché il campo modifica il valore globale.
 
 La lingua dell'interfaccia viene salvata dalla pagina impostazioni ed entra in vigore al
 prossimo avvio: finestra, pannello e ogni schermata nascono con un solo vocabolario, così

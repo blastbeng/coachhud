@@ -337,6 +337,7 @@
   "home.toggles": "For this ask",
   "home.window": "Attached window",
   "language.local_quality": "A small local model answers {language} less reliably than a cloud model. If the advice drifts, try a larger model or an answer language you can check.",
+  "language.profile_override": "The active profile {profile} overrides the global answer language with {language}. Change it on the Profiles screen.",
   "local.backend": "Build",
   "local.backend.auto": "Automatic (CUDA on NVIDIA, Vulkan on AMD)",
   "local.backend.cpu": "CPU only (slow)",

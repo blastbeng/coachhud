@@ -107,7 +107,8 @@ Like the global field it is free text — a code (`it`, `ru-RU`) or a language n
 what the model writes without touching the UI language. The prompt's `{{language}}` instruction,
 the one-time contradiction question, the TTS voice selection and the spoken sample all read the
 same chain, so the voice and the words stay in the same language. Edit it on the Profiles screen or
-from the terminal; see [Languages](i18n/index.md).
+from the terminal; see [Languages](i18n/index.md). While the active profile overrides it, the
+Language screen shows a note naming the profile and the language it answers in.
 
 ## Per-profile prompt
 

@@ -1359,6 +1359,10 @@ Tool state: {notes}</translation>
         <translation>A small local model answers {language} less reliably than a cloud model. If the advice drifts, try a larger model or an answer language you can check.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>The active profile {profile} overrides the global answer language with {language}. Change it on the Profiles screen.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Build</translation>
     </message>

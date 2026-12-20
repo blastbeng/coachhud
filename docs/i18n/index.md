@@ -9,6 +9,8 @@ Two decisions are independent and the interface never conflates them:
   field — a player can keep an English interface and get Italian answers. A game profile can
   override it with `profiles.<name>.answer_language`; when that is empty the global field is
   used, and when both are empty the interface language is. See [Profiles](../profiles.md).
+  While the active profile overrides it, the Language screen says so under the field, because
+  the field itself edits the global value.
 
 The interface language is stored by the settings page and takes effect on the next start:
 the window, the overlay and every screen are built with one vocabulary, so a half-switched

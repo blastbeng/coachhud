@@ -1070,6 +1070,17 @@ class MainWindow(QWidget):
         self.language_hint = QLabel(self)
         self.language_hint.setWordWrap(True)
         self.language_hint.setProperty("role", "muted")
+        # A profile can override the answer language on the Profiles screen, so the field
+        # above can read one thing while the coach answers in another: the note says so.
+        self.language_profile_note = QLabel(self)
+        self.language_profile_note.setWordWrap(True)
+        self.language_profile_note.setProperty("role", "muted")
+        language_notes = QWidget(self)
+        language_notes_layout = QVBoxLayout(language_notes)
+        language_notes_layout.setContentsMargins(0, 0, 0, 0)
+        language_notes_layout.setSpacing(6)
+        language_notes_layout.addWidget(self.language_profile_note)
+        language_notes_layout.addWidget(self.language_hint)
         self.language_form.changed.connect(self._refresh_language_hint)
         # The hint is about the pair (engine, language), so a provider choice moves it too.
         self.provider_settings.changed.connect(self._refresh_language_hint)
@@ -1079,7 +1090,7 @@ class MainWindow(QWidget):
         language_page = self._wrapped(
             self.language_form,
             self.translator.text("settings.language_title"),
-            note=self.language_hint,
+            note=language_notes,
         )
 
         self.capture_form = SettingsForm(
@@ -1704,6 +1715,17 @@ class MainWindow(QWidget):
             text = ""
         self.language_hint.setVisible(shown)
         self.language_hint.setText(text)
+        if profile_answer:
+            language = locale_of_language(profile_answer) or profile_answer
+            note = self.translator.text(
+                "language.profile_override",
+                profile=self.config.active_profile,
+                language=LANGUAGE_LABELS.get(language, language),
+            )
+        else:
+            note = ""
+        self.language_profile_note.setVisible(bool(note))
+        self.language_profile_note.setText(note)
 
     def _refresh_voice_preview(self) -> None:
         """Recompute the voice preview when the answer language may have changed under it."""

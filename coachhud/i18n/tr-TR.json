@@ -337,6 +337,7 @@
   "home.toggles": "Bu soru için",
   "home.window": "Ekli pencere",
   "language.local_quality": "Küçük bir yerel model, {language} dilinde bir bulut modelinden daha az güvenilir yanıt verir. Tavsiye saparsa daha büyük bir model veya kontrol edebileceğiniz bir yanıt dili deneyin.",
+  "language.profile_override": "Etkin profil {profile}, genel yanıt dilini {language} olarak geçersiz kılıyor. Profiller ekranından değiştirin.",
   "local.backend": "Derleme",
   "local.backend.auto": "Otomatik (NVIDIA'da CUDA, AMD'de Vulkan)",
   "local.backend.cpu": "Yalnızca CPU (yavaş)",

@@ -1359,6 +1359,10 @@
         <translation>โมเดลโลคัลขนาดเล็กตอบเป็น {language} ได้ไม่น่าเชื่อถือเท่าโมเดลบนคลาวด์ หากคำแนะนำคลาดเคลื่อน ลองใช้โมเดลที่ใหญ่ขึ้นหรือเลือกภาษาคำตอบที่คุณตรวจสอบได้</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>โปรไฟล์ที่ใช้งานอยู่ {profile} แทนที่ภาษาคำตอบส่วนกลางด้วย {language} เปลี่ยนได้ที่หน้าจอโปรไฟล์</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>บิลด์</translation>
     </message>

@@ -1359,6 +1359,10 @@
         <translation>小型本地模型用{language}回答的可靠性不如云端模型。如果建议出现偏差，请尝试更大的模型或你能核对的回答语言。</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>当前配置文件 {profile} 将全局回答语言覆盖为 {language}。请在配置文件界面修改。</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>构建版本</translation>
     </message>

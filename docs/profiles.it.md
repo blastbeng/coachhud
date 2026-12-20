@@ -110,7 +110,8 @@ Come il campo globale è testo libero — un codice (`it`, `ru-RU`) o un nome di
 cosa scrive il modello senza toccare la lingua dell'interfaccia. L'istruzione `{{language}}` del
 prompt, la domanda una-tantum di contraddizione, la scelta della voce TTS e l'esempio parlato
 leggono la stessa catena, così voce e parole restano nella stessa lingua. Modificala dalla
-schermata Profili o dal terminale; vedi [Lingue](i18n/index.md).
+schermata Profili o dal terminale; vedi [Lingue](i18n/index.md). Quando il profilo attivo la
+sovrascrive, la schermata Lingue mostra una nota con il profilo e la lingua con cui risponde.
 
 ## Prompt per profilo
 

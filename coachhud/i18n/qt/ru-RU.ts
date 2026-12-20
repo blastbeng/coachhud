@@ -1399,6 +1399,10 @@
         <translation>Небольшая локальная модель отвечает на языке {language} менее надёжно, чем облачная. Если советы теряют точность, попробуйте модель крупнее или язык, который вы можете проверить.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>Активный профиль {profile} заменяет глобальный язык ответов на {language}. Измените его на экране «Профили».</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Сборка</translation>
     </message>

@@ -1359,6 +1359,10 @@ Araç durumu: {notes}</translation>
         <translation>Küçük bir yerel model, {language} dilinde bir bulut modelinden daha az güvenilir yanıt verir. Tavsiye saparsa daha büyük bir model veya kontrol edebileceğiniz bir yanıt dili deneyin.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>Etkin profil {profile}, genel yanıt dilini {language} olarak geçersiz kılıyor. Profiller ekranından değiştirin.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Derleme</translation>
     </message>

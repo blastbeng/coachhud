@@ -337,6 +337,7 @@
   "home.toggles": "Para esta consulta",
   "home.window": "Janela anexada",
   "language.local_quality": "Um modelo local pequeno responde em {language} com menos confiabilidade que um modelo na nuvem. Se os conselhos perderem precisão, tente um modelo maior ou um idioma que você possa conferir.",
+  "language.profile_override": "O perfil ativo {profile} substitui o idioma das respostas global por {language}. Altere-o na tela Perfis.",
   "local.backend": "Versão",
   "local.backend.auto": "Automático (CUDA na NVIDIA, Vulkan na AMD)",
   "local.backend.cpu": "Somente CPU (lento)",

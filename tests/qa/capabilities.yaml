@@ -1163,6 +1163,8 @@
     - tests/test_ui_main.py::test_the_language_hint_follows_the_profile_answer_language
     - tests/test_ui_main.py::test_switching_profile_reloads_the_profile_answer_language_hint
     - tests/test_ui_main.py::test_switching_profile_reloads_the_answer_language_in_the_voice_preview
+    - tests/test_ui_main.py::test_the_language_page_names_the_profile_answer_language_override
+    - tests/test_ui_main.py::test_typing_a_profile_answer_language_updates_the_override_note_live
 
 - id: profiles.rename_cli
   name: A profile can be renamed from the terminal, and the rename carries its knowledge

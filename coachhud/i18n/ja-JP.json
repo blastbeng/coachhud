@@ -337,6 +337,7 @@
   "home.toggles": "この質問の設定",
   "home.window": "アタッチ中のウィンドウ",
   "language.local_quality": "小規模なローカルモデルは、クラウドモデルに比べて {language} の回答が不安定です。アドバイスがずれる場合は、より大きなモデルか、内容を確認できる回答言語を試してください。",
+  "language.profile_override": "現在のプロファイル {profile} はグローバルの回答言語を {language} に上書きしています。プロファイル画面で変更してください。",
   "local.backend": "ビルド",
   "local.backend.auto": "自動（NVIDIA は CUDA、AMD は Vulkan）",
   "local.backend.cpu": "CPU のみ（低速）",

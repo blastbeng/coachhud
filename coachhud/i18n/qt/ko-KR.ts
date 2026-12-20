@@ -1359,6 +1359,10 @@
         <translation>소형 로컬 모델은 클라우드 모델보다 {language} 답변의 정확도가 낮습니다. 조언이 흔들리면 더 큰 모델이나 직접 확인할 수 있는 답변 언어를 사용해 보세요.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>활성 프로필 {profile}이(가) 전역 응답 언어를 {language}(으)로 재정의합니다. 프로필 화면에서 변경하세요.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>빌드</translation>
     </message>

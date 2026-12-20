@@ -1359,6 +1359,10 @@
         <translation>Un petit modèle local répond en {language} de façon moins fiable qu'un modèle cloud. Si les conseils dérivent, essayez un modèle plus grand ou une langue que vous pouvez vérifier.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>Le profil actif {profile} remplace la langue des réponses globale par {language}. Modifiez-la dans l'écran Profils.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Version</translation>
     </message>

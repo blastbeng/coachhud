@@ -1359,6 +1359,10 @@ Stato degli strumenti: {notes}</translation>
         <translation>Un modello locale piccolo risponde in {language} in modo meno affidabile di un modello cloud. Se i consigli perdono precisione, prova un modello più grande o una lingua che sai verificare.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>Il profilo attivo {profile} sostituisce la lingua delle risposte globale con {language}. Cambiala nella schermata Profili.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Versione</translation>
     </message>

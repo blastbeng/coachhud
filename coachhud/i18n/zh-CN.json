@@ -337,6 +337,7 @@
   "home.toggles": "本次提问",
   "home.window": "已附加窗口",
   "language.local_quality": "小型本地模型用{language}回答的可靠性不如云端模型。如果建议出现偏差，请尝试更大的模型或你能核对的回答语言。",
+  "language.profile_override": "当前配置文件 {profile} 将全局回答语言覆盖为 {language}。请在配置文件界面修改。",
   "local.backend": "构建版本",
   "local.backend.auto": "自动（NVIDIA 用 CUDA，AMD 用 Vulkan）",
   "local.backend.cpu": "仅 CPU（较慢）",

@@ -1807,3 +1807,40 @@ def test_switching_profile_reloads_the_answer_language_in_the_voice_preview(app,
 
     assert "Alice for it" in window.voice_settings.preview.text()
     window.close()
+
+
+def test_the_language_page_names_the_profile_answer_language_override(app, tmp_path) -> None:
+    """The global field and the profile override can disagree; the page says which one speaks."""
+    window = make_window(tmp_path)
+    assert window.language_profile_note.isHidden()
+    assert window._pages["language"].isAncestorOf(window.language_profile_note)
+
+    window.config.set("profiles.arpg.answer_language", "it")
+    window.switch_profile("arpg")
+
+    assert not window.language_profile_note.isHidden()
+    assert window.language_profile_note.text() == window.translator.text(
+        "language.profile_override", profile="arpg", language="Italiano"
+    )
+
+    # Clearing the override through the Profiles screen brings the global field back.
+    page = window.profiles_page
+    QTest.mouseClick(page.answer_edit, Qt.MouseButton.LeftButton)
+    QTest.keyClick(page.answer_edit, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(page.answer_edit, Qt.Key.Key_Delete)
+
+    assert window.language_profile_note.isHidden()
+    assert window.language_profile_note.text() == ""
+    window.close()
+
+
+def test_typing_a_profile_answer_language_updates_the_override_note_live(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    page = window.profiles_page
+
+    QTest.mouseClick(page.answer_edit, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(page.answer_edit, "ja-JP")
+
+    assert not window.language_profile_note.isHidden()
+    assert "日本語" in window.language_profile_note.text()
+    window.close()

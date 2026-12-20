@@ -1359,6 +1359,10 @@
         <translation>小規模なローカルモデルは、クラウドモデルに比べて {language} の回答が不安定です。アドバイスがずれる場合は、より大きなモデルか、内容を確認できる回答言語を試してください。</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>現在のプロファイル {profile} はグローバルの回答言語を {language} に上書きしています。プロファイル画面で変更してください。</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>ビルド</translation>
     </message>

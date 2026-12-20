@@ -347,6 +347,7 @@
   "home.toggles": "Dla tego pytania",
   "home.window": "Przypięte okno",
   "language.local_quality": "Mały lokalny model odpowiada w języku {language} mniej niezawodnie niż model w chmurze. Jeśli rady się rozjeżdżają, wypróbuj większy model lub język odpowiedzi, który możesz sprawdzić.",
+  "language.profile_override": "Aktywny profil {profile} nadpisuje globalny język odpowiedzi na {language}. Zmień go na ekranie Profile.",
   "local.backend": "Kompilacja",
   "local.backend.auto": "Automatycznie (CUDA na NVIDIA, Vulkan na AMD)",
   "local.backend.cpu": "Tylko CPU (wolno)",

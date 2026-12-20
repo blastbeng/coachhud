@@ -1399,6 +1399,10 @@ Stan narzędzi: {notes}</translation>
         <translation>Mały lokalny model odpowiada w języku {language} mniej niezawodnie niż model w chmurze. Jeśli rady się rozjeżdżają, wypróbuj większy model lub język odpowiedzi, który możesz sprawdzić.</translation>
     </message>
     <message>
+        <source>language.profile_override</source>
+        <translation>Aktywny profil {profile} nadpisuje globalny język odpowiedzi na {language}. Zmień go na ekranie Profile.</translation>
+    </message>
+    <message>
         <source>local.backend</source>
         <translation>Kompilacja</translation>
     </message>

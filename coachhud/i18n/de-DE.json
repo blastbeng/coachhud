@@ -337,6 +337,7 @@
   "home.toggles": "Für diese Anfrage",
   "home.window": "Angehängtes Fenster",
   "language.local_quality": "Ein kleines lokales Modell antwortet auf {language} weniger zuverlässig als ein Cloud-Modell. Wenn die Hinweise ungenau werden, probiere ein größeres Modell oder eine Sprache, die du prüfen kannst.",
+  "language.profile_override": "Das aktive Profil {profile} überschreibt die globale Antwortsprache mit {language}. Ändere sie im Bildschirm Profile.",
   "local.backend": "Build",
   "local.backend.auto": "Automatisch (CUDA auf NVIDIA, Vulkan auf AMD)",
   "local.backend.cpu": "Nur CPU (langsam)",
