@@ -45,6 +45,8 @@ class Profile:
     search: str
     active: bool
     answer_language: str = ""
+    coach_keys: tuple[str, ...] = ()
+    tts_keys: tuple[str, ...] = ()
 
     @property
     def online(self) -> bool:
@@ -56,8 +58,16 @@ class Profile:
         return self.game or self.name
 
     def describe(self) -> str:
-        state = ", active" if self.active else ""
-        return f"{self.name}: {self.label} ({self.context}{state})"
+        parts = [self.context]
+        if self.answer_language:
+            parts.append(f"answers in {self.answer_language}")
+        if self.coach_keys:
+            parts.append(f"coach overrides: {', '.join(self.coach_keys)}")
+        if self.tts_keys:
+            parts.append(f"voice overrides: {', '.join(self.tts_keys)}")
+        if self.active:
+            parts.append("active")
+        return f"{self.name}: {self.label} ({', '.join(parts)})"
 
 
 def _table(config: Config) -> dict[str, dict[str, object]]:
@@ -79,6 +89,13 @@ def check_name(name: str) -> str:
     return candidate
 
 
+def _override_keys(table: object) -> tuple[str, ...]:
+    """Return the set override keys of one sparse profile table, sorted for a stable print."""
+    if not isinstance(table, dict):
+        return ()
+    return tuple(sorted(str(key) for key in table))
+
+
 def summaries(config: Config) -> tuple[Profile, ...]:
     """Return every profile in the order the user reads them: ``default`` first."""
     active = config.active_profile
@@ -94,6 +111,8 @@ def summaries(config: Config) -> tuple[Profile, ...]:
                 search=str(fields.get("search", "inherit") or "inherit"),
                 active=str(name) == active,
                 answer_language=str(fields.get("answer_language", "") or ""),
+                coach_keys=_override_keys(fields.get("coach")),
+                tts_keys=_override_keys(fields.get("tts")),
             )
         )
     rows.sort(key=lambda row: (row.name != ROOT_PROFILE, row.name))

@@ -146,9 +146,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="ACTION",
         help=(
-            "Game profiles: list shows every profile with its game, play context and the "
-            "knowledge namespace it owns; rename <old> <new> renames one and moves its "
-            "memory and learned facts to the new id"
+            "Game profiles: list shows every profile with its game, play context, answer "
+            "language and override keys, and the knowledge namespace it owns; rename "
+            "<old> <new> renames one and moves its memory and learned facts to the new id"
         ),
     )
     parser.add_argument(
@@ -588,9 +588,16 @@ def _profiles_action(config: Config, words: list[str] | None) -> int:
         rows = profile_rules.summaries(config)
         width = max((len(row.name) for row in rows), default=0)
         for row in rows:
+            extras = ""
+            if row.answer_language:
+                extras += f"  answers:{row.answer_language}"
+            if row.coach_keys:
+                extras += f"  coach:{','.join(row.coach_keys)}"
+            if row.tts_keys:
+                extras += f"  tts:{','.join(row.tts_keys)}"
             print(
                 f"{row.name.ljust(width)}  {row.label:<28}  {row.context:<12}  "
-                f"game:{row.name}{'  (active)' if row.active else ''}"
+                f"game:{row.name}{extras}{'  (active)' if row.active else ''}"
             )
         print(f"\n{len(rows)} profile(s); the knowledge of each lives under its own id")
         return EXIT_OK

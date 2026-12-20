@@ -60,6 +60,36 @@ def test_profiles_lists_every_profile_and_the_namespace_it_owns(
     assert "2 profile(s)" in output
 
 
+def test_the_list_shows_the_per_profile_answer_language_and_overrides(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The CLI shows the same per-profile fields the Profiles screen edits."""
+    path = make_config(tmp_path)
+    config = load(path)
+    config.set("profiles.poe2.answer_language", "it")
+    config.set("profiles.poe2.coach.tick_interval_s", 2)
+    config.set("profiles.poe2.tts.rate", 1.25)
+    config.save(path)
+
+    assert main(["--config", str(path), "--profiles", "list"]) == EXIT_OK
+    output = capsys.readouterr().out
+    row = next(line for line in output.splitlines() if "game:poe2" in line)
+    assert "answers:it" in row
+    assert "coach:tick_interval_s" in row
+    assert "tts:rate" in row
+    plain = next(line for line in output.splitlines() if "game:default" in line)
+    assert "answers:" not in plain
+    assert "coach:" not in plain
+    assert "tts:" not in plain
+
+    from coachhud import profiles as profile_rules
+
+    described = profile_rules.find(load(path), PROFILE).describe()
+    assert "answers in it" in described
+    assert "coach overrides: tick_interval_s" in described
+    assert "voice overrides: rate" in described
+
+
 def test_a_rename_carries_the_memory_and_the_learned_facts(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

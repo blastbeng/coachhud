@@ -43,7 +43,8 @@ coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "cosa faccio?"
 ```
 
-`coachhud --profiles` li elenca con il gioco, il contesto di gioco e il namespace di conoscenza che
+`coachhud --profiles` li elenca con il gioco, il contesto di gioco, la lingua delle risposte quando un
+profilo la sovrascrive, le eventuali sovrascritture di coaching o voce e il namespace di conoscenza che
 ognuno possiede (`game:<id>`), e segna quello attivo. `coachhud --profiles rename <vecchio> <nuovo>`
 è il modo supportato per rinominarne uno da terminale:
 

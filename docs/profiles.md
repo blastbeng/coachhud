@@ -43,8 +43,9 @@ coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "what now?"
 ```
 
-`coachhud --profiles` lists them with the game, the play context and the knowledge namespace each
-one owns (`game:<id>`), and marks the active one. `coachhud --profiles rename <old> <new>` is the
+`coachhud --profiles` lists them with the game, the play context, the answer language when a profile
+overrides it, any coaching or voice overrides it carries, and the knowledge namespace each one owns
+(`game:<id>`), and marks the active one. `coachhud --profiles rename <old> <new>` is the
 supported way to rename one from a terminal:
 
 ```sh

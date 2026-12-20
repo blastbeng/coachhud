@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the TTS voice selection and its spoken sample all read the same resolution chain. While the
   active profile overrides the language, the Language screen shows a note naming the profile and
   the language it answers in.
+- `coachhud --profiles list` and the profile tooltip now show the per-profile answer language and
+  which coaching or voice override keys a profile carries, matching what the Profiles screen edits.
 
 ### Fixed
 
