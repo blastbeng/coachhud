@@ -271,6 +271,7 @@ class Pipeline:
         self.config = config
         self._provider = provider
         self._provider_factory = provider_factory
+        self._vision_ready = provider is not None
         self._grabber = grabber
         self._router = router
         self._history = history
@@ -316,10 +317,30 @@ class Pipeline:
         per request instead of once per window.
         """
         if self._provider is None:
-            self._provider = self._resolve_provider()
+            self._provider = self._build_provider()
+        if not self._vision_ready:
+            self._vision_ready = True
+            self._check_vision(self._provider)
         return self._provider
 
-    def _resolve_provider(self) -> Provider:
+    def warm_provider(self) -> None:
+        """Resolve the provider and its API key on the calling thread.
+
+        Windows Credential Manager (the keyring backend) must not be invoked from the ask
+        worker thread: when the first lookup ran there, the next Windows Graphics Capture
+        session crashed inside ``windows_capture.pyd`` (``0xC0000005``) right after the
+        first advisory. The vision probe stays on the ask path so a slow endpoint never
+        blocks the window; a provider that cannot be built is left for ``ask`` to report
+        with its own typed error.
+        """
+        if self._provider is not None:
+            return
+        try:
+            self._provider = self._build_provider()
+        except Exception:
+            return
+
+    def _build_provider(self) -> Provider:
         """Return the provider the configuration names, starting the local server if needed.
 
         ``llamacpp-managed`` is the one row whose endpoint and key do not exist until its
@@ -329,14 +350,17 @@ class Pipeline:
         belongs here, where every caller meets it.
         """
         from coachhud.llamacpp.runtime import is_managed, local_provider
-        from coachhud.providers.vision import ensure_vision
 
         if self._provider_factory is not None:
-            provider = self._provider_factory()
-        elif is_managed(self.config):
-            provider = local_provider(self.config)
-        else:
-            provider = create_provider(self.config)
+            return self._provider_factory()
+        if is_managed(self.config):
+            return local_provider(self.config)
+        return create_provider(self.config)
+
+    def _check_vision(self, provider: Provider) -> None:
+        """Run the activation vision check once, remembering a probed verdict on disk."""
+        from coachhud.providers.vision import ensure_vision
+
         # Activation is the gate the contract names: a model the catalog marks text-only is a
         # typed error, and an ``unknown`` capability is probed once here (an 8x8 generated
         # image, never a screenshot) instead of being discovered by the first coaching tick
@@ -345,7 +369,6 @@ class Pipeline:
         before = dict(self.config.get("provider.vision_probed", {}) or {})
         ensure_vision(self.config, provider)
         self._keep_vision_verdict(before)
-        return provider
 
     def _keep_vision_verdict(self, before: Mapping[str, Any]) -> None:
         """Write a probe verdict to the user's config, so the next session asks nothing.
@@ -368,6 +391,7 @@ class Pipeline:
     def reset_provider(self) -> None:
         """Forget the built provider, so the next ask resolves it again."""
         self._provider = None
+        self._vision_ready = False
 
     @property
     def router(self) -> DeliveryRouter:

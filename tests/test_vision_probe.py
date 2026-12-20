@@ -277,3 +277,37 @@ def test_the_pipeline_refuses_a_text_only_model_with_a_typed_error() -> None:
 
     with pytest.raises(ProviderConfigError):
         _ = pipeline.provider
+
+
+def test_warming_the_provider_resolves_the_key_on_the_calling_thread() -> None:
+    """Windows keyring lookups stay on the window thread, not on the ask worker."""
+    import threading
+
+    config = custom_config()
+    provider = ScriptedVisionProvider(vision="yes")
+    threads: list[int] = []
+
+    def factory():
+        threads.append(threading.get_ident())
+        return provider
+
+    pipeline = Pipeline(config, provider_factory=factory)
+    pipeline.warm_provider()
+    assert threads == [threading.get_ident()]
+    worker = threading.Thread(target=lambda: pipeline.provider)
+    worker.start()
+    worker.join(5)
+    assert threads == [threading.get_ident()]
+    assert pipeline.provider is provider
+
+
+def test_a_provider_that_cannot_be_built_still_raises_on_ask() -> None:
+    from coachhud.providers import ProviderConfigError
+
+    def factory():
+        raise ProviderConfigError("the model is not configured")
+
+    pipeline = Pipeline(custom_config(), provider_factory=factory)
+    pipeline.warm_provider()  # non-fatal: ask reports the typed error
+    with pytest.raises(ProviderConfigError):
+        _ = pipeline.provider

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The API key stored in the Windows keyring was first read on the ask worker thread; after
+  the first advisory the next Windows Graphics Capture session crashed in
+  `windows_capture.pyd` (`0xC0000005`). The pipeline now resolves the provider (and so the
+  credential) on the window thread through `warm_provider()` before an ask or the trigger
+  loop starts, leaving the vision probe on the ask path; regression tests check the
+  calling thread and that a provider failure is still reported by `ask`.
 - Windows Graphics Capture kept the frame's numpy view after the capture callback returned
   and converted it only after stopping the session: the mapped buffer was already gone, so
   the heap was corrupted and the live gameplay pass crashed inside `windows_capture.pyd`

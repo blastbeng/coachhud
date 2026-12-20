@@ -2449,6 +2449,8 @@ class MainWindow(QWidget):
         """
         if self.trigger is not None:
             self.trigger.close()
+        # Resolve the credential on the window thread before the tick worker starts.
+        self._pipeline_for().warm_provider()
         self.trigger = TriggerController(
             self.config,
             self._triggered_ask,
@@ -2783,6 +2785,7 @@ class MainWindow(QWidget):
         else:
             self.show_memory_indicator("off")
         asker = self._asker or self._default_ask
+        self._pipeline_for().warm_provider()
         self._cancel_requested = False
         self._thread = AskThread(asker, self.question.text().strip(), self.toggles(), self)
         self._thread.answered.connect(self._on_answered)
