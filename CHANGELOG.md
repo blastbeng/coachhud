@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.50.1] - 2026-12-20
+
 ### Fixed
 
 - The Language screen now persists what it shows: the Advanced screen carried a second copy of the
@@ -3937,7 +3939,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.1...HEAD
+[1.50.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.1
 [1.50.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.0
 [1.49.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.49.0
 [1.48.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.2
