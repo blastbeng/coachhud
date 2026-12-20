@@ -1971,8 +1971,16 @@ Araç durumu: {notes}</translation>
         <translation>Henüz günlüğe bir şey yazılmadı.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Henüz MCP çağrısı kaydedilmedi.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Henüz istek kaydedilmedi.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Günlük dosyası: {path}</translation>
+        <translation>Günlük dosyası: {path} ({size} bayt)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@ Araç durumu: {notes}</translation>
     <message>
         <source>log.open</source>
         <translation>Dosyayı aç</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Kaynak</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Uygulama günlüğü</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>MCP çağrı günlüğü</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>İstek günlüğü</translation>
     </message>
     <message>
         <source>log.title</source>

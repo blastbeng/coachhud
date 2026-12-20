@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The in-app log viewer now shows the two JSONL logs as selectable sources: **Request log**
+  (`requests.jsonl`) and **MCP call log** (`mcp-calls.jsonl`), redacted exactly as written, with
+  Open the file and Clear acting on the selected source and the status line naming its path and
+  size. The MCP contract requires the per-call log to be visible in the log viewer; previously the
+  panel only read the in-memory application log.
+
 ## [1.50.1] - 2026-12-20
 
 ### Fixed

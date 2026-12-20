@@ -69,6 +69,73 @@ def test_clearing_the_viewer_empties_the_buffer(app) -> None:
     assert panel.text() == "Nothing logged yet."
 
 
+def test_the_log_viewer_shows_the_redacted_mcp_call_log(app, tmp_path) -> None:
+    """The MCP per-call JSONL is a source of the log viewer, redacted as written."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.mcpclient.calllog import MCPCallLog
+
+    secret = "sk-" + "z" * 24
+    call_log = MCPCallLog(tmp_path / "mcp-calls.jsonl")
+    call_log.append(
+        {
+            "time": "2026-01-01T00:00:00+00:00",
+            "server": "fake",
+            "tool": "echo",
+            "policy": "ask",
+            "status": "ok",
+            "args": {"keys": ["text"], "chars": 5, "sha256": "0123456789abcdef"},
+            "duration_ms": 12,
+            "result_chars": 4,
+            "truncated": False,
+            "note": f"key {secret}",
+        }
+    )
+    panel = LogPanel(make_translator("en"), call_log=call_log)
+    panel.source.setFocus()
+    QTest.keyClick(panel.source, Qt.Key.Key_Down)
+    QTest.keyClick(panel.source, Qt.Key.Key_Down)
+    assert panel.current_source() == "mcp"
+    rendered = panel.text()
+    assert "server=fake" in rendered and "tool=echo" in rendered
+    assert "result_chars=4" in rendered and "truncated=no" in rendered
+    assert secret not in rendered
+    assert "key <redacted>" in rendered
+    assert str(call_log.path) in panel.status.text()
+    QTest.mouseClick(panel.clear_button, Qt.MouseButton.LeftButton)
+    assert call_log.entries() == []
+    assert panel.text() == "No MCP calls logged yet."
+
+
+def test_the_log_viewer_shows_the_request_log(app, tmp_path) -> None:
+    """The request log is the second JSONL source, with the level filter off."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from coachhud.pipeline.log import RequestLog
+
+    request_log = RequestLog(tmp_path / "requests.jsonl")
+    request_log.append(
+        {
+            "time": "2026-01-01T00:00:00+00:00",
+            "mode": "coach",
+            "state": "answered",
+            "advice_id": "abc123def456",
+            "answer_chars": 42,
+        }
+    )
+    panel = LogPanel(make_translator("en"), request_log=request_log)
+    panel.source.setFocus()
+    QTest.keyClick(panel.source, Qt.Key.Key_Down)
+    assert panel.current_source() == "requests"
+    assert "mode=coach" in panel.text() and "advice_id=abc123def456" in panel.text()
+    assert panel.level.isEnabled() is False
+    QTest.keyClick(panel.source, Qt.Key.Key_Up)
+    assert panel.current_source() == "app"
+    assert panel.level.isEnabled() is True
+
+
 def test_the_window_opens_and_closes_the_log_without_losing_the_answer(app, tmp_path) -> None:
     window = make_window(tmp_path)
     assert window.log_panel.isHidden() is True

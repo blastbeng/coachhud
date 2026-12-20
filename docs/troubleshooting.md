@@ -185,8 +185,11 @@ where the exit code matters.
 | Linux | `~/.config/coachhud/config.toml` | `~/.local/share/coachhud/` — `memory.db`, `logs/requests.jsonl`, `logs/mcp-calls.jsonl` |
 
 The app writes one rolling `logs/coachhud.log` for everything it prints, and the same lines are in
-the **Log** panel of the window (the button in the top bar), with a level filter, Copy and Open the
-file. No console window stays open behind the game: a packaged build detaches the console it
+the **Log** panel of the window (the button in the top bar), together with the two JSONL logs:
+the Source selector switches between Application log, Request log (`requests.jsonl`) and MCP call
+log (`mcp-calls.jsonl`). The panel has a level filter for the application log, Copy, Open the file
+and Clear for the selected source, and its status line names the active file and its size. No
+console window stays open behind the game: a packaged build detaches the console it
 inherits as soon as the window opens, and `llama-server` and the MCP servers are started without one.
 If the log file cannot be written the panel still works and says so in memory.
 

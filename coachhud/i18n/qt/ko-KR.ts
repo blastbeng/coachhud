@@ -1971,8 +1971,16 @@
         <translation>아직 기록된 내용이 없습니다.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>아직 기록된 MCP 호출이 없습니다.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>아직 기록된 요청이 없습니다.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>로그 파일: {path}</translation>
+        <translation>로그 파일: {path} ({size}바이트)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@
     <message>
         <source>log.open</source>
         <translation>파일 열기</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>소스</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>애플리케이션 로그</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>MCP 호출 로그</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>요청 로그</translation>
     </message>
     <message>
         <source>log.title</source>

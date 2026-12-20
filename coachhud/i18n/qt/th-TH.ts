@@ -1971,8 +1971,16 @@
         <translation>ยังไม่มีบันทึก</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>ยังไม่มีการเรียก MCP ที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>ยังไม่มีคำขอที่บันทึกไว้</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>ไฟล์บันทึก: {path}</translation>
+        <translation>ไฟล์บันทึก: {path} ({size} ไบต์)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@
     <message>
         <source>log.open</source>
         <translation>เปิดไฟล์</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>แหล่งที่มา</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>บันทึกแอปพลิเคชัน</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>บันทึกการเรียก MCP</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>บันทึกคำขอ</translation>
     </message>
     <message>
         <source>log.title</source>

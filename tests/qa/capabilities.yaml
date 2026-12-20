@@ -521,6 +521,15 @@
     - scripts/qa-walk.py#shell.tool_deny
     - scripts/qa-walk.py#shell.tool_approve
 
+- id: mcp.call_log
+  name: Per-call MCP log with secrets redacted, read in the log viewer alongside the request log
+  milestone: M12
+  state: works
+  tests:
+    - tests/test_mcp.py::test_the_log_redacts_secrets_and_keeps_newest_first
+    - tests/test_ui_log.py::test_the_log_viewer_shows_the_redacted_mcp_call_log
+    - tests/test_ui_log.py::test_the_log_viewer_shows_the_request_log
+
 - id: tts.channel
   name: The voice channel speaks the spoken form and respects mute and off
   milestone: M9

@@ -117,7 +117,8 @@ Prima di scrivere la riga, ogni valore passa dalla redazione a runtime: chiavi d
 token bearer, indirizzi privati, hostname interni, indirizzi e-mail e percorsi utente assoluti
 vengono sostituiti. Il registro tiene le ultime `pipeline.log_max_entries` righe (1000 di
 default) e scarta prima le più vecchie. Gli screenshot non finiscono mai nel registro — da
-nessuna parte, se non quando `--debug-capture` ne chiede uno esplicitamente.
+nessuna parte, se non quando `--debug-capture` ne chiede uno esplicitamente. Anche il pannello
+**Registro** nell'app legge questo file: scegli **Log delle richieste** in **Origine**.
 
 ## Uno strumento acceso non è uno strumento che funziona
 

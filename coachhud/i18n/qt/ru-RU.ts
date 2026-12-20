@@ -2011,8 +2011,16 @@
         <translation>Пока пусто.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Вызовы MCP ещё не записаны.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Запросы ещё не записаны.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Файл журнала: {path}</translation>
+        <translation>Файл журнала: {path} ({size} байт)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -2029,6 +2037,22 @@
     <message>
         <source>log.open</source>
         <translation>Открыть файл</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Источник</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Журнал приложения</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>Журнал вызовов MCP</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Журнал запросов</translation>
     </message>
     <message>
         <source>log.title</source>

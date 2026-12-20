@@ -1971,8 +1971,16 @@ Tool state: {notes}</translation>
         <translation>Nothing logged yet.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>No MCP calls logged yet.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>No requests logged yet.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Log file: {path}</translation>
+        <translation>Log file: {path} ({size} bytes)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@ Tool state: {notes}</translation>
     <message>
         <source>log.open</source>
         <translation>Open the file</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Application log</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>MCP call log</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Request log</translation>
     </message>
     <message>
         <source>log.title</source>

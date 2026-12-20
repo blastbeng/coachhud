@@ -1971,8 +1971,16 @@ Estado das ferramentas: {notes}</translation>
         <translation>Nada registrado ainda.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Nenhuma chamada MCP registrada ainda.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Nenhuma solicitação registrada ainda.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Arquivo de log: {path}</translation>
+        <translation>Arquivo de log: {path} ({size} bytes)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@ Estado das ferramentas: {notes}</translation>
     <message>
         <source>log.open</source>
         <translation>Abrir o arquivo</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Log do aplicativo</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>Log de chamadas MCP</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Log de solicitações</translation>
     </message>
     <message>
         <source>log.title</source>

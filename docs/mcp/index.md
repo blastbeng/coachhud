@@ -166,7 +166,9 @@ Every call appends one line to `mcp-calls.jsonl` in the logs folder: time, serve
 status (`ok`, `error`, `timeout`, `denied`), the argument **keys** with a short digest — never
 the values — the duration, the result size and whether it was truncated. The whole record still
 passes through runtime redaction, so a key or a private address that slipped into a field is
-removed before it is written.
+removed before it is written. The same file is a source of the in-app **Log** panel: pick **MCP
+call log** in its Source selector to read the newest calls there, redacted exactly as written,
+and **Clear** empties only the selected source.
 
 ## Approving a call
 

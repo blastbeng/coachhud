@@ -1971,8 +1971,16 @@ Werkzeugstatus: {notes}</translation>
         <translation>Noch nichts protokolliert.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Noch keine MCP-Aufrufe protokolliert.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Noch keine Anfragen protokolliert.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Protokolldatei: {path}</translation>
+        <translation>Protokolldatei: {path} ({size} Bytes)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@ Werkzeugstatus: {notes}</translation>
     <message>
         <source>log.open</source>
         <translation>Datei öffnen</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Anwendungsprotokoll</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>MCP-Aufrufprotokoll</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Anfrageprotokoll</translation>
     </message>
     <message>
         <source>log.title</source>

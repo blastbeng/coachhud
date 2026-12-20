@@ -2011,8 +2011,16 @@ Stan narzędzi: {notes}</translation>
         <translation>Brak wpisów w logu.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Nie zapisano jeszcze żadnych wywołań MCP.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Nie zapisano jeszcze żadnych żądań.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Plik logu: {path}</translation>
+        <translation>Plik logu: {path} ({size} bajtów)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -2029,6 +2037,22 @@ Stan narzędzi: {notes}</translation>
     <message>
         <source>log.open</source>
         <translation>Otwórz plik</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Źródło</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Log aplikacji</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>Log wywołań MCP</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Log żądań</translation>
     </message>
     <message>
         <source>log.title</source>

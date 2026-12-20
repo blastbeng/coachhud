@@ -1971,8 +1971,16 @@
         <translation>Rien dans le journal pour l'instant.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Aucun appel MCP enregistré pour l'instant.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Aucune requête enregistrée pour l'instant.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>Fichier journal : {path}</translation>
+        <translation>Fichier journal : {path} ({size} octets)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@
     <message>
         <source>log.open</source>
         <translation>Ouvrir le fichier</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Journal de l'application</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>Journal des appels MCP</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Journal des requêtes</translation>
     </message>
     <message>
         <source>log.title</source>

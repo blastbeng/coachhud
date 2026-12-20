@@ -166,7 +166,10 @@ Ogni chiamata aggiunge una riga a `mcp-calls.jsonl` nella cartella dei log: ora,
 strumento, policy, stato (`ok`, `error`, `timeout`, `denied`), le **chiavi** degli argomenti con
 un breve digest — mai i valori — la durata, la dimensione del risultato e se è stato troncato.
 L'intero record passa comunque dalla redazione a runtime, quindi una chiave o un indirizzo
-privato finito in un campo viene rimosso prima di essere scritto.
+privato finito in un campo viene rimosso prima di essere scritto. Lo stesso file è una sorgente del
+pannello **Registro** nell'app: scegli **Log delle chiamate MCP** in **Origine** per leggere lì le
+chiamate più recenti, già redatte com'è stato scritto, e **Svuota** svuota solo la sorgente
+selezionata.
 
 ## Approvare una chiamata
 

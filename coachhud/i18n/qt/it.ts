@@ -1971,8 +1971,16 @@ Stato degli strumenti: {notes}</translation>
         <translation>Nessuna riga per ora.</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>Ancora nessuna chiamata MCP registrata.</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>Ancora nessuna richiesta registrata.</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>File di registro: {path}</translation>
+        <translation>File di registro: {path} ({size} byte)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@ Stato degli strumenti: {notes}</translation>
     <message>
         <source>log.open</source>
         <translation>Apri il file</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>Origine</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>Log dell'applicazione</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>Log delle chiamate MCP</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>Log delle richieste</translation>
     </message>
     <message>
         <source>log.title</source>

@@ -115,7 +115,8 @@ Before the line is written, every value passes through the runtime redaction: pr
 bearer tokens, private addresses, internal hostnames, e-mail addresses and absolute user paths
 are replaced. The log keeps the newest `pipeline.log_max_entries` lines (1000 by default) and
 drops the oldest first. Screenshots are never written to the log — nowhere at all, unless
-`--debug-capture` asks for one explicitly.
+`--debug-capture` asks for one explicitly. The in-app **Log** panel reads this file too: pick
+**Request log** in its Source selector.
 
 ## A tool that is on is not a tool that works
 

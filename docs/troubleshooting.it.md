@@ -191,8 +191,12 @@ solo dove conta il codice di uscita.
 | Linux | `~/.config/coachhud/config.toml` | `~/.local/share/coachhud/` — `memory.db`, `logs/requests.jsonl`, `logs/mcp-calls.jsonl` |
 
 L'app scrive un `logs/coachhud.log` a rotazione per tutto ciò che stampa, e le stesse righe sono nel
-pannello **Registro** della finestra (il pulsante nella barra in alto), con filtro per livello,
-Copia e Apri il file. Nessun terminale resta aperto dietro il gioco: la build pacchettizzata stacca
+pannello **Registro** della finestra (il pulsante nella barra in alto), insieme ai due log JSONL:
+il selettore **Origine** passa tra Log dell'applicazione, Log delle richieste (`requests.jsonl`) e
+Log delle chiamate MCP (`mcp-calls.jsonl`). Il pannello ha un filtro per livello per il log
+dell'applicazione, Copia, Apri il file e Svuota per la sorgente selezionata, e la riga di stato
+nomina il file attivo con la sua dimensione. Nessun terminale resta aperto dietro il gioco: la
+build pacchettizzata stacca
 la console che eredita appena si apre la finestra, e `llama-server` e i server MCP partono senza.
 Se il file di registro non è scrivibile il pannello funziona lo stesso e lo dice, tenendo le righe
 in memoria.

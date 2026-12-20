@@ -1971,8 +1971,16 @@
         <translation>暂无日志。</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>尚未记录任何 MCP 调用。</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>尚未记录任何请求。</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>日志文件：{path}</translation>
+        <translation>日志文件：{path}（{size} 字节）</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@
     <message>
         <source>log.open</source>
         <translation>打开文件</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>来源</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>应用日志</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>MCP 调用日志</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>请求日志</translation>
     </message>
     <message>
         <source>log.title</source>

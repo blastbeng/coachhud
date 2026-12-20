@@ -1971,8 +1971,16 @@
         <translation>まだログはありません。</translation>
     </message>
     <message>
+        <source>log.empty_mcp</source>
+        <translation>MCP 呼び出しはまだ記録されていません。</translation>
+    </message>
+    <message>
+        <source>log.empty_requests</source>
+        <translation>リクエストはまだ記録されていません。</translation>
+    </message>
+    <message>
         <source>log.file</source>
-        <translation>ログファイル: {path}</translation>
+        <translation>ログファイル: {path} ({size} バイト)</translation>
     </message>
     <message>
         <source>log.hint</source>
@@ -1989,6 +1997,22 @@
     <message>
         <source>log.open</source>
         <translation>ファイルを開く</translation>
+    </message>
+    <message>
+        <source>log.source</source>
+        <translation>ソース</translation>
+    </message>
+    <message>
+        <source>log.source_app</source>
+        <translation>アプリケーションログ</translation>
+    </message>
+    <message>
+        <source>log.source_mcp</source>
+        <translation>MCP 呼び出しログ</translation>
+    </message>
+    <message>
+        <source>log.source_requests</source>
+        <translation>リクエストログ</translation>
     </message>
     <message>
         <source>log.title</source>
