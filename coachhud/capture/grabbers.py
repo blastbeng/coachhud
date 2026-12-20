@@ -268,15 +268,23 @@ class WindowsCaptureGrabber:
                 "windows-capture needs Windows; use the mss backend or the fake backend"
             )
 
-        state: dict[str, Any] = {}
+        state: dict[str, Any] = {"image": None, "error": None}
         arrived = threading.Event()
 
         def on_frame_arrived(frame: Any, _control: Any = None) -> None:
-            state.setdefault("frame", frame)
+            # Copy the pixels here, inside the callback: windows_capture maps the frame
+            # buffer only for the duration of the callback, and keeping the numpy view
+            # until after the callback returned corrupted the heap and crashed later in
+            # windows_capture.pyd (0xC0000005) during a live session.
+            if state["image"] is None and state["error"] is None:
+                try:
+                    state["image"] = _windows_frame_to_image(frame)
+                except Exception as exc:  # kept for the caller thread to raise
+                    state["error"] = exc
             arrived.set()
 
         def on_closed() -> None:
-            state.setdefault("closed", True)
+            state["closed"] = True
 
         capture = self._new_capture()
         capture.event(on_frame_arrived)
@@ -286,11 +294,11 @@ class WindowsCaptureGrabber:
             control = capture.start_free_threaded()
             if not arrived.wait(self.timeout_s):
                 raise failed_grab_error(self.target, self.timeout_s)
-            # Copy the pixels while the capture session is still alive: the frame
-            # buffer is a native view owned by the session, and reading it after
-            # `stop()` crashed inside windows_capture.pyd (0xC0000005) during a live
-            # session. The copy is the frame; the session is stopped only after it.
-            image = _windows_frame_to_image(state.pop("frame"))
+            if state["error"] is not None:
+                raise state["error"]
+            image = state["image"]
+            if image is None:
+                raise failed_grab_error(self.target, self.timeout_s)
         finally:
             _stop_capture(capture, control)
 

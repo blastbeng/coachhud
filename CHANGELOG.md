@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Windows Graphics Capture converted the frame **after** stopping the capture session, so
-  the live gameplay pass read the native frame buffer of a stopped session and crashed
-  inside `windows_capture.pyd` (`0xC0000005`) about twenty seconds into a fast cloud run.
-  The frame is now copied to a plain image while the session is still alive, and a
-  regression test fails if the order ever flips back.
+- Windows Graphics Capture kept the frame's numpy view after the capture callback returned
+  and converted it only after stopping the session: the mapped buffer was already gone, so
+  the heap was corrupted and the live gameplay pass crashed inside `windows_capture.pyd`
+  (`0xC0000005`) about twenty seconds into a fast cloud run. The frame is now copied to a
+  plain image **inside** the callback while the mapped buffer is valid, before the session
+  is stopped; regression tests fail if the conversion leaves the callback.
 - `--doctor` called the bundled `llamacpp-managed` provider (and a keyless local llama.cpp
   endpoint) "no API key: key missing", and `--doctor --live` skipped its provider check for that
   reason. Keyless auth kinds now report `key: not required`, and the live provider check resolves

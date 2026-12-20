@@ -200,6 +200,16 @@ def test_windows_capture_copies_the_frame_before_stopping_the_session() -> None:
     assert stopped == ["stopped"]
 
 
+def test_windows_capture_reports_a_frame_conversion_failure() -> None:
+    """A conversion error raised in the callback surfaces on the caller thread."""
+    broken = SimpleNamespace(frame_buffer=None, width=2, height=2)
+    grabber = WindowsCaptureGrabber(
+        TARGET, capture_factory=lambda _target: _FakeCapture(broken, [])
+    )
+    with pytest.raises(CaptureError, match="without pixels"):
+        grabber.grab()
+
+
 def test_windows_capture_times_out_with_a_message_that_names_the_window() -> None:
     """A grab that produced no frame says which window and how long it waited.
 
