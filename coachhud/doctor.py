@@ -963,8 +963,10 @@ def _check_live(
         ]
 
     try:
-        provider = create_provider(config)
-    except ProviderError as exc:
+        from coachhud.llamacpp.runtime import LocalError, is_managed, local_provider
+
+        provider = local_provider(config) if is_managed(config) else create_provider(config)
+    except (ProviderError, LocalError) as exc:
         return [Result(FAIL, "provider live", str(exc))]
 
     results: list[Result] = []

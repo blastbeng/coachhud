@@ -87,3 +87,13 @@ def test_no_keyring_backend_refuses_to_store(monkeypatch) -> None:
         assert "keyring" in str(exc)
     else:  # pragma: no cover - the call must raise
         raise AssertionError("storing without a keyring must fail")
+
+
+def test_a_provider_that_needs_no_key_is_reported_as_not_required(monkeypatch) -> None:
+    monkeypatch.setattr(keys, "_keyring", lambda: FakeKeyring())
+    monkeypatch.delenv("COACH_API_KEY", raising=False)
+    config = _config()
+    assert keys.key_required(get_spec("llamacpp-managed")) is False
+    assert keys.key_source(config, get_spec("llamacpp-managed")) == "not required"
+    assert keys.key_source(config, get_spec("llamacpp")) == "not required"
+    assert keys.key_required(get_spec("openai")) is True

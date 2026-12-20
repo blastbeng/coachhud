@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `--doctor` called the bundled `llamacpp-managed` provider (and a keyless local llama.cpp
+  endpoint) "no API key: key missing", and `--doctor --live` skipped its provider check for that
+  reason. Keyless auth kinds now report `key: not required`, and the live provider check resolves
+  the managed provider through the local runtime that starts the bundled server.
 - A reasoning model that ran out of tokens mid-thought had its truncated `reasoning_content`
   promoted to the coaching advice, so the panel showed the model thinking out loud — wrong game
   names, drafts and self-corrections — instead of a short answer. The OpenAI-compatible adapter now

@@ -207,6 +207,38 @@ def test_live_probes_leave_a_reasoning_model_room_to_finish(monkeypatch) -> None
     assert seen[1]["max_tokens"] >= doctor.VISION_PROBE_MAX_TOKENS
 
 
+def test_live_provider_on_the_bundled_model_uses_the_local_runtime(monkeypatch) -> None:
+    """The managed provider needs no user key and must not be skipped as key-missing."""
+    from coachhud import doctor
+    from coachhud.llamacpp import runtime
+    from coachhud.providers import Completion, Usage
+
+    calls: list[str] = []
+
+    class LocalProvider:
+        id = "llamacpp-managed"
+        model = "ornith-1.5-9b"
+
+        def list_models(self):
+            return ["ornith-1.5-9b"]
+
+        def complete(self, messages, images=None, tools=None, params=None):
+            calls.append("image" if images else "text")
+            return Completion(text="OK", usage=Usage(10, 2), latency_ms=1, model="ornith")
+
+    monkeypatch.setattr(runtime, "is_managed", lambda _config: True)
+    monkeypatch.setattr(runtime, "local_provider", lambda _config: LocalProvider())
+    config = Config.defaults()
+    config.data["provider"]["id"] = "llamacpp-managed"
+    config.set("provider.model", "ornith-1.5-9b")
+
+    results = doctor._check_live(config, vision=True)
+
+    live = [item for item in results if item.name.startswith("provider live")]
+    assert [item.status for item in live] == [doctor.PASS, doctor.PASS, doctor.PASS]
+    assert calls == ["text", "image"]
+
+
 def test_live_search_with_only_keyless_engines_is_a_clean_skip() -> None:
     config = Config.defaults()
     code, output = _lines(config, live=True, search=True)

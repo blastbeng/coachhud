@@ -60,8 +60,20 @@ def resolve_api_key(config: Config, spec: ProviderSpec | None = None) -> str | N
     return plaintext or None
 
 
+#: Auth kinds that run without an API key from the user: a local server with no auth and
+#: the bundled model whose server CoachHUD starts with an ephemeral key of its own.
+KEYLESS_AUTH = ("none", "managed_loopback")
+
+
+def key_required(spec: ProviderSpec | None) -> bool:
+    """Return True when this provider needs a credential from the user."""
+    return spec is not None and spec.auth not in KEYLESS_AUTH
+
+
 def key_source(config: Config, spec: ProviderSpec | None = None) -> str:
     """Describe where the key would come from, for ``--doctor``."""
+    if spec is not None and not key_required(spec):
+        return "not required"
     storage = str(config.get("provider.api_key_storage", "keyring"))
     if storage == "keyring" and spec is not None:
         keyring = _keyring()
@@ -97,9 +109,11 @@ def forget_api_key(provider_id: str) -> None:
 
 
 __all__ = [
+    "KEYLESS_AUTH",
     "KEYRING_SERVICE",
     "env_names",
     "forget_api_key",
+    "key_required",
     "key_source",
     "resolve_api_key",
     "store_api_key",
