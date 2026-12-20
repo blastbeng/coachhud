@@ -243,7 +243,19 @@ class OpenAICompatibleProvider(BaseProvider):
 
         choice = choices[0] if isinstance(choices[0], dict) else {}
         message = choice.get("message") or {}
+        finish_reason = str(choice.get("finish_reason") or "")
         text = _flatten_content(message.get("content"))
+        if not text and finish_reason == "length" and not message.get("tool_calls"):
+            # A reasoning model that ran out of tokens mid-thought returns a partial
+            # chain of thought in reasoning_content and nothing in content. That is not
+            # an answer: promoting it shows the player the model thinking out loud, so
+            # refuse with the fix instead.
+            reasoning = _flatten_content(message.get("reasoning_content"))
+            if reasoning:
+                raise ProviderRequestError(
+                    f"{self.label}: the model hit max_tokens while reasoning and returned "
+                    "no answer; raise provider.max_tokens or turn reasoning off"
+                )
         if not text:
             # Reasoning models sometimes answer in reasoning_content with empty content.
             text = _flatten_content(message.get("reasoning_content"))
@@ -271,7 +283,7 @@ class OpenAICompatibleProvider(BaseProvider):
             usage=usage,
             latency_ms=latency_ms,
             model=str(data.get("model") or self.model),
-            finish_reason=str(choice.get("finish_reason") or ""),
+            finish_reason=finish_reason,
         )
 
 

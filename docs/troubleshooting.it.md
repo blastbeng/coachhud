@@ -54,8 +54,11 @@ fallisce: nomina il sottosistema, e quasi tutte le voci qui sotto sono quella ri
   un 4xx: un 429 è una risposta reale e richiede una richiesta più piccola o un altro modello.
 - I problemi di base URL si vedono come 404 su `/chat/completions` o `/v1/models`: controlla la
   voce del provider (gateway e provider self-hosted spesso vogliono il suffisso `/v1`).
-- Una risposta vuota con solo `reasoning_content` è gestita: l'app degrada con grazia invece di
-  mostrare un pannello vuoto. Se non vedi comunque nulla, `--doctor --live` stampa il motivo grezzo.
+- Un `content` vuoto con una risposta in `reasoning_content` viene ancora usato quando il modello
+  ha concluso il turno, così un modello di ragionamento non mostra un pannello vuoto. Una catena di
+  pensieri troncata da `max_tokens` (`finish_reason` `length`) non diventa mai un consiglio: l'app
+  la rifiuta con un errore tipizzato che nomina `provider.max_tokens` e l'interruttore di reasoning,
+  e `--doctor --live` stampa il motivo grezzo.
 
 ## Il modello non vede il mio screenshot
 

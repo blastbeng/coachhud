@@ -168,6 +168,45 @@ def test_live_with_echo_is_a_clean_skip() -> None:
     assert any("offline by design" in line for line in output)
 
 
+def test_live_probes_leave_a_reasoning_model_room_to_finish(monkeypatch) -> None:
+    """Eight tokens truncates a thinking model before its answer; probes use a real budget."""
+    from coachhud import doctor
+    from coachhud.providers import Completion, ProviderRequestError, Usage
+
+    seen: list[dict] = []
+
+    class ReasoningProvider:
+        id = "openai"
+        model = "reasoning-model"
+
+        def list_models(self):
+            return ["reasoning-model"]
+
+        def complete(self, messages, images=None, tools=None, params=None):
+            seen.append(dict(params or {}))
+            limit = int((params or {}).get("max_tokens", 0) or 0)
+            minimum = doctor.VISION_PROBE_MAX_TOKENS if images else doctor.PROBE_MAX_TOKENS
+            if limit < minimum:
+                raise ProviderRequestError("the model hit max_tokens while reasoning")
+            return Completion(text="OK", usage=Usage(10, 2), latency_ms=1, model="reasoning-model")
+
+    monkeypatch.setattr(doctor, "create_provider", lambda _config: ReasoningProvider())
+    config = Config.defaults()
+    config.data["provider"]["id"] = "openai"
+    config.set("provider.api_key_storage", "plaintext")
+    config.set("provider.api_key", "test-key-not-real")
+
+    results = doctor._check_live(config, vision=True)
+
+    assert [item.status for item in results if item.name.startswith("provider live")] == [
+        doctor.PASS,
+        doctor.PASS,
+        doctor.PASS,
+    ]
+    assert seen[0]["max_tokens"] >= doctor.PROBE_MAX_TOKENS
+    assert seen[1]["max_tokens"] >= doctor.VISION_PROBE_MAX_TOKENS
+
+
 def test_live_search_with_only_keyless_engines_is_a_clean_skip() -> None:
     config = Config.defaults()
     code, output = _lines(config, live=True, search=True)

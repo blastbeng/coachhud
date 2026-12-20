@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A reasoning model that ran out of tokens mid-thought had its truncated `reasoning_content`
+  promoted to the coaching advice, so the panel showed the model thinking out loud — wrong game
+  names, drafts and self-corrections — instead of a short answer. The OpenAI-compatible adapter now
+  refuses that truncated reply with a typed error naming `provider.max_tokens` and the reasoning
+  switch, while a completed `reasoning_content`-only reply still works. Live probes (`--doctor
+  --live`, including the one-word completion, the generated vision frame and the unknown-vision
+  probe) now give a thinking model enough tokens to finish before the answer, instead of always
+  cutting it off at 8; the troubleshooting pages (EN and IT) explain the distinction.
+
 ## [1.50.2] - 2026-12-20
 
 ### Fixed

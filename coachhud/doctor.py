@@ -38,6 +38,12 @@ WARN = "WARN"
 FAIL = "FAIL"
 SKIP = "SKIP"
 
+#: Live probes must leave room for a reasoning model to finish its thought before the
+#: answer starts: eight tokens is enough for a plain chat model and always truncated for
+#: a thinking one, which then has no answer to return.
+PROBE_MAX_TOKENS = 64
+VISION_PROBE_MAX_TOKENS = 160
+
 
 @dataclass(frozen=True)
 class Result:
@@ -981,7 +987,7 @@ def _check_live(
     try:
         completion = provider.complete(
             [{"role": "user", "content": "Reply with the single word OK."}],
-            params={"max_tokens": 8, "temperature": 0.0},
+            params={"max_tokens": PROBE_MAX_TOKENS, "temperature": 0.0},
         )
     except ProviderError as exc:
         results.append(Result(FAIL, "provider live (completion)", str(exc)))
@@ -1011,7 +1017,7 @@ def _check_live(
                     }
                 ],
                 images=[frame.to_jpeg()],
-                params={"max_tokens": 40, "temperature": 0.0},
+                params={"max_tokens": VISION_PROBE_MAX_TOKENS, "temperature": 0.0},
             )
         except (CaptureError, ProviderError) as exc:
             results.append(Result(FAIL, "provider live (vision)", str(exc)))

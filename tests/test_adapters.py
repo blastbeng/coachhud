@@ -115,6 +115,24 @@ def test_openai_reasoning_fallback_and_tool_calls() -> None:
     assert completion.tool_calls[0].arguments == {"text": "hi"}
 
 
+def test_openai_truncated_reasoning_is_not_promoted_to_an_answer() -> None:
+    """A chain of thought cut off by max_tokens is not advice; refuse with the fix."""
+    response = {
+        "choices": [
+            {
+                "message": {
+                    "content": "",
+                    "reasoning_content": "The player is playing... wait let me look again",
+                },
+                "finish_reason": "length",
+            }
+        ]
+    }
+    provider = create(config_for("openai"), transport=recording_transport(response))
+    with pytest.raises(ProviderRequestError, match="hit max_tokens while reasoning"):
+        provider.complete([{"role": "user", "content": "Q"}])
+
+
 def test_openai_without_choices_is_an_actionable_error() -> None:
     provider = create(config_for("openai"), transport=recording_transport({"error": "boom"}))
     with pytest.raises(ProviderRequestError, match="no choices"):

@@ -52,8 +52,11 @@ subsystem, and most entries below are that line explained.
   a 429 is a real answer and needs a smaller request or a different model.
 - Base URL problems show up as 404 on `/chat/completions` or `/v1/models`: check the provider
   entry (gateway and self-hosted providers often want the `/v1` suffix).
-- An empty answer with only `reasoning_content` is handled: the app degrades gracefully instead
-  of showing a blank panel. If you still see nothing, `--doctor --live` prints the raw reason.
+- An empty `content` with a `reasoning_content` answer is still used when the model finished its
+  turn, so a reasoning model does not show a blank panel. A chain of thought cut off by
+  `max_tokens` (`finish_reason` `length`) is never shown as advice: the app refuses it with a typed
+  error naming `provider.max_tokens` and the reasoning switch, and `--doctor --live` prints the
+  raw reason.
 
 ## The model cannot see my screenshot
 

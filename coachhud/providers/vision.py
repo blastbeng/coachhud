@@ -26,6 +26,10 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 #: (the system prompt is English by contract and this is a capability check, not an answer).
 PROBE_PROMPT = "Reply with the single word that names the colour of this image."
 
+#: A reasoning model needs room to finish before its answer starts; the probe asks for one
+#: word, but the budget must not cut a thinking model off before that word arrives.
+PROBE_MAX_TOKENS = 64
+
 #: Words a provider uses when it refuses an image. Lowercase, matched on the error text.
 IMAGE_REFUSAL = (
     "image",
@@ -97,7 +101,7 @@ def probe_vision(provider: object) -> tuple[str, str]:
         complete(
             [{"role": "user", "content": PROBE_PROMPT}],
             images=[probe_image()],
-            params={"max_tokens": 8, "temperature": 0.0},
+            params={"max_tokens": PROBE_MAX_TOKENS, "temperature": 0.0},
         )
     except ProviderConfigError as exc:
         return "unknown", str(exc)
