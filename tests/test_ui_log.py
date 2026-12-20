@@ -108,7 +108,7 @@ def test_the_settings_dialog_lists_every_section_once(app, tmp_path) -> None:
 def test_saving_from_the_dialog_writes_the_file_and_says_so(app, tmp_path) -> None:
     window = make_window(tmp_path)
     dialog = window.settings_dialog
-    window.app_form.choose("language", "it")
+    window.language_form.choose("language", "it")
     saved = dialog.save()
     assert saved is not None
     assert dialog.status.text() == window.status.text()

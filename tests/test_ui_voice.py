@@ -159,6 +159,22 @@ def test_the_preview_and_sample_follow_the_profile_answer_language(app) -> None:
     assert "Guy for en" in panel.preview.text()
 
 
+def test_the_preview_names_the_active_profile_voice_override(app) -> None:
+    """The profile voice wins over the shared map, and the preview says where it came from."""
+    config = _config(tts_voice="alloy", tts_voices={"it": "Alice", "en": "Guy"})
+    config.set("profiles.arpg.tts.voice", "nova")
+    config.activate_profile("arpg")
+    panel = VoiceSettings(config)
+
+    assert "nova for en" in panel.preview.text()
+    assert "profiles.arpg.tts.voice" in panel.preview.text()
+
+    # Leaving the profile returns the preview to the shared map.
+    config.activate_profile("default")
+    panel.refresh()
+    assert "Guy for en" in panel.preview.text()
+
+
 def test_a_channel_that_refuses_says_why_instead_of_pretending(app) -> None:
     """TTS off or a muted channel is a visible reason, never a button that does nothing."""
 

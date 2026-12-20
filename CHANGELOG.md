@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Language screen now persists what it shows: the Advanced screen carried a second copy of the
+  `app.language` and `app.answer_language` widgets and overwrote the Language page edits on Save,
+  so choosing a language there was silently discarded. The scripted walkthrough now switches to a
+  locale different from the one onboarding picked, so the step proves the save instead of
+  re-saving the same value.
+- The "small local model answers a Tier 2/3 language less reliably" hint on the Language screen
+  now follows the interface language when `app.answer_language` is empty, matching the resolution
+  chain the prompt and the voice use; previously it only looked at the answer-language fields.
+- The Voice screen's preview and audition now read the active profile's `profiles.<name>.tts`
+  overrides, so the panel names the voice the channel will really speak; and the preview follows
+  the answer or interface language as soon as a save changes it.
+
 ## [1.50.0] - 2026-12-20
 
 ### Added

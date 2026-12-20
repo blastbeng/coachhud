@@ -1904,17 +1904,24 @@ class Walk:
         """Switch the interface language through the settings dialog and save it."""
         self.open_section(window, "language")
         combo = window.language_form.widgets["language"]
-        self.choose(combo, "it")
+        # Onboarding already chose Italian, so selecting it again would prove nothing: pick
+        # a different locale so Save must overwrite the stored one.
+        current = str(combo.currentData() or "")
+        wanted = "en" if current == "it" else "it"
+        self.choose(combo, wanted)
         self.click(window.settings_dialog.save_button)
-        if window.config.get("app.language") != "it":
-            raise WalkError("saving the language page did not change the interface language")
+        if window.config.get("app.language") != wanted:
+            raise WalkError(
+                f"saving the language page left {window.config.get('app.language')!r}, "
+                f"not {wanted!r}"
+            )
         saved = window.config.source_path
         if saved is None or not Path(saved).is_file():
             raise WalkError("the language choice was not written to the configuration file")
         self.record(
             "shell.language",
             "keyboard",
-            "the language page selects Italian with the keyboard and Save stores it",
+            "the language page selects a new language with the keyboard and Save stores it",
             window.settings_dialog,
         )
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from coachhud.config import Config
+from coachhud.config import Config, ConfigError
 from coachhud.delivery.base import SENT, ChannelResult
 from coachhud.delivery.tts import (
     LINUX_VOICE_TYPES,
@@ -156,6 +156,14 @@ class VoiceSettings(QWidget):
         profile_answer = str(self.config.profile(profile).get("answer_language", "") or "").strip()
         if profile_answer:
             drafted.set(f"profiles.{profile}.answer_language", profile_answer)
+        # The profile layer is the most specific voice choice the player can make, so the
+        # preview and the audition have to read it too — otherwise the panel names the
+        # global map while the channel speaks the profile's voice.
+        for key, value in self.config.profile_tts(profile).items():
+            try:
+                drafted.set_profile_tts(key, value, profile)
+            except ConfigError:
+                continue
         drafted.set("delivery.tts_voices", self.voices())
         return drafted
 

@@ -1296,8 +1296,14 @@ class MainWindow(QWidget):
         self.pipeline_form = SettingsForm(
             self.config, section="pipeline", translator=self.translator, parent=self
         )
+        # Theme, interface language and answer language have their own screens; a second
+        # widget bound to the same key would overwrite the user's edit on Save.
         self.app_form = SettingsForm(
-            self.config, section="app", skip=("theme",), translator=self.translator, parent=self
+            self.config,
+            section="app",
+            skip=("theme", "language", "answer_language"),
+            translator=self.translator,
+            parent=self,
         )
         advanced_page = self._build_advanced_page()
 
@@ -1692,16 +1698,21 @@ class MainWindow(QWidget):
 
         Two conditions, both from the configuration: the active provider is the bundled
         engine (a cloud model of any size is not what the hint is about), and the answer
-        language resolves to a locale outside Tier 1. An empty field follows the interface
-        language, which is a shipped locale, so it never raises the hint on its own.
+        language resolves to a locale outside Tier 1. The language resolves through the
+        same chain as ``Config.answer_language_code`` — profile override, global answer
+        language, interface language — so a Tier 2/3 interface raises the hint even while
+        both answer fields are empty.
         """
         from coachhud.i18n import answer_language_tier, locale_of_language
 
-        # Read the field, not the saved value: the hint has to answer a keystroke, not wait
-        # for the dialog to be accepted.
+        # Read the fields, not the saved values: the hint has to answer a keystroke, not
+        # wait for the dialog to be accepted.
         typed = str(self.language_form.value_for(self._answer_language_field()) or "").strip()
+        typed_ui = str(self.language_form.value_for(self._language_field()) or "").strip()
         profile_answer = str(self.config.profile().get("answer_language", "") or "").strip()
-        answer = profile_answer or typed
+        answer = (
+            profile_answer or typed or typed_ui or str(self.config.get("app.language", "en") or "")
+        )
         tier = answer_language_tier(answer)
         local = str(self.config.get("provider.id", "") or "") == MANAGED_PROVIDER
         shown = local and tier > 1
@@ -1738,6 +1749,12 @@ class MainWindow(QWidget):
         from coachhud.config.schema import fields_at
 
         return next(field for field in fields_at("app") if field.name == "answer_language")
+
+    def _language_field(self) -> Any:
+        """Return the schema field behind the interface-language box on the Language page."""
+        from coachhud.config.schema import fields_at
+
+        return next(field for field in fields_at("app") if field.name == "language")
 
     def _set_badge(self, badge: QLabel, text: str, state: str) -> None:
         badge.setText(text)
@@ -2940,6 +2957,7 @@ class MainWindow(QWidget):
         self.refresh_profiles()
         self._refresh_online_warning()
         self._refresh_language_hint()
+        self._refresh_voice_preview()
         self._refresh_safe_mode_note()
         self._remember_toggles()
         # A saved accelerator or interval is the one the application must use from now on:

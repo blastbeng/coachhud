@@ -358,7 +358,7 @@ def test_saving_writes_every_tab(app, tmp_path) -> None:
     window = make_window(tmp_path)
     window.capture_form.widgets["max_width"].setValue(1600)
     window.channel_list.boxes["toast"].setChecked(True)
-    window.app_form.choose("language", "it")
+    window.language_form.choose("language", "it")
     saved = window.save()
     assert saved is not None and saved.is_file()
     reread = load(saved)
@@ -390,7 +390,7 @@ def test_a_save_failure_is_reported_in_the_footer(app, tmp_path) -> None:
 def test_the_advanced_tab_previews_the_effective_configuration(app, tmp_path) -> None:
     window = make_window(tmp_path)
     assert f"schema_version = {SCHEMA_VERSION}" in window.config_preview.toPlainText()
-    window.app_form.choose("language", "it")
+    window.language_form.choose("language", "it")
     window.apply_to_config()
     assert 'language = "it"' in window.refresh_config_preview()
 
@@ -1652,6 +1652,30 @@ def test_the_language_hint_is_raised_only_by_a_local_model_outside_tier_one(app,
     assert window.language_hint.text() == ""
 
 
+def test_the_language_hint_follows_the_interface_language_when_the_answer_field_is_empty(
+    app, tmp_path
+) -> None:
+    """An empty answer language follows the interface, so a Tier 2/3 UI raises the hint."""
+    window = make_window(tmp_path)
+    window.provider_picker.select("llamacpp-managed")
+    # The factory interface is English (Tier 1) and the answer field is empty: no hint.
+    assert window.language_form.widgets["answer_language"].text() == ""
+    assert window.language_hint.isHidden()
+
+    window.language_form.choose("language", "ja-JP")
+
+    assert not window.language_hint.isHidden()
+    assert window.language_hint.text() == window.translator.text(
+        "language.local_quality", language="日本語"
+    )
+
+    # Back to a Tier 1 interface: the hint goes away with the language.
+    window.language_form.choose("language", "en")
+    assert window.language_hint.isHidden()
+    assert window.language_hint.text() == ""
+    window.close()
+
+
 def test_the_language_hint_stays_off_until_a_local_model_is_selected(app, tmp_path) -> None:
     window = make_window(tmp_path)
     window.language_form.widgets["answer_language"].setText("ja-JP")
@@ -1806,6 +1830,45 @@ def test_switching_profile_reloads_the_answer_language_in_the_voice_preview(app,
     window.switch_profile("arpg")
 
     assert "Alice for it" in window.voice_settings.preview.text()
+    window.close()
+
+
+def test_the_language_page_persists_both_fields(app, tmp_path) -> None:
+    """The Language screen is the only editor of the two keys, so a Save keeps its values."""
+    window = make_window(tmp_path)
+    window.language_form.choose("language", "it")
+    window.language_form.widgets["answer_language"].setText("ja-JP")
+    saved = window.save()
+
+    assert saved is not None
+    reread = load(saved)
+    assert reread.get("app.language") == "it"
+    assert reread.get("app.answer_language") == "ja-JP"
+    window.close()
+
+
+def test_saving_a_new_interface_language_moves_the_voice_preview(app, tmp_path) -> None:
+    """Saving a language on the Language page is what the Voice page starts previewing."""
+    window = make_window(tmp_path)
+    window.config.set("delivery.tts_voices", {"it": "Alice", "en": "Guy"})
+    window.voice_settings.load_from_config(window.config)
+    assert "Guy for en" in window.voice_settings.preview.text()
+
+    window.language_form.choose("language", "it")
+    assert window.save() is not None
+
+    assert "Alice for it" in window.voice_settings.preview.text()
+    window.close()
+
+
+def test_the_voice_preview_names_the_active_profile_voice_override(app, tmp_path) -> None:
+    """The profile voice is what the channel speaks, so the preview has to show it."""
+    window = make_window(tmp_path)
+    window.config.set("profiles.arpg.tts.voice", "nova")
+    window.switch_profile("arpg")
+
+    assert "nova" in window.voice_settings.preview.text()
+    assert "profiles.arpg.tts.voice" in window.voice_settings.preview.text()
     window.close()
 
 
