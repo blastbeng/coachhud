@@ -13,8 +13,9 @@ PASS windows: 3 attachable window(s) via win32
 ```
 
 - `capture.backend = "windows_capture"` — Graphics Capture. Una sessione di cattura viene
-  avviata per ogni grab e fermata subito dopo, quindi nulla resta attivo tra una domanda e
-  l'altra.
+  avviata per ogni grab, il frame viene copiato in un'immagine mentre la sessione è ancora
+  viva e la sessione viene fermata subito dopo, quindi nulla resta attivo tra una domanda e
+  l'altra e il buffer nativo non viene mai letto dopo la chiusura.
 - `capture.backend = "mss"` — un grab a rettangolo con `BitBlt`/`GetWindowRect`. È il
   fallback automatico quando manca la libreria di cattura, e la scelta da fare se un driver
   si comporta male con Graphics Capture.

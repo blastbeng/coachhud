@@ -286,10 +286,14 @@ class WindowsCaptureGrabber:
             control = capture.start_free_threaded()
             if not arrived.wait(self.timeout_s):
                 raise failed_grab_error(self.target, self.timeout_s)
+            # Copy the pixels while the capture session is still alive: the frame
+            # buffer is a native view owned by the session, and reading it after
+            # `stop()` crashed inside windows_capture.pyd (0xC0000005) during a live
+            # session. The copy is the frame; the session is stopped only after it.
+            image = _windows_frame_to_image(state.pop("frame"))
         finally:
             _stop_capture(capture, control)
 
-        image = _windows_frame_to_image(state["frame"])
         image = downscale(image, self.max_width)
         return Frame(image=image, captured_at=now(), source=self.name)
 

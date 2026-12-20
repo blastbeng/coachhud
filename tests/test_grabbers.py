@@ -163,6 +163,43 @@ def test_windows_capture_converts_a_frame_and_stops_the_session() -> None:
     assert stopped == ["stopped"]
 
 
+def test_windows_capture_copies_the_frame_before_stopping_the_session() -> None:
+    """Reading the native frame after the session stopped crashed windows_capture."""
+    events: list[str] = []
+    stopped: list[str] = []
+
+    class Frame:
+        width, height = 2, 2
+
+        @property
+        def frame_buffer(self):
+            # A native view that is only safe to read while the session is alive.
+            assert events == ["started"], "the session must still be alive when copied"
+            events.append("copied")
+            return bytes((255, 0, 0, 255)) * 4
+
+    class Control:
+        def stop(self) -> None:
+            stopped.append("stopped")
+            events.append("stopped")
+
+    class Capture(_FakeCapture):
+        def start_free_threaded(self) -> Control:
+            events.append("started")
+            control = Control()
+            self.handlers["on_frame_arrived"](Frame(), control)
+            return control
+
+    grabber = WindowsCaptureGrabber(
+        TARGET, capture_factory=lambda _target: Capture(Frame(), stopped)
+    )
+    captured = grabber.grab()
+
+    assert captured.image.getpixel((0, 0)) == (0, 0, 255)
+    assert events == ["started", "copied", "stopped"]
+    assert stopped == ["stopped"]
+
+
 def test_windows_capture_times_out_with_a_message_that_names_the_window() -> None:
     """A grab that produced no frame says which window and how long it waited.
 
