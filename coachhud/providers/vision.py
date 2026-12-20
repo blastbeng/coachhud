@@ -28,7 +28,7 @@ PROBE_PROMPT = "Reply with the single word that names the colour of this image."
 
 #: A reasoning model needs room to finish before its answer starts; the probe asks for one
 #: word, but the budget must not cut a thinking model off before that word arrives.
-PROBE_MAX_TOKENS = 128
+PROBE_MAX_TOKENS = 256
 
 #: Words a provider uses when it refuses an image. Lowercase, matched on the error text.
 IMAGE_REFUSAL = (
