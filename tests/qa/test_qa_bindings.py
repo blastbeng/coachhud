@@ -267,6 +267,21 @@ def test_every_widget_is_bound_to_a_key(window) -> None:
     assert form_keys(window), "the window built no settings form at all"
 
 
+def test_no_key_is_drawn_by_two_forms(window) -> None:
+    """Two widgets bound to the same key disagree after a save; the last one wins silently.
+
+    That is how the Language screen lost its edits: the Advanced page carried a second
+    ``app.language`` widget that applied after the Language page and wrote the old value back.
+    """
+    owners: dict[str, list[str]] = {}
+    for form in window.findChildren(SettingsForm):
+        for field in form.fields:
+            key = f"{form.section}.{field.name}"
+            owners.setdefault(key, []).append(f"{type(form).__name__}#{id(form)}")
+    duplicates = {key: found for key, found in owners.items() if len(found) > 1}
+    assert not duplicates, f"configuration keys drawn by more than one form: {sorted(duplicates)}"
+
+
 def test_every_form_is_applied_when_the_user_saves(window) -> None:
     """A form drawn on a page but absent from ``_editors`` silently drops every edit.
 

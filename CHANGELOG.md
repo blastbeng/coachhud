@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Wayland crop and portal settings on the Capture page (`capture.region`,
   `capture.portal_timeout`, `capture.stream`) were drawn by a form that was never applied on Save,
   so edits to them were silently dropped and a config import or reset did not refresh them. The
-  bindings gate now also fails when a settings form built on the window is not applied on Save.
+  bindings gate now also fails when a settings form built on the window is not applied on Save, or
+  when two forms draw the same configuration key.
 
 ## [1.50.0] - 2026-12-20
 
