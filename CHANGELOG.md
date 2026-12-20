@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.50.0] - 2026-12-20
+
+### Added
+
+- `coachhud --doctor` now prints the resolved answer language and the layer that chose it —
+  `profiles.<name>.answer_language`, `app.answer_language`, or the interface language — next to
+  the interface locale, so diagnosing a wrong-language answer is one line instead of reading
+  `--dump-config` and working out precedence by hand. The getting-started sample, the profiles
+  page and the troubleshooting page (EN and IT) describe the line.
+
 ## [1.49.0] - 2026-12-20
 
 ### Added
@@ -3908,7 +3918,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.49.0...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.0...HEAD
+[1.50.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.0
 [1.49.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.49.0
 [1.48.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.2
 [1.48.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.1

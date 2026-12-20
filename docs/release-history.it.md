@@ -7,6 +7,7 @@ verifica con `--self-test` e `--doctor` e allega alla release GitHub `coachhud-w
 
 | Versione | Tema | In sintesi |
 | --- | --- | --- |
+| [1.50.0](https://github.com/blastbeng/coachhud/releases/tag/v1.50.0) | Doctor | `--doctor` stampa la lingua risolta delle risposte e lo strato che l'ha scelta, con i test e la pagina di troubleshooting |
 | [1.49.0](https://github.com/blastbeng/coachhud/releases/tag/v1.49.0) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.48.2](https://github.com/blastbeng/coachhud/releases/tag/v1.48.2) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.48.1](https://github.com/blastbeng/coachhud/releases/tag/v1.48.1) | Manutenzione | Vedi il [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
