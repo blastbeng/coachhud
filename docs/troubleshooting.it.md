@@ -99,6 +99,17 @@ Tre controlli, dal più economico a quello reale. Sono tutti in sola lettura e n
 Un controllo di visione che passa su un'immagine e poi fallisce nel gioco è quasi sempre cattura,
 non visione: confronta la dimensione del frame nella riga del doctor con quella della finestra.
 
+## Il coach risponde nella lingua sbagliata
+
+- La lingua delle risposte si risolve in un'unica catena: `profiles.<name>.answer_language`,
+  poi `app.answer_language`, poi la lingua dell'interfaccia. `coachhud --doctor` stampa la
+  lingua risolta e lo strato che l'ha scelta, così una sovrascrittura del profilo non viene
+  scambiata per quella globale.
+- La schermata Lingue mostra una nota quando il profilo attivo sovrascrive la lingua globale
+  delle risposte; svuota il campo del profilo nella schermata Profili per ereditare di nuovo.
+- La lingua dell'interfaccia (`app.language`) e la lingua delle risposte sono due assi
+  indipendenti: cambiare una non sposta l'altra.
+
 ## Un badge dice "da configurare"
 
 - Il badge mostra cosa lo strumento può fare davvero, non se l'interruttore è acceso:

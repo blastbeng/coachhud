@@ -95,6 +95,16 @@ part of `make check`.
 A vision check that passes on an image and then fails in the game is almost always capture, not
 vision: compare the frame size in the doctor line with the window size.
 
+## The coach answers in the wrong language
+
+- The answer language resolves in one chain: `profiles.<name>.answer_language`, then
+  `app.answer_language`, then the interface language. `coachhud --doctor` prints the resolved
+  language and the layer that chose it, so a profile override is not mistaken for a global one.
+- The Language screen shows a note while the active profile overrides the global answer
+  language; clear the profile field on the Profiles screen to inherit again.
+- The interface language (`app.language`) and the answer language are two independent axes:
+  changing one does not move the other.
+
 ## A badge says "needs setup"
 
 - The badge shows what the tool can actually do, not whether the switch is on: `needs setup`
