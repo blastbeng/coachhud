@@ -61,7 +61,9 @@ jobs:
   test:
     name: test (${{ matrix.os }}, ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    # A Windows matrix leg takes 15-20 minutes on a quiet runner, and the 25-minute cap
+    # cancelled a whole run when one leg crossed it: the margin is part of the gate.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
