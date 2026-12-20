@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.50.3] - 2026-12-20
+
 ### Fixed
 
 - The scored footage pass caught the coach giving meta-advice on a zone loading screen
@@ -3981,7 +3983,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.50.3...HEAD
+[1.50.3]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.3
 [1.50.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.2
 [1.50.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.1
 [1.50.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.50.0

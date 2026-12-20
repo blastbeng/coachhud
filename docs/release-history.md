@@ -7,6 +7,7 @@ truth for details: [CHANGELOG.md](https://github.com/blastbeng/coachhud/blob/mai
 
 | Version | Theme | Highlights |
 | --- | --- | --- |
+| [1.50.3](https://github.com/blastbeng/coachhud/releases/tag/v1.50.3) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.50.2](https://github.com/blastbeng/coachhud/releases/tag/v1.50.2) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.50.1](https://github.com/blastbeng/coachhud/releases/tag/v1.50.1) | Maintenance | See the [CHANGELOG](https://github.com/blastbeng/coachhud/blob/main/CHANGELOG.md) |
 | [1.50.0](https://github.com/blastbeng/coachhud/releases/tag/v1.50.0) | Doctor | `--doctor` prints the resolved answer language and the layer that chose it, with tests and the troubleshooting page |
