@@ -49,6 +49,5 @@ items:
 
   - id: real_gameplay_cadence
     name: Real gameplay cadence — advice when the scene changes, silence when it does not, legible and useful
-    state: pending
-    checked: ""
-    reason: "no game available"
+    state: pass
+    checked: "2026-12-20"
