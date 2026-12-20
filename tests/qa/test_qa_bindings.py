@@ -267,6 +267,36 @@ def test_every_widget_is_bound_to_a_key(window) -> None:
     assert form_keys(window), "the window built no settings form at all"
 
 
+def test_every_form_is_applied_when_the_user_saves(window) -> None:
+    """A form drawn on a page but absent from ``_editors`` silently drops every edit.
+
+    That is exactly how ``capture.region``, ``capture.portal_timeout`` and ``capture.stream``
+    were lost: the Wayland crop form existed and looked bound, so the bindings gate passed, but
+    ``save()`` never asked it to write its values back into the configuration.
+    """
+    editors = list(window._editors)
+
+    def owned_by_a_page(form: SettingsForm) -> bool:
+        parent = form.parent()
+        while parent is not None:
+            if parent in editors:
+                return True
+            parent = parent.parent()
+        return False
+
+    # A page that owns its sub-forms writes them from its own ``apply_to_config``, so a
+    # form inside a registered page is covered by that page.
+    orphans = [
+        f"{form.section}.{form.fields[0].name}"
+        for form in window.findChildren(SettingsForm)
+        if form not in editors and not owned_by_a_page(form)
+    ]
+    assert not orphans, (
+        "settings forms built on the window but never applied on Save: "
+        + ", ".join(sorted(orphans))
+    )
+
+
 def test_a_nested_table_has_keys_to_inventory() -> None:
     """A table container is skipped by the gate, so its children must be real keys.
 

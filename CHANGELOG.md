@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Voice screen's preview and audition now read the active profile's `profiles.<name>.tts`
   overrides, so the panel names the voice the channel will really speak; and the preview follows
   the answer or interface language as soon as a save changes it.
+- The Wayland crop and portal settings on the Capture page (`capture.region`,
+  `capture.portal_timeout`, `capture.stream`) were drawn by a form that was never applied on Save,
+  so edits to them were silently dropped and a config import or reset did not refresh them. The
+  bindings gate now also fails when a settings form built on the window is not applied on Save.
 
 ## [1.50.0] - 2026-12-20
 

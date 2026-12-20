@@ -1342,6 +1342,7 @@ class MainWindow(QWidget):
             # that survives a save instead of being cleared by the catalog preset.
             self.local_model_page,
             self.capture_form,
+            self.capture_region_form,
             self.capture_identity_form,
             self.redaction_editor,
             self.probe_settings,

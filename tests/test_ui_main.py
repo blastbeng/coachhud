@@ -1907,3 +1907,27 @@ def test_typing_a_profile_answer_language_updates_the_override_note_live(app, tm
     assert not window.language_profile_note.isHidden()
     assert "日本語" in window.language_profile_note.text()
     window.close()
+
+
+def test_the_capture_region_fields_survive_a_save(app, tmp_path) -> None:
+    """The Wayland crop and its portal settings live on the Capture page and must persist."""
+    window = make_window(tmp_path)
+    form = window.capture_region_form
+    QTest.mouseClick(form.widgets["region"], Qt.MouseButton.LeftButton)
+    QTest.keyClicks(form.widgets["region"], "10,20,640,360")
+    form.widgets["portal_timeout"].setValue(35)
+    form.widgets["stream"].setChecked(False)
+
+    saved = window.save()
+
+    assert saved is not None
+    reread = load(saved)
+    assert reread.get("capture.region") == "10,20,640,360"
+    assert reread.get("capture.portal_timeout") == 35
+    assert reread.get("capture.stream") is False
+
+    # And an import or reset pushes the new values back into the same controls.
+    window.config.set("capture.region", "0,0,320,180")
+    window._reload_widgets()
+    assert form.widgets["region"].text() == "0,0,320,180"
+    window.close()
