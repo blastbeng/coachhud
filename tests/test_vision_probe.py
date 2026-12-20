@@ -96,7 +96,7 @@ def test_a_model_that_answers_the_image_is_vision_yes_and_the_image_really_trave
     assert message["content"][0]["type"] == "image_url"
     assert message["content"][0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     assert message["content"][1]["text"] == PROBE_PROMPT
-    assert seen["body"]["max_tokens"] >= 64
+    assert seen["body"]["max_tokens"] >= 128
 
 
 def test_an_answer_that_refuses_the_image_is_vision_no() -> None:

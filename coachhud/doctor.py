@@ -41,8 +41,8 @@ SKIP = "SKIP"
 #: Live probes must leave room for a reasoning model to finish its thought before the
 #: answer starts: eight tokens is enough for a plain chat model and always truncated for
 #: a thinking one, which then has no answer to return.
-PROBE_MAX_TOKENS = 64
-VISION_PROBE_MAX_TOKENS = 160
+PROBE_MAX_TOKENS = 128
+VISION_PROBE_MAX_TOKENS = 512
 
 
 @dataclass(frozen=True)
