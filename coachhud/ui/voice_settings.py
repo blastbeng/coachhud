@@ -127,8 +127,7 @@ class VoiceSettings(QWidget):
 
     def answer_locale(self) -> str:
         """Return the language the answers are written in, and so what the voice reads."""
-        answer = str(self.config.get("app.answer_language", "") or "").strip()
-        return answer or str(self.config.get("app.language", "en"))
+        return self.config.answer_language_code()
 
     def voices(self) -> dict[str, str]:
         """Return the map as typed: an empty field means "inherit"."""
@@ -150,8 +149,19 @@ class VoiceSettings(QWidget):
         ):
             if self.config.get(key, None) is not None:
                 drafted.set(key, self.config.get(key))
+        profile = str(getattr(self.config, "active_profile", "default") or "default")
+        if profile not in drafted.profiles():
+            drafted.set(f"profiles.{profile}.game", "")
+        drafted.activate_profile(profile)
+        profile_answer = str(self.config.profile(profile).get("answer_language", "") or "").strip()
+        if profile_answer:
+            drafted.set(f"profiles.{profile}.answer_language", profile_answer)
         drafted.set("delivery.tts_voices", self.voices())
         return drafted
+
+    def refresh(self) -> None:
+        """Recompute the preview against the current configuration, keeping the typed rows."""
+        self._refresh_preview()
 
     def _refresh_preview(self) -> None:
         """Say what this locale resolves to right now, or why nothing would be spoken."""

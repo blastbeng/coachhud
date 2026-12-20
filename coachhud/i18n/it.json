@@ -726,6 +726,8 @@
   "picker.tier_b": "B — gateway e self-hosted",
   "picker.tier_c": "C — best effort, spenti per impostazione predefinita",
   "picker.title": "Scegli la finestra a cui agganciarsi",
+  "profiles.answer_language": "Lingua delle risposte",
+  "profiles.answer_language_placeholder": "Segui la lingua delle risposte globale",
   "profiles.coach.hint": "Seleziona una riga per sovrascriverla in questo profilo; le righe non selezionate ereditano il valore globale.",
   "profiles.coach.inherits": "Eredita il valore globale: {value}",
   "profiles.coach.overridden": "Valore proprio di questo profilo.",

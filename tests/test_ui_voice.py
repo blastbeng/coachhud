@@ -142,6 +142,23 @@ def test_the_sample_is_in_the_language_the_voice_reads(app) -> None:
     assert russian == make_translator("ru-RU").text(SAMPLE_KEY)
 
 
+def test_the_preview_and_sample_follow_the_profile_answer_language(app) -> None:
+    config = _config(tts_voice="", tts_voices={"ru": "Irina", "en": "Guy"})
+    config.set("app.answer_language", "en")
+    config.set("profiles.arpg.answer_language", "ru-RU")
+    config.activate_profile("arpg")
+    panel = VoiceSettings(config)
+
+    assert "Irina for ru-RU" in panel.preview.text()
+    assert panel.sample_text() == make_translator("ru-RU").text(SAMPLE_KEY)
+
+    # Switching back to the fallback profile and refreshing the preview follows the switch
+    # without touching the rows the player is looking at.
+    config.activate_profile("default")
+    panel.refresh()
+    assert "Guy for en" in panel.preview.text()
+
+
 def test_a_channel_that_refuses_says_why_instead_of_pretending(app) -> None:
     """TTS off or a muted channel is a visible reason, never a button that does nothing."""
 

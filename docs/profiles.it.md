@@ -1,14 +1,16 @@
 # Profili di gioco
 
 Un profilo è uno strato di configurazione per un gioco: il nome, se è un gioco single-player o
-online e — facoltativamente — il suo prompt di sistema. Tutto il resto (provider, finestra
-allegata, canali, ricerca, memoria) resta condiviso, salvo cambiarlo dopo aver cambiato profilo.
+online, la lingua delle risposte per quel gioco e — facoltativamente — il suo prompt di sistema.
+Tutto il resto (provider, finestra allegata, canali, ricerca, memoria) resta condiviso, salvo
+cambiarlo dopo aver cambiato profilo.
 
 ## Cosa contiene un profilo
 
 | Chiave | Significato | Default |
 | --- | --- | --- |
 | `profiles.<name>.game` | il nome leggibile del gioco | vuoto, usa il nome del profilo |
+| `profiles.<name>.answer_language` | la lingua in cui il modello scrive i consigli per questo gioco | vuoto, eredita `app.answer_language` |
 | `profiles.<name>.context` | `singleplayer` o `online` | `singleplayer` |
 | `profiles.<name>.prompt_override` | il prompt di sistema per questo gioco | vuoto, eredita lo strato globale |
 | `profiles.<name>.prompt_override_version` | la versione che l'ha salvato | impostata automaticamente |
@@ -20,12 +22,14 @@ active_profile = "default"
 
 [profiles.default]
 game = ""
+answer_language = ""
 context = "singleplayer"
 prompt_override = ""
 prompt_override_version = ""
 
 [profiles.arpg]
 game = "Sample ARPG"
+answer_language = "it"   # vuoto eredita app.answer_language
 context = "online"
 prompt_override = ""   # impostalo con --prompt-set --prompt-target profile
 ```
@@ -34,6 +38,7 @@ Puoi crearne o modificarne uno da riga di comando — il profilo viene creato al
 
 ```sh
 coachhud --set profiles.arpg.game="Sample ARPG"
+coachhud --set profiles.arpg.answer_language=it
 coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "cosa faccio?"
 ```
@@ -66,6 +71,8 @@ Elenca ogni profilo con il nome del gioco, il flag `context` e quale è attivo, 
   altro profilo non cambia mai cosa viene catturato);
 - impostare `context` a `singleplayer` o `online` — scegliere `online` chiede prima conferma e
   solo dopo cambia il flag e mostra l'avviso;
+- impostare la lingua delle risposte del profilo selezionato (`profiles.<name>.answer_language`),
+  lasciando il campo vuoto per ereditare la `app.answer_language` globale;
 - cambiare il profilo attivo, salvando prima la pagina corrente così le modifiche non salvate non
   vanno perse.
 
@@ -86,6 +93,24 @@ conferma della schermata.
 
 Cambiare il flag non disattiva mai la possibilità di chiedere e non cambia cosa viene catturato:
 la pipeline è la stessa. Toglie solo la funzione che giocherebbe al posto tuo in background.
+
+## Lingua delle risposte per profilo
+
+Anche la lingua delle risposte può seguire il profilo di gioco oltre alla configurazione condivisa.
+La risoluzione è una sola catena: `profiles.<name>.answer_language`, poi `app.answer_language`, poi
+la lingua dell'interfaccia quando entrambe sono vuote. Un puzzle può quindi essere seguito in
+italiano e uno sparatutto in russo dalla stessa finestra, con un'unica interfaccia e un unico
+provider.
+
+```sh
+coachhud --set profiles.arpg.answer_language=it
+```
+
+Come il campo globale è testo libero — un codice (`it`, `ru-RU`) o un nome di lingua — e cambia
+cosa scrive il modello senza toccare la lingua dell'interfaccia. L'istruzione `{{language}}` del
+prompt, la domanda una-tantum di contraddizione, la scelta della voce TTS e l'esempio parlato
+leggono la stessa catena, così voce e parole restano nella stessa lingua. Modificala dalla
+schermata Profili o dal terminale; vedi [Lingue](i18n/index.md).
 
 ## Prompt per profilo
 

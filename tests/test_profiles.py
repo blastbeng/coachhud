@@ -14,6 +14,7 @@ from coachhud.profiles import (
     find,
     remove,
     rename,
+    set_answer_language,
     set_context,
     set_game,
     summaries,
@@ -171,6 +172,25 @@ def test_the_game_name_is_trimmed_before_it_is_stored() -> None:
     renamed = set_game(article, "arpg", "  Sample ARPG  ")
 
     assert renamed.game == "Sample ARPG"
+
+
+def test_the_answer_language_is_trimmed_and_can_be_cleared_again() -> None:
+    article = config()
+    create(article, "arpg")
+
+    updated = set_answer_language(article, "arpg", "  it  ")
+
+    assert updated.answer_language == "it"
+    assert article.get("profiles.arpg.answer_language") == "it"
+    assert find(article, "arpg").answer_language == "it"
+    assert set_answer_language(article, "arpg", "").answer_language == ""
+
+
+def test_the_answer_language_of_a_missing_profile_is_refused() -> None:
+    with pytest.raises(ProfileError) as error:
+        set_answer_language(config(), "shooter", "it")
+
+    assert "available: default" in str(error.value)
 
 
 def test_a_configuration_without_the_fallback_gets_one_back() -> None:

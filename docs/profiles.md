@@ -1,14 +1,16 @@
 # Game profiles
 
 A profile is one configuration layer for one game: its name, whether it is a single-player or an
-online game, and — optionally — its own system prompt. Everything else (provider, capture target,
-channels, search, memory) stays shared unless you switch profile and change it.
+online game, the answer language for that game, and — optionally — its own system prompt. Everything
+else (provider, capture target, channels, search, memory) stays shared unless you switch profile and
+change it.
 
 ## What a profile holds
 
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `profiles.<name>.game` | the human name of the game | empty, falls back to the profile name |
+| `profiles.<name>.answer_language` | the language the model writes advice in for this game | empty, inherits `app.answer_language` |
 | `profiles.<name>.context` | `singleplayer` or `online` | `singleplayer` |
 | `profiles.<name>.prompt_override` | the system prompt for this game | empty, inherits the global layer |
 | `profiles.<name>.prompt_override_version` | the version that saved it | set automatically |
@@ -20,12 +22,14 @@ active_profile = "default"
 
 [profiles.default]
 game = ""
+answer_language = ""
 context = "singleplayer"
 prompt_override = ""
 prompt_override_version = ""
 
 [profiles.arpg]
 game = "Sample ARPG"
+answer_language = "it"   # empty inherits app.answer_language
 context = "online"
 prompt_override = ""   # set it with --prompt-set --prompt-target profile
 ```
@@ -34,6 +38,7 @@ Create or change one from the command line — the profile is created on first u
 
 ```sh
 coachhud --set profiles.arpg.game="Sample ARPG"
+coachhud --set profiles.arpg.answer_language=it
 coachhud --set profiles.arpg.context=online
 coachhud --profile arpg --ask "what now?"
 ```
@@ -66,6 +71,8 @@ profile with its game name, its `context` flag and which one is active, and it c
   profile never changes what is captured);
 - set `context` to `singleplayer` or `online` — picking `online` first asks for confirmation and
   only then flips the flag and shows the warning;
+- set the answer language for the selected profile (`profiles.<name>.answer_language`), leaving
+  the field empty to inherit the global `app.answer_language`;
 - switch the active profile, which saves the current page first so unsaved edits are not lost.
 
 The footer of the main window also carries a profile switcher next to the state label: choosing a
@@ -84,6 +91,23 @@ screen.
 
 Switching the flag never disables asking, and it never changes what is captured: the pipeline is
 the same. It only removes the feature that would play the game for you in the background.
+
+## Per-profile answer language
+
+The answer language can follow the game profile as well as the shared configuration. The resolver
+is one chain: `profiles.<name>.answer_language`, then `app.answer_language`, then the interface
+language when both are empty. A puzzle can therefore be coached in Italian and a shooter in
+Russian from the same window, with one shared interface and one shared provider.
+
+```sh
+coachhud --set profiles.arpg.answer_language=it
+```
+
+Like the global field it is free text — a code (`it`, `ru-RU`) or a language name — and it changes
+what the model writes without touching the UI language. The prompt's `{{language}}` instruction,
+the one-time contradiction question, the TTS voice selection and the spoken sample all read the
+same chain, so the voice and the words stay in the same language. Edit it on the Profiles screen or
+from the terminal; see [Languages](i18n/index.md).
 
 ## Per-profile prompt
 

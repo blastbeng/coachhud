@@ -726,6 +726,8 @@
   "picker.tier_b": "B — gateways and self-hosted",
   "picker.tier_c": "C — best-effort, off by default",
   "picker.title": "Choose the window to attach",
+  "profiles.answer_language": "Answer language",
+  "profiles.answer_language_placeholder": "Follow the global answer language",
   "profiles.coach.hint": "Tick a row to override it for this profile; unticked rows inherit the global value.",
   "profiles.coach.inherits": "Inherits the global value: {value}",
   "profiles.coach.overridden": "This profile's own value.",

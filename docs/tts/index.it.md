@@ -48,7 +48,8 @@ Il pulsante è raggiungibile da tastiera come ogni altro controllo.
 ## Una voce per lingua
 
 Una voce sola legge il russo con l'accento inglese, quindi la voce segue la lingua della
-risposta — `app.answer_language`, o la lingua dell'interfaccia quando è vuota:
+risposta — `profiles.<name>.answer_language` del profilo attivo, poi `app.answer_language`, o la
+lingua dell'interfaccia quando entrambe sono vuote:
 
 ```toml
 [delivery]
@@ -113,9 +114,9 @@ perché non è stato possibile. Annullarla è l'ordinario **Interrompi lettura**
 worker e non un secondo lettore, e una risposta vera sostituisce l'esempio esattamente come una
 seconda risposta sostituisce la prima.
 
-L'esempio è scritto nella lingua che la voce leggerà (`app.answer_language`, o la lingua
-dell'interfaccia), così una voce provata per il russo viene provata in russo invece che in
-inglese. Nulla viene registrato, nulla viene mandato dove le risposte non vanno già, e il
+L'esempio è scritto nella lingua che la voce leggerà (la `answer_language` del profilo, poi
+`app.answer_language`, poi la lingua dell'interfaccia), così una voce provata per il russo viene
+provata in russo invece che in inglese. Nulla viene registrato, nulla viene mandato dove le risposte non vanno già, e il
 pulsante funziona sia con il backend `system` sia con `needs setup`: una sintesi rifiutata dice
 il motivo in una riga invece di lasciare il pulsante come se fosse rotto.
 

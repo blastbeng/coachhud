@@ -834,6 +834,8 @@ class MainWindow(QWidget):
         self.prompt_editor.refresh()
         self.sync_toggles()
         self._refresh_online_warning()
+        self._refresh_language_hint()
+        self._refresh_voice_preview()
         self.refresh_profiles()
         self.status.setText(self.translator.text("profiles.switched", name=wanted.name))
         self._log.info("profile switched to %s", wanted.name)
@@ -1184,6 +1186,8 @@ class MainWindow(QWidget):
             self.config, translator=self.translator, confirm=self._confirm, parent=self
         )
         self.profiles_page.changed.connect(self.refresh_config_preview)
+        self.profiles_page.changed.connect(self._refresh_language_hint)
+        self.profiles_page.changed.connect(self._refresh_voice_preview)
         self.profiles_page.switchRequested.connect(self.switch_profile)
         self.profiles_page.renamed.connect(self.move_profile_knowledge)
 
@@ -1684,7 +1688,9 @@ class MainWindow(QWidget):
 
         # Read the field, not the saved value: the hint has to answer a keystroke, not wait
         # for the dialog to be accepted.
-        answer = str(self.language_form.value_for(self._answer_language_field()) or "").strip()
+        typed = str(self.language_form.value_for(self._answer_language_field()) or "").strip()
+        profile_answer = str(self.config.profile().get("answer_language", "") or "").strip()
+        answer = profile_answer or typed
         tier = answer_language_tier(answer)
         local = str(self.config.get("provider.id", "") or "") == MANAGED_PROVIDER
         shown = local and tier > 1
@@ -1698,6 +1704,12 @@ class MainWindow(QWidget):
             text = ""
         self.language_hint.setVisible(shown)
         self.language_hint.setText(text)
+
+    def _refresh_voice_preview(self) -> None:
+        """Recompute the voice preview when the answer language may have changed under it."""
+        refresh = getattr(self.voice_settings, "refresh", None)
+        if callable(refresh):
+            refresh()
 
     def _answer_language_field(self) -> Any:
         """Return the schema field behind the answer-language box on the Language page."""

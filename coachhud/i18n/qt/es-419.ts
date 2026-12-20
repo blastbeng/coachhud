@@ -2915,6 +2915,14 @@ Estado de las herramientas: {notes}</translation>
         <translation>Elige la ventana que vincular</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Idioma de las respuestas</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Seguir el idioma global de las respuestas</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Marca una fila para sobrescribirla en este perfil; las filas sin marcar heredan el valor global.</translation>
     </message>

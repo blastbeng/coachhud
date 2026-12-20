@@ -744,6 +744,8 @@
   "picker.tier_b": "B — bramy i self-hosted",
   "picker.tier_c": "C — best-effort, wyłączone domyślnie",
   "picker.title": "Wybierz okno do dołączenia",
+  "profiles.answer_language": "Język odpowiedzi",
+  "profiles.answer_language_placeholder": "Użyj globalnego języka odpowiedzi",
   "profiles.coach.hint": "Zaznacz wiersz, aby go nadpisać dla tego profilu; niezaznacze wiersze dziedziczą wartość globalną.",
   "profiles.coach.inherits": "Dziedziczy wartość globalną: {value}",
   "profiles.coach.overridden": "Własna wartość tego profilu.",

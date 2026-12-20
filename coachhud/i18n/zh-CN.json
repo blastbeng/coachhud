@@ -726,6 +726,8 @@
   "picker.tier_b": "B — 网关与自托管",
   "picker.tier_c": "C — 尽力支持，默认关闭",
   "picker.title": "选择要附加的窗口",
+  "profiles.answer_language": "回答语言",
+  "profiles.answer_language_placeholder": "跟随全局回答语言",
   "profiles.coach.hint": "勾选某一行即可为此配置覆盖该项；未勾选的行继承全局值。",
   "profiles.coach.inherits": "继承全局值：{value}",
   "profiles.coach.overridden": "此配置自己的值。",

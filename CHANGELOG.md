@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The answer language is now per game profile as well: `profiles.<name>.answer_language`
+  overrides `app.answer_language` for that profile, and an empty value inherits the global field
+  (which in turn follows the interface language). The Profiles screen has the field on its
+  details row, and the prompt's `{{language}}` instruction, the one-time contradiction question,
+  the TTS voice selection and its spoken sample all read the same resolution chain.
+
 ### Fixed
 
 - The two site home pages now mirror the README again: the capture bullet names the Wayland

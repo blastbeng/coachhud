@@ -1143,6 +1143,27 @@
     - tests/test_profiles.py::test_the_fallback_profile_cannot_be_renamed_or_removed
     - scripts/qa-walk.py#shell.profiles
 
+- id: profiles.answer_language
+  name: The answer language can follow the game profile, overriding the shared setting for the prompt and the voice
+  milestone: M14
+  state: works
+  tests:
+    - tests/test_config.py::test_a_profile_answer_language_overrides_the_global_one
+    - tests/test_config.py::test_an_empty_answer_language_follows_the_interface_language
+    - tests/test_config.py::test_a_profile_answer_language_is_validated_as_a_string
+    - tests/test_profiles.py::test_the_answer_language_is_trimmed_and_can_be_cleared_again
+    - tests/test_profiles.py::test_the_answer_language_of_a_missing_profile_is_refused
+    - tests/test_ui_profiles.py::test_typing_an_answer_language_writes_it_and_clearing_inherits_again
+    - tests/test_ui_profiles.py::test_the_answer_language_field_follows_the_selected_profile
+    - tests/test_pipeline.py::test_the_profile_answer_language_reaches_the_prompt
+    - tests/test_learning.py::test_the_once_question_follows_the_profile_answer_language
+    - tests/test_delivery_voices.py::test_the_profile_answer_language_drives_the_voice
+    - tests/test_delivery_voices.py::test_the_channel_rebuilds_the_speaker_when_the_profile_answer_language_changes
+    - tests/test_ui_voice.py::test_the_preview_and_sample_follow_the_profile_answer_language
+    - tests/test_ui_main.py::test_the_language_hint_follows_the_profile_answer_language
+    - tests/test_ui_main.py::test_switching_profile_reloads_the_profile_answer_language_hint
+    - tests/test_ui_main.py::test_switching_profile_reloads_the_answer_language_in_the_voice_preview
+
 - id: profiles.rename_cli
   name: A profile can be renamed from the terminal, and the rename carries its knowledge
   milestone: M11

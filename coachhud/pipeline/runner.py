@@ -243,8 +243,7 @@ def channel_line_limit(config: Config) -> tuple[str, int]:
 
 def answer_language(config: Config) -> str:
     """Return the language name the answer must be written in."""
-    code = str(config.get("app.answer_language") or config.get("app.language") or "en")
-    return language_name(code)
+    return language_name(config.answer_language_code())
 
 
 class Pipeline:
@@ -964,10 +963,7 @@ class Pipeline:
         """
         from coachhud.i18n import locale_of_language, translator
 
-        code = str(
-            self.config.get("app.answer_language") or self.config.get("app.language") or "en"
-        )
-        locale = locale_of_language(code) or "en"
+        locale = locale_of_language(self.config.answer_language_code()) or "en"
         listed = "; ".join(f"{fact.subject} = {fact.value}" for fact in facts)
         return translator(locale).text("coach.contradiction_ask", facts=listed)
 

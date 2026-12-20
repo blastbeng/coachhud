@@ -611,6 +611,22 @@ def test_answer_language_follows_the_ui_language(tmp_path) -> None:
     assert "Answer in Italian" in provider.calls[0]["messages"][0]["content"]
 
 
+def test_the_profile_answer_language_reaches_the_prompt(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("app.language", "en")
+    config.set("app.answer_language", "de-DE")
+    config.set("profiles.arpg.answer_language", "it")
+    config.require_valid()
+    pipeline, provider, _ = make_pipeline(tmp_path, config)
+
+    pipeline.ask("what now?", deliver=False)
+    assert "Answer in German" in provider.calls[0]["messages"][0]["content"]
+
+    config.activate_profile("arpg")
+    pipeline.ask("what now?", deliver=False)
+    assert "Answer in Italian" in provider.calls[-1]["messages"][0]["content"]
+
+
 def test_prompt_override_reaches_the_provider(tmp_path) -> None:
     config = make_config(tmp_path)
     set_prompt(config, "Custom prompt for {{game}}: {{question}}", path=tmp_path / "c.toml")

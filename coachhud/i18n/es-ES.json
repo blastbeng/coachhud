@@ -726,6 +726,8 @@
   "picker.tier_b": "B — pasarelas y autoalojados",
   "picker.tier_c": "C — mejor esfuerzo, desactivados por defecto",
   "picker.title": "Elige la ventana que vincular",
+  "profiles.answer_language": "Idioma de las respuestas",
+  "profiles.answer_language_placeholder": "Seguir el idioma global de las respuestas",
   "profiles.coach.hint": "Marca una fila para sobrescribirla en este perfil; las filas sin marcar heredan el valor global.",
   "profiles.coach.inherits": "Hereda el valor global: {value}",
   "profiles.coach.overridden": "Valor propio de este perfil.",

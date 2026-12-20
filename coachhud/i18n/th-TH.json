@@ -726,6 +726,8 @@
   "picker.tier_b": "B — เกตเวย์และโฮสต์เอง",
   "picker.tier_c": "C — ใช้งานได้ไม่เต็มที่ ปิดไว้เป็นค่าเริ่มต้น",
   "picker.title": "เลือกหน้าต่างที่จะเชื่อมต่อ",
+  "profiles.answer_language": "ภาษาคำตอบ",
+  "profiles.answer_language_placeholder": "ใช้ภาษาคำตอบทั่วไป",
   "profiles.coach.hint": "ทำเครื่องหมายในแถวเพื่อกำหนดค่าเฉพาะโปรไฟล์นี้ แถวที่ไม่ได้ทำเครื่องหมายจะใช้ค่าทั่วไป",
   "profiles.coach.inherits": "ใช้ค่าทั่วไป: {value}",
   "profiles.coach.overridden": "ค่าที่กำหนดไว้เฉพาะโปรไฟล์นี้",

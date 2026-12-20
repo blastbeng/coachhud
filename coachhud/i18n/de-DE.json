@@ -726,6 +726,8 @@
   "picker.tier_b": "B — Gateways und selbst gehostet",
   "picker.tier_c": "C — Best-Effort, standardmäßig aus",
   "picker.title": "Wähle das anzuhängende Fenster",
+  "profiles.answer_language": "Antwortsprache",
+  "profiles.answer_language_placeholder": "Globale Antwortsprache übernehmen",
   "profiles.coach.hint": "Aktiviere eine Zeile, um sie für dieses Profil zu überschreiben; nicht aktivierte Zeilen übernehmen den globalen Wert.",
   "profiles.coach.inherits": "Übernimmt den globalen Wert: {value}",
   "profiles.coach.overridden": "Eigener Wert dieses Profils.",

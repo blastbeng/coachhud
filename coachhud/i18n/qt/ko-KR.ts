@@ -2915,6 +2915,14 @@
         <translation>연결할 창 선택</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>답변 언어</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>전역 답변 언어 따르기</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>행을 선택하면 이 프로필에 대해 값을 재정의합니다. 선택하지 않은 행은 전역 값을 상속합니다.</translation>
     </message>

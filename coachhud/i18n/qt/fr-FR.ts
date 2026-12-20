@@ -2915,6 +2915,14 @@
         <translation>Choisissez la fenêtre à attacher</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Langue des réponses</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Suivre la langue des réponses globale</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Cochez une ligne pour la remplacer dans ce profil ; les lignes non cochées héritent de la valeur globale.</translation>
     </message>

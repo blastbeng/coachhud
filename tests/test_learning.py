@@ -437,6 +437,22 @@ def test_the_once_question_follows_the_answer_language(tmp_path) -> None:
     assert "Learned panel" not in outcome.text
 
 
+def test_the_once_question_follows_the_profile_answer_language(tmp_path) -> None:
+    config = make_config(tmp_path)
+    config.set("app.answer_language", "en")
+    config.set("profiles.default.answer_language", "it")
+    config.require_valid()
+    facts = FactStore(config)
+    facts.correct_ownership("minions", "mine")
+    facts.close()
+    provider = ScriptedProvider("Kill those minions: they are enemies, focus them first.")
+    pipeline = make_pipeline(config, provider)
+
+    outcome = coach_tick(pipeline, provider)
+
+    assert "Ho imparato minions = mine" in outcome.text
+
+
 def test_correction_prompts_follow_learning_being_off(tmp_path) -> None:
     config = make_config(tmp_path)
     config.set("coach.learning.enabled", False)

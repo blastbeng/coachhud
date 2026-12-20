@@ -2915,6 +2915,14 @@ Tool state: {notes}</translation>
         <translation>Choose the window to attach</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Answer language</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Follow the global answer language</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Tick a row to override it for this profile; unticked rows inherit the global value.</translation>
     </message>

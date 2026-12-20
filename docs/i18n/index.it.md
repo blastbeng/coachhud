@@ -6,7 +6,10 @@ Due decisioni sono indipendenti e l'interfaccia non le confonde mai:
   un catalogo, quindi il selettore non può proporre una lingua che tornerebbe
   all'inglese a metà finestra.
 - **`app.answer_language`** è la lingua in cui il modello scrive i consigli. È un campo
-  libero: si può tenere l'interfaccia in inglese e ricevere risposte in italiano.
+  libero: si può tenere l'interfaccia in inglese e ricevere risposte in italiano. Un profilo di
+  gioco può sovrascriverla con `profiles.<name>.answer_language`; quando è vuoto vale il campo
+  globale, e quando entrambi sono vuoti la lingua dell'interfaccia. Vedi
+  [Profili](../profiles.md).
 
 La lingua dell'interfaccia viene salvata dalla pagina impostazioni ed entra in vigore al
 prossimo avvio: finestra, pannello e ogni schermata nascono con un solo vocabolario, così

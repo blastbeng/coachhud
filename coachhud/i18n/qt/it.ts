@@ -2915,6 +2915,14 @@ Stato degli strumenti: {notes}</translation>
         <translation>Scegli la finestra a cui agganciarsi</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Lingua delle risposte</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Segui la lingua delle risposte globale</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Seleziona una riga per sovrascriverla in questo profilo; le righe non selezionate ereditano il valore globale.</translation>
     </message>

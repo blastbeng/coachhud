@@ -46,7 +46,8 @@ The button is reachable from the keyboard like every other control.
 ## One voice per language
 
 A single voice reads Russian with an English accent, so the voice follows the language of the
-answer — `app.answer_language`, or the interface language when that is empty:
+answer — the active profile's `profiles.<name>.answer_language`, then `app.answer_language`, or
+the interface language when both are empty:
 
 ```toml
 [delivery]
@@ -109,9 +110,9 @@ and volume, same queue — and says whether it was queued or why it could not be
 the ordinary **Stop speaking**, because it is the same worker and not a second player, and a real
 answer replaces the sample exactly like a second answer replaces the first.
 
-The sample is written in the language the voice will read (`app.answer_language`, or the
-interface language), so a voice you audition for Russian is auditioned in Russian instead of in
-English. Nothing is recorded, nothing is sent anywhere the answers do not already go, and the
+The sample is written in the language the voice will read (the profile's `answer_language`, then
+`app.answer_language`, then the interface language), so a voice you audition for Russian is
+auditioned in Russian instead of in English. Nothing is recorded, nothing is sent anywhere the answers do not already go, and the
 button works with the `system` backend and with `needs setup` alike: a refused speech says the
 reason in one line instead of leaving the button looking broken.
 

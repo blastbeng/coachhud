@@ -111,6 +111,35 @@ def test_the_interface_language_is_used_when_no_answer_language_is_set() -> None
     assert voice_for_locale(config).voice == "Alice"
 
 
+def test_the_profile_answer_language_drives_the_voice() -> None:
+    """Each game profile can speak a language of its own, over the shared answer language."""
+    config = _config(app__answer_language="en", delivery__tts_voices={"it": "Alice", "en": "Guy"})
+    config.set("profiles.arpg.answer_language", "it")
+    config.activate_profile("arpg")
+
+    assert voice_for_locale(config).voice == "Alice"
+
+    config.activate_profile("default")
+    assert voice_for_locale(config).voice == "Guy"
+
+
+def test_the_channel_rebuilds_the_speaker_when_the_profile_answer_language_changes() -> None:
+    config = _config(
+        delivery__tts_backend="system",
+        delivery__tts_voices={"it": "female1", "en": "male1"},
+    )
+    config.set("profiles.arpg.answer_language", "it")
+    channel = TtsChannel(config)
+    first = channel.speaker
+
+    config.activate_profile("arpg")
+    second = channel.speaker
+    channel.close()
+
+    assert isinstance(first, SystemSpeaker) and first.voice == "male1"
+    assert isinstance(second, SystemSpeaker) and second.voice == "female1"
+
+
 @pytest.mark.parametrize(
     ("code", "expected"),
     [("ru_RU", ("ru-RU", "ru")), ("pt-br", ("pt-br", "pt")), ("", ("", "")), ("it", ("it", "it"))],

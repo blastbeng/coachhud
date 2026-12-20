@@ -86,11 +86,7 @@ def voice_for_locale(config: Config, locale: str | None = None) -> VoiceChoice:
     The locale defaults to the answer language, which defaults to the UI language: the voice
     follows what the model writes, not the language of the menus.
     """
-    code = (
-        locale
-        or str(config.get("app.answer_language", "") or "")
-        or str(config.get("app.language", "en"))
-    )
+    code = locale or config.answer_language_code()
     full, base = split_locale(code)
     # The profile layer is the most specific thing a player can say: the voice chosen for one
     # game wins over the shared per-language map, so switching profile switches the voice.

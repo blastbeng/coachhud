@@ -726,6 +726,8 @@
   "picker.tier_b": "B — gateways e auto-hospedados",
   "picker.tier_c": "C — melhor esforço, desativados por padrão",
   "picker.title": "Escolha a janela para anexar",
+  "profiles.answer_language": "Idioma das respostas",
+  "profiles.answer_language_placeholder": "Seguir o idioma global das respostas",
   "profiles.coach.hint": "Marque uma linha para substituí-la neste perfil; as linhas desmarcadas herdam o valor global.",
   "profiles.coach.inherits": "Herda o valor global: {value}",
   "profiles.coach.overridden": "Valor próprio deste perfil.",

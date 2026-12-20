@@ -2915,6 +2915,14 @@ Araç durumu: {notes}</translation>
         <translation>Bağlanacak pencereyi seçin</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Yanıt dili</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Genel yanıt dilini izle</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Bu profil için geçersiz kılmak istediğiniz satırı işaretleyin; işaretlenmeyen satırlar genel değeri devralır.</translation>
     </message>

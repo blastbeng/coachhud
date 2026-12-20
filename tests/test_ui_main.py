@@ -20,6 +20,8 @@ import pytest
 from test_triggers import ManualClock, RecordingHotkey
 
 try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 except ImportError as exc:  # a runner without the Qt shared libraries
     pytest.skip(f"Qt runtime unavailable: {exc}", allow_module_level=True)
@@ -1759,4 +1761,49 @@ def test_a_broken_edit_on_disk_is_logged_once_and_keeps_the_running_configuratio
     problems = [line for line in caplog.messages if "not applied" in line]
     assert len(problems) == 1
     assert "search.enabled" in problems[0]
+    window.close()
+
+
+def test_the_language_hint_follows_the_profile_answer_language(app, tmp_path) -> None:
+    """Editing the profile's answer language on its screen moves the Language-page hint."""
+    window = make_window(tmp_path)
+    window.provider_picker.select("llamacpp-managed")
+    page = window.profiles_page
+
+    QTest.mouseClick(page.answer_edit, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(page.answer_edit, "ja-JP")
+
+    assert not window.language_hint.isHidden()
+    assert window.language_hint.text() == window.translator.text(
+        "language.local_quality", language="日本語"
+    )
+
+    QTest.keyClick(page.answer_edit, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(page.answer_edit, Qt.Key.Key_Delete)
+    assert window.language_hint.isHidden()
+    window.close()
+
+
+def test_switching_profile_reloads_the_profile_answer_language_hint(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.provider_picker.select("llamacpp-managed")
+    window.config.set("profiles.arpg.answer_language", "ja-JP")
+    assert window.language_hint.isHidden()
+
+    window.switch_profile("arpg")
+
+    assert not window.language_hint.isHidden()
+    window.close()
+
+
+def test_switching_profile_reloads_the_answer_language_in_the_voice_preview(app, tmp_path) -> None:
+    window = make_window(tmp_path)
+    window.config.set("delivery.tts_voices", {"it": "Alice", "en": "Guy"})
+    window.config.set("profiles.arpg.answer_language", "it")
+    window.voice_settings.load_from_config(window.config)
+    assert "Guy for en" in window.voice_settings.preview.text()
+
+    window.switch_profile("arpg")
+
+    assert "Alice for it" in window.voice_settings.preview.text()
     window.close()

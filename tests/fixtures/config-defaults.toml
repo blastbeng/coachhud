@@ -210,6 +210,7 @@ override_default_sha = ""
 
 [profiles.default]
 game = ""
+answer_language = ""
 context = "singleplayer"
 prompt_override = ""
 prompt_override_version = ""

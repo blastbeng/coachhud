@@ -2987,6 +2987,14 @@
         <translation>Выберите окно для присоединения</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Язык ответов</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Следовать глобальному языку ответов</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Отметьте строку, чтобы переопределить её для этого профиля; неотмеченные строки наследуют глобальное значение.</translation>
     </message>

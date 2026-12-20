@@ -347,6 +347,22 @@ class Config:
             raise ConfigError(f"profile {name!r} does not exist (available: {available})")
         self.data["active_profile"] = name
 
+    def answer_language_code(self, name: str | None = None) -> str:
+        """Return the answer language code: profile override, then app setting, then UI.
+
+        ``profiles.<name>.answer_language`` is a free field over the global
+        ``app.answer_language``; an empty value inherits the global field, and an empty
+        global field follows the interface language. One resolver keeps the prompt, the
+        voice channel, the spoken sample and the contradiction question in agreement.
+        """
+        table = self.profiles().get(name or self.active_profile)
+        if isinstance(table, dict):
+            code = str(table.get("answer_language", "") or "").strip()
+            if code:
+                return code
+        code = str(self.get("app.answer_language", "") or "").strip()
+        return code or str(self.get("app.language", "en"))
+
     def profile_coach(self, name: str | None = None) -> dict[str, Any]:
         """Return the sparse ``profiles.<name>.coach`` overrides of one profile."""
         table = self.profiles().get(name or self.active_profile)

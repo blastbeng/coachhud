@@ -2915,6 +2915,14 @@ Estado das ferramentas: {notes}</translation>
         <translation>Escolha a janela para anexar</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Idioma das respostas</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Seguir o idioma global das respostas</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Marque uma linha para substituí-la neste perfil; as linhas desmarcadas herdam o valor global.</translation>
     </message>

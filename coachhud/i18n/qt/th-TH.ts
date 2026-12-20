@@ -2915,6 +2915,14 @@
         <translation>เลือกหน้าต่างที่จะเชื่อมต่อ</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>ภาษาคำตอบ</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>ใช้ภาษาคำตอบทั่วไป</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>ทำเครื่องหมายในแถวเพื่อกำหนดค่าเฉพาะโปรไฟล์นี้ แถวที่ไม่ได้ทำเครื่องหมายจะใช้ค่าทั่วไป</translation>
     </message>

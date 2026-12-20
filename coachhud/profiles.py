@@ -1,9 +1,9 @@
 """Game profiles: the small layer between the shared configuration and one game.
 
-A profile is not a copy of the configuration. It holds the five documented fields the
-schema declares — the game's name, the play context, the prompt override and its version,
-and the per-profile search mode — and everything else (provider, capture target, channels,
-memory) stays shared. That is what keeps one attached window and one set of channels, and
+A profile is not a copy of the configuration. It holds the documented fields the schema
+declares — the game's name, the answer language, the play context, the prompt override and
+its version, and the per-profile search mode — and everything else (provider, capture
+target, channels, memory) stays shared. That is what keeps one attached window and one set of channels, and
 what makes switching a profile a cheap, honest operation instead of a second configuration.
 
 ``context`` is the fair-play lever, so this module is the only place that writes it: an
@@ -44,6 +44,7 @@ class Profile:
     context: str
     search: str
     active: bool
+    answer_language: str = ""
 
     @property
     def online(self) -> bool:
@@ -92,6 +93,7 @@ def summaries(config: Config) -> tuple[Profile, ...]:
                 context=str(fields.get("context", "singleplayer") or "singleplayer"),
                 search=str(fields.get("search", "inherit") or "inherit"),
                 active=str(name) == active,
+                answer_language=str(fields.get("answer_language", "") or ""),
             )
         )
     rows.sort(key=lambda row: (row.name != ROOT_PROFILE, row.name))
@@ -171,6 +173,13 @@ def set_game(config: Config, name: str, game: str) -> Profile:
     return find(config, profile.name)
 
 
+def set_answer_language(config: Config, name: str, language: str) -> Profile:
+    """Set the answer language of a profile; empty inherits the global answer language."""
+    profile = find(config, name)
+    config.set(f"profiles.{profile.name}.answer_language", language.strip())
+    return find(config, profile.name)
+
+
 def _context(value: str) -> str:
     text = str(value or "").strip()
     if text not in PROFILE_CONTEXTS:
@@ -198,6 +207,7 @@ __all__ = [
     "find",
     "remove",
     "rename",
+    "set_answer_language",
     "set_context",
     "set_game",
     "summaries",

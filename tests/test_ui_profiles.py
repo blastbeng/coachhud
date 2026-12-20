@@ -219,6 +219,58 @@ def test_the_context_combo_offers_exactly_the_two_shipped_contexts(app) -> None:
     ]
 
 
+def _click_profile(page: ProfilesPage, row: int) -> None:
+    """Select a row the way a player does: a mouse click on its name cell."""
+    rect = page.list.visualRect(page.list.model().index(row, 0))
+    QTest.mouseClick(page.list.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+
+
+def test_typing_an_answer_language_writes_it_and_clearing_inherits_again(app) -> None:
+    page = make_page()
+    page.config.set("profiles.arpg.game", "Sample ARPG")
+    page.refresh()
+    page.resize(700, 420)
+    page.show()
+    app.processEvents()
+    _click_profile(page, 1)  # the fallback stays first, arpg is the second row
+    emitted: list[bool] = []
+    page.changed.connect(lambda: emitted.append(True))
+
+    QTest.mouseClick(page.answer_edit, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(page.answer_edit, "it")
+
+    assert page.config.get("profiles.arpg.answer_language") == "it"
+    assert [row.answer_language for row in page.rows() if row.name == "arpg"] == ["it"]
+    assert emitted
+    assert page.apply_to_config() is page.config
+    assert page.config.get("profiles.arpg.answer_language") == "it"
+
+    QTest.keyClick(page.answer_edit, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(page.answer_edit, Qt.Key.Key_Delete)
+
+    assert page.answer_edit.text() == ""
+    assert page.config.get("profiles.arpg.answer_language") == ""
+    assert [row.answer_language for row in page.rows() if row.name == "arpg"] == [""]
+    page.close()
+
+
+def test_the_answer_language_field_follows_the_selected_profile(app) -> None:
+    page = make_page()
+    page.config.set("profiles.arpg.answer_language", "it")
+    page.refresh()
+    page.resize(700, 420)
+    page.show()
+    app.processEvents()
+
+    _click_profile(page, 1)
+    assert page.answer_edit.isEnabled()
+    assert page.answer_edit.text() == "it"
+
+    _click_profile(page, 0)
+    assert page.answer_edit.text() == ""
+    page.close()
+
+
 def _barely_fits(page) -> None:
     """Assert every column is wider than the text it must show, with slack to spare."""
     table = page.list

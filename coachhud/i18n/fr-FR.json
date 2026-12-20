@@ -726,6 +726,8 @@
   "picker.tier_b": "B — passerelles et auto-hébergés",
   "picker.tier_c": "C — au mieux, désactivés par défaut",
   "picker.title": "Choisissez la fenêtre à attacher",
+  "profiles.answer_language": "Langue des réponses",
+  "profiles.answer_language_placeholder": "Suivre la langue des réponses globale",
   "profiles.coach.hint": "Cochez une ligne pour la remplacer dans ce profil ; les lignes non cochées héritent de la valeur globale.",
   "profiles.coach.inherits": "Hérite de la valeur globale : {value}",
   "profiles.coach.overridden": "Valeur propre à ce profil.",

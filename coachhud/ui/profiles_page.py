@@ -29,6 +29,7 @@ from coachhud.profiles import (
     create,
     remove,
     rename,
+    set_answer_language,
     set_context,
     set_game,
     summaries,
@@ -118,6 +119,12 @@ class ProfilesPage(QWidget):
             self.context_box.addItem(text(f"profiles.context.{context}"), context)
         self.context_box.activated.connect(self._on_context_chosen)
 
+        self.answer_edit = QLineEdit(self)
+        self.answer_edit.setClearButtonEnabled(True)
+        self.answer_edit.setPlaceholderText(text("profiles.answer_language_placeholder"))
+        self.answer_edit.setAccessibleName(text("profiles.answer_language"))
+        self.answer_edit.textEdited.connect(self._on_answer_edited)
+
         self.warning = QLabel(self)
         self.warning.setWordWrap(True)
         self.warning.setProperty("role", "warning")
@@ -136,8 +143,13 @@ class ProfilesPage(QWidget):
         context_row.addWidget(self._label("profiles.context"))
         context_row.addWidget(self.context_box, 0)
         context_row.addStretch(1)
+        answer_row = QHBoxLayout()
+        answer_row.setSpacing(8)
+        answer_row.addWidget(self._label("profiles.answer_language"))
+        answer_row.addWidget(self.answer_edit, 1)
         details_layout.addLayout(game_row)
         details_layout.addLayout(context_row)
+        details_layout.addLayout(answer_row)
         details_layout.addWidget(self.warning)
 
         self.use_button = QPushButton(text("profiles.use"), self)
@@ -278,6 +290,7 @@ class ProfilesPage(QWidget):
         for widget in (
             self.game_edit,
             self.context_box,
+            self.answer_edit,
             self.use_button,
             self.remove_button,
             self.rename_edit,
@@ -286,10 +299,12 @@ class ProfilesPage(QWidget):
             widget.setEnabled(profile is not None)
         if profile is None:
             self.game_edit.clear()
+            self.answer_edit.clear()
             self.warning.setVisible(False)
             return
         self.game_edit.setText(profile.game)
         self.context_box.setCurrentIndex(max(0, self.context_box.findData(profile.context)))
+        self.answer_edit.setText(profile.answer_language)
         self.use_button.setEnabled(not profile.active)
         self.rename_edit.clear()
         self.rename_edit.setPlaceholderText(profile.name)
@@ -373,6 +388,17 @@ class ProfilesPage(QWidget):
             return
         self.changed.emit()
 
+    def _on_answer_edited(self, text: str) -> None:
+        profile = self.selected()
+        if profile is None:
+            return
+        try:
+            set_answer_language(self.config, profile.name, text)
+        except ProfileError as exc:  # pragma: no cover - the row came from the tree
+            self.status.setText(self.translator.text("profiles.failed", detail=str(exc)))
+            return
+        self.changed.emit()
+
     def _on_context_chosen(self, _index: int) -> None:
         profile = self.selected()
         if profile is None:
@@ -407,6 +433,7 @@ class ProfilesPage(QWidget):
         profile = self.selected()
         if profile is not None:
             set_game(target, profile.name, self.game_edit.text())
+            set_answer_language(target, profile.name, self.answer_edit.text())
         return target
 
 

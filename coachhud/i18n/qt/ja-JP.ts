@@ -2915,6 +2915,14 @@
         <translation>アタッチするウィンドウを選択</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>回答言語</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>全体の回答言語に従う</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>行にチェックを入れるとこのプロファイル専用の値で上書きされます。チェックのない行はグローバル値を継承します。</translation>
     </message>

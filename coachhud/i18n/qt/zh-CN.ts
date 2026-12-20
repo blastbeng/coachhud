@@ -2915,6 +2915,14 @@
         <translation>选择要附加的窗口</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>回答语言</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>跟随全局回答语言</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>勾选某一行即可为此配置覆盖该项；未勾选的行继承全局值。</translation>
     </message>

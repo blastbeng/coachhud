@@ -219,8 +219,7 @@ class TtsChannel:
 
     def locale(self) -> str:
         """Return the language the voice speaks: the answer language, then the interface one."""
-        answer = str(self.config.get("app.answer_language", "") or "").strip()
-        return answer or str(self.config.get("app.language", "en"))
+        return self.config.answer_language_code()
 
     @property
     def voice(self) -> VoiceChoice:

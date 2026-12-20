@@ -2915,6 +2915,14 @@ Werkzeugstatus: {notes}</translation>
         <translation>Wähle das anzuhängende Fenster</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Antwortsprache</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Globale Antwortsprache übernehmen</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Aktiviere eine Zeile, um sie für dieses Profil zu überschreiben; nicht aktivierte Zeilen übernehmen den globalen Wert.</translation>
     </message>

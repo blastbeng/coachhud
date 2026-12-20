@@ -726,6 +726,8 @@
   "picker.tier_b": "B — ağ geçitleri ve kendi barındırılan",
   "picker.tier_c": "C — en iyi çaba, varsayılan olarak kapalı",
   "picker.title": "Bağlanacak pencereyi seçin",
+  "profiles.answer_language": "Yanıt dili",
+  "profiles.answer_language_placeholder": "Genel yanıt dilini izle",
   "profiles.coach.hint": "Bu profil için geçersiz kılmak istediğiniz satırı işaretleyin; işaretlenmeyen satırlar genel değeri devralır.",
   "profiles.coach.inherits": "Genel değeri devralır: {value}",
   "profiles.coach.overridden": "Bu profilin kendi değeri.",

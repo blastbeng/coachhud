@@ -790,3 +790,45 @@ def test_a_profile_voice_override_is_validated_and_unknown_keys_are_rejected() -
     assert "unknown setting" in str(error.value)
     with pytest.raises(ConfigError):
         config.set("profiles.default.tts.pitch", 2)
+
+
+def test_a_profile_answer_language_overrides_the_global_one(tmp_path) -> None:
+    """The answer language follows the game profile as well as the shared configuration."""
+    config = Config.defaults()
+    config.set("app.language", "en")
+    config.set("app.answer_language", "de-DE")
+    assert config.answer_language_code() == "de-DE"
+
+    config.set("profiles.arpg.answer_language", "it")
+    assert config.answer_language_code() == "de-DE"  # the inactive profile is not the one in use
+    config.activate_profile("arpg")
+    assert config.answer_language_code() == "it"
+    config.require_valid()
+
+    path = tmp_path / "config.toml"
+    config.save(path)
+    loaded = load(path)
+    loaded.require_valid()
+    loaded.activate_profile("arpg")
+    assert loaded.answer_language_code() == "it"
+
+    config.set("profiles.arpg.answer_language", "")
+    assert config.answer_language_code() == "de-DE"
+
+
+def test_an_empty_answer_language_follows_the_interface_language() -> None:
+    config = Config.defaults()
+    config.set("app.language", "it")
+
+    assert config.answer_language_code() == "it"
+    assert config.answer_language_code("default") == "it"
+
+
+def test_a_profile_answer_language_is_validated_as_a_string() -> None:
+    config = Config.defaults()
+    config.data["profiles"]["default"]["answer_language"] = 7
+
+    assert any(
+        problem.startswith("profiles.default.answer_language:") and "expected a string" in problem
+        for problem in config.validate()
+    )

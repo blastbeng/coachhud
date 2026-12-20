@@ -1361,6 +1361,12 @@ TTS_OVERRIDE_FIELDS: tuple[Field, ...] = (
 PROFILE_FIELDS: tuple[Field, ...] = (
     Field("game", "str", "", "Human name of the game this profile is for."),
     Field(
+        "answer_language",
+        "str",
+        "",
+        "Answer language for this profile; empty inherits app.answer_language.",
+    ),
+    Field(
         "context",
         "enum",
         "singleplayer",

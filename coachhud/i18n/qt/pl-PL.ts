@@ -2987,6 +2987,14 @@ Stan narzędzi: {notes}</translation>
         <translation>Wybierz okno do dołączenia</translation>
     </message>
     <message>
+        <source>profiles.answer_language</source>
+        <translation>Język odpowiedzi</translation>
+    </message>
+    <message>
+        <source>profiles.answer_language_placeholder</source>
+        <translation>Użyj globalnego języka odpowiedzi</translation>
+    </message>
+    <message>
         <source>profiles.coach.hint</source>
         <translation>Zaznacz wiersz, aby go nadpisać dla tego profilu; niezaznacze wiersze dziedziczą wartość globalną.</translation>
     </message>
