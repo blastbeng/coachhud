@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.49.0] - 2026-12-20
+
 ### Added
 
 - The answer language is now per game profile as well: `profiles.<name>.answer_language`
@@ -3906,7 +3908,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The fair-play rules in `docs/fair-play.md` already describe what the finished
   product will and will not do, and `--doctor` never claims more than it checked.
 
-[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.48.2...HEAD
+[Unreleased]: https://github.com/blastbeng/coachhud/compare/v1.49.0...HEAD
+[1.49.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.49.0
 [1.48.2]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.2
 [1.48.1]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.1
 [1.48.0]: https://github.com/blastbeng/coachhud/releases/tag/v1.48.0
