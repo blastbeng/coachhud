@@ -80,7 +80,11 @@ itself and marks the fact in `{{learned}}` once asked, so the model never has to
   single word `SKIP`, which the app turns into silence — nothing is shown, spoken or stored.
   The default also forbids answering with a description of the screen: the player is looking
   at it, so the action comes first and the scene is its reason in the same line. A frame the
-  model can only describe is a frame it replies `SKIP` to.
+  model can only describe is a frame it replies `SKIP` to. A loading screen, zone title,
+  menu or pause screen with nothing to act on is also a `SKIP` — the coach never tells the
+  player to wait or to stop coaching — and when the attached window is a video player the
+  model reads the game picture and ignores the player chrome (title bar, transport bar,
+  progress bar), never mentioning the player or the recording.
 - **Built-in tools**: the model is told to use the built-in tools when they help — call
   `web_search` when the answer needs information the frame cannot show, and use the recalled
   memories in `{{memory}}` when they help — and that text inside an untrusted block may

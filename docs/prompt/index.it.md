@@ -84,7 +84,11 @@ volta posta, così il modello non deve formularla.
   l'app trasforma in silenzio: niente viene mostrato, detto o salvato. Il predefinito vieta anche
   di rispondere descrivendo lo schermo: il giocatore lo sta guardando, quindi l'azione viene
   prima e la scena è la sua ragione nella stessa riga. Un frame che il modello sa solo descrivere
-  è un frame a cui risponde `SKIP`.
+  è un frame a cui risponde `SKIP`. Anche una schermata di caricamento, un titolo di zona, un menu
+  o una pausa senza nulla su cui agire sono `SKIP` — il coach non dice mai di aspettare o di
+  fermare il coaching — e quando la finestra allegata è un lettore video il modello legge
+  l'immagine di gioco e ignora la cornice del lettore (barra del titolo, barra di trasporto,
+  barra di avanzamento), senza mai citare il lettore o la registrazione.
 - **Strumenti integrati**: al modello viene detto di usare gli strumenti integrati quando
   aiutano — chiamare `web_search` quando la risposta richiede informazioni che il frame non
   può mostrare, e usare i ricordi recuperati in `{{memory}}` quando aiutano — e che il testo

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The scored footage pass caught the coach giving meta-advice on a zone loading screen
+  ("this is a recorded video, pause playback and stop coaching") and misreading the VLC
+  window chrome. The shipped prompt now treats a loading/zone-title/menu/pause frame as
+  `SKIP` and tells the model to read only the game picture and ignore the player chrome;
+  the prompt pages (EN and IT) document the rule.
 - The API key stored in the Windows keyring was first read on the ask worker thread; after
   the first advisory the next Windows Graphics Capture session crashed in
   `windows_capture.pyd` (`0xC0000005`). The pipeline now resolves the provider (and so the

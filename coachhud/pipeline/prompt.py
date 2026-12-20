@@ -62,6 +62,12 @@ COACHING_MARKERS: tuple[str, ...] = (
     # contract asks for one to three concrete next actions, so the shipped default has
     # to name the failure mode and a template that drops the rule stops being valid.
     "never answer with a description of the screen",
+    # Observed on the live footage pass: the frame was a zone loading screen inside a video
+    # player and the coach told the player to pause playback and stop coaching. A loading or
+    # menu frame must be SKIP, and player chrome is never part of the game picture.
+    "loading screen",
+    "video player",
+    "ignore the player chrome",
 )
 
 # The learning rules the default prompt has to state: what the player corrected is

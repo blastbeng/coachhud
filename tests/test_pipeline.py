@@ -161,6 +161,19 @@ def test_the_prompt_documentation_explains_every_variable() -> None:
             assert "`{{" + variable + "}}`" in page, f"{name} does not document {variable}"
 
 
+def test_the_default_prompt_skips_loading_screens_and_ignores_player_chrome() -> None:
+    """Observed on the live footage pass: loading screen and VLC chrome confused the coach."""
+    default = default_prompt_text()
+    assert coaching_rules_present(default)
+    assert "loading screen" in default
+    assert "video player" in default
+    assert "ignore the player chrome" in default
+    pages = Path(__file__).resolve().parents[1] / "docs" / "prompt"
+    for name in ("index.md", "index.it.md"):
+        page = (pages / name).read_text(encoding="utf-8")
+        assert ("SKIP" in page and "player chrome" in page) or "cornice del lettore" in page
+
+
 def test_the_default_prompt_states_the_learning_rules() -> None:
     default = default_prompt_text()
     assert learning_rules_present(default)
