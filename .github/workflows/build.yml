@@ -213,7 +213,7 @@ jobs:
         # rerun. The step below re-uploads what is missing and is what decides the job,
         # so a transient network failure is absorbed instead of stranding a release.
         continue-on-error: true
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: CoachHUD ${{ github.ref_name }}
           body_path: release-notes.md
